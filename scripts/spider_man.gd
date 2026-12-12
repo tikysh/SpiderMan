@@ -1,8 +1,10 @@
 extends CharacterBody2D
-class_name SpiderMan
 
 signal stats_changed(hp: int, max_hp: int, combo: int)
 signal died
+
+const ComicPopupScript := preload("res://scripts/comic_popup.gd")
+const WebProjectileScript := preload("res://scripts/web_projectile.gd")
 
 const SPEED := 420.0
 const JUMP_VELOCITY := -730.0
@@ -50,11 +52,18 @@ const QUIPS_WEB := [
 
 
 func _ready() -> void:
+	z_index = 15
 	add_to_group("player")
 	emit_signal("stats_changed", hp, MAX_HP, _hit_combo_count)
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
+	if _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0:
+		modulate.a = 0.45
+	else:
+		modulate.a = 1.0
+
 	if is_dead:
 		velocity.y += GRAVITY * delta
 		move_and_slide()
@@ -204,7 +213,7 @@ func _perform_attack() -> void:
 
 func _perform_web_shot() -> void:
 	_web_cooldown = 0.38
-	var proj := WebProjectile.new()
+	var proj := WebProjectileScript.new()
 	var start := global_position + Vector2(facing * 26.0, -50.0)
 	proj.setup(start, Vector2(facing, 0.0), self)
 	get_parent().add_child(proj)
@@ -227,7 +236,7 @@ func _perform_web_pull() -> void:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var dx: float = enemy.global_position.x - global_position.x
-		if sign(dx) == facing or abs(dx) < 80.0:
+		if signf(dx) == float(facing) or absf(dx) < 80.0:
 			var d := global_position.distance_to(enemy.global_position)
 			if d < best_dist and d > 70.0:
 				best_dist = d
@@ -287,76 +296,72 @@ func heal(amount: int) -> void:
 
 func _say_quip(msg: String) -> void:
 	_quip_cooldown = 2.4
-	_spawn_popup(global_position + Vector2(0, -108), msg, Color.WHITE, true, 1.35)
+	_spawn_popup(global_position + Vector2(0, -112), msg, Color.WHITE, true, 1.35)
 
 
 func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: float) -> void:
-	var p := ComicPopup.new()
+	var p := ComicPopupScript.new()
 	p.setup(pos, msg, col, speech, dur)
 	get_parent().add_child(p)
 
 
 func _draw() -> void:
-	if _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0:
-		modulate.a = 0.45
-	else:
-		modulate.a = 1.0
-
 	if _zip_timer > 0.0:
-		draw_line(Vector2(facing * 12, -50), to_local(_zip_anchor), Color.WHITE, 3.5)
+		draw_line(Vector2(facing * 14, -56), to_local(_zip_anchor), Color.WHITE, 4.0)
 
 	if _pull_line_timer > 0.0:
-		draw_line(Vector2(facing * 14, -44), to_local(_pull_target_pos), Color.WHITE, 3.5)
+		draw_line(Vector2(facing * 16, -50), to_local(_pull_target_pos), Color.WHITE, 4.0)
 
 	var f := float(facing)
-	var running := abs(velocity.x) > 40.0 and is_on_floor()
-	var stride := sin(_anim_time * 16.0) * 14.0 if running else 0.0
-	var bob := abs(sin(_anim_time * 16.0)) * -4.0 if running else sin(_anim_time * 3.5) * 2.0
+	var running := absf(velocity.x) > 40.0 and is_on_floor()
+	var stride := sin(_anim_time * 16.0) * 16.0 if running else 0.0
+	var bob := absf(sin(_anim_time * 16.0)) * -4.0 if running else sin(_anim_time * 3.5) * 2.0
 	if not is_on_floor():
 		bob = -4.0
 
-	var red := Color(0.92, 0.12, 0.18)
-	var blue := Color(0.1, 0.36, 0.85)
+	var red := Color(0.95, 0.14, 0.2)
+	var blue := Color(0.12, 0.4, 0.9)
 	var outline := Color.BLACK
 
-	# Back leg & front leg
-	_draw_limb(Vector2(-6 * f, -32 + bob), Vector2((-10 - stride) * f, 0), blue, 10.0)
-	_draw_limb(Vector2(6 * f, -32 + bob), Vector2((10 + stride) * f, 0), blue, 10.0)
+	# Legs
+	_draw_limb(Vector2(-7 * f, -34 + bob), Vector2((-11 - stride) * f, 0), blue, 11.0)
+	_draw_limb(Vector2(7 * f, -34 + bob), Vector2((11 + stride) * f, 0), blue, 11.0)
 
 	# Torso (blue sides + red chest)
-	var torso := Rect2(-14, -62 + bob, 28, 32)
+	var torso := Rect2(-16, -68 + bob, 32, 36)
 	draw_rect(torso, blue, true)
-	draw_rect(Rect2(-10, -62 + bob, 20, 22), red, true)
-	draw_rect(torso, outline, false, 3.0)
+	draw_rect(Rect2(-11, -68 + bob, 22, 24), red, true)
+	draw_rect(torso, outline, false, 3.5)
+	draw_circle(Vector2(0, -56 + bob), 3.5, outline)
 
 	# Back arm
-	_draw_limb(Vector2(-8 * f, -56 + bob), Vector2((-16 + stride * 0.6) * f, -38 + bob), red, 8.0)
+	_draw_limb(Vector2(-10 * f, -60 + bob), Vector2((-18 + stride * 0.6) * f, -40 + bob), red, 9.0)
 
 	# Head (comic mask + expressive white eyes)
-	var head_c := Vector2(2 * f, -76 + bob)
-	draw_circle(head_c, 17.0, outline)
-	draw_circle(head_c, 14.5, red)
+	var head_c := Vector2(2 * f, -84 + bob)
+	draw_circle(head_c, 19.0, outline)
+	draw_circle(head_c, 16.0, red)
 
 	var eye_scale := 0.7 if _attack_timer > 0.0 else 1.0
 	var eye_pts := PackedVector2Array([
 		head_c + Vector2(2 * f, -4),
-		head_c + Vector2(13 * f, -8 * eye_scale),
-		head_c + Vector2(12 * f, 3 * eye_scale),
+		head_c + Vector2(14 * f, -9 * eye_scale),
+		head_c + Vector2(13 * f, 3 * eye_scale),
 		head_c + Vector2(3 * f, 4),
 	])
-	draw_polygon(eye_pts, [Color.WHITE])
+	draw_polygon(eye_pts, PackedColorArray([Color.WHITE]))
 	draw_polyline(PackedVector2Array([eye_pts[0], eye_pts[1], eye_pts[2], eye_pts[3], eye_pts[0]]), outline, 2.5)
 
 	# Front punching/web arm
 	if _attack_timer > 0.0:
-		var punch_end := Vector2(38 * f, -52 + bob)
+		var punch_end := Vector2(42 * f, -56 + bob)
 		if _combo_step == 3:
-			punch_end = Vector2(30 * f, -74 + bob)
-		_draw_limb(Vector2(8 * f, -56 + bob), punch_end, red, 9.0)
-		draw_circle(punch_end, 8.0, outline)
-		draw_circle(punch_end, 6.0, red)
+			punch_end = Vector2(32 * f, -82 + bob)
+		_draw_limb(Vector2(10 * f, -60 + bob), punch_end, red, 10.0)
+		draw_circle(punch_end, 9.0, outline)
+		draw_circle(punch_end, 6.5, red)
 	else:
-		_draw_limb(Vector2(8 * f, -56 + bob), Vector2((18 - stride * 0.6) * f, -40 + bob), red, 8.0)
+		_draw_limb(Vector2(10 * f, -60 + bob), Vector2((20 - stride * 0.6) * f, -42 + bob), red, 9.0)
 
 
 func _draw_limb(from_p: Vector2, to_p: Vector2, col: Color, width: float) -> void:

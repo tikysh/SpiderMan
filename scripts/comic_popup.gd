@@ -1,5 +1,4 @@
 extends Node2D
-class_name ComicPopup
 
 var text_str: String = "POW!"
 var fill_color: Color = Color(1.0, 0.9, 0.15)
@@ -57,7 +56,7 @@ func _draw() -> void:
 			Vector2(0, rect.end.y + 12),
 			Vector2(10, rect.end.y - 1),
 		])
-		draw_polygon(tail, [Color.WHITE])
+		draw_polygon(tail, PackedColorArray([Color.WHITE]))
 		draw_polyline(tail, Color.BLACK, 3.0)
 	elif not is_speech:
 		var pts := PackedVector2Array()
@@ -66,7 +65,7 @@ func _draw() -> void:
 			var angle := float(i) * PI / float(spikes)
 			var r := 38.0 if i % 2 == 0 else 22.0
 			pts.append(Vector2(cos(angle) * r * 1.4, sin(angle) * r * 0.85))
-		draw_polygon(pts, [Color(1, 1, 1, 0.18)])
+		draw_polygon(pts, PackedColorArray([Color(1, 1, 1, 0.18)]))
 
 
 func _process(delta: float) -> void:
@@ -74,6 +73,6 @@ func _process(delta: float) -> void:
 	position.y -= (20.0 if is_speech else float_speed) * delta
 	if _age >= lifetime * 0.65:
 		var t := (_age - lifetime * 0.65) / (lifetime * 0.35)
-		modulate.a = clamp(1.0 - t, 0.0, 1.0)
+		modulate.a = clampf(1.0 - t, 0.0, 1.0)
 	if _age >= lifetime:
 		queue_free()

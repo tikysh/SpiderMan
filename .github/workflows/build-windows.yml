@@ -27,6 +27,14 @@ jobs:
       - name: Import Project Assets
         run: godot --headless --import
 
+      - name: Smoke Test Main Scene Scripts
+        run: |
+          godot --headless --quit-after 3 2>&1 | tee godot_smoke.log
+          if grep -qiE "SCRIPT ERROR|Parse Error|Invalid type|Failed to load script" godot_smoke.log; then
+            echo "Found GDScript errors during headless smoke test!"
+            exit 1
+          fi
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 

@@ -1,5 +1,4 @@
 extends Node2D
-class_name PizzaPickup
 
 var heal_amount: int = 22
 var _time: float = 0.0
@@ -31,7 +30,7 @@ func _draw() -> void:
 		c + Vector2(14, -10),
 		c + Vector2(0, 14),
 	])
-	draw_polygon(slice, [Color(1.0, 0.82, 0.2)])
+	draw_polygon(slice, PackedColorArray([Color(1.0, 0.82, 0.2)]))
 	draw_polyline(PackedVector2Array([slice[0], slice[1], slice[2], slice[0]]), Color.BLACK, 2.5)
 	draw_line(c + Vector2(-14, -10), c + Vector2(14, -10), Color(0.85, 0.5, 0.15), 6.0)
 	draw_circle(c + Vector2(-3, -2), 3.5, Color(0.85, 0.15, 0.15))

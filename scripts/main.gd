@@ -1,8 +1,10 @@
 extends Node2D
 
 const ThugScene := preload("res://scenes/thug.tscn")
+const ComicPopupScript := preload("res://scripts/comic_popup.gd")
+const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 
-@onready var player: SpiderMan = $SpiderMan
+@onready var player: CharacterBody2D = $SpiderMan
 @onready var camera: Camera2D = $SpiderMan/Camera2D
 @onready var hp_fill: ColorRect = $HUD/TopLeft/HPBack/HPFill
 @onready var hp_label: Label = $HUD/TopLeft/HPLabel
@@ -31,7 +33,7 @@ func _process(delta: float) -> void:
 		Engine.time_scale = 1.0
 
 	if _shake_amount > 0.0:
-		_shake_amount = max(0.0, _shake_amount - 36.0 * delta)
+		_shake_amount = maxf(0.0, _shake_amount - 36.0 * delta)
 		camera.offset = Vector2(randf_range(-_shake_amount, _shake_amount), randf_range(-_shake_amount, _shake_amount))
 	else:
 		camera.offset = Vector2.ZERO
@@ -42,7 +44,7 @@ func _process(delta: float) -> void:
 
 
 func add_shake(amount: float) -> void:
-	_shake_amount = max(_shake_amount, amount)
+	_shake_amount = maxf(_shake_amount, amount)
 
 
 func trigger_hit_stop(duration_sec: float) -> void:
@@ -56,28 +58,28 @@ func _spawn_wave(count: int) -> void:
 	wave_label.text = "ВОЛНА %d" % wave
 	_alive_enemies = count
 	for i in range(count):
-		var thug: Thug = ThugScene.instantiate()
+		var thug: CharacterBody2D = ThugScene.instantiate()
 		var side := 1 if i % 2 == 0 else -1
-		var spawn_x := clampf(player.global_position.x + side * (360.0 + float(i) * 140.0), 120.0, 2080.0)
+		var spawn_x := clampf(player.global_position.x + side * (260.0 + float(i) * 140.0), 140.0, 2060.0)
 		thug.global_position = Vector2(spawn_x, 580.0)
 		thug.target_player = player
 		thug.defeated.connect(_on_thug_defeated)
 		add_child(thug)
 
 
-func _on_thug_defeated(thug: Thug) -> void:
+func _on_thug_defeated(thug: CharacterBody2D) -> void:
 	score += 100
 	score_label.text = "ОЧКИ: %d" % score
 	_alive_enemies -= 1
 
 	if randf() < 0.45:
-		var pizza := PizzaPickup.new()
+		var pizza := PizzaPickupScript.new()
 		pizza.global_position = thug.global_position
 		add_child(pizza)
 
 	if _alive_enemies <= 0:
 		wave += 1
-		var popup := ComicPopup.new()
+		var popup := ComicPopupScript.new()
 		popup.setup(player.global_position + Vector2(0, -135), "WAVE CLEAR!", Color(0.3, 1.0, 0.45), false, 1.1)
 		add_child(popup)
 		await get_tree().create_timer(1.25).timeout

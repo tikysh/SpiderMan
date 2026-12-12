@@ -1,5 +1,4 @@
 extends Node2D
-class_name WebProjectile
 
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 1100.0

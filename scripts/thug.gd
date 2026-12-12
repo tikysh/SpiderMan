@@ -1,7 +1,8 @@
 extends CharacterBody2D
-class_name Thug
 
-signal defeated(thug: Thug)
+signal defeated(thug: CharacterBody2D)
+
+const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 
 const GRAVITY := 1950.0
 const MOVE_SPEED := 155.0
@@ -32,6 +33,7 @@ const HIT_QUIPS := [
 
 
 func _ready() -> void:
+	z_index = 14
 	add_to_group("enemies")
 	var palette := [
 		Color(0.48, 0.25, 0.78),
@@ -39,6 +41,7 @@ func _ready() -> void:
 		Color(0.2, 0.68, 0.42),
 	]
 	_jacket_color = palette.pick_random()
+	queue_redraw()
 
 
 func is_webbed() -> bool:
@@ -48,7 +51,7 @@ func is_webbed() -> bool:
 func apply_web(duration: float) -> void:
 	if is_dead:
 		return
-	_web_timer = max(_web_timer, duration)
+	_web_timer = maxf(_web_timer, duration)
 	_state = State.WEBBED
 	_state_timer = _web_timer
 	queue_redraw()
@@ -153,16 +156,16 @@ func _do_swing() -> void:
 
 
 func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: float) -> void:
-	var p := ComicPopup.new()
+	var p := ComicPopupScript.new()
 	p.setup(pos, msg, col, speech, dur)
 	get_parent().add_child(p)
 
 
 func _draw() -> void:
 	var f := float(facing)
-	var walking := _state == State.CHASE and abs(velocity.x) > 15.0
+	var walking := _state == State.CHASE and absf(velocity.x) > 15.0
 	var stride := sin(_anim_time * 10.0) * 10.0 if walking else 0.0
-	var bob := abs(sin(_anim_time * 10.0)) * -3.0 if walking else 0.0
+	var bob := absf(sin(_anim_time * 10.0)) * -3.0 if walking else 0.0
 
 	var pants := Color(0.18, 0.22, 0.3)
 	var skin := Color(0.96, 0.78, 0.62)
@@ -181,9 +184,7 @@ func _draw() -> void:
 	var head := Vector2(0, -78 + bob)
 	draw_circle(head, 16.0, outline)
 	draw_circle(head, 13.5, skin)
-	# Beanie
 	draw_arc(head + Vector2(0, -4), 14.0, PI, TAU, 12, Color(0.15, 0.15, 0.18), 8.0)
-	# Sunglasses
 	draw_rect(Rect2(head.x + (1.0 * f) - 6, head.y - 4, 14, 6), outline, true)
 
 	# Attacking / idle arm
@@ -202,7 +203,7 @@ func _draw() -> void:
 	# Windup warning (!)
 	if _state == State.WINDUP:
 		draw_circle(Vector2(0, -108), 11.0, Color(1.0, 0.85, 0.1))
-		draw_circle(Vector2(0, -108), 11.0, outline, false)
+		draw_arc(Vector2(0, -108), 11.0, 0.0, TAU, 16, outline, 2.5)
 		draw_line(Vector2(0, -115), Vector2(0, -106), outline, 3.5)
 		draw_circle(Vector2(0, -102), 2.0, outline)
 

@@ -17,7 +17,7 @@ func _setup_actions() -> void:
 	_bind_keys("restart_game", [KEY_R])
 
 
-func _bind_keys(action_name: String, keys: Array[Key]) -> void:
+func _bind_keys(action_name: String, keys: Array) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
 	for key in keys:
