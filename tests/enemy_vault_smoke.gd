@@ -16,13 +16,14 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().physics_frame
 
-	var obstacles := get_tree().get_nodes_in_group("climbable_obstacles")
-	var names: Array[String] = []
-	for obstacle in obstacles:
-		names.append(String(obstacle.name))
-	names.sort()
-	if names != ["DumpsterPlatform", "TaxiPlatform"]:
-		push_error("Expected only taxi and dumpster as vault obstacles. Found: %s" % str(names))
+	var taxi := main.get_node_or_null("TaxiPlatform") as Node2D
+	var dumpster := main.get_node_or_null("DumpsterPlatform") as Node2D
+	if taxi == null or dumpster == null:
+		push_error("Main scene must contain TaxiPlatform and DumpsterPlatform.")
+		get_tree().quit(1)
+		return
+	if not EnemyVault.is_supported_obstacle(taxi) or not EnemyVault.is_supported_obstacle(dumpster):
+		push_error("Taxi and dumpster must be the only supported obstacle names.")
 		get_tree().quit(1)
 		return
 

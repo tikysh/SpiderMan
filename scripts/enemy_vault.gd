@@ -2,10 +2,11 @@ extends RefCounted
 
 const ALLOWED_OBSTACLE_NAMES := ["TaxiPlatform", "DumpsterPlatform"]
 
+
 static func is_supported_obstacle(obstacle: Node2D) -> bool:
 	if not is_instance_valid(obstacle):
 		return false
-	return obstacle.is_in_group("climbable_obstacles") and ALLOWED_OBSTACLE_NAMES.has(String(obstacle.name))
+	return ALLOWED_OBSTACLE_NAMES.has(String(obstacle.name))
 
 
 static func find_vault_path(
@@ -35,13 +36,19 @@ static func find_vault_path(
 	if target_distance <= 0.0:
 		return {}
 
+	# Enemies are direct children of Main. Resolve only these two authored
+	# obstacle nodes by path; small props never enter this candidate list.
 	var candidates: Array = []
+	var scene_root := actor.get_parent()
+	if scene_root == null:
+		return {}
 	if is_instance_valid(forced_obstacle):
-		if is_supported_obstacle(forced_obstacle):
+		if is_supported_obstacle(forced_obstacle) and forced_obstacle.get_parent() == scene_root:
 			candidates.append(forced_obstacle)
 	else:
-		for candidate in actor.get_tree().get_nodes_in_group("climbable_obstacles"):
-			if candidate is Node2D and is_supported_obstacle(candidate as Node2D):
+		for node_name in ALLOWED_OBSTACLE_NAMES:
+			var candidate := scene_root.get_node_or_null(NodePath(node_name))
+			if candidate is Node2D:
 				candidates.append(candidate)
 
 	var best_shape: CollisionShape2D = null
@@ -76,13 +83,11 @@ static func find_vault_path(
 
 		var near_edge: float = (obstacle_shape.global_position.x - actor.global_position.x) * float(direction) - half_width
 		var far_edge: float = near_edge + half_width * 2.0
-		# Ignore obstacles that are behind the enemy or much too far away.
 		if far_edge < -actor_half_width - 20.0 or near_edge > ray_length:
 			continue
 
-		# Proactive scan: the player must be at/past the obstacle's near side.
-		# Collision-triggered scan: the body has already hit this exact obstacle,
-		# so do not require the player to be beyond the far edge.
+		# Proactive scan only starts once the player is at/past the near side.
+		# A real collision bypasses this gate: the obstacle has already blocked us.
 		if not is_instance_valid(forced_obstacle) and target_distance < near_edge - actor_half_width:
 			continue
 
@@ -105,8 +110,6 @@ static func find_vault_path(
 	if travel < min_travel or travel > max_travel:
 		return {}
 
-	# The artwork has a roof/lid higher than the lower side collision box.
-	# This apex comfortably clears the taxi roof and dumpster lid.
 	var vault_height: float = maxf(158.0, best_half_height * 1.2 + 90.0)
 	return {
 		"start": actor.global_position,
