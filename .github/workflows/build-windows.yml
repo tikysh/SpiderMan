@@ -36,7 +36,7 @@ jobs:
           fi
 
       - name: Test Street Enemy Vault Targets
-        run: godot --headless --path . --script res://tests/enemy_vault_smoke.gd
+        run: godot --headless --path . res://tests/enemy_vault_smoke.tscn
 
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
