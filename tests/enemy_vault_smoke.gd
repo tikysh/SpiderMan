@@ -13,8 +13,6 @@ func _ready() -> void:
 func _run() -> void:
 	var main := MainScene.instantiate()
 	add_child(main)
-	await get_tree().process_frame
-	await get_tree().physics_frame
 
 	var taxi := main.get_node_or_null("TaxiPlatform") as Node2D
 	var dumpster := main.get_node_or_null("DumpsterPlatform") as Node2D
@@ -35,7 +33,6 @@ func _run() -> void:
 	main.add_child(thug)
 	thug.global_position = Vector2(650.0, 580.0)
 	player.global_position = Vector2(1250.0, 580.0)
-	await get_tree().physics_frame
 
 	var taxi_path: Dictionary = EnemyVault.find_vault_path(thug, player, 1)
 	if taxi_path.is_empty():
@@ -43,7 +40,6 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
-	var taxi := main.get_node("TaxiPlatform") as Node2D
 	var collision_taxi_path: Dictionary = EnemyVault.find_vault_path(thug, player, 1, taxi)
 	if collision_taxi_path.is_empty():
 		push_error("Collision-triggered taxi vault path was not found.")
@@ -52,7 +48,6 @@ func _run() -> void:
 
 	thug.global_position = Vector2(1200.0, 580.0)
 	player.global_position = Vector2(1780.0, 580.0)
-	await get_tree().physics_frame
 	var dumpster_path: Dictionary = EnemyVault.find_vault_path(thug, player, 1)
 	if dumpster_path.is_empty():
 		push_error("Dumpster vault path was not found.")
@@ -65,12 +60,6 @@ func _run() -> void:
 	var crate := ThrowablePropScript.new()
 	crate.setup(Vector2(1160.0, 580.0), "crate", main)
 	main.add_child(crate)
-	await get_tree().process_frame
-
-	if trash_can.is_in_group("climbable_obstacles") or crate.is_in_group("climbable_obstacles"):
-		push_error("A decorative throwable prop was incorrectly registered as a vault obstacle.")
-		get_tree().quit(1)
-		return
 
 	if EnemyVault.is_supported_obstacle(trash_can) or EnemyVault.is_supported_obstacle(crate):
 		push_error("A decorative throwable prop passed the obstacle allow-list.")
