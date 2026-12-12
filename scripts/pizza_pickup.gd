@@ -1,6 +1,6 @@
 extends Node2D
 
-var heal_amount: int = 22
+var heal_amount: int = 24
 var _time: float = 0.0
 
 
@@ -14,7 +14,8 @@ func _process(delta: float) -> void:
 
 	for player in get_tree().get_nodes_in_group("player"):
 		if is_instance_valid(player) and not player.is_dead:
-			if global_position.distance_to(player.global_position + Vector2(0, -25)) < 48.0:
+			if global_position.distance_to(player.global_position + Vector2(0, -25)) < 50.0:
+				SoundFX.play_sfx("pizza", 0.03)
 				player.heal(heal_amount)
 				queue_free()
 				return
@@ -23,7 +24,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var bob := sin(_time * 5.0) * 5.0
 	var c := Vector2(0, -18 + bob)
-	draw_circle(c, 20.0, Color(1.0, 0.9, 0.2, 0.28))
+	draw_circle(c, 22.0, Color(1.0, 0.9, 0.2, 0.28))
 
 	var slice := PackedVector2Array([
 		c + Vector2(-14, -10),

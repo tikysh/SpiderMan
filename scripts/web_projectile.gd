@@ -1,5 +1,8 @@
 extends Node2D
 
+const ComicPopupScript := preload("res://scripts/comic_popup.gd")
+const HitBurstScript := preload("res://scripts/hit_burst.gd")
+
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 1100.0
 var max_distance: float = 700.0
@@ -27,8 +30,11 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var hit_center: Vector2 = enemy.global_position + Vector2(0, -40)
-		if global_position.distance_to(hit_center) <= 38.0:
+		if global_position.distance_to(hit_center) <= 42.0:
 			enemy.apply_web(2.8)
+			var burst := HitBurstScript.new()
+			burst.setup(hit_center, Color.WHITE, 26.0)
+			get_parent().add_child(burst)
 			if owner_node and owner_node.has_method("on_web_hit"):
 				owner_node.on_web_hit(enemy)
 			queue_free()
