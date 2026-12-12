@@ -1,0 +1,302 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/spider_man.tscn" id="2_spidey"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(2400, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(60, 800)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cab"]
+size = Vector2(180, 56)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dumpster"]
+size = Vector2(130, 74)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Sky" type="ColorRect" parent="."]
+offset_right = 2200.0
+offset_bottom = 580.0
+color = Color(0.24, 0.62, 0.96, 1)
+
+[node name="BuildingsBack" type="Node2D" parent="."]
+
+[node name="B1" type="ColorRect" parent="BuildingsBack"]
+offset_left = 40.0
+offset_top = 150.0
+offset_right = 310.0
+offset_bottom = 580.0
+color = Color(0.21, 0.25, 0.42, 1)
+
+[node name="B2" type="ColorRect" parent="BuildingsBack"]
+offset_left = 360.0
+offset_top = 90.0
+offset_right = 680.0
+offset_bottom = 580.0
+color = Color(0.32, 0.22, 0.38, 1)
+
+[node name="B3" type="ColorRect" parent="BuildingsBack"]
+offset_left = 740.0
+offset_top = 170.0
+offset_right = 1090.0
+offset_bottom = 580.0
+color = Color(0.18, 0.34, 0.45, 1)
+
+[node name="B4" type="ColorRect" parent="BuildingsBack"]
+offset_left = 1150.0
+offset_top = 110.0
+offset_right = 1510.0
+offset_bottom = 580.0
+color = Color(0.29, 0.24, 0.44, 1)
+
+[node name="B5" type="ColorRect" parent="BuildingsBack"]
+offset_left = 1580.0
+offset_top = 140.0
+offset_right = 2120.0
+offset_bottom = 580.0
+color = Color(0.22, 0.28, 0.39, 1)
+
+[node name="PizzaSign" type="ColorRect" parent="BuildingsBack"]
+offset_left = 430.0
+offset_top = 240.0
+offset_right = 610.0
+offset_bottom = 296.0
+color = Color(0.95, 0.2, 0.22, 1)
+
+[node name="PizzaSignText" type="Label" parent="BuildingsBack/PizzaSign"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.2, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "JOE'S PIZZA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Road" type="ColorRect" parent="."]
+offset_top = 580.0
+offset_right = 2200.0
+offset_bottom = 720.0
+color = Color(0.17, 0.18, 0.22, 1)
+
+[node name="Curb" type="ColorRect" parent="."]
+offset_top = 572.0
+offset_right = 2200.0
+offset_bottom = 584.0
+color = Color(0.45, 0.46, 0.52, 1)
+
+[node name="FloorBody" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="FloorShape" type="CollisionShape2D" parent="FloorBody"]
+position = Vector2(1100, 660)
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftWall" type="CollisionShape2D" parent="FloorBody"]
+position = Vector2(-30, 320)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="CollisionShape2D" parent="FloorBody"]
+position = Vector2(2230, 320)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="TaxiPlatform" type="StaticBody2D" parent="."]
+position = Vector2(880, 552)
+collision_layer = 1
+collision_mask = 0
+
+[node name="TaxiBody" type="ColorRect" parent="TaxiPlatform"]
+offset_left = -90.0
+offset_top = -28.0
+offset_right = 90.0
+offset_bottom = 28.0
+color = Color(0.98, 0.78, 0.08, 1)
+
+[node name="TaxiRoof" type="ColorRect" parent="TaxiPlatform"]
+offset_left = -48.0
+offset_top = -54.0
+offset_right = 44.0
+offset_bottom = -28.0
+color = Color(0.98, 0.84, 0.22, 1)
+
+[node name="TaxiShape" type="CollisionShape2D" parent="TaxiPlatform"]
+shape = SubResource("RectangleShape2D_cab")
+
+[node name="DumpsterPlatform" type="StaticBody2D" parent="."]
+position = Vector2(1460, 543)
+collision_layer = 1
+collision_mask = 0
+
+[node name="DumpsterRect" type="ColorRect" parent="DumpsterPlatform"]
+offset_left = -65.0
+offset_top = -37.0
+offset_right = 65.0
+offset_bottom = 37.0
+color = Color(0.14, 0.55, 0.28, 1)
+
+[node name="DumpsterShape" type="CollisionShape2D" parent="DumpsterPlatform"]
+shape = SubResource("RectangleShape2D_dumpster")
+
+[node name="SpiderMan" parent="." instance=ExtResource("2_spidey")]
+position = Vector2(400, 580)
+
+[node name="Camera2D" type="Camera2D" parent="SpiderMan"]
+position = Vector2(0, -110)
+limit_left = 0
+limit_top = 0
+limit_right = 2200
+limit_bottom = 720
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopLeft" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 340.0
+offset_bottom = 90.0
+
+[node name="HPBack" type="ColorRect" parent="HUD/TopLeft"]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 28.0
+color = Color(0.08, 0.08, 0.1, 1)
+
+[node name="HPFill" type="ColorRect" parent="HUD/TopLeft/HPBack"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 276.0
+offset_bottom = 24.0
+color = Color(0.92, 0.14, 0.2, 1)
+
+[node name="HPLabel" type="Label" parent="HUD/TopLeft"]
+layout_mode = 0
+offset_top = 34.0
+offset_right = 220.0
+offset_bottom = 62.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+text = "HP: 100 / 100"
+
+[node name="TopCenter" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -140.0
+offset_top = 20.0
+offset_right = 140.0
+offset_bottom = 70.0
+grow_horizontal = 2
+
+[node name="WaveLabel" type="Label" parent="HUD/TopCenter"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.18, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 28
+text = "ВОЛНА 1"
+horizontal_alignment = 1
+
+[node name="TopRight" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 110.0
+grow_horizontal = 0
+
+[node name="ScoreLabel" type="Label" parent="HUD/TopRight"]
+layout_mode = 0
+offset_right = 276.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "ОЧКИ: 0"
+horizontal_alignment = 2
+
+[node name="ComboLabel" type="Label" parent="HUD/TopRight"]
+visible = false
+layout_mode = 0
+offset_top = 40.0
+offset_right = 276.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(1, 0.72, 0.12, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 28
+text = "COMBO x2!"
+horizontal_alignment = 2
+
+[node name="ControlsHint" type="Label" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16
+text = "A/D: Бег | W/Space: Прыжок x2 | J/ЛКМ: Комбо-удар | K/ПКМ: Паутина THWIP! | L/Shift: Рывок Web-Zip | E: Притянуть | R: Рестарт"
+horizontal_alignment = 1
+
+[node name="GameOverPanel" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="Label" type="Label" parent="HUD/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -60.0
+offset_right = 260.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.28, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 38
+text = "ПАУК В НОКАУТЕ!
+Нажми R для рестарта"
+horizontal_alignment = 1
+vertical_alignment = 1

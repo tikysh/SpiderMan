@@ -1,0 +1,218 @@
+extends CharacterBody2D
+class_name Thug
+
+signal defeated(thug: Thug)
+
+const GRAVITY := 1950.0
+const MOVE_SPEED := 155.0
+
+enum State { CHASE, WINDUP, ATTACK, HURT, WEBBED }
+
+var max_hp: int = 75
+var hp: int = 75
+var is_dead: bool = false
+var facing: int = -1
+
+var _state: State = State.CHASE
+var _state_timer: float = 0.0
+var _web_timer: float = 0.0
+var _attack_cooldown: float = 0.0
+var _anim_time: float = 0.0
+var _jacket_color: Color = Color(0.45, 0.25, 0.72)
+
+var target_player: Node2D = null
+
+const HIT_QUIPS := [
+	"Ой, мамочки!",
+	"Я просто за пиццей шёл!",
+	"Больно же!",
+	"Отдай фотик!",
+	"Это всё Док Ок!",
+]
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	var palette := [
+		Color(0.48, 0.25, 0.78),
+		Color(0.95, 0.48, 0.14),
+		Color(0.2, 0.68, 0.42),
+	]
+	_jacket_color = palette.pick_random()
+
+
+func is_webbed() -> bool:
+	return _web_timer > 0.0
+
+
+func apply_web(duration: float) -> void:
+	if is_dead:
+		return
+	_web_timer = max(_web_timer, duration)
+	_state = State.WEBBED
+	_state_timer = _web_timer
+	queue_redraw()
+
+
+func take_hit(amount: int, knockback: Vector2) -> void:
+	if is_dead:
+		return
+	hp = max(0, hp - amount)
+	velocity = knockback
+	_state = State.HURT
+	_state_timer = 0.28
+
+	if randf() < 0.35 and hp > 0:
+		_spawn_popup(global_position + Vector2(0, -104), HIT_QUIPS.pick_random(), Color.WHITE, true, 1.0)
+
+	if hp <= 0:
+		_die()
+
+
+func _die() -> void:
+	is_dead = true
+	_spawn_popup(global_position + Vector2(0, -85), "K.O.!", Color(1.0, 0.3, 0.3), false, 0.85)
+	emit_signal("defeated", self)
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(queue_free)
+
+
+func _physics_process(delta: float) -> void:
+	_anim_time += delta
+	if not is_on_floor():
+		velocity.y += GRAVITY * delta
+
+	if is_dead:
+		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
+		move_and_slide()
+		queue_redraw()
+		return
+
+	if _attack_cooldown > 0.0:
+		_attack_cooldown -= delta
+
+	if _web_timer > 0.0:
+		_web_timer -= delta
+		if _web_timer <= 0.0 and _state == State.WEBBED:
+			_state = State.CHASE
+
+	match _state:
+		State.HURT:
+			_state_timer -= delta
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			if _state_timer <= 0.0:
+				_state = State.WEBBED if _web_timer > 0.0 else State.CHASE
+		State.WEBBED:
+			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+		State.WINDUP:
+			_state_timer -= delta
+			velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
+			if _state_timer <= 0.0:
+				_do_swing()
+		State.ATTACK:
+			_state_timer -= delta
+			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+			if _state_timer <= 0.0:
+				_state = State.CHASE
+		State.CHASE:
+			_chase_logic(delta)
+
+	move_and_slide()
+	queue_redraw()
+
+
+func _chase_logic(delta: float) -> void:
+	if not is_instance_valid(target_player) or target_player.is_dead:
+		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
+		return
+
+	var dx := target_player.global_position.x - global_position.x
+	var dy := absf(target_player.global_position.y - global_position.y)
+	facing = 1 if dx >= 0.0 else -1
+
+	if absf(dx) <= 68.0 and dy <= 60.0 and _attack_cooldown <= 0.0:
+		_state = State.WINDUP
+		_state_timer = 0.48
+		return
+
+	if absf(dx) > 58.0:
+		velocity.x = move_toward(velocity.x, facing * MOVE_SPEED, 1200.0 * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+
+
+func _do_swing() -> void:
+	_state = State.ATTACK
+	_state_timer = 0.25
+	_attack_cooldown = 1.25
+	if is_instance_valid(target_player) and not target_player.is_dead:
+		var dist := global_position.distance_to(target_player.global_position)
+		if dist <= 82.0:
+			target_player.take_damage(12, Vector2(facing * 260.0, -220.0))
+
+
+func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: float) -> void:
+	var p := ComicPopup.new()
+	p.setup(pos, msg, col, speech, dur)
+	get_parent().add_child(p)
+
+
+func _draw() -> void:
+	var f := float(facing)
+	var walking := _state == State.CHASE and abs(velocity.x) > 15.0
+	var stride := sin(_anim_time * 10.0) * 10.0 if walking else 0.0
+	var bob := abs(sin(_anim_time * 10.0)) * -3.0 if walking else 0.0
+
+	var pants := Color(0.18, 0.22, 0.3)
+	var skin := Color(0.96, 0.78, 0.62)
+	var outline := Color.BLACK
+
+	# Legs
+	_draw_limb(Vector2(-7, -30 + bob), Vector2(-10 - stride, 0), pants, 11.0)
+	_draw_limb(Vector2(7, -30 + bob), Vector2(10 + stride, 0), pants, 11.0)
+
+	# Torso
+	var body := Rect2(-16, -64 + bob, 32, 36)
+	draw_rect(body, _jacket_color, true)
+	draw_rect(body, outline, false, 3.0)
+
+	# Head + sunglasses
+	var head := Vector2(0, -78 + bob)
+	draw_circle(head, 16.0, outline)
+	draw_circle(head, 13.5, skin)
+	# Beanie
+	draw_arc(head + Vector2(0, -4), 14.0, PI, TAU, 12, Color(0.15, 0.15, 0.18), 8.0)
+	# Sunglasses
+	draw_rect(Rect2(head.x + (1.0 * f) - 6, head.y - 4, 14, 6), outline, true)
+
+	# Attacking / idle arm
+	if _state == State.ATTACK:
+		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(36 * f, -50 + bob), _jacket_color, 9.0)
+	else:
+		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(18 * f, -38 + bob), _jacket_color, 9.0)
+
+	# Webbed cocoon lines
+	if is_webbed():
+		for i in range(5):
+			var y_off := -62.0 + float(i) * 10.0
+			draw_line(Vector2(-18, y_off), Vector2(18, y_off + 6), Color.WHITE, 3.0)
+			draw_line(Vector2(-18, y_off + 6), Vector2(18, y_off), Color.WHITE, 2.5)
+
+	# Windup warning (!)
+	if _state == State.WINDUP:
+		draw_circle(Vector2(0, -108), 11.0, Color(1.0, 0.85, 0.1))
+		draw_circle(Vector2(0, -108), 11.0, outline, false)
+		draw_line(Vector2(0, -115), Vector2(0, -106), outline, 3.5)
+		draw_circle(Vector2(0, -102), 2.0, outline)
+
+	# Mini HP bar
+	if not is_dead and hp < max_hp:
+		var ratio := float(hp) / float(max_hp)
+		draw_rect(Rect2(-22, -98, 44, 7), outline, true)
+		draw_rect(Rect2(-20, -96, 40 * ratio, 3), Color(0.95, 0.2, 0.25), true)
+
+
+func _draw_limb(from_p: Vector2, to_p: Vector2, col: Color, width: float) -> void:
+	draw_line(from_p, to_p, Color.BLACK, width + 5.0)
+	draw_line(from_p, to_p, col, width)

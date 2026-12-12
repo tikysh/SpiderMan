@@ -1,0 +1,34 @@
+extends Node
+
+func _enter_tree() -> void:
+	_setup_actions()
+
+
+func _setup_actions() -> void:
+	_bind_keys("move_left", [KEY_A, KEY_LEFT])
+	_bind_keys("move_right", [KEY_D, KEY_RIGHT])
+	_bind_keys("jump", [KEY_W, KEY_UP, KEY_SPACE])
+	_bind_keys("attack", [KEY_J, KEY_Z])
+	_bind_mouse("attack", MOUSE_BUTTON_LEFT)
+	_bind_keys("web_shot", [KEY_K, KEY_X])
+	_bind_mouse("web_shot", MOUSE_BUTTON_RIGHT)
+	_bind_keys("web_zip", [KEY_L, KEY_C, KEY_SHIFT])
+	_bind_keys("web_pull", [KEY_E, KEY_Q])
+	_bind_keys("restart_game", [KEY_R])
+
+
+func _bind_keys(action_name: String, keys: Array[Key]) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for key in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = key
+		InputMap.action_add_event(action_name, ev)
+
+
+func _bind_mouse(action_name: String, button: MouseButton) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action_name, ev)

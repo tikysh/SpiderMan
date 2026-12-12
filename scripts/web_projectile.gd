@@ -1,0 +1,46 @@
+extends Node2D
+class_name WebProjectile
+
+var direction: Vector2 = Vector2.RIGHT
+var speed: float = 1100.0
+var max_distance: float = 700.0
+var origin_pos: Vector2 = Vector2.ZERO
+var owner_node: Node2D = null
+
+var _traveled: float = 0.0
+
+
+func setup(start_pos: Vector2, dir: Vector2, shooter: Node2D) -> void:
+	global_position = start_pos
+	origin_pos = start_pos
+	direction = dir.normalized()
+	owner_node = shooter
+	z_index = 20
+
+
+func _process(delta: float) -> void:
+	var step := speed * delta
+	global_position += direction * step
+	_traveled += step
+	queue_redraw()
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+		var hit_center: Vector2 = enemy.global_position + Vector2(0, -40)
+		if global_position.distance_to(hit_center) <= 38.0:
+			enemy.apply_web(2.8)
+			if owner_node and owner_node.has_method("on_web_hit"):
+				owner_node.on_web_hit(enemy)
+			queue_free()
+			return
+
+	if _traveled >= max_distance:
+		queue_free()
+
+
+func _draw() -> void:
+	var local_origin := to_local(origin_pos)
+	draw_line(local_origin, Vector2.ZERO, Color(1, 1, 1, 0.85), 3.0)
+	draw_circle(Vector2.ZERO, 9.0, Color.BLACK)
+	draw_circle(Vector2.ZERO, 6.5, Color.WHITE)
