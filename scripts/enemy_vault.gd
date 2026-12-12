@@ -1,42 +1,57 @@
 extends RefCounted
 
-# Only level-authored physical obstacles belong to this group:
-# TaxiPlatform and DumpsterPlatform. Small throwable props are deliberately excluded.
+const ALLOWED_OBSTACLE_NAMES := ["TaxiPlatform", "DumpsterPlatform"]
+
+static func is_supported_obstacle(obstacle: Node2D) -> bool:
+	if not is_instance_valid(obstacle):
+		return false
+	return obstacle.is_in_group("climbable_obstacles") and ALLOWED_OBSTACLE_NAMES.has(String(obstacle.name))
+
+
 static func find_vault_path(
 	actor: CharacterBody2D,
 	target: Node2D,
 	direction: int,
+	forced_obstacle: Node2D = null,
 	ray_length: float = 380.0,
-	min_target_distance: float = 36.0,
 	min_travel: float = 48.0,
 	max_travel: float = 520.0,
-	landing_margin: float = 18.0
+	landing_margin: float = 20.0
 ) -> Dictionary:
 	if not is_instance_valid(actor) or not is_instance_valid(target) or direction == 0:
 		return {}
 
 	var actor_half_width: float = 20.0
 	var actor_half_height: float = 43.0
+	var actor_center_y: float = actor.global_position.y
 	var actor_shape := actor.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if actor_shape != null and actor_shape.shape is RectangleShape2D:
 		var actor_rect := actor_shape.shape as RectangleShape2D
 		actor_half_width = actor_rect.size.x * 0.5
 		actor_half_height = actor_rect.size.y * 0.5
+		actor_center_y = actor_shape.global_position.y
 
 	var target_distance: float = (target.global_position.x - actor.global_position.x) * float(direction)
-	if target_distance < min_target_distance:
+	if target_distance <= 0.0:
 		return {}
+
+	var candidates: Array = []
+	if is_instance_valid(forced_obstacle):
+		if is_supported_obstacle(forced_obstacle):
+			candidates.append(forced_obstacle)
+	else:
+		for candidate in actor.get_tree().get_nodes_in_group("climbable_obstacles"):
+			if candidate is Node2D and is_supported_obstacle(candidate as Node2D):
+				candidates.append(candidate)
 
 	var best_shape: CollisionShape2D = null
 	var best_near_edge: float = INF
 	var best_half_width: float = 0.0
 	var best_half_height: float = 0.0
+	var actor_top: float = actor_center_y - actor_half_height
+	var actor_bottom: float = actor_center_y + actor_half_height
 
-	# Read the actual authored collision shapes directly. This avoids raycasts
-	# that start inside a vehicle or get blocked by unrelated decorative props.
-	for candidate in actor.get_tree().get_nodes_in_group("climbable_obstacles"):
-		if not is_instance_valid(candidate) or not (candidate is Node2D):
-			continue
+	for candidate in candidates:
 		var obstacle := candidate as Node2D
 		var obstacle_shape: CollisionShape2D = null
 		for child in obstacle.get_children():
@@ -61,17 +76,19 @@ static func find_vault_path(
 
 		var near_edge: float = (obstacle_shape.global_position.x - actor.global_position.x) * float(direction) - half_width
 		var far_edge: float = near_edge + half_width * 2.0
-		# It must be in front of the enemy, near enough, and between enemy and target.
-		if far_edge < -actor_half_width - 8.0 or near_edge > ray_length:
-			continue
-		if target_distance < far_edge - 8.0:
+		# Ignore obstacles that are behind the enemy or much too far away.
+		if far_edge < -actor_half_width - 20.0 or near_edge > ray_length:
 			continue
 
-		# Ignore props whose collider does not rise into the character's body.
+		# Proactive scan: the player must be at/past the obstacle's near side.
+		# Collision-triggered scan: the body has already hit this exact obstacle,
+		# so do not require the player to be beyond the far edge.
+		if not is_instance_valid(forced_obstacle) and target_distance < near_edge - actor_half_width:
+			continue
+
 		var obstacle_top: float = obstacle_shape.global_position.y - half_height
 		var obstacle_bottom: float = obstacle_shape.global_position.y + half_height
-		var enemy_body_top: float = actor.global_position.y - actor_half_height
-		if obstacle_bottom < enemy_body_top + 8.0 or obstacle_top > actor.global_position.y + 4.0:
+		if obstacle_bottom < actor_top + 8.0 or obstacle_top > actor_bottom - 8.0:
 			continue
 
 		if near_edge < best_near_edge:
@@ -88,8 +105,9 @@ static func find_vault_path(
 	if travel < min_travel or travel > max_travel:
 		return {}
 
-	# Clear the drawn taxi roof / dumpster lid, not merely the lower collision box.
-	var vault_height: float = maxf(150.0, best_half_height * 2.0 + 92.0)
+	# The artwork has a roof/lid higher than the lower side collision box.
+	# This apex comfortably clears the taxi roof and dumpster lid.
+	var vault_height: float = maxf(158.0, best_half_height * 1.2 + 90.0)
 	return {
 		"start": actor.global_position,
 		"end": Vector2(landing_x, actor.global_position.y),

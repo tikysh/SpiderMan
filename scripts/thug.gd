@@ -146,6 +146,7 @@ func _physics_process(delta: float) -> void:
 			_chase_logic(delta)
 
 	move_and_slide()
+	_try_start_vault_from_collision()
 	queue_redraw()
 
 
@@ -176,13 +177,36 @@ func _try_start_vault() -> bool:
 	var path: Dictionary = EnemyVault.find_vault_path(self, target_player, facing)
 	if path.is_empty():
 		return false
+	_begin_vault(path)
+	return true
+
+
+func _begin_vault(path: Dictionary) -> void:
 	_vault_start = path["start"]
 	_vault_end = path["end"]
 	_vault_duration = clampf(float(path["distance"]) / 320.0, 0.48, 0.94)
 	_vault_height = float(path["height"])
 	_vault_timer = _vault_duration
 	velocity = Vector2.ZERO
-	return true
+
+
+func _try_start_vault_from_collision() -> void:
+	if is_dead or _vault_timer > 0.0 or _vault_cooldown > 0.0:
+		return
+	if _state != State.CHASE or not is_instance_valid(target_player):
+		return
+	for i in range(get_slide_collision_count()):
+		var collision := get_slide_collision(i)
+		var obstacle := collision.get_collider() as Node2D
+		if not EnemyVault.is_supported_obstacle(obstacle):
+			continue
+		# The collision normal must point back against our current travel direction.
+		if collision.get_normal().x * float(facing) > -0.45:
+			continue
+		var path: Dictionary = EnemyVault.find_vault_path(self, target_player, facing, obstacle)
+		if not path.is_empty():
+			_begin_vault(path)
+			return
 
 func _advance_vault(delta: float) -> void:
 	_vault_timer = maxf(0.0, _vault_timer - delta)
