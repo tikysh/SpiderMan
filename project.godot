@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 InputSetup="*res://scripts/input_setup.gd"
+SoundFX="*res://scripts/sound_fx.gd"
 
 [display]
 

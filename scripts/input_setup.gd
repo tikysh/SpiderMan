@@ -7,6 +7,8 @@ func _enter_tree() -> void:
 func _setup_actions() -> void:
 	_bind_keys("move_left", [KEY_A, KEY_LEFT])
 	_bind_keys("move_right", [KEY_D, KEY_RIGHT])
+	_bind_keys("move_up", [KEY_W, KEY_UP])
+	_bind_keys("move_down", [KEY_S, KEY_DOWN])
 	_bind_keys("jump", [KEY_W, KEY_UP, KEY_SPACE])
 	_bind_keys("attack", [KEY_J, KEY_Z])
 	_bind_mouse("attack", MOUSE_BUTTON_LEFT)
@@ -14,6 +16,11 @@ func _setup_actions() -> void:
 	_bind_mouse("web_shot", MOUSE_BUTTON_RIGHT)
 	_bind_keys("web_zip", [KEY_L, KEY_C, KEY_SHIFT])
 	_bind_keys("web_pull", [KEY_E, KEY_Q])
+	_bind_keys("ultimate", [KEY_F, KEY_U])
+	_bind_keys("switch_hero", [KEY_TAB])
+	_bind_keys("select_1", [KEY_1])
+	_bind_keys("select_2", [KEY_2])
+	_bind_keys("confirm", [KEY_ENTER, KEY_KP_ENTER])
 	_bind_keys("restart_game", [KEY_R])
 
 
