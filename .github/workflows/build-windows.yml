@@ -1,0 +1,37 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Export Windows Desktop
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Create Build Directory
+        run: mkdir -p build/windows
+
+      - name: Import Project Assets
+        run: godot --headless --import
+
+      - name: Export Windows Desktop
+        run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
+
+      - name: Upload SpiderMan-Win64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpiderMan-Win64
+          path: build/windows/
