@@ -22,6 +22,7 @@ var _web_timer: float = 0.0
 var _attack_cooldown: float = 0.0
 var _anim_time: float = 0.0
 var _jacket_color: Color = Color(0.45, 0.25, 0.72)
+var _variant: int = 0
 var _vault_timer: float = 0.0
 var _vault_duration: float = 0.68
 var _vault_cooldown: float = 0.0
@@ -48,7 +49,8 @@ func _ready() -> void:
 		Color(0.95, 0.48, 0.14),
 		Color(0.2, 0.68, 0.42),
 	]
-	_jacket_color = palette.pick_random()
+	_variant = randi_range(0, palette.size() - 1)
+	_jacket_color = palette[_variant]
 	queue_redraw()
 
 
@@ -209,68 +211,135 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 	get_parent().add_child(p)
 
 
+
 func _draw() -> void:
 	var f := float(facing)
 	var walking := _state == State.CHASE and absf(velocity.x) > 15.0
 	var vaulting := _vault_timer > 0.0
-	var stride := sin(_anim_time * 10.0) * 10.0 if walking else 0.0
-	var bob := absf(sin(_anim_time * 10.0)) * -3.0 if walking else 0.0
-	var left_knee := Vector2(-10.0 - stride, -15.0 + bob)
-	var right_knee := Vector2(10.0 + stride, -15.0 + bob)
-	var left_foot := Vector2(-12.0 - stride * 1.8, 0.0)
-	var right_foot := Vector2(12.0 + stride * 1.8, 0.0)
+	var stride := sin(_anim_time * 10.0) * 9.0 if walking else 0.0
+	var bob := absf(sin(_anim_time * 10.0)) * -2.8 if walking else 0.0
+	var ink := Color(0.035, 0.04, 0.065)
+	var jacket := _jacket_color
+	var jacket_shadow := jacket.darkened(0.32)
+	var pants := Color(0.13, 0.16, 0.22) if _variant % 2 == 0 else Color(0.24, 0.19, 0.16)
+	var skin := Color(0.9, 0.68, 0.52)
+	var shirt := Color(0.84, 0.82, 0.72) if _variant % 2 == 0 else Color(0.16, 0.18, 0.22)
+	var tuck := sin((1.0 - _vault_timer / maxf(_vault_duration, 0.001)) * PI) if vaulting else 0.0
+
+	var left_knee := Vector2(-12.0 - stride, -18.0 + bob)
+	var right_knee := Vector2(12.0 + stride, -19.0 + bob)
+	var left_foot := Vector2(-14.0 - stride * 1.7, -1.0)
+	var right_foot := Vector2(14.0 + stride * 1.7, -1.0)
 	if vaulting:
-		var tuck := sin((1.0 - _vault_timer / _vault_duration) * PI)
-		left_knee = Vector2(-15.0, -20.0 - tuck * 10.0)
-		right_knee = Vector2(15.0, -25.0 - tuck * 8.0)
-		left_foot = Vector2(-22.0, -10.0 - tuck * 9.0)
-		right_foot = Vector2(20.0, -13.0 - tuck * 8.0)
+		left_knee = Vector2(-15.0, -25.0 - tuck * 10.0)
+		right_knee = Vector2(15.0, -28.0 - tuck * 9.0)
+		left_foot = Vector2(-22.0, -14.0 - tuck * 9.0)
+		right_foot = Vector2(21.0, -16.0 - tuck * 8.0)
 
-	var pants := Color(0.18, 0.22, 0.3)
-	var skin := Color(0.96, 0.78, 0.62)
-	var outline := Color.BLACK
-
-	_draw_limb(Vector2(-7, -30 + bob), left_knee, pants, 11.0)
+	_draw_limb(Vector2(-8.0, -39.0 + bob), left_knee, pants, 11.5)
 	_draw_limb(left_knee, left_foot, pants.lightened(0.08), 9.0)
-	_draw_limb(Vector2(7, -30 + bob), right_knee, pants, 11.0)
+	_draw_limb(Vector2(8.0, -39.0 + bob), right_knee, pants, 11.5)
 	_draw_limb(right_knee, right_foot, pants.lightened(0.08), 9.0)
+	var shoe_left := PackedVector2Array([left_foot + Vector2(-6.0, -4.0), left_foot + Vector2(9.0, -3.0), left_foot + Vector2(12.0, 3.0), left_foot + Vector2(-8.0, 3.0)])
+	var shoe_right := PackedVector2Array([right_foot + Vector2(-6.0, -4.0), right_foot + Vector2(9.0, -3.0), right_foot + Vector2(12.0, 3.0), right_foot + Vector2(-8.0, 3.0)])
+	draw_polygon(shoe_left, PackedColorArray([Color(0.12, 0.13, 0.16)]))
+	draw_polyline(PackedVector2Array([shoe_left[0], shoe_left[1], shoe_left[2], shoe_left[3], shoe_left[0]]), ink, 2.0)
+	draw_polygon(shoe_right, PackedColorArray([Color(0.12, 0.13, 0.16)]))
+	draw_polyline(PackedVector2Array([shoe_right[0], shoe_right[1], shoe_right[2], shoe_right[3], shoe_right[0]]), ink, 2.0)
+	draw_line(left_foot + Vector2(-1.0, -1.0), left_foot + Vector2(6.0, -1.0), Color(0.62, 0.63, 0.66), 1.2)
+	draw_line(right_foot + Vector2(-1.0, -1.0), right_foot + Vector2(6.0, -1.0), Color(0.62, 0.63, 0.66), 1.2)
 
-	var body := Rect2(-16, -64 + bob, 32, 36)
-	draw_rect(body, _jacket_color, true)
-	draw_rect(body, outline, false, 3.0)
+	var shoulder_back := Vector2(-12.0 * f, -82.0 + bob)
+	var shoulder_front := Vector2(13.0 * f, -82.0 + bob)
+	_draw_limb(shoulder_back, shoulder_back + Vector2(-8.0 * f, 16.0), jacket_shadow, 9.0)
+	_draw_limb(shoulder_back + Vector2(-8.0 * f, 16.0), shoulder_back + Vector2(-10.0 * f, 30.0), jacket, 7.5)
+	var torso := PackedVector2Array([
+		Vector2(-13.0, -91.0 + bob), Vector2(13.0, -91.0 + bob),
+		Vector2(21.0, -77.0 + bob), Vector2(16.0, -42.0 + bob),
+		Vector2(10.0, -37.0 + bob), Vector2(-12.0, -37.0 + bob),
+		Vector2(-19.0, -46.0 + bob), Vector2(-20.0, -77.0 + bob)
+	])
+	draw_polygon(torso, PackedColorArray([jacket]))
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[0]]), ink, 3.2)
+	var shirt_pts := PackedVector2Array([Vector2(-7.0, -87.0 + bob), Vector2(7.0, -87.0 + bob), Vector2(6.0, -45.0 + bob), Vector2(-5.0, -45.0 + bob)])
+	draw_polygon(shirt_pts, PackedColorArray([shirt]))
+	draw_polygon(PackedVector2Array([Vector2(-14.0, -86.0 + bob), Vector2(-5.0, -75.0 + bob), Vector2(-1.0, -62.0 + bob), Vector2(-10.0, -68.0 + bob)]), PackedColorArray([jacket_shadow]))
+	draw_polygon(PackedVector2Array([Vector2(14.0, -86.0 + bob), Vector2(5.0, -75.0 + bob), Vector2(1.0, -62.0 + bob), Vector2(10.0, -68.0 + bob)]), PackedColorArray([jacket.lightened(0.12)]))
+	draw_line(Vector2(0.0, -61.0 + bob), Vector2(0.0, -39.0 + bob), ink, 1.8)
+	draw_rect(Rect2(-14.0, -58.0 + bob, 8.0, 10.0), jacket_shadow, true)
+	draw_rect(Rect2(-14.0, -58.0 + bob, 8.0, 10.0), ink, false, 1.3)
+	draw_line(Vector2(8.0, -48.0 + bob), Vector2(15.0, -52.0 + bob), Color(0.85, 0.72, 0.22), 2.0)
 
-	var head := Vector2(0, -78 + bob)
-	draw_circle(head, 16.0, outline)
-	draw_circle(head, 13.5, skin)
-	draw_arc(head + Vector2(0, -4), 14.0, PI, TAU, 12, Color(0.15, 0.15, 0.18), 8.0)
-	draw_rect(Rect2(head.x + (1.0 * f) - 6, head.y - 4, 14, 6), outline, true)
-
-	_draw_limb(Vector2(-8 * f, -54 + bob), Vector2(-18 * f, -39 + bob), _jacket_color.darkened(0.12), 8.0)
-	if vaulting:
-		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(27 * f, -82 + bob), _jacket_color, 9.0)
-	elif _state == State.ATTACK:
-		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(36 * f, -50 + bob), _jacket_color, 9.0)
+	var head := Vector2(0.0, -107.0 + bob)
+	_draw_oval(head, 14.5, 17.0, skin, ink, 2.4)
+	draw_circle(head + Vector2(-14.0, 0.0), 3.2, skin)
+	draw_circle(head + Vector2(14.0, 0.0), 3.2, skin)
+	match _variant:
+		0:
+			draw_arc(head + Vector2(0.0, -4.0), 15.0, PI, TAU, 18, ink, 7.0)
+			draw_rect(Rect2(-15.0, -121.0 + bob, 30.0, 5.0), jacket_shadow, true)
+			draw_rect(Rect2(-15.0, -121.0 + bob, 30.0, 5.0), ink, false, 1.5)
+		1:
+			draw_polygon(PackedVector2Array([head + Vector2(-13.0, -5.0), head + Vector2(-10.0, -18.0), head + Vector2(-2.0, -12.0), head + Vector2(4.0, -20.0), head + Vector2(13.0, -4.0)]), PackedColorArray([Color(0.08, 0.07, 0.08)]))
+		2:
+			draw_arc(head, 15.0, PI, TAU, 18, ink, 8.0)
+			draw_rect(Rect2(-13.0, -117.0 + bob, 26.0, 8.0), Color(0.12, 0.13, 0.17), true)
+			draw_rect(Rect2(-13.0, -117.0 + bob, 26.0, 8.0), ink, false, 1.5)
+		_:
+			draw_arc(head + Vector2(0.0, -2.0), 15.0, PI, TAU, 18, Color(0.11, 0.08, 0.07), 6.0)
+	draw_line(head + Vector2(-8.0, -3.0), head + Vector2(-2.0, -4.0), ink, 2.0)
+	draw_line(head + Vector2(3.0, -4.0), head + Vector2(9.0, -2.0), ink, 2.0)
+	_draw_oval(head + Vector2(-5.0 * f, 0.0), 2.6, 1.8, Color.WHITE, ink, 0.8)
+	_draw_oval(head + Vector2(4.0 * f, 0.0), 2.6, 1.8, Color.WHITE, ink, 0.8)
+	draw_circle(head + Vector2(1.0 * f, 4.0), 1.6, Color(0.62, 0.39, 0.3))
+	if _variant == 1 or _variant == 3:
+		draw_rect(Rect2(-12.0, -103.0 + bob, 24.0, 8.0), Color(0.57, 0.08, 0.12), true)
+		draw_line(Vector2(-12.0, -103.0 + bob), Vector2(12.0, -103.0 + bob), ink, 1.5)
 	else:
-		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(18 * f, -38 + bob), _jacket_color, 9.0)
+		draw_line(head + Vector2(-3.0, 8.0), head + Vector2(5.0, 8.0), Color(0.25, 0.12, 0.12), 1.6)
+
+	var elbow := shoulder_front + Vector2(9.0 * f, 15.0)
+	var hand := elbow + Vector2(5.0 * f, 13.0)
+	if vaulting:
+		elbow = shoulder_front + Vector2(12.0 * f, -11.0 - tuck * 3.0)
+		hand = elbow + Vector2(13.0 * f, -11.0)
+	elif _state == State.ATTACK:
+		elbow = shoulder_front + Vector2(18.0 * f, 8.0)
+		hand = elbow + Vector2(18.0 * f, -2.0)
+	elif _state == State.WINDUP:
+		elbow = shoulder_front + Vector2(3.0 * f, -14.0)
+		hand = elbow + Vector2(-4.0 * f, -7.0)
+	_draw_limb(shoulder_front, elbow, jacket, 9.5)
+	_draw_limb(elbow, hand, jacket_shadow, 8.0)
+	draw_circle(hand, 5.5, ink)
+	draw_circle(hand, 3.7, Color(0.62, 0.43, 0.31))
 
 	if is_webbed():
 		for i in range(5):
-			var y_off := -62.0 + float(i) * 10.0
-			draw_line(Vector2(-18, y_off), Vector2(18, y_off + 6), Color.WHITE, 3.0)
-			draw_line(Vector2(-18, y_off + 6), Vector2(18, y_off), Color.WHITE, 2.5)
-
+			var y_off := -82.0 + float(i) * 11.0
+			draw_line(Vector2(-19.0, y_off), Vector2(19.0, y_off + 7.0), Color.WHITE, 2.8)
+			draw_line(Vector2(-19.0, y_off + 7.0), Vector2(19.0, y_off), Color.WHITE, 2.2)
 	if _state == State.WINDUP:
-		draw_circle(Vector2(0, -112), 11.0, Color(1.0, 0.85, 0.1))
-		draw_arc(Vector2(0, -112), 11.0, 0.0, TAU, 16, outline, 2.5)
-		draw_line(Vector2(0, -119), Vector2(0, -110), outline, 3.5)
-		draw_circle(Vector2(0, -106), 2.0, outline)
-
-	if not is_dead and hp < max_hp:
+		draw_circle(Vector2(0.0, -139.0), 10.0, Color(1.0, 0.78, 0.12))
+		draw_arc(Vector2(0.0, -139.0), 10.0, 0.0, TAU, 16, ink, 2.4)
+		draw_line(Vector2(0.0, -145.0), Vector2(0.0, -136.0), ink, 3.0)
+		draw_circle(Vector2(0.0, -132.0), 2.0, ink)
+	if not is_dead:
 		var ratio := float(hp) / float(max_hp)
-		draw_rect(Rect2(-22, -100, 44, 7), outline, true)
-		draw_rect(Rect2(-20, -98, 40 * ratio, 3), Color(0.95, 0.2, 0.25), true)
+		draw_rect(Rect2(-28.0, -132.0, 56.0, 8.0), ink, true)
+		draw_rect(Rect2(-26.0, -130.0, 52.0 * ratio, 4.0), Color(0.95, 0.22, 0.22), true)
 
 
-func _draw_limb(from_p: Vector2, to_p: Vector2, col: Color, width: float) -> void:
-	draw_line(from_p, to_p, Color.BLACK, width + 5.0)
-	draw_line(from_p, to_p, col, width)
+func _draw_limb(a: Vector2, b: Vector2, col: Color, width: float) -> void:
+	draw_line(a, b, Color(0.025, 0.03, 0.05), width + 4.0)
+	draw_line(a, b, col, width)
+
+
+func _draw_oval(center: Vector2, radius_x: float, radius_y: float, fill: Color, outline: Color, outline_width: float) -> void:
+	var points := PackedVector2Array()
+	for i in range(18):
+		var angle := float(i) * TAU / 18.0
+		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
+	draw_polygon(points, PackedColorArray([fill]))
+	points.append(points[0])
+	draw_polyline(points, outline, outline_width)
