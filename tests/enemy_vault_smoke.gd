@@ -24,6 +24,15 @@ func _run() -> void:
 		push_error("Taxi and dumpster must be the only supported obstacle names.")
 		get_tree().quit(1)
 		return
+	var registered_obstacles := get_tree().get_nodes_in_group("climbable_obstacles")
+	var registered_names: Array[String] = []
+	for obstacle in registered_obstacles:
+		registered_names.append(String(obstacle.name))
+	registered_names.sort()
+	if registered_names != ["DumpsterPlatform", "TaxiPlatform"]:
+		push_error("Only taxi and dumpster should be registered as climbable obstacles: %s" % str(registered_names))
+		get_tree().quit(1)
+		return
 
 	var player := Node2D.new()
 	player.name = "VaultTestTarget"
