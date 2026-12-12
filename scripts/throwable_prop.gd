@@ -9,7 +9,6 @@ var is_consumed: bool = false
 var velocity: Vector2 = Vector2.ZERO
 var _spin: float = 0.0
 var _main_scene: Node = null
-var _obstacle_body: StaticBody2D = null
 
 
 func setup(pos: Vector2, kind: String = "trash_can", main_ref: Node = null) -> void:
@@ -21,40 +20,13 @@ func setup(pos: Vector2, kind: String = "trash_can", main_ref: Node = null) -> v
 func _ready() -> void:
 	z_index = 12
 	add_to_group("props")
-	_create_obstacle_collider()
 	queue_redraw()
-
-
-func _create_obstacle_collider() -> void:
-	var body := StaticBody2D.new()
-	body.name = "EnemyObstacleBody"
-	body.collision_layer = 8
-	body.collision_mask = 0
-	body.add_to_group("climbable_obstacles")
-	add_child(body)
-	_obstacle_body = body
-	var shape_node := CollisionShape2D.new()
-	var shape := RectangleShape2D.new()
-	match prop_type:
-		"crate":
-			shape.size = Vector2(44.0, 44.0)
-			shape_node.position = Vector2(0.0, -22.0)
-		"hydrant":
-			shape.size = Vector2(34.0, 48.0)
-			shape_node.position = Vector2(0.0, -24.0)
-		_:
-			shape.size = Vector2(40.0, 48.0)
-			shape_node.position = Vector2(0.0, -26.0)
-	shape_node.shape = shape
-	body.add_child(shape_node)
 
 
 func launch(dir_x: float) -> void:
 	if is_flying or is_consumed:
 		return
 	is_flying = true
-	if is_instance_valid(_obstacle_body):
-		_obstacle_body.collision_layer = 0
 	velocity = Vector2(dir_x * 920.0, -210.0)
 	_spin = dir_x * 12.0
 	z_index = 25
