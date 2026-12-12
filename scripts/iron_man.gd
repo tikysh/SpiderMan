@@ -8,8 +8,8 @@ const RepulsorBoltScript := preload("res://scripts/repulsor_bolt.gd")
 const MicroMissileScript := preload("res://scripts/micro_missile.gd")
 const HitBurstScript := preload("res://scripts/hit_burst.gd")
 
-const SPEED := 395.0
-const JUMP_VELOCITY := -680.0
+const SPEED := 400.0
+const JUMP_VELOCITY := -685.0
 const GRAVITY := 1750.0
 const MAX_HP := 120
 const MAX_HYPE := 100
@@ -91,7 +91,6 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 
-	# Jump & Jetpack Hover/Flight
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 
@@ -117,7 +116,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 
-	# Keep above ceiling bounds
 	if global_position.y < 130.0:
 		global_position.y = 130.0
 		velocity.y = maxf(0.0, velocity.y)
@@ -187,7 +185,7 @@ func _perform_attack() -> void:
 	var shake := 5.0
 	var stop_dur := 0.035
 	var is_heavy := false
-	var hit_radius := 84.0
+	var hit_radius := 88.0
 
 	if _combo_step == 2:
 		dmg = 24
@@ -203,14 +201,14 @@ func _perform_attack() -> void:
 		shake = 11.0
 		stop_dur = 0.065
 		is_heavy = true
-		hit_radius = 122.0
+		hit_radius = 128.0
 
 	var hit_any := false
-	var hit_origin := global_position + Vector2(0.0 if _combo_step == 3 else facing * 54.0, -44.0)
+	var hit_origin := global_position + Vector2(0.0 if _combo_step == 3 else facing * 56.0, -48.0)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
-		var ec: Vector2 = enemy.global_position + Vector2(0, -40)
+		var ec: Vector2 = enemy.global_position + Vector2(0, -46)
 		if hit_origin.distance_to(ec) <= hit_radius:
 			hit_any = true
 			enemy.take_hit(dmg, kb, is_heavy)
@@ -218,7 +216,7 @@ func _perform_attack() -> void:
 			var burst := HitBurstScript.new()
 			burst.setup(ec, word_color, 48.0 if is_heavy else 32.0)
 			get_parent().add_child(burst)
-			_spawn_popup(ec + Vector2(randf_range(-16, 16), -30), word, word_color, false, 0.65)
+			_spawn_popup(ec + Vector2(randf_range(-16, 16), -32), word, word_color, false, 0.65)
 
 	if hit_any:
 		SoundFX.play_sfx("heavy" if is_heavy else "punch")
@@ -233,7 +231,7 @@ func _perform_repulsor() -> void:
 	_repulsor_cooldown = 0.34
 	SoundFX.play_sfx("repulsor")
 	var bolt := RepulsorBoltScript.new()
-	var start := global_position + Vector2(facing * 28.0, -54.0)
+	var start := global_position + Vector2(facing * 30.0, -60.0)
 	bolt.setup(start, Vector2(facing, 0.0), self)
 	get_parent().add_child(bolt)
 	_spawn_popup(start + Vector2(facing * 24.0, -24.0), "PEW!", Color(0.4, 0.95, 1.0), false, 0.45)
@@ -246,7 +244,7 @@ func _perform_jet_dash() -> void:
 	velocity = Vector2(facing * 920.0, -40.0)
 	_invuln_timer = 0.28
 	SoundFX.play_sfx("heavy", 0.15)
-	_spawn_popup(global_position + Vector2(0, -72), "BOOST!", Color(1.0, 0.72, 0.15), false, 0.45)
+	_spawn_popup(global_position + Vector2(0, -82), "BOOST!", Color(1.0, 0.72, 0.15), false, 0.45)
 
 
 func _process_jet_dash() -> void:
@@ -256,15 +254,15 @@ func _process_jet_dash() -> void:
 		var id := enemy.get_instance_id()
 		if _dash_hit_ids.has(id):
 			continue
-		var ec: Vector2 = enemy.global_position + Vector2(0, -40)
-		if (global_position + Vector2(0, -44)).distance_to(ec) <= 72.0:
+		var ec: Vector2 = enemy.global_position + Vector2(0, -46)
+		if (global_position + Vector2(0, -48)).distance_to(ec) <= 76.0:
 			_dash_hit_ids[id] = true
 			enemy.take_hit(22, Vector2(facing * 380.0, -250.0), true)
 			_register_combo_hit(9)
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(1.0, 0.65, 0.18), 38.0)
 			get_parent().add_child(burst)
-			_spawn_popup(ec + Vector2(0, -28), "RAM!", Color(1.0, 0.7, 0.15), false, 0.55)
+			_spawn_popup(ec + Vector2(0, -30), "RAM!", Color(1.0, 0.7, 0.15), false, 0.55)
 
 
 func _perform_gravi_or_missile() -> void:
@@ -284,15 +282,15 @@ func _perform_gravi_or_missile() -> void:
 		_beam_target_pos = best_prop.global_position + Vector2(0, -24)
 		SoundFX.play_sfx("repulsor")
 		best_prop.launch(float(facing))
-		_spawn_popup(global_position + Vector2(0, -82), "GRAVI-YEET!", Color(0.4, 0.95, 1.0), false, 0.55)
+		_spawn_popup(global_position + Vector2(0, -88), "GRAVI-YEET!", Color(0.4, 0.95, 1.0), false, 0.55)
 		return
 
 	_missile_cooldown = 1.05
 	SoundFX.play_sfx("repulsor", 0.15)
 	var m := MicroMissileScript.new()
-	m.setup(global_position + Vector2(facing * 26.0, -56.0), Vector2(facing, 0.0), self)
+	m.setup(global_position + Vector2(facing * 26.0, -60.0), Vector2(facing, 0.0), self)
 	get_parent().add_child(m)
-	_spawn_popup(global_position + Vector2(0, -88), "ROCKET!", Color(1.0, 0.55, 0.2), false, 0.5)
+	_spawn_popup(global_position + Vector2(0, -96), "ROCKET!", Color(1.0, 0.55, 0.2), false, 0.5)
 
 
 func _perform_unibeam() -> void:
@@ -305,13 +303,13 @@ func _perform_unibeam() -> void:
 		main_scene.trigger_hit_stop(0.08)
 
 	_say_quip("ПЯТНИЦА, ПОЛНЫЙ ЗАРЯД!")
-	var beam_y := global_position.y - 52.0
+	var beam_y := global_position.y - 58.0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
-		var ec: Vector2 = enemy.global_position + Vector2(0, -40)
+		var ec: Vector2 = enemy.global_position + Vector2(0, -46)
 		var dx := (ec.x - global_position.x) * float(facing)
-		if dx >= -40.0 and dx <= 820.0 and absf(ec.y - beam_y) <= 95.0:
+		if dx >= -40.0 and dx <= 820.0 and absf(ec.y - beam_y) <= 105.0:
 			enemy.take_hit(95, Vector2(float(facing) * 560.0, -340.0), true)
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(0.4, 0.96, 1.0), 62.0)
@@ -341,7 +339,7 @@ func take_damage(amount: int, knockback: Vector2) -> void:
 	_hit_combo_count = 0
 	SoundFX.play_sfx("hurt")
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
-	_spawn_popup(global_position + Vector2(0, -72), "CLANG!", Color(1.0, 0.35, 0.3), false, 0.6)
+	_spawn_popup(global_position + Vector2(0, -82), "CLANG!", Color(1.0, 0.35, 0.3), false, 0.6)
 	if main_scene:
 		main_scene.add_shake(7.0)
 	if hp <= 0:
@@ -355,12 +353,12 @@ func heal(amount: int) -> void:
 		return
 	hp = mini(max_hp, hp + amount)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
-	_spawn_popup(global_position + Vector2(0, -82), "SHAWARMA / PIZZA! +%d" % amount, Color(0.3, 1.0, 0.45), false, 0.95)
+	_spawn_popup(global_position + Vector2(0, -90), "SHAWARMA! +%d" % amount, Color(0.3, 1.0, 0.45), false, 0.95)
 
 
 func _say_quip(msg: String) -> void:
 	_quip_cooldown = 2.4
-	_spawn_popup(global_position + Vector2(0, -140), msg, Color.WHITE, true, 1.35)
+	_spawn_popup(global_position + Vector2(0, -148), msg, Color.WHITE, true, 1.35)
 
 
 func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: float) -> void:
@@ -371,69 +369,147 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 
 func _draw() -> void:
 	var f := float(facing)
-	var running := absf(velocity.x) > 40.0 and is_on_floor()
-	var stride := sin(_anim_time * 14.0) * 14.0 if running else 0.0
-	var bob := absf(sin(_anim_time * 14.0)) * -3.5 if running else sin(_anim_time * 3.5) * 2.0
-	if not is_on_floor():
-		bob = -4.0
+	var airborne := not is_on_floor()
+	var running := absf(velocity.x) > 40.0 and not airborne
+	var phase := _anim_time * 13.5
+	var stride := sin(phase) if running else 0.0
+	var bob := -absf(sin(phase)) * 3.5 if running else sin(_anim_time * 3.2) * 1.8
+	var lean := (5.5 * f) if (_is_hovering or _dash_timer > 0.0 or running) else (1.5 * f)
 
 	if _unibeam_timer > 0.0:
 		var ratio := _unibeam_timer / 0.45
-		var start := Vector2(12 * f, -52 + bob)
+		var start := Vector2(lean + 12.0 * f, -60.0 + bob)
 		var end_x := 820.0 * f
-		draw_line(start, Vector2(end_x, -52 + bob), Color(0.2, 0.85, 1.0, 0.45), 68.0 * ratio)
-		draw_line(start, Vector2(end_x, -52 + bob), Color(0.85, 0.98, 1.0, 0.95), 32.0 * ratio)
+		draw_line(start, Vector2(end_x, -60.0 + bob), Color(0.2, 0.85, 1.0, 0.45), 68.0 * ratio)
+		draw_line(start, Vector2(end_x, -60.0 + bob), Color(0.85, 0.98, 1.0, 0.95), 32.0 * ratio)
 
 	if _beam_line_timer > 0.0:
-		draw_line(Vector2(16 * f, -52), to_local(_beam_target_pos), Color(0.35, 0.95, 1.0), 5.0)
+		draw_line(Vector2(lean + 16.0 * f, -58.0), to_local(_beam_target_pos), Color(0.35, 0.95, 1.0), 4.0)
 
-	var red := Color(0.86, 0.14, 0.16)
-	var gold := Color(0.98, 0.78, 0.16)
-	var cyan := Color(0.4, 0.96, 1.0)
-	var outline := Color.BLACK
+	# Ultimate Iron Man palette (Crimson + Silver-White + Gold accents)
+	var red := Color(0.8, 0.14, 0.17)
+	var red_dark := Color(0.48, 0.07, 0.1)
+	var silver := Color(0.84, 0.87, 0.91)
+	var gold := Color(0.95, 0.77, 0.22)
+	var cyan := Color(0.55, 0.96, 1.0)
+	var ink := Color(0.07, 0.07, 0.1)
 
-	# Hover / Dash jet flames
+	var hip := Vector2(0.0, -39.0 + bob)
+	var sh_y := -76.0 + bob
+	var shoulder_f := Vector2(lean + 8.0 * f, sh_y)
+	var shoulder_b := Vector2(lean - 8.0 * f, sh_y + 1.0)
+
+	# Jet flames when hovering/dashing
 	if _is_hovering or _dash_timer > 0.0:
-		var flame_len := 24.0 + sin(_anim_time * 40.0) * 8.0
-		draw_circle(Vector2(-8 * f, 4 + flame_len * 0.35), 9.0, Color(1.0, 0.55, 0.12))
-		draw_circle(Vector2(8 * f, 4 + flame_len * 0.35), 9.0, Color(1.0, 0.9, 0.25))
+		var fl := 24.0 + sin(_anim_time * 40.0) * 8.0
+		draw_circle(Vector2(-7.0 * f, 4.0 + fl * 0.35), 8.5, Color(1.0, 0.55, 0.12, 0.85))
+		draw_circle(Vector2(7.0 * f, 4.0 + fl * 0.35), 7.5, Color(1.0, 0.92, 0.4, 0.95))
 
-	# Legs
-	_draw_limb(Vector2(-8 * f, -34 + bob), Vector2((-10 - stride) * f, 0), red, 12.0)
-	_draw_limb(Vector2(8 * f, -34 + bob), Vector2((10 + stride) * f, 0), red, 12.0)
+	# Back Leg
+	var b_knee := Vector2((-6.0 - stride * 11.0) * f, -19.0 + bob)
+	var b_foot := Vector2((-9.0 - stride * 18.0) * f, -1.0)
+	if airborne:
+		b_knee = Vector2(-8.0 * f, -19.0)
+		b_foot = Vector2(-12.0 * f, -2.0)
+	_draw_segment(hip + Vector2(-4 * f, 0), b_knee, red_dark, ink, 11.0)
+	_draw_segment(b_knee, b_foot, red_dark, ink, 9.5)
+	_draw_boot(b_foot, f, red_dark, ink)
 
-	# Armored torso + gold chest plate + glowing Arc Reactor
-	var torso := Rect2(-18, -70 + bob, 36, 38)
-	draw_rect(torso, red, true)
-	draw_rect(Rect2(-12, -66 + bob, 24, 18), gold, true)
-	draw_rect(torso, outline, false, 3.5)
-	draw_circle(Vector2(2 * f, -56 + bob), 7.5, outline)
-	draw_circle(Vector2(2 * f, -56 + bob), 5.0, cyan)
+	# Back Arm
+	var b_elbow := shoulder_b + Vector2((-9.0 + stride * 7.0) * f, 12.0)
+	var b_hand := b_elbow + Vector2((-4.0 + stride * 8.0) * f, 11.0)
+	_draw_segment(shoulder_b, b_elbow, red_dark, ink, 8.5)
+	_draw_segment(b_elbow, b_hand, silver, ink, 7.5)
 
-	# Back arm
-	_draw_limb(Vector2(-12 * f, -62 + bob), Vector2((-20 + stride * 0.5) * f, -42 + bob), gold, 10.0)
+	# Armored Tapered Torso
+	var torso_pts := PackedVector2Array([
+		Vector2(lean - 15.0, sh_y - 4.0),
+		Vector2(lean + 15.0, sh_y - 4.0),
+		Vector2(9.5, hip.y + 2.0),
+		Vector2(-9.5, hip.y + 2.0),
+	])
+	draw_polygon(torso_pts, PackedColorArray([red]))
+	var chest_plate := PackedVector2Array([
+		Vector2(lean - 11.0, sh_y - 1.0),
+		Vector2(lean + 12.0, sh_y - 1.0),
+		Vector2(8.0, sh_y + 18.0),
+		Vector2(-8.0, sh_y + 18.0),
+	])
+	draw_polygon(chest_plate, PackedColorArray([gold]))
+	draw_polyline(PackedVector2Array([torso_pts[0], torso_pts[1], torso_pts[2], torso_pts[3], torso_pts[0]]), ink, 2.0)
 
-	# Helmet + gold faceplate + glowing cyan eyes
-	var head_c := Vector2(2 * f, -86 + bob)
-	draw_circle(head_c, 19.0, outline)
-	draw_circle(head_c, 16.0, red)
-	var plate := Rect2(head_c.x - 2.0 + 4.0 * f - 6.0, head_c.y - 10, 14, 19)
-	draw_rect(plate, gold, true)
-	draw_rect(plate, outline, false, 2.0)
-	draw_rect(Rect2(head_c.x + 2.0 * f, head_c.y - 5, 10.0 * f if f > 0 else -10.0, 4).abs(), cyan, true)
+	# Arc Reactor glow
+	var arc := Vector2(lean + 3.0 * f, sh_y + 10.0)
+	draw_circle(arc, 9.0, Color(0.35, 0.92, 1.0, 0.35))
+	draw_circle(arc, 5.8, ink)
+	draw_circle(arc, 4.2, cyan)
+	draw_circle(arc, 2.0, Color.WHITE)
 
-	# Front arm
+	# Front Leg
+	var f_knee := Vector2((7.0 + stride * 12.0) * f, -19.0 + bob)
+	var f_foot := Vector2((10.0 + stride * 18.0) * f, -1.0)
+	if airborne:
+		f_knee = Vector2(12.0 * f, -26.0)
+		f_foot = Vector2(8.0 * f, -8.0)
+	_draw_segment(hip + Vector2(4 * f, 0), f_knee, gold, ink, 11.5)
+	_draw_segment(f_knee, f_foot, red, ink, 9.8)
+	_draw_boot(f_foot, f, red, ink)
+
+	# Angular Iron Man Helmet (crimson + silver/gold faceplate + glowing eye slit)
+	var head_c := Vector2(lean + 3.0 * f, sh_y - 17.0)
+	_draw_oval(head_c, 13.0, 15.0, red, ink)
+	var plate := PackedVector2Array([
+		head_c + Vector2(1.0 * f, -10.0),
+		head_c + Vector2(12.0 * f, -7.0),
+		head_c + Vector2(11.0 * f, 9.0),
+		head_c + Vector2(1.0 * f, 11.0),
+	])
+	draw_polygon(plate, PackedColorArray([silver]))
+	draw_polyline(PackedVector2Array([plate[0], plate[1], plate[2], plate[3], plate[0]]), ink, 1.8)
+	draw_line(head_c + Vector2(4.0 * f, -3.0), head_c + Vector2(11.0 * f, -4.0), cyan, 3.0)
+
+	# Shoulder Pauldron + Front Arm
+	draw_circle(shoulder_f, 7.5, ink)
+	draw_circle(shoulder_f, 5.6, silver)
+	var f_elbow := shoulder_f + Vector2((9.0 - stride * 7.0) * f, 12.0)
+	var f_hand := f_elbow + Vector2((10.0 - stride * 7.0) * f, 4.0)
 	if _attack_timer > 0.0:
-		var punch_end := Vector2(44 * f, -56 + bob)
 		if _combo_step == 3:
-			punch_end = Vector2(30 * f, -20 + bob)
-		_draw_limb(Vector2(12 * f, -62 + bob), punch_end, red, 11.0)
-		draw_circle(punch_end, 10.0, outline)
-		draw_circle(punch_end, 7.0, gold)
-	else:
-		_draw_limb(Vector2(12 * f, -62 + bob), Vector2((22 - stride * 0.5) * f, -44 + bob), red, 10.0)
+			f_elbow = shoulder_f + Vector2(16.0 * f, 6.0)
+			f_hand = f_elbow + Vector2(14.0 * f, 26.0)
+		else:
+			f_elbow = shoulder_f + Vector2(18.0 * f, 2.0)
+			f_hand = f_elbow + Vector2(22.0 * f, -1.0)
+	_draw_segment(shoulder_f, f_elbow, gold, ink, 9.0)
+	_draw_segment(f_elbow, f_hand, red, ink, 8.0)
+	draw_circle(f_hand, 5.5, ink)
+	draw_circle(f_hand, 3.8, gold)
 
 
-func _draw_limb(from_p: Vector2, to_p: Vector2, col: Color, width: float) -> void:
-	draw_line(from_p, to_p, Color.BLACK, width + 5.0)
-	draw_line(from_p, to_p, col, width)
+func _draw_segment(a: Vector2, b: Vector2, col: Color, ink: Color, width: float) -> void:
+	draw_line(a, b, ink, width + 3.4)
+	draw_line(a, b, col, width)
+
+
+func _draw_boot(ankle: Vector2, f: float, col: Color, ink: Color) -> void:
+	var pts := PackedVector2Array([
+		ankle + Vector2(-4.5 * f, -3.0),
+		ankle + Vector2(10.0 * f, 1.0),
+		ankle + Vector2(11.5 * f, 4.0),
+		ankle + Vector2(-5.5 * f, 4.0),
+	])
+	draw_polygon(pts, PackedColorArray([col]))
+	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), ink, 1.8)
+
+
+func _draw_oval(c: Vector2, rx: float, ry: float, fill: Color, ink: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in range(18):
+		var a := float(i) * TAU / 18.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_polygon(pts, PackedColorArray([fill]))
+	var ring := PackedVector2Array()
+	for p in pts:
+		ring.append(p)
+	ring.append(pts[0])
+	draw_polyline(ring, ink, 2.0)

@@ -7,8 +7,8 @@ const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const WebProjectileScript := preload("res://scripts/web_projectile.gd")
 const HitBurstScript := preload("res://scripts/hit_burst.gd")
 
-const SPEED := 430.0
-const JUMP_VELOCITY := -740.0
+const SPEED := 440.0
+const JUMP_VELOCITY := -745.0
 const GRAVITY := 1950.0
 const MAX_HP := 100
 const MAX_HYPE := 100
@@ -175,13 +175,13 @@ func _check_spider_sense() -> void:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		if enemy.has_method("is_winding_up") and enemy.is_winding_up():
-			if global_position.distance_to(enemy.global_position) <= 170.0:
+			if global_position.distance_to(enemy.global_position) <= 175.0:
 				danger = true
 				break
 	if not danger:
 		for node in get_parent().get_children():
 			if node.has_method("setup") and node.get("damage") != null and node.get("direction") != null:
-				if global_position.distance_to(node.global_position) <= 185.0:
+				if global_position.distance_to(node.global_position) <= 190.0:
 					danger = true
 					break
 	if danger and not _sense_active and _sense_sfx_cooldown <= 0.0:
@@ -197,7 +197,7 @@ func _perform_attack() -> void:
 	else:
 		_combo_step = 2
 
-	_attack_timer = 0.19
+	_attack_timer = 0.2
 	_attack_cooldown = 0.21
 	_combo_reset_timer = 0.78
 	velocity.x = facing * (220.0 if _combo_step == 3 else 140.0)
@@ -238,12 +238,12 @@ func _perform_attack() -> void:
 		word_color = Color(1.0, 0.95, 0.2)
 
 	var hit_any := false
-	var hit_origin := global_position + Vector2(facing * 54.0, -44.0)
+	var hit_origin := global_position + Vector2(facing * 56.0, -48.0)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
-		var enemy_center: Vector2 = enemy.global_position + Vector2(0, -40)
-		if hit_origin.distance_to(enemy_center) <= 84.0:
+		var enemy_center: Vector2 = enemy.global_position + Vector2(0, -46)
+		if hit_origin.distance_to(enemy_center) <= 88.0:
 			hit_any = true
 			var final_dmg := dmg
 			var final_word := word
@@ -255,7 +255,7 @@ func _perform_attack() -> void:
 			var burst := HitBurstScript.new()
 			burst.setup(enemy_center, word_color, 44.0 if is_heavy else 30.0)
 			get_parent().add_child(burst)
-			_spawn_popup(enemy_center + Vector2(randf_range(-16, 16), -30), final_word, word_color, false, 0.65)
+			_spawn_popup(enemy_center + Vector2(randf_range(-16, 16), -32), final_word, word_color, false, 0.65)
 			if in_air:
 				velocity.y = -320.0
 				_zip_cooldown = 0.0
@@ -274,15 +274,15 @@ func _perform_web_shot() -> void:
 	_web_cooldown = 0.38
 	SoundFX.play_sfx("thwip")
 	var proj := WebProjectileScript.new()
-	var start := global_position + Vector2(facing * 26.0, -52.0)
+	var start := global_position + Vector2(facing * 28.0, -56.0)
 	proj.setup(start, Vector2(facing, 0.0), self)
 	get_parent().add_child(proj)
-	_spawn_popup(start + Vector2(facing * 24.0, -22.0), "THWIP!", Color.WHITE, false, 0.5)
+	_spawn_popup(start + Vector2(facing * 24.0, -24.0), "THWIP!", Color.WHITE, false, 0.5)
 
 
 func _perform_web_zip() -> void:
 	_zip_cooldown = 0.68
-	_zip_timer = 0.2
+	_zip_timer = 0.22
 	_zip_anchor = global_position + Vector2(facing * 280.0, -220.0)
 	velocity = Vector2(facing * 880.0, -260.0)
 	_invuln_timer = 0.26
@@ -292,13 +292,12 @@ func _perform_web_zip() -> void:
 		_add_hype(18)
 		if main_scene:
 			main_scene.trigger_hit_stop(0.08)
-		_spawn_popup(global_position + Vector2(0, -108), "SPIDER-SENSE!", Color(1.0, 0.92, 0.15), false, 0.75)
+		_spawn_popup(global_position + Vector2(0, -118), "SPIDER-SENSE!", Color(1.0, 0.92, 0.15), false, 0.75)
 	else:
-		_spawn_popup(global_position + Vector2(0, -68), "ZIP!", Color(0.85, 0.95, 1.0), false, 0.45)
+		_spawn_popup(global_position + Vector2(0, -76), "ZIP!", Color(0.85, 0.95, 1.0), false, 0.45)
 
 
 func _perform_web_action() -> void:
-	# First look for a nearby throwable prop!
 	var best_prop: Node2D = null
 	var best_prop_dist := 240.0
 	for prop in get_tree().get_nodes_in_group("props"):
@@ -315,10 +314,9 @@ func _perform_web_action() -> void:
 		_pull_target_pos = best_prop.global_position + Vector2(0, -24)
 		SoundFX.play_sfx("thwip")
 		best_prop.launch(float(facing))
-		_spawn_popup(global_position + Vector2(0, -82), "YEET!", Color(0.4, 0.95, 1.0), false, 0.55)
+		_spawn_popup(global_position + Vector2(0, -88), "YEET!", Color(0.4, 0.95, 1.0), false, 0.55)
 		return
 
-	# Otherwise Web-Pull an enemy!
 	var best_enemy: Node2D = null
 	var best_dist := 540.0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -334,17 +332,17 @@ func _perform_web_action() -> void:
 	if best_enemy:
 		_pull_cooldown = 0.9
 		_pull_line_timer = 0.22
-		_pull_target_pos = best_enemy.global_position + Vector2(0, -40)
+		_pull_target_pos = best_enemy.global_position + Vector2(0, -44)
 		SoundFX.play_sfx("thwip")
 		var pull_dir := (global_position + Vector2(facing * 54.0, 0.0) - best_enemy.global_position).normalized()
 		best_enemy.velocity = Vector2(pull_dir.x * 680.0, -240.0)
 		best_enemy.apply_web(1.3)
-		_spawn_popup(_pull_target_pos + Vector2(0, -28), "YOINK!", Color(0.9, 0.95, 1.0), false, 0.6)
+		_spawn_popup(_pull_target_pos + Vector2(0, -32), "YOINK!", Color(0.9, 0.95, 1.0), false, 0.6)
 		if _quip_cooldown <= 0.0:
 			_say_quip("Иди сюда, красавчик!")
 	else:
 		_pull_cooldown = 0.3
-		_spawn_popup(global_position + Vector2(0, -80), "Мимо!", Color(0.8, 0.8, 0.8), false, 0.45)
+		_spawn_popup(global_position + Vector2(0, -88), "Мимо!", Color(0.8, 0.8, 0.8), false, 0.45)
 
 
 func _perform_ultimate() -> void:
@@ -363,8 +361,8 @@ func _perform_ultimate() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
-		var ec: Vector2 = enemy.global_position + Vector2(0, -40)
-		if global_position.distance_to(ec) <= 380.0:
+		var ec: Vector2 = enemy.global_position + Vector2(0, -44)
+		if global_position.distance_to(ec) <= 390.0:
 			_ult_web_targets.append(ec)
 			var push_x := 1.0 if ec.x >= global_position.x else -1.0
 			enemy.apply_web(3.0)
@@ -404,7 +402,7 @@ func take_damage(amount: int, knockback: Vector2) -> void:
 	_hit_combo_count = 0
 	SoundFX.play_sfx("hurt")
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
-	_spawn_popup(global_position + Vector2(0, -72), "OUCH!", Color(1.0, 0.3, 0.3), false, 0.6)
+	_spawn_popup(global_position + Vector2(0, -82), "OUCH!", Color(1.0, 0.3, 0.3), false, 0.6)
 	if main_scene:
 		main_scene.add_shake(7.0)
 	if hp <= 0:
@@ -418,12 +416,12 @@ func heal(amount: int) -> void:
 		return
 	hp = mini(max_hp, hp + amount)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
-	_spawn_popup(global_position + Vector2(0, -82), "PIZZA TIME! +%d" % amount, Color(0.3, 1.0, 0.45), false, 0.95)
+	_spawn_popup(global_position + Vector2(0, -90), "PIZZA TIME! +%d" % amount, Color(0.3, 1.0, 0.45), false, 0.95)
 
 
 func _say_quip(msg: String) -> void:
 	_quip_cooldown = 2.4
-	_spawn_popup(global_position + Vector2(0, -138), msg, Color.WHITE, true, 1.35)
+	_spawn_popup(global_position + Vector2(0, -148), msg, Color.WHITE, true, 1.35)
 
 
 func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: float) -> void:
@@ -434,77 +432,190 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 
 func _draw() -> void:
 	if _ult_timer > 0.0:
-		draw_circle(Vector2(0, -50), 140.0 * (_ult_timer / 0.42), Color(1, 1, 1, 0.25))
+		draw_circle(Vector2(0, -52), 140.0 * (_ult_timer / 0.42), Color(1, 1, 1, 0.25))
 		for target_pos in _ult_web_targets:
-			draw_line(Vector2(0, -55), to_local(target_pos), Color.WHITE, 4.5)
+			draw_line(Vector2(0, -56), to_local(target_pos), Color.WHITE, 4.0)
 
 	if _zip_timer > 0.0:
-		draw_line(Vector2(facing * 14, -56), to_local(_zip_anchor), Color.WHITE, 4.0)
+		draw_line(Vector2(facing * 18, -62), to_local(_zip_anchor), Color.WHITE, 3.0)
 
 	if _pull_line_timer > 0.0:
-		draw_line(Vector2(facing * 16, -50), to_local(_pull_target_pos), Color.WHITE, 4.0)
+		draw_line(Vector2(facing * 18, -54), to_local(_pull_target_pos), Color.WHITE, 3.0)
 
 	var f := float(facing)
-	var running := absf(velocity.x) > 40.0 and is_on_floor()
-	var stride := sin(_anim_time * 16.0) * 16.0 if running else 0.0
-	var bob := absf(sin(_anim_time * 16.0)) * -4.0 if running else sin(_anim_time * 3.5) * 2.0
-	if not is_on_floor():
-		bob = -4.0
+	var airborne := not is_on_floor()
+	var running := absf(velocity.x) > 40.0 and not airborne
+	var phase := _anim_time * 15.0
+	var stride := sin(phase) if running else 0.0
+	var bob := -absf(sin(phase)) * 4.0 if running else sin(_anim_time * 3.6) * 1.8
+	var lean := (5.0 * f) if running else ((7.0 * f) if airborne else (1.5 * f))
 
-	var red := Color(0.95, 0.14, 0.2)
-	var blue := Color(0.12, 0.4, 0.9)
-	var outline := Color.BLACK
+	# Ultimate Spider-Man comic palette
+	var red := Color(0.84, 0.11, 0.16)
+	var red_dark := Color(0.54, 0.05, 0.1)
+	var blue := Color(0.08, 0.29, 0.48)
+	var blue_dark := Color(0.04, 0.15, 0.28)
+	var ink := Color(0.07, 0.07, 0.1)
 
 	if _counter_buff:
-		draw_circle(Vector2(0, -50 + bob), 44.0, Color(1.0, 0.92, 0.2, 0.22))
+		draw_circle(Vector2(0, -54 + bob), 46.0, Color(1.0, 0.92, 0.2, 0.22))
 
-	_draw_limb(Vector2(-7 * f, -34 + bob), Vector2((-11 - stride) * f, 0), blue, 11.0)
-	_draw_limb(Vector2(7 * f, -34 + bob), Vector2((11 + stride) * f, 0), blue, 11.0)
+	# Hip & shoulder anchors
+	var hip := Vector2(0.0, -38.0 + bob)
+	var sh_y := -74.0 + bob
+	var shoulder_f := Vector2(lean + 7.0 * f, sh_y)
+	var shoulder_b := Vector2(lean - 8.0 * f, sh_y + 1.0)
 
-	var torso := Rect2(-16, -68 + bob, 32, 36)
-	draw_rect(torso, blue, true)
-	draw_rect(Rect2(-11, -68 + bob, 22, 24), red, true)
-	draw_rect(torso, outline, false, 3.5)
-	draw_circle(Vector2(0, -56 + bob), 3.5, outline)
+	# Articulated Back Leg
+	var b_knee := Vector2((-6.0 - stride * 12.0) * f, -19.0 + bob)
+	var b_foot := Vector2((-10.0 - stride * 20.0) * f, -1.0)
+	if airborne:
+		b_knee = Vector2(-13.0 * f, -22.0)
+		b_foot = Vector2(-21.0 * f, -6.0)
+	_draw_segment(hip + Vector2(-4 * f, 0), b_knee, blue_dark, ink, 10.5)
+	_draw_segment(b_knee, b_foot, red_dark, ink, 8.5)
+	_draw_boot(b_foot, f, red_dark, ink)
 
-	_draw_limb(Vector2(-10 * f, -60 + bob), Vector2((-18 + stride * 0.6) * f, -40 + bob), red, 9.0)
+	# Articulated Back Arm
+	var b_elbow := shoulder_b + Vector2((-9.0 + stride * 8.0) * f, 12.0)
+	var b_hand := b_elbow + Vector2((-4.0 + stride * 10.0) * f, 11.0)
+	if airborne:
+		b_elbow = shoulder_b + Vector2(-14.0 * f, -6.0)
+		b_hand = b_elbow + Vector2(-12.0 * f, -8.0)
+	_draw_segment(shoulder_b, b_elbow, blue_dark, ink, 7.5)
+	_draw_segment(b_elbow, b_hand, red_dark, ink, 6.8)
+	draw_circle(b_hand, 4.5, red_dark)
 
-	var head_c := Vector2(2 * f, -84 + bob)
-	draw_circle(head_c, 19.0, outline)
-	draw_circle(head_c, 16.0, red)
-
-	var eye_scale := 0.7 if _attack_timer > 0.0 else 1.0
-	var eye_pts := PackedVector2Array([
-		head_c + Vector2(2 * f, -4),
-		head_c + Vector2(14 * f, -9 * eye_scale),
-		head_c + Vector2(13 * f, 3 * eye_scale),
-		head_c + Vector2(3 * f, 4),
+	# Athletic Tapered Torso (V-taper + cel-shading)
+	var torso_pts := PackedVector2Array([
+		Vector2(lean - 13.0, sh_y - 3.0),
+		Vector2(lean + 13.0, sh_y - 3.0),
+		Vector2(8.0, hip.y + 2.0),
+		Vector2(-8.0, hip.y + 2.0),
 	])
-	draw_polygon(eye_pts, PackedColorArray([Color.WHITE]))
-	draw_polyline(PackedVector2Array([eye_pts[0], eye_pts[1], eye_pts[2], eye_pts[3], eye_pts[0]]), outline, 2.5)
+	draw_polygon(torso_pts, PackedColorArray([blue]))
+	# Red chest/abs panel
+	var chest_pts := PackedVector2Array([
+		Vector2(lean - 7.5, sh_y - 3.0),
+		Vector2(lean + 8.5, sh_y - 3.0),
+		Vector2(5.5, hip.y - 4.0),
+		Vector2(-5.5, hip.y - 4.0),
+	])
+	draw_polygon(chest_pts, PackedColorArray([red]))
+	# Red waist belt
+	draw_rect(Rect2(-8.0, hip.y - 5.0, 16.0, 6.0), red, true)
+	# Subtle side shadow
+	var shad_pts := PackedVector2Array([
+		Vector2(lean - 12.5 * f, sh_y - 2.0),
+		Vector2(lean - 5.5 * f, sh_y - 2.0),
+		Vector2(-4.5 * f, hip.y + 1.0),
+		Vector2(-8.0 * f, hip.y + 1.0),
+	])
+	draw_polygon(shad_pts, PackedColorArray([blue_dark]))
+	draw_polyline(PackedVector2Array([torso_pts[0], torso_pts[1], torso_pts[2], torso_pts[3], torso_pts[0]]), ink, 2.0)
 
+	# Crisp Spider Emblem on Chest
+	var emb := Vector2(lean + 1.5 * f, sh_y + 12.0)
+	draw_circle(emb, 2.8, ink)
+	for side in [-1.0, 1.0]:
+		draw_line(emb, emb + Vector2(side * 6.5, -4.5), ink, 1.4)
+		draw_line(emb, emb + Vector2(side * 7.0, 0.5), ink, 1.4)
+		draw_line(emb, emb + Vector2(side * 6.0, 5.5), ink, 1.4)
+
+	# Articulated Front Leg
+	var f_knee := Vector2((7.0 + stride * 14.0) * f, -19.0 + bob)
+	var f_foot := Vector2((10.0 + stride * 20.0) * f, -1.0)
+	if airborne:
+		f_knee = Vector2(16.0 * f, -34.0)
+		f_foot = Vector2(9.0 * f, -16.0)
+	_draw_segment(hip + Vector2(4 * f, 0), f_knee, blue, ink, 11.0)
+	_draw_segment(f_knee, f_foot, red, ink, 8.8)
+	_draw_boot(f_foot, f, red, ink)
+
+	# Expressive Ultimate Spider-Man Head
+	var head_c := Vector2(lean + 3.0 * f, sh_y - 16.0)
+	_draw_oval(head_c, 12.5, 15.0, red, ink)
+	# Subtle mask web lines
+	draw_line(head_c + Vector2(0, -14), head_c + Vector2(0, 13), Color(0, 0, 0, 0.35), 1.1)
+	draw_line(head_c + Vector2(-11, -3), head_c + Vector2(11, -3), Color(0, 0, 0, 0.35), 1.1)
+	draw_line(head_c + Vector2(-9, -10), head_c + Vector2(9, 8), Color(0, 0, 0, 0.3), 1.0)
+	draw_line(head_c + Vector2(9, -10), head_c + Vector2(-9, 8), Color(0, 0, 0, 0.3), 1.0)
+
+	# Sharp Angled Comic Eyes
+	var squint := 0.65 if _attack_timer > 0.0 else 1.0
+	var eye_f := PackedVector2Array([
+		head_c + Vector2(2.5 * f, -2.5),
+		head_c + Vector2(11.5 * f, -8.5 * squint),
+		head_c + Vector2(10.5 * f, 2.5 * squint),
+		head_c + Vector2(3.5 * f, 3.0),
+	])
+	draw_polygon(eye_f, PackedColorArray([Color.WHITE]))
+	draw_polyline(PackedVector2Array([eye_f[0], eye_f[1], eye_f[2], eye_f[3], eye_f[0]]), ink, 2.0)
+
+	var eye_b := PackedVector2Array([
+		head_c + Vector2(-1.0 * f, -2.5),
+		head_c + Vector2(-8.0 * f, -8.0 * squint),
+		head_c + Vector2(-7.5 * f, 2.0 * squint),
+		head_c + Vector2(-2.0 * f, 2.5),
+	])
+	draw_polygon(eye_b, PackedColorArray([Color(0.92, 0.94, 0.98)]))
+	draw_polyline(PackedVector2Array([eye_b[0], eye_b[1], eye_b[2], eye_b[3], eye_b[0]]), ink, 1.8)
+
+	# Articulated Front Arm (Attack / Web / Idle)
+	var f_elbow := shoulder_f + Vector2((9.0 - stride * 8.0) * f, 11.0)
+	var f_hand := f_elbow + Vector2((10.0 - stride * 8.0) * f, 4.0)
 	if _attack_timer > 0.0:
-		var punch_end := Vector2(42 * f, -56 + bob)
 		if _combo_step == 3:
-			punch_end = Vector2(32 * f, -82 + bob)
-		_draw_limb(Vector2(10 * f, -60 + bob), punch_end, red, 10.0)
-		draw_circle(punch_end, 9.0, outline)
-		draw_circle(punch_end, 6.5, red)
-	else:
-		_draw_limb(Vector2(10 * f, -60 + bob), Vector2((20 - stride * 0.6) * f, -42 + bob), red, 9.0)
+			f_elbow = shoulder_f + Vector2(14.0 * f, -10.0)
+			f_hand = f_elbow + Vector2(16.0 * f, -20.0)
+		else:
+			f_elbow = shoulder_f + Vector2(18.0 * f, 1.0)
+			f_hand = f_elbow + Vector2(22.0 * f, -2.0)
+	elif airborne:
+		f_elbow = shoulder_f + Vector2(12.0 * f, -3.0)
+		f_hand = f_elbow + Vector2(16.0 * f, -8.0)
+
+	_draw_segment(shoulder_f, f_elbow, blue, ink, 8.0)
+	_draw_segment(f_elbow, f_hand, red, ink, 7.2)
+	draw_circle(f_hand, 5.2, ink)
+	draw_circle(f_hand, 3.8, red)
 
 	# Spider-Sense comic lightning zig-zags
 	if _sense_active:
 		var z_col := Color(1.0, 0.92, 0.15)
 		for side in [-1.0, 1.0]:
-			var p0 := head_c + Vector2(side * 22.0, -14.0)
-			var p1 := head_c + Vector2(side * 32.0, -24.0)
-			var p2 := head_c + Vector2(side * 26.0, -32.0)
-			var p3 := head_c + Vector2(side * 38.0, -44.0)
-			draw_polyline(PackedVector2Array([p0, p1, p2, p3]), outline, 6.0)
-			draw_polyline(PackedVector2Array([p0, p1, p2, p3]), z_col, 3.0)
+			var p0 := head_c + Vector2(side * 16.0, -14.0)
+			var p1 := head_c + Vector2(side * 27.0, -24.0)
+			var p2 := head_c + Vector2(side * 21.0, -32.0)
+			var p3 := head_c + Vector2(side * 33.0, -44.0)
+			draw_polyline(PackedVector2Array([p0, p1, p2, p3]), ink, 5.0)
+			draw_polyline(PackedVector2Array([p0, p1, p2, p3]), z_col, 2.5)
 
 
-func _draw_limb(from_p: Vector2, to_p: Vector2, col: Color, width: float) -> void:
-	draw_line(from_p, to_p, Color.BLACK, width + 5.0)
-	draw_line(from_p, to_p, col, width)
+func _draw_segment(a: Vector2, b: Vector2, col: Color, ink: Color, width: float) -> void:
+	draw_line(a, b, ink, width + 3.4)
+	draw_line(a, b, col, width)
+
+
+func _draw_boot(ankle: Vector2, f: float, col: Color, ink: Color) -> void:
+	var pts := PackedVector2Array([
+		ankle + Vector2(-4.0 * f, -3.0),
+		ankle + Vector2(9.0 * f, 1.0),
+		ankle + Vector2(11.0 * f, 4.0),
+		ankle + Vector2(-5.0 * f, 4.0),
+	])
+	draw_polygon(pts, PackedColorArray([col]))
+	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), ink, 1.8)
+
+
+func _draw_oval(c: Vector2, rx: float, ry: float, fill: Color, ink: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in range(18):
+		var a := float(i) * TAU / 18.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_polygon(pts, PackedColorArray([fill]))
+	var ring := PackedVector2Array()
+	for p in pts:
+		ring.append(p)
+	ring.append(pts[0])
+	draw_polyline(ring, ink, 2.0)
