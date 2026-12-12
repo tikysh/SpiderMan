@@ -99,7 +99,6 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				state = State.APPROACH
-				_begin_next_attack()
 		State.APPROACH:
 			_move_toward_player(delta)
 			if absf(dx) <= 215.0:
@@ -109,7 +108,6 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				state = State.APPROACH
-				_begin_next_attack()
 		State.TELEGRAPH_SWEEP, State.TELEGRAPH_SLAM, State.TELEGRAPH_JAB:
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 			_state_timer -= delta
