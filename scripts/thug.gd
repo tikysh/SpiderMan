@@ -1,16 +1,17 @@
 extends CharacterBody2D
 
-signal defeated(thug: CharacterBody2D)
+signal defeated(enemy: CharacterBody2D)
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 
 const GRAVITY := 1950.0
-const MOVE_SPEED := 155.0
+const MOVE_SPEED := 160.0
 
 enum State { CHASE, WINDUP, ATTACK, HURT, WEBBED }
 
 var max_hp: int = 75
 var hp: int = 75
+var score_value: int = 100
 var is_dead: bool = false
 var facing: int = -1
 
@@ -48,6 +49,10 @@ func is_webbed() -> bool:
 	return _web_timer > 0.0
 
 
+func is_winding_up() -> bool:
+	return _state == State.WINDUP
+
+
 func apply_web(duration: float) -> void:
 	if is_dead:
 		return
@@ -57,7 +62,7 @@ func apply_web(duration: float) -> void:
 	queue_redraw()
 
 
-func take_hit(amount: int, knockback: Vector2) -> void:
+func take_hit(amount: int, knockback: Vector2, _heavy: bool = false) -> void:
 	if is_dead:
 		return
 	hp = max(0, hp - amount)
@@ -65,8 +70,8 @@ func take_hit(amount: int, knockback: Vector2) -> void:
 	_state = State.HURT
 	_state_timer = 0.28
 
-	if randf() < 0.35 and hp > 0:
-		_spawn_popup(global_position + Vector2(0, -104), HIT_QUIPS.pick_random(), Color.WHITE, true, 1.0)
+	if randf() < 0.32 and hp > 0:
+		_spawn_popup(global_position + Vector2(0, -134), HIT_QUIPS.pick_random(), Color.WHITE, true, 1.0)
 
 	if hp <= 0:
 		_die()
@@ -74,7 +79,7 @@ func take_hit(amount: int, knockback: Vector2) -> void:
 
 func _die() -> void:
 	is_dead = true
-	_spawn_popup(global_position + Vector2(0, -85), "K.O.!", Color(1.0, 0.3, 0.3), false, 0.85)
+	_spawn_popup(global_position + Vector2(0, -95), "K.O.!", Color(1.0, 0.3, 0.3), false, 0.85)
 	emit_signal("defeated", self)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.45)
@@ -91,6 +96,10 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		queue_redraw()
 		return
+
+	var players := get_tree().get_nodes_in_group("player")
+	if not players.is_empty():
+		target_player = players[0]
 
 	if _attack_cooldown > 0.0:
 		_attack_cooldown -= delta
@@ -136,7 +145,7 @@ func _chase_logic(delta: float) -> void:
 
 	if absf(dx) <= 68.0 and dy <= 60.0 and _attack_cooldown <= 0.0:
 		_state = State.WINDUP
-		_state_timer = 0.48
+		_state_timer = 0.52
 		return
 
 	if absf(dx) > 58.0:
@@ -151,7 +160,7 @@ func _do_swing() -> void:
 	_attack_cooldown = 1.25
 	if is_instance_valid(target_player) and not target_player.is_dead:
 		var dist := global_position.distance_to(target_player.global_position)
-		if dist <= 82.0:
+		if dist <= 84.0:
 			target_player.take_damage(12, Vector2(facing * 260.0, -220.0))
 
 
@@ -171,47 +180,40 @@ func _draw() -> void:
 	var skin := Color(0.96, 0.78, 0.62)
 	var outline := Color.BLACK
 
-	# Legs
 	_draw_limb(Vector2(-7, -30 + bob), Vector2(-10 - stride, 0), pants, 11.0)
 	_draw_limb(Vector2(7, -30 + bob), Vector2(10 + stride, 0), pants, 11.0)
 
-	# Torso
 	var body := Rect2(-16, -64 + bob, 32, 36)
 	draw_rect(body, _jacket_color, true)
 	draw_rect(body, outline, false, 3.0)
 
-	# Head + sunglasses
 	var head := Vector2(0, -78 + bob)
 	draw_circle(head, 16.0, outline)
 	draw_circle(head, 13.5, skin)
 	draw_arc(head + Vector2(0, -4), 14.0, PI, TAU, 12, Color(0.15, 0.15, 0.18), 8.0)
 	draw_rect(Rect2(head.x + (1.0 * f) - 6, head.y - 4, 14, 6), outline, true)
 
-	# Attacking / idle arm
 	if _state == State.ATTACK:
 		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(36 * f, -50 + bob), _jacket_color, 9.0)
 	else:
 		_draw_limb(Vector2(8 * f, -54 + bob), Vector2(18 * f, -38 + bob), _jacket_color, 9.0)
 
-	# Webbed cocoon lines
 	if is_webbed():
 		for i in range(5):
 			var y_off := -62.0 + float(i) * 10.0
 			draw_line(Vector2(-18, y_off), Vector2(18, y_off + 6), Color.WHITE, 3.0)
 			draw_line(Vector2(-18, y_off + 6), Vector2(18, y_off), Color.WHITE, 2.5)
 
-	# Windup warning (!)
 	if _state == State.WINDUP:
-		draw_circle(Vector2(0, -108), 11.0, Color(1.0, 0.85, 0.1))
-		draw_arc(Vector2(0, -108), 11.0, 0.0, TAU, 16, outline, 2.5)
-		draw_line(Vector2(0, -115), Vector2(0, -106), outline, 3.5)
-		draw_circle(Vector2(0, -102), 2.0, outline)
+		draw_circle(Vector2(0, -112), 11.0, Color(1.0, 0.85, 0.1))
+		draw_arc(Vector2(0, -112), 11.0, 0.0, TAU, 16, outline, 2.5)
+		draw_line(Vector2(0, -119), Vector2(0, -110), outline, 3.5)
+		draw_circle(Vector2(0, -106), 2.0, outline)
 
-	# Mini HP bar
 	if not is_dead and hp < max_hp:
 		var ratio := float(hp) / float(max_hp)
-		draw_rect(Rect2(-22, -98, 44, 7), outline, true)
-		draw_rect(Rect2(-20, -96, 40 * ratio, 3), Color(0.95, 0.2, 0.25), true)
+		draw_rect(Rect2(-22, -100, 44, 7), outline, true)
+		draw_rect(Rect2(-20, -98, 40 * ratio, 3), Color(0.95, 0.2, 0.25), true)
 
 
 func _draw_limb(from_p: Vector2, to_p: Vector2, col: Color, width: float) -> void:
