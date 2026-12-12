@@ -5,6 +5,7 @@ signal defeated(enemy: CharacterBody2D)
 const GRAVITY := 1950.0
 const MOVE_SPEED := 112.0
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
+const EnemyVault := preload("res://scripts/enemy_vault.gd")
 const ThrownBottleScript := preload("res://scripts/thrown_bottle.gd")
 const HitBurstScript := preload("res://scripts/hit_burst.gd")
 
@@ -29,6 +30,7 @@ var _vault_duration: float = 0.62
 var _vault_cooldown: float = 0.0
 var _vault_start: Vector2 = Vector2.ZERO
 var _vault_end: Vector2 = Vector2.ZERO
+var _vault_height: float = 120.0
 
 func _ready() -> void:
 	z_index = 14
@@ -162,42 +164,22 @@ func _throw_bottle() -> void:
 
 
 func _try_start_vault() -> bool:
-	if not is_on_floor() or not is_instance_valid(target_player):
+	var path: Dictionary = EnemyVault.find_vault_path(self, target_player, facing)
+	if path.is_empty():
 		return false
-	if (target_player.global_position.x - global_position.x) * float(facing) < 150.0:
-		return false
-	var ray_from := global_position + Vector2(float(facing) * 22.0, -22.0)
-	var ray_to := global_position + Vector2(float(facing) * 70.0, -22.0)
-	var query := PhysicsRayQueryParameters2D.create(ray_from, ray_to, 1)
-	query.exclude = [get_rid()]
-	var hit := get_world_2d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	var obstacle := hit.get("collider") as Node2D
-	if obstacle == null or not obstacle.is_in_group("climbable_obstacles"):
-		return false
-	var half_width := 72.0
-	if obstacle.get_child_count() > 0:
-		var shape_node := obstacle.get_child(0) as CollisionShape2D
-		if shape_node != null and shape_node.shape is RectangleShape2D:
-			half_width = (shape_node.shape as RectangleShape2D).size.x * 0.5
-	var landing_x := obstacle.global_position.x + float(facing) * (half_width + 30.0)
-	var travel := absf(landing_x - global_position.x)
-	if travel < 80.0 or travel > 340.0:
-		return false
-	_vault_start = global_position
-	_vault_end = Vector2(landing_x, 580.0)
-	_vault_duration = clampf(travel / 360.0, 0.5, 0.86)
+	_vault_start = path["start"]
+	_vault_end = path["end"]
+	_vault_duration = clampf(float(path["distance"]) / 320.0, 0.48, 0.94)
+	_vault_height = float(path["height"])
 	_vault_timer = _vault_duration
 	velocity = Vector2.ZERO
 	return true
-
 
 func _advance_vault(delta: float) -> void:
 	_vault_timer = maxf(0.0, _vault_timer - delta)
 	var progress := 1.0 - _vault_timer / _vault_duration
 	global_position = _vault_start.lerp(_vault_end, progress)
-	global_position.y -= sin(progress * PI) * 112.0
+	global_position.y -= sin(progress * PI) * _vault_height
 	if _vault_timer <= 0.0:
 		global_position = _vault_end
 		_vault_cooldown = 0.58
