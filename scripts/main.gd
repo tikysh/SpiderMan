@@ -10,7 +10,7 @@ const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 
 @onready var camera: Camera2D = $Camera2D
-@onready var street_art: Node = $StreetArt
+@onready var street_art: Node2D = $StreetArt
 @onready var hp_fill: ColorRect = $HUD/TopLeft/HPBack/HPFill
 @onready var hp_label: Label = $HUD/TopLeft/HPLabel
 @onready var hero_label: Label = $HUD/TopLeft/HeroLabel

@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/doc_ock.gd" id="1_boss"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_doc_ock"]
+size = Vector2(78, 142)
+
+[node name="DoctorOctopus" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_boss")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -71)
+shape = SubResource("RectangleShape2D_doc_ock")

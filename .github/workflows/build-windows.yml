@@ -38,6 +38,9 @@ jobs:
       - name: Test Street Enemy Vault Targets
         run: timeout 30s godot --headless --path . res://tests/enemy_vault_smoke.tscn
 
+      - name: Test Doctor Octopus Boss
+        run: timeout 30s godot --headless --path . res://tests/doc_ock_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 
