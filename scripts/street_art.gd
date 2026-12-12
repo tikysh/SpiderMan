@@ -112,7 +112,7 @@ func _draw() -> void:
 	# Soft atmospheric clouds
 	var cloud_col := Color(0.96, 0.97, 1.0, 0.85).lerp(Color(0.98, 0.62, 0.48, 0.72), warm_amt).lerp(Color(0.18, 0.22, 0.38, 0.45), night_amt)
 	for cx in [140.0, 560.0, 1020.0, 1490.0, 1960.0]:
-		var px := cx + cam_delta * 0.78
+		var px: float = float(cx) + cam_delta * 0.78
 		var cy := 92.0 + fmod(cx * 0.11, 64.0)
 		for off in [Vector2(-32, 6), Vector2(30, 7), Vector2(0, -5)]:
 			draw_circle(Vector2(px, cy) + off, 26.0, cloud_col)

@@ -61,6 +61,7 @@ position = Vector2(2230, 320)
 shape = SubResource("RectangleShape2D_wall")
 
 [node name="TaxiPlatform" type="StaticBody2D" parent="."]
+groups = ["climbable_obstacles"]
 position = Vector2(880, 552)
 collision_layer = 1
 collision_mask = 0
@@ -69,6 +70,7 @@ collision_mask = 0
 shape = SubResource("RectangleShape2D_cab")
 
 [node name="DumpsterPlatform" type="StaticBody2D" parent="."]
+groups = ["climbable_obstacles"]
 position = Vector2(1460, 543)
 collision_layer = 1
 collision_mask = 0

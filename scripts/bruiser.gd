@@ -21,6 +21,11 @@ var _web_timer: float = 0.0
 var _attack_cooldown: float = 0.0
 var _anim_time: float = 0.0
 var _flash_timer: float = 0.0
+var _vault_timer: float = 0.0
+var _vault_duration: float = 0.78
+var _vault_cooldown: float = 0.0
+var _vault_start: Vector2 = Vector2.ZERO
+var _vault_end: Vector2 = Vector2.ZERO
 
 var target_player: Node2D = null
 
@@ -87,6 +92,12 @@ func _die() -> void:
 
 func _physics_process(delta: float) -> void:
 	_anim_time += delta
+	if _vault_timer > 0.0 and not is_dead:
+		_advance_vault(delta)
+		queue_redraw()
+		return
+	if _vault_cooldown > 0.0:
+		_vault_cooldown = maxf(0.0, _vault_cooldown - delta)
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 
@@ -144,6 +155,8 @@ func _chase_logic(delta: float) -> void:
 	var dx := target_player.global_position.x - global_position.x
 	var dy := absf(target_player.global_position.y - global_position.y)
 	facing = 1 if dx >= 0.0 else -1
+	if _vault_cooldown <= 0.0 and _try_start_vault():
+		return
 
 	if absf(dx) <= 84.0 and dy <= 70.0 and _attack_cooldown <= 0.0:
 		_state = State.WINDUP
@@ -154,6 +167,53 @@ func _chase_logic(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, facing * MOVE_SPEED, 900.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+
+
+
+func _try_start_vault() -> bool:
+	if not is_on_floor() or not is_instance_valid(target_player):
+		return false
+	if (target_player.global_position.x - global_position.x) * float(facing) < 150.0:
+		return false
+
+	var ray_from := global_position + Vector2(float(facing) * 30.0, -24.0)
+	var ray_to := global_position + Vector2(float(facing) * 76.0, -24.0)
+	var query := PhysicsRayQueryParameters2D.create(ray_from, ray_to, 1)
+	query.exclude = [get_rid()]
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var obstacle := hit.get("collider") as Node2D
+	if obstacle == null or not obstacle.is_in_group("climbable_obstacles"):
+		return false
+
+	var half_width := 72.0
+	if obstacle.get_child_count() > 0:
+		var shape_node := obstacle.get_child(0) as CollisionShape2D
+		if shape_node != null and shape_node.shape is RectangleShape2D:
+			half_width = (shape_node.shape as RectangleShape2D).size.x * 0.5
+	var landing_x := obstacle.global_position.x + float(facing) * (half_width + 38.0)
+	var travel := absf(landing_x - global_position.x)
+	if travel < 90.0 or travel > 360.0:
+		return false
+
+	_vault_start = global_position
+	_vault_end = Vector2(landing_x, 580.0)
+	_vault_duration = clampf(travel / 330.0, 0.58, 0.95)
+	_vault_timer = _vault_duration
+	velocity = Vector2.ZERO
+	return true
+
+
+func _advance_vault(delta: float) -> void:
+	_vault_timer = maxf(0.0, _vault_timer - delta)
+	var progress := 1.0 - _vault_timer / _vault_duration
+	global_position = _vault_start.lerp(_vault_end, progress)
+	global_position.y -= sin(progress * PI) * 126.0
+	if _vault_timer <= 0.0:
+		global_position = _vault_end
+		_vault_cooldown = 0.7
+		_state = State.CHASE
 
 
 func _do_smash() -> void:
@@ -176,16 +236,29 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 func _draw() -> void:
 	var f := float(facing)
 	var walking := _state == State.CHASE and absf(velocity.x) > 10.0
+	var vaulting := _vault_timer > 0.0
 	var stride := sin(_anim_time * 8.0) * 11.0 if walking else 0.0
 	var bob := absf(sin(_anim_time * 8.0)) * -3.0 if walking else 0.0
+	var left_knee := Vector2(-13.0 - stride, -17.0 + bob)
+	var right_knee := Vector2(13.0 + stride, -17.0 + bob)
+	var left_foot := Vector2(-13.0 - stride * 1.8, 0.0)
+	var right_foot := Vector2(13.0 + stride * 1.8, 0.0)
+	if vaulting:
+		var tuck := sin((1.0 - _vault_timer / _vault_duration) * PI)
+		left_knee = Vector2(-18.0, -23.0 - tuck * 12.0)
+		right_knee = Vector2(18.0, -27.0 - tuck * 10.0)
+		left_foot = Vector2(-25.0, -12.0 - tuck * 10.0)
+		right_foot = Vector2(24.0, -14.0 - tuck * 9.0)
 
 	var pants := Color(0.16, 0.18, 0.24)
 	var vest := Color(0.85, 0.22, 0.16) if _flash_timer <= 0.0 else Color.WHITE
 	var skin := Color(0.92, 0.72, 0.56) if _flash_timer <= 0.0 else Color.WHITE
 	var outline := Color.BLACK
 
-	_draw_limb(Vector2(-11, -34 + bob), Vector2(-13 - stride, 0), pants, 15.0)
-	_draw_limb(Vector2(11, -34 + bob), Vector2(13 + stride, 0), pants, 15.0)
+	_draw_limb(Vector2(-11, -34 + bob), left_knee, pants, 15.0)
+	_draw_limb(left_knee, left_foot, pants.lightened(0.08), 12.0)
+	_draw_limb(Vector2(11, -34 + bob), right_knee, pants, 15.0)
+	_draw_limb(right_knee, right_foot, pants.lightened(0.08), 12.0)
 
 	var torso := Rect2(-26, -84 + bob, 52, 52)
 	draw_rect(torso, vest, true)
@@ -203,7 +276,10 @@ func _draw() -> void:
 	draw_polygon(mohawk, PackedColorArray([Color(0.92, 0.15, 0.2)]))
 	draw_rect(Rect2(head.x + 2.0 * f - 6, head.y - 5, 14, 5), outline, true)
 
-	if _state == State.ATTACK:
+	if vaulting:
+		_draw_limb(Vector2(-14 * f, -72 + bob), Vector2(-30 * f, -96 + bob), skin, 13.0)
+		_draw_limb(Vector2(14 * f, -72 + bob), Vector2(34 * f, -92 + bob), skin, 14.0)
+	elif _state == State.ATTACK:
 		_draw_limb(Vector2(14 * f, -72 + bob), Vector2(54 * f, -58 + bob), skin, 14.0)
 	elif _state == State.WINDUP:
 		_draw_limb(Vector2(14 * f, -72 + bob), Vector2(-10 * f, -104 + bob), skin, 14.0)

@@ -4,12 +4,13 @@ const SpiderManScene := preload("res://scenes/spider_man.tscn")
 const IronManScene := preload("res://scenes/iron_man.tscn")
 const ThugScene := preload("res://scenes/thug.tscn")
 const BruiserScene := preload("res://scenes/bruiser.tscn")
-const DroneScene := preload("res://scenes/drone.tscn")
+const StreetShooterScene := preload("res://scenes/street_shooter.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 
 @onready var camera: Camera2D = $Camera2D
+@onready var street_art: Node = $StreetArt
 @onready var hp_fill: ColorRect = $HUD/TopLeft/HPBack/HPFill
 @onready var hp_label: Label = $HUD/TopLeft/HPLabel
 @onready var hero_label: Label = $HUD/TopLeft/HeroLabel
@@ -41,6 +42,7 @@ func _ready() -> void:
 	btn_spider.pressed.connect(_on_pick_spider)
 	btn_iron.pressed.connect(_on_pick_iron)
 	camera.global_position = Vector2(540.0, 440.0)
+	street_art.set("camera_ref", camera)
 	_spawn_street_props()
 
 
@@ -153,16 +155,16 @@ func _spawn_wave(wave_num: int) -> void:
 	if wave_num == 1:
 		types = ["thug", "thug", "thug"]
 	elif wave_num == 2:
-		types = ["thug", "thug", "thug", "drone"]
+		types = ["thug", "thug", "thug", "shooter"]
 	elif wave_num == 3:
-		types = ["thug", "thug", "bruiser", "drone"]
+		types = ["thug", "thug", "bruiser", "shooter"]
 	else:
 		var total := mini(4 + wave_num, 8)
 		for i in range(total):
 			if i % 4 == 2:
 				types.append("bruiser")
 			elif i % 3 == 1:
-				types.append("drone")
+				types.append("shooter")
 			else:
 				types.append("thug")
 
@@ -172,8 +174,8 @@ func _spawn_wave(wave_num: int) -> void:
 		var scene: PackedScene = ThugScene
 		if kind == "bruiser":
 			scene = BruiserScene
-		elif kind == "drone":
-			scene = DroneScene
+		elif kind == "shooter":
+			scene = StreetShooterScene
 		var enemy: CharacterBody2D = scene.instantiate()
 		var side := 1 if i % 2 == 0 else -1
 		var base_x := player.global_position.x if is_instance_valid(player) else 400.0
