@@ -44,6 +44,15 @@ var _boss: CharacterBody2D = null
 var _boss_hud: Control = null
 var _boss_bar_fill: ColorRect = null
 var _boss_title_label: Label = null
+var _open_world_active: bool = false
+var _gang_encounter_active: bool = false
+var _active_gang_zone: int = -1
+var _gang_zones: Array[float] = []
+var _gang_zone_triggered: Array[bool] = []
+var _first_venom_scene_done: bool = false
+var _first_venom_scene_started: bool = false
+var _street_story: Control = null
+var _last_gang_enemy: CharacterBody2D = null
 
 
 func _ready() -> void:
@@ -113,6 +122,9 @@ func _process(delta: float) -> void:
 			_start_with_hero("iron_man")
 		return
 
+	if _open_world_active and not _first_venom_scene_started:
+		_update_open_world_gangs(delta)
+
 	if is_instance_valid(player):
 		var target_cam: Vector2
 		if _boss_active and is_instance_valid(_boss):
@@ -170,8 +182,10 @@ func _spawn_street_props() -> void:
 
 
 func _spawn_wave(wave_num: int) -> void:
+	if _open_world_active or wave_num > 6:
+		return
 	if _boss_completed and is_instance_valid(player) and player.get("symbiote_suit") == true:
-		wave_label.text = "ЧЁРНЫЙ ПРИЛИВ  •  ВОЛНА %d" % wave_num
+		wave_label.text = "ЧЁРНЫЙ ПРИЛИВ  •  ВОЛНА %d / 6" % wave_num
 	else:
 		wave_label.text = "ВОЛНА %d" % wave_num
 	var types: Array[String] = []
@@ -182,7 +196,7 @@ func _spawn_wave(wave_num: int) -> void:
 	elif wave_num == 3:
 		types = ["thug", "thug", "bruiser", "shooter"]
 	else:
-		var total := mini(4 + wave_num, 8)
+		var total := 8
 		for i in range(total):
 			if i % 4 == 2:
 				types.append("bruiser")
@@ -219,6 +233,13 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 		pizza.global_position = Vector2(enemy.global_position.x, 580.0)
 		add_child(pizza)
 
+	if _open_world_active and _gang_encounter_active:
+		if _alive_enemies == 1 and not _first_venom_scene_done and not _first_venom_scene_started:
+			_start_first_venom_scene()
+		elif _alive_enemies <= 0:
+			_finish_gang_encounter()
+		return
+
 	if _alive_enemies <= 0:
 		var cleared_wave := wave
 		var p_pos := player.global_position if is_instance_valid(player) else Vector2(500, 580)
@@ -229,9 +250,12 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 		if not is_instance_valid(self) or not is_instance_valid(player) or player.is_dead:
 			return
 		if _boss_completed:
-			wave = cleared_wave + 1
-			_spawn_street_props()
-			_spawn_wave(wave)
+			if cleared_wave >= 6:
+				_activate_open_world()
+			else:
+				wave = cleared_wave + 1
+				_spawn_street_props()
+				_spawn_wave(wave)
 		elif cleared_wave >= 3:
 			_start_boss_encounter()
 		else:
@@ -371,6 +395,149 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 
 func _on_story_act_one_started() -> void:
 	wave_label.text = "АКТ I: ЧЁРНЫЙ ПРИЛИВ"
+
+
+func get_web_swing_anchors() -> Array[Vector2]:
+	if is_instance_valid(street_art) and street_art.has_method("get_web_swing_anchors"):
+		return street_art.get_web_swing_anchors()
+	return []
+
+
+func _activate_open_world() -> void:
+	_open_world_active = true
+	_gang_encounter_active = false
+	_first_venom_scene_started = false
+	wave = 6
+	var floor_shape := $FloorBody/FloorShape.shape as RectangleShape2D
+	floor_shape.size = Vector2(7100.0, 160.0)
+	$FloorBody/FloorShape.position = Vector2(3450.0, 660.0)
+	$FloorBody/RightWall.position = Vector2(7000.0, 320.0)
+	camera.limit_right = 7000
+	street_art.time_of_day = 0.78
+	_gang_zones = [1550.0, 2850.0, 4150.0, 5450.0, 6750.0]
+	_gang_zone_triggered.clear()
+	for zone in _gang_zones:
+		_gang_zone_triggered.append(false)
+	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
+	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): ЦЕПЛЯТЬСЯ / КАЧАТЬСЯ | Отпустить K: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -150.0), "NEW YORK IS YOURS!", Color(0.3, 0.95, 1.0), false, 1.4)
+	add_child(popup)
+
+
+func _update_open_world_gangs(_delta: float) -> void:
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started:
+		return
+	for i in range(_gang_zones.size()):
+		if _gang_zone_triggered[i]:
+			continue
+		if absf(player.global_position.x - _gang_zones[i]) <= 390.0:
+			_spawn_gang_encounter(i)
+			return
+
+
+func _spawn_gang_encounter(zone_index: int) -> void:
+	if zone_index < 0 or zone_index >= _gang_zones.size() or not is_instance_valid(player):
+		return
+	_gang_zone_triggered[zone_index] = true
+	_active_gang_zone = zone_index
+	_gang_encounter_active = true
+	var types: Array[String]
+	match zone_index:
+		0:
+			types = ["thug", "thug", "shooter"]
+		1:
+			types = ["thug", "bruiser", "thug", "shooter"]
+		2:
+			types = ["bruiser", "thug", "shooter", "thug"]
+		3:
+			types = ["thug", "shooter", "bruiser", "thug"]
+		_:
+			types = ["bruiser", "shooter", "thug", "thug", "thug"]
+	_alive_enemies = types.size()
+	wave_label.text = "УЛИЧНАЯ БАНДА  •  РАЙОН %d" % (zone_index + 1)
+	var center_x: float = _gang_zones[zone_index]
+	for i in range(types.size()):
+		var kind := types[i]
+		var scene: PackedScene = ThugScene
+		if kind == "bruiser":
+			scene = BruiserScene
+		elif kind == "shooter":
+			scene = StreetShooterScene
+		var enemy: CharacterBody2D = scene.instantiate()
+		enemy.global_position = Vector2(clampf(center_x + (float(i) - float(types.size() - 1) * 0.5) * 115.0, 120.0, 6900.0), 580.0)
+		enemy.target_player = player
+		enemy.defeated.connect(_on_enemy_defeated)
+		add_child(enemy)
+	if zone_index == 0:
+		var intro := ComicPopupScript.new()
+		intro.setup(player.global_position + Vector2(0.0, -152.0), "ОНИ ТЕБЯ ЗАМЕТИЛИ!", Color(1.0, 0.35, 0.24), false, 1.1)
+		add_child(intro)
+
+
+func _finish_gang_encounter() -> void:
+	_gang_encounter_active = false
+	_active_gang_zone = -1
+	wave_label.text = "РАЙОН ОЧИЩЕН  •  ИССЛЕДУЙ ГОРОД"
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -128.0), "AREA CLEAR!", Color(0.35, 1.0, 0.5), false, 0.9)
+	add_child(popup)
+
+
+func _start_first_venom_scene() -> void:
+	if _first_venom_scene_started or not is_instance_valid(player):
+		return
+	_first_venom_scene_started = true
+	_last_gang_enemy = null
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_last_gang_enemy = enemy
+			enemy.set_physics_process(false)
+			enemy.set_process(false)
+	if not is_instance_valid(_last_gang_enemy):
+		_first_venom_scene_started = false
+		return
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "VenomBugleStory"
+	_street_story.venom_bugle_story_finished.connect(_on_venom_bugle_story_finished)
+	hud_layer.add_child(_street_story)
+	_street_story.start_venom_bugle_story()
+
+
+func _on_venom_bugle_story_finished() -> void:
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+	_street_story = null
+	if is_instance_valid(_last_gang_enemy):
+		_last_gang_enemy.queue_free()
+	_last_gang_enemy = null
+	_first_venom_scene_started = false
+	_first_venom_scene_done = true
+	_gang_encounter_active = false
+	_alive_enemies = 0
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+		player.set_symbiote_mode(true)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
+	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 
 
 func _on_symbiote_patrol_started() -> void:

@@ -30,6 +30,10 @@ var _web_cooldown: float = 0.0
 var _zip_cooldown: float = 0.0
 var _zip_timer: float = 0.0
 var _zip_anchor: Vector2 = Vector2.ZERO
+var _web_swing_active: bool = false
+var _web_swing_anchor: Vector2 = Vector2.ZERO
+var _web_swing_length: float = 0.0
+var _web_swing_age: float = 0.0
 var _pull_cooldown: float = 0.0
 var _pull_line_timer: float = 0.0
 var _pull_target_pos: Vector2 = Vector2.ZERO
@@ -85,6 +89,8 @@ func set_initial_state(hp_ratio: float, start_hype: int) -> void:
 
 func set_symbiote_mode(enabled: bool) -> void:
 	symbiote_suit = enabled
+	if not enabled:
+		_web_swing_active = false
 	_symbiote_shield_extend = 0.0
 	_tendril_timer = 0.0
 	_tendril_cooldown = 0.0
@@ -119,6 +125,19 @@ func _physics_process(delta: float) -> void:
 	else:
 		_symbiote_shield_extend = move_toward(_symbiote_shield_extend, 0.0, delta * 6.0)
 
+	if _web_swing_active:
+		if Input.is_action_just_pressed("jump"):
+			_release_web_swing(true)
+			_jumps_left = 1
+		elif Input.is_action_just_pressed("web_zip"):
+			_release_web_swing(true)
+		elif Input.is_action_just_released("web_shot"):
+			_release_web_swing(false)
+		else:
+			_process_web_swing(delta)
+		queue_redraw()
+		return
+
 	if _zip_timer > 0.0:
 		move_and_slide()
 		queue_redraw()
@@ -149,7 +168,8 @@ func _physics_process(delta: float) -> void:
 		_perform_attack()
 
 	if Input.is_action_just_pressed("web_shot") and _web_cooldown <= 0.0:
-		_perform_web_shot()
+		if not _try_attach_web_swing():
+			_perform_web_shot()
 
 	if Input.is_action_just_pressed("web_zip") and _zip_cooldown <= 0.0:
 		_perform_web_zip()
@@ -430,6 +450,91 @@ func _draw_symbiote_shield() -> void:
 		draw_line(Vector2(24.0 * f * amount, y), Vector2(59.0 * f * amount, y + 7.0), Color(0.26, 0.31, 0.39, 0.8 * amount), 1.5)
 
 
+func _try_attach_web_swing() -> bool:
+	if _web_swing_active or not is_instance_valid(main_scene) or not main_scene.has_method("get_web_swing_anchors"):
+		return false
+	var anchors: Array = main_scene.get_web_swing_anchors()
+	var best_anchor := Vector2.ZERO
+	var best_score := INF
+	for value in anchors:
+		if typeof(value) != TYPE_VECTOR2:
+			continue
+		var anchor: Vector2 = value
+		var offset := anchor - global_position
+		if offset.y > -120.0 or offset.x * float(facing) < 105.0:
+			continue
+		var distance := offset.length()
+		if distance < 245.0 or distance > 690.0:
+			continue
+		var score := distance + absf(offset.x) * 0.07
+		if score < best_score:
+			best_score = score
+			best_anchor = anchor
+	if best_score == INF:
+		return false
+
+	_web_swing_anchor = best_anchor
+	_web_swing_length = clampf(global_position.distance_to(best_anchor), 255.0, 690.0)
+	_web_swing_age = 0.0
+	_web_swing_active = true
+	_web_cooldown = 0.3
+	_invuln_timer = maxf(_invuln_timer, 0.12)
+	SoundFX.play_story_sfx("web_swing", 0.08, -6.0)
+	_spawn_popup(global_position + Vector2(0.0, -104.0), "THWIP!", Color(0.88, 0.94, 1.0), false, 0.42)
+	return true
+
+
+func _process_web_swing(delta: float) -> void:
+	_web_swing_age += delta
+	var direction := Input.get_axis("move_left", "move_right")
+	if direction != 0.0:
+		facing = 1 if direction > 0.0 else -1
+	var radial := (global_position - _web_swing_anchor).normalized()
+	var tangent := Vector2(-radial.y, radial.x)
+	if tangent.x * direction < 0.0:
+		tangent = -tangent
+	velocity.y += GRAVITY * 0.88 * delta
+	if not is_zero_approx(direction):
+		velocity += tangent * (1180.0 * absf(direction) * delta)
+	velocity.x = clampf(velocity.x, -1050.0, 1050.0)
+	velocity.y = clampf(velocity.y, -1200.0, 1250.0)
+	velocity *= 1.0 - minf(0.035, delta * 0.18)
+	move_and_slide()
+
+	var rope_vector := global_position - _web_swing_anchor
+	var rope_distance := rope_vector.length()
+	if rope_distance > _web_swing_length:
+		var rope_direction := rope_vector.normalized()
+		global_position = _web_swing_anchor + rope_direction * _web_swing_length
+		var radial_speed := velocity.dot(rope_direction)
+		if radial_speed > 0.0:
+			velocity -= rope_direction * radial_speed
+	if is_on_floor() and _web_swing_age > 0.18:
+		_release_web_swing(false)
+
+
+func _release_web_swing(boost: bool) -> void:
+	if not _web_swing_active:
+		return
+	var radial := (global_position - _web_swing_anchor).normalized()
+	var tangent := Vector2(-radial.y, radial.x)
+	if tangent.x * float(facing) < 0.0:
+		tangent = -tangent
+	velocity += tangent * (235.0 if boost else 72.0)
+	if boost:
+		velocity.x += float(facing) * 155.0
+		velocity.y -= 190.0
+	_web_swing_active = false
+	_web_swing_age = 0.0
+	_web_cooldown = 0.18
+	_invuln_timer = maxf(_invuln_timer, 0.18)
+	SoundFX.play_story_sfx("web_release", 0.06, -6.0)
+
+
+func is_web_swinging() -> bool:
+	return _web_swing_active
+
+
 func _perform_web_shot() -> void:
 	_web_cooldown = 0.38
 	SoundFX.play_sfx("thwip")
@@ -612,6 +717,18 @@ func _draw() -> void:
 		var pull_end := to_local(_pull_target_pos)
 		draw_line(Vector2(facing * 18, -54), pull_end, web_edge, 5.0)
 		draw_line(Vector2(facing * 18, -54), pull_end, web_core, 2.5)
+
+	if _web_swing_active:
+		var hand := Vector2(float(facing) * 11.0, -77.0)
+		var anchor_local := to_local(_web_swing_anchor)
+		var control := (hand + anchor_local) * 0.5 + Vector2(0.0, -30.0)
+		var rope_points := PackedVector2Array()
+		for i in range(17):
+			var t := float(i) / 16.0
+			rope_points.append(hand.lerp(control, t).lerp(control.lerp(anchor_local, t), t))
+		draw_polyline(rope_points, web_edge, 5.0)
+		draw_polyline(rope_points, web_core, 2.5)
+		draw_circle(hand, 4.0, web_edge)
 
 	var f := float(facing)
 	var airborne := not is_on_floor()

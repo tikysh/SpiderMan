@@ -53,6 +53,9 @@ jobs:
       - name: Test Symbiote Patrol Gameplay Handoff
         run: timeout 30s godot --headless --path . res://tests/symbiote_patrol_smoke.tscn
 
+      - name: Test Web Swing and Open City
+        run: timeout 30s godot --headless --path . res://tests/web_swing_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 

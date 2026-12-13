@@ -14,6 +14,19 @@ const BUILDINGS_FG := [
 	{"x": 1120.0, "w": 370.0, "h": 480.0, "col": Color(0.31, 0.25, 0.36), "trim": Color(0.21, 0.16, 0.25), "fire_escape": false},
 	{"x": 1540.0, "w": 325.0, "h": 440.0, "col": Color(0.22, 0.29, 0.34), "trim": Color(0.14, 0.2, 0.24), "fire_escape": true},
 	{"x": 1910.0, "w": 310.0, "h": 495.0, "col": Color(0.36, 0.23, 0.28), "trim": Color(0.24, 0.15, 0.19), "fire_escape": false},
+	{"x": 2280.0, "w": 345.0, "h": 440.0, "col": Color(0.24, 0.29, 0.38), "trim": Color(0.15, 0.2, 0.28), "fire_escape": true},
+	{"x": 2650.0, "w": 365.0, "h": 500.0, "col": Color(0.38, 0.24, 0.27), "trim": Color(0.26, 0.16, 0.19), "fire_escape": false},
+	{"x": 3040.0, "w": 330.0, "h": 420.0, "col": Color(0.21, 0.29, 0.36), "trim": Color(0.14, 0.2, 0.26), "fire_escape": true},
+	{"x": 3395.0, "w": 370.0, "h": 475.0, "col": Color(0.32, 0.25, 0.34), "trim": Color(0.21, 0.16, 0.24), "fire_escape": false},
+	{"x": 3780.0, "w": 340.0, "h": 430.0, "col": Color(0.23, 0.31, 0.35), "trim": Color(0.15, 0.21, 0.25), "fire_escape": true},
+	{"x": 4140.0, "w": 380.0, "h": 495.0, "col": Color(0.37, 0.23, 0.28), "trim": Color(0.25, 0.15, 0.2), "fire_escape": false},
+	{"x": 4535.0, "w": 330.0, "h": 410.0, "col": Color(0.22, 0.3, 0.4), "trim": Color(0.14, 0.21, 0.3), "fire_escape": true},
+	{"x": 4890.0, "w": 360.0, "h": 480.0, "col": Color(0.35, 0.25, 0.32), "trim": Color(0.23, 0.17, 0.23), "fire_escape": false},
+	{"x": 5275.0, "w": 350.0, "h": 445.0, "col": Color(0.2, 0.3, 0.35), "trim": Color(0.13, 0.21, 0.25), "fire_escape": true},
+	{"x": 5650.0, "w": 365.0, "h": 505.0, "col": Color(0.36, 0.24, 0.29), "trim": Color(0.24, 0.16, 0.2), "fire_escape": false},
+	{"x": 6035.0, "w": 330.0, "h": 420.0, "col": Color(0.23, 0.3, 0.39), "trim": Color(0.15, 0.21, 0.28), "fire_escape": true},
+	{"x": 6390.0, "w": 360.0, "h": 470.0, "col": Color(0.37, 0.23, 0.28), "trim": Color(0.24, 0.15, 0.19), "fire_escape": false},
+	{"x": 6775.0, "w": 350.0, "h": 440.0, "col": Color(0.22, 0.29, 0.37), "trim": Color(0.14, 0.2, 0.27), "fire_escape": true},
 ]
 
 
@@ -21,7 +34,7 @@ func _ready() -> void:
 	z_index = -5
 	for i in range(65):
 		_stars.append({
-			"x": fmod(float(i * 197 + 43), 2400.0) - 100.0,
+			"x": fmod(float(i * 397 + 43), 7200.0) - 100.0,
 			"y": 18.0 + fmod(float(i * 89 + 17), 270.0),
 			"r": 1.2 + fmod(float(i * 13), 1.6),
 			"phase": float(i) * 0.7,
@@ -61,6 +74,19 @@ func _sample_sky() -> Dictionary:
 	}
 
 
+func get_web_swing_anchors() -> Array[Vector2]:
+	var anchors: Array[Vector2] = []
+	for building in BUILDINGS_FG:
+		var bx: float = building["x"]
+		var bw: float = building["w"]
+		var bh: float = building["h"]
+		var roof_y := 568.0 - bh - 12.0
+		anchors.append(Vector2(bx + bw * 0.22, roof_y))
+		anchors.append(Vector2(bx + bw * 0.50, roof_y - 10.0))
+		anchors.append(Vector2(bx + bw * 0.78, roof_y))
+	return anchors
+
+
 func _draw() -> void:
 	var cam_x := 640.0
 	if is_instance_valid(camera_ref):
@@ -75,7 +101,7 @@ func _draw() -> void:
 	var low_col: Color = sky["low"]
 
 	var x_min := -360.0
-	var width := 2920.0
+	var width := 8000.0
 	var ground_y := 580.0
 	var outline := Color(0.07, 0.07, 0.1, 0.92)
 
@@ -111,7 +137,7 @@ func _draw() -> void:
 
 	# Soft atmospheric clouds
 	var cloud_col := Color(0.96, 0.97, 1.0, 0.85).lerp(Color(0.98, 0.62, 0.48, 0.72), warm_amt).lerp(Color(0.18, 0.22, 0.38, 0.45), night_amt)
-	for cx in [140.0, 560.0, 1020.0, 1490.0, 1960.0]:
+	for cx in [140.0, 560.0, 1020.0, 1490.0, 1960.0, 2700.0, 3450.0, 4200.0, 4950.0, 5700.0, 6450.0, 7100.0]:
 		var px: float = float(cx) + cam_delta * 0.78
 		var cy := 92.0 + fmod(cx * 0.11, 64.0)
 		for off in [Vector2(-32, 6), Vector2(30, 7), Vector2(0, -5)]:
@@ -119,7 +145,7 @@ func _draw() -> void:
 
 	# Far Manhattan skyline (parallax 0.22x)
 	var far_col := low_col.lerp(Color(0.14, 0.2, 0.34), 0.55).darkened(night_amt * 0.38)
-	for i in range(18):
+	for i in range(44):
 		var sx := -260.0 + float(i) * 165.0 + cam_delta * 0.78
 		var sh := 210.0 + float((i * 67) % 165)
 		var sw := 125.0 + float((i * 23) % 35)
@@ -129,7 +155,7 @@ func _draw() -> void:
 
 	# Mid-ground silhouette buildings (parallax 0.55x)
 	var mid_b_col := Color(0.18, 0.21, 0.31).lerp(Color(0.28, 0.18, 0.28), warm_amt * 0.45).darkened(night_amt * 0.42)
-	for i in range(12):
+	for i in range(32):
 		var mx := -120.0 + float(i) * 230.0 + cam_delta * 0.45
 		var mh := 290.0 + float((i * 83) % 140)
 		var mw := 175.0
@@ -194,16 +220,16 @@ func _draw() -> void:
 
 	var puddle_col := mid_col.lerp(low_col, 0.5)
 	puddle_col.a = 0.45
-	for px in [510.0, 1290.0, 1840.0]:
+	for px in [510.0, 1290.0, 1840.0, 2660.0, 3420.0, 4180.0, 4940.0, 5700.0, 6460.0, 7100.0]:
 		_draw_ellipse(Vector2(px, 622.0), 46.0, 7.5, puddle_col)
 
 	var stripe_col := Color(0.92, 0.74, 0.18) * shade_tint
-	for lx in range(-200, 2500, 130):
+	for lx in range(-200, 7400, 130):
 		draw_rect(Rect2(float(lx), 648.0, 72.0, 8.0), stripe_col, true)
 
 	# Streetlamps + glowing night cones
 	var lamp_glow := clampf(night_amt * 1.15 + warm_amt * 0.35, 0.0, 1.0)
-	for lamp_x in [270.0, 1080.0, 1790.0]:
+	for lamp_x in [270.0, 1080.0, 1790.0, 2580.0, 3400.0, 4220.0, 5040.0, 5860.0, 6680.0]:
 		draw_line(Vector2(lamp_x, 566), Vector2(lamp_x, 342), outline, 7.0)
 		draw_line(Vector2(lamp_x, 566), Vector2(lamp_x, 342), Color(0.22, 0.25, 0.3), 4.5)
 		draw_line(Vector2(lamp_x, 345), Vector2(lamp_x + 20, 340), outline, 5.0)
@@ -222,8 +248,10 @@ func _draw() -> void:
 		draw_circle(Vector2(lamp_x + 20, 344), 8.5, outline)
 		draw_circle(Vector2(lamp_x + 20, 344), 6.0, Color(0.75, 0.75, 0.65).lerp(Color(1.0, 0.95, 0.55), lamp_glow))
 
-	_draw_taxi(Vector2(880, 552), shade_tint, lamp_glow, outline)
-	_draw_dumpster(Vector2(1460, 543), shade_tint, outline)
+	for taxi_x in [880.0, 2700.0, 4540.0, 6380.0]:
+		_draw_taxi(Vector2(taxi_x, 552), shade_tint, lamp_glow, outline)
+	for dumpster_x in [1460.0, 3300.0, 5140.0, 6980.0]:
+		_draw_dumpster(Vector2(dumpster_x, 543), shade_tint, outline)
 
 	for grp in ["player", "enemies", "props"]:
 		for n in get_tree().get_nodes_in_group(grp):
