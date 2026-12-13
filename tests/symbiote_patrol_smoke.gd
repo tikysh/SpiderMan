@@ -65,7 +65,7 @@ func _run_test() -> void:
 			_fail("Active street enemies should pause while the scene picker is open.")
 			return
 
-	var story := main._street_story
+	var story: Control = main._street_story
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true
