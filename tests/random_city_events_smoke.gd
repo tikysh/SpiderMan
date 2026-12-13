@@ -24,11 +24,13 @@ func _run_test() -> void:
 		return
 	var manager: Node2D = main._city_events
 	manager.set_enabled(true)
-	manager._offer_event()
 	manager._event_x = main.player.global_position.x
-	manager._process(0.1)
+	manager._start_encounter(0)
 	if not manager._event_active or manager._event_enemies.size() < 3:
 		_fail("Approaching a city-event marker should spawn a distinct street encounter.")
+		return
+	if not is_instance_valid(manager._civilian) or manager._civilian.name != "RobberyVictim" or not manager._civilian.has_method("is_robbery_victim"):
+		_fail("A robbery should spawn a reusable detailed civilian character instead of primitive drawing.")
 		return
 
 	var spawned: Array = manager._event_enemies.duplicate()
@@ -37,6 +39,9 @@ func _run_test() -> void:
 			enemy.take_hit(9999, Vector2.ZERO, true)
 	if manager._event_active:
 		_fail("Defeating the event enemies should complete the encounter.")
+		return
+	if manager._civilian != null:
+		_fail("The rescued civilian should leave the encounter after it is completed.")
 		return
 	if main.city_reputation != 1 or main.score < 300:
 		_fail("A completed city event should reward score and increase city reputation.")

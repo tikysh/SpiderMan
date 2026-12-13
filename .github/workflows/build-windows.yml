@@ -62,7 +62,7 @@ jobs:
       - name: Test Random City Events
         run: timeout 30s godot --headless --path . res://tests/random_city_events_smoke.tscn
 
-      - name: Test Act II Story
+      - name: Test Act II and Act III Story
         run: timeout 30s godot --headless --path . res://tests/act_two_story_smoke.tscn
 
       - name: Export Windows Desktop

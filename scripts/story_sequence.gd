@@ -5,6 +5,7 @@ signal symbiote_patrol_started
 signal venom_bugle_story_finished
 signal act_two_story_finished
 signal developer_session_cancelled
+signal act_three_story_finished
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -17,7 +18,8 @@ enum Stage {
 	BUGLE_ENTRY, BUGLE_SCENE, BUGLE_EXIT,
 	ACT_TWO_HOME, ACT_TWO_EDDIE, ACT_TWO_HARRY, ACT_TWO_CHURCH,
 	ACT_TWO_BELL_PROMPT, ACT_TWO_BELL_RING, ACT_TWO_SYMBIOTE_ESCAPE,
-	ACT_TWO_VENOM_BIRTH, ACT_TWO_CARD
+	ACT_TWO_VENOM_BIRTH, ACT_TWO_CARD,
+	ACT_THREE_HUNT, ACT_THREE_AMBUSH, ACT_THREE_STANDOFF, ACT_THREE_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -71,7 +73,11 @@ const DEBUG_STAGE_LABELS := [
 	"44 · Симбиот сопротивляется",
 	"45 · Симбиот покидает Питера",
 	"46 · Эдди и новый хозяин",
-	"47 · Карточка Акта II"
+	"47 · Карточка Акта II",
+	"48 · Первая встреча с Веномом",
+	"49 · Засада / уклонение",
+	"50 · Питер против Венома",
+	"51 · Карточка Акта III"
 ]
 
 const PLAZA_LINES := [
@@ -165,10 +171,10 @@ const ACT_TWO_HOME_LINES := [
 
 const ACT_TWO_EDDIE_LINES := [
 	{"speaker":"ЭДДИ БРОК","text":"Эти кадры сделаны в разных районах. Один и тот же чёрный костюм, одна и та же манера двигаться."},
-	{"speaker":"РЕДАКТОР","text":"На снимках он спасает людей. Но посмотри на лица свидетелей — они его боятся."},
-	{"speaker":"ЭДДИ БРОК","text":"Я видел, как он сорвался на одного из бандитов. Это не просто новый костюм. С ним что-то происходит."},
-	{"speaker":"РЕДАКТОР","text":"Джеймсон хочет имя, лицо и доказательства. Без сенсаций он тебя не услышит."},
-	{"speaker":"ЭДДИ БРОК","text":"Тогда я найду его сам. И выясню, кто скрывается под маской."}
+	{"speaker":"РЕДАКТОР","text":"Джеймсон хочет имя, лицо и доказательства. Без сенсаций он не будет ждать вечно."},
+	{"speaker":"ЭДДИ БРОК","text":"Я увеличил последний снимок. В отражении витрины видна колокольня старой церкви."},
+	{"speaker":"РЕДАКТОР","text":"Ты уверен, что это не просто отражение?"},
+	{"speaker":"ЭДДИ БРОК","text":"Он ведёт меня туда. Если Паркер скрывается за этой маской, сегодня я докажу это. Иначе Джеймсон найдёт другого фотографа."}
 ]
 
 const ACT_TWO_HARRY_LINES := [
@@ -184,18 +190,36 @@ const ACT_TWO_HARRY_LINES := [
 const ACT_TWO_CHURCH_LINES := [
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Я проверил записи лаборатории. Симбиот реагировал на акустические импульсы сильнее, чем на электричество."},
 	{"speaker":"ВЕНОМ","text":"Не слушай эти звуки. Они причинят нам боль."},
-	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, это правда. Колокола могут отделить тебя от меня."},
+	{"speaker":"ЭДДИ БРОК (ШЁПОТОМ)","text":"Вот ты где, Паркер. Последний кадр привёл меня прямо сюда."},
+	{"speaker":"ВЕНОМ","text":"За нами следят. Я чувствую его злость."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Кто здесь? Неважно. Колокол отделит тебя от меня."},
 	{"speaker":"ВЕНОМ","text":"Мы — одно целое! Ты не сможешь жить без нас."},
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Я жил до тебя. И хочу снова быть собой."}
 ]
 
 const ACT_TWO_VENOM_BIRTH_LINES := [
-	{"speaker":"ЭДДИ БРОК","text":"Что за чёрная жижа?.. Эй! Отойди от меня!"},
-	{"speaker":"ВЕНОМ","text":"Мы знаем твою боль. Твою ярость. Того, кто отнял у тебя всё."},
-	{"speaker":"ЭДДИ БРОК","text":"Паркер. Это всё из-за Паркера... Ты можешь помочь мне добраться до него?"},
-	{"speaker":"ВЕНОМ","text":"Мы знаем Питера Паркера. И мы знаем, что он сделал с нами."},
-	{"speaker":"ЭДДИ БРОК","text":"Тогда у нас одна цель."},
-	{"speaker":"ВЕНОМ","text":"Мы — Веном."}
+	{"speaker":"ЭДДИ БРОК","text":"Нет! Отойди! Что ты делаешь?!"},
+	{"speaker":"ВЕНОМ","text":"Ты преследовал нас, чтобы вернуть себе имя. Мы чувствуем твою ярость, Брок."},
+	{"speaker":"ЭДДИ БРОК","text":"Паркер... из-за него я потерял всё, что строил."},
+	{"speaker":"ВЕНОМ","text":"Он бросил нас. Он причинил нам боль. Мы помним его движения, его страх, его силу."},
+	{"speaker":"ЭДДИ БРОК","text":"Ты знаешь, кто он. Покажи мне, где его найти."},
+	{"speaker":"ВЕНОМ","text":"Мы больше не будем просить. Мы возьмём своё."},
+	{"speaker":"ЭДДИ БРОК / ВЕНОМ","text":"МЫ — ВЕНОМ."}
+]
+
+const ACT_THREE_HUNT_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Этот силуэт... Нет. Симбиот должен был остаться в церкви."},
+	{"speaker":"ВЕНОМ","text":"Ты бросил нас, Питер. Но мы нашли того, кто ненавидит тебя так же сильно, как мы."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди Брок... Что ты с ним сделал?"},
+	{"speaker":"ЭДДИ БРОК / ВЕНОМ","text":"Мы сами выбрали друг друга. Теперь мы знаем о тебе всё."}
+]
+
+const ACT_THREE_STANDOFF_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он быстрее меня... и сильнее. Он знает каждое моё движение."},
+	{"speaker":"ВЕНОМ","text":"Мы помним каждую секунду, проведённую на тебе, Питер."},
+	{"speaker":"ЭДДИ БРОК","text":"Ты забрал у меня будущее. Теперь посмотрим, как ты справишься без своего чёрного костюма."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я не позволю тебе причинить вред людям."},
+	{"speaker":"ВЕНОМ","text":"Тогда беги. ОХОТА НАЧАЛАСЬ."}
 ]
 
 var _stage: Stage = Stage.PLAZA
@@ -236,6 +260,9 @@ var _patrol_started_emitted := false
 var _venom_bugle_finished_emitted := false
 var _act_two_part := ""
 var _act_two_finished_emitted := false
+var _act_three_finished_emitted := false
+var _ambush_dodged := false
+var _venom_birth_revealed := false
 var _debug_external_session := false
 var _debug_selected_stage := false
 var _debug_panel: PanelContainer
@@ -281,6 +308,12 @@ func start_act_two_story(part: String) -> void:
 			_enter_stage(Stage.ACT_TWO_CHURCH)
 		_:
 			_enter_stage(Stage.ACT_TWO_HOME)
+
+
+func start_act_three_story() -> void:
+	_act_three_finished_emitted = false
+	_ambush_dodged = false
+	_enter_stage(Stage.ACT_THREE_HUNT)
 
 
 func open_developer_panel() -> void:
@@ -553,6 +586,10 @@ func _on_debug_jump_pressed() -> void:
 		44: _debug_jump_to_stage(Stage.ACT_TWO_SYMBIOTE_ESCAPE)
 		45: _debug_jump_to_stage(Stage.ACT_TWO_VENOM_BIRTH)
 		46: _debug_jump_to_stage(Stage.ACT_TWO_CARD)
+		47: _debug_jump_to_stage(Stage.ACT_THREE_HUNT)
+		48: _debug_jump_to_stage(Stage.ACT_THREE_AMBUSH)
+		49: _debug_jump_to_stage(Stage.ACT_THREE_STANDOFF)
+		50: _debug_jump_to_stage(Stage.ACT_THREE_CARD)
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
@@ -570,6 +607,9 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_patrol_started_emitted = false
 	_venom_bugle_finished_emitted = false
 	_act_two_finished_emitted = false
+	_act_three_finished_emitted = false
+	_ambush_dodged = false
+	_venom_birth_revealed = false
 	_symbiote_attached = next_stage >= Stage.PANIC
 	_debug_panel.visible = false
 
@@ -689,6 +729,10 @@ func _process(delta: float) -> void:
 					_enter_stage(Stage.ACT_TWO_SYMBIOTE_ESCAPE)
 			Stage.ACT_TWO_SYMBIOTE_ESCAPE:
 				if _stage_timer >= 3.2:
+					_enter_stage(Stage.ACT_TWO_VENOM_BIRTH)
+			Stage.ACT_TWO_VENOM_BIRTH:
+				if _stage_timer >= 7.8 and not _dialogue_active:
+					_venom_birth_revealed = true
 					_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
 			Stage.ACT_TWO_CARD:
 				_update_title_typewriter(delta)
@@ -697,6 +741,26 @@ func _process(delta: float) -> void:
 					_dialogue_label.visible_characters = -1
 					_prompt_label.text = "ВОЗВРАТ В ГОРОД"
 					act_two_story_finished.emit()
+			Stage.ACT_THREE_HUNT:
+				if _stage_timer >= 2.8:
+					_begin_dialogue(Stage.ACT_THREE_HUNT, ACT_THREE_HUNT_LINES, Stage.ACT_THREE_AMBUSH)
+			Stage.ACT_THREE_AMBUSH:
+				if Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("jump"):
+					_ambush_dodged = true
+					_enter_stage(Stage.ACT_THREE_STANDOFF)
+				elif _stage_timer >= 2.35:
+					_ambush_dodged = false
+					_enter_stage(Stage.ACT_THREE_STANDOFF)
+			Stage.ACT_THREE_STANDOFF:
+				if _stage_timer >= 3.15:
+					_begin_dialogue(Stage.ACT_THREE_STANDOFF, ACT_THREE_STANDOFF_LINES, Stage.ACT_THREE_CARD)
+			Stage.ACT_THREE_CARD:
+				_update_title_typewriter(delta)
+				if Input.is_action_just_pressed("confirm") and not _act_three_finished_emitted:
+					_act_three_finished_emitted = true
+					_dialogue_label.visible_characters = -1
+					_prompt_label.text = "ВЕНОМ ИСЧЕЗ В ТЕМНОТЕ"
+					act_three_story_finished.emit()
 	queue_redraw()
 
 
@@ -996,8 +1060,39 @@ func _enter_stage(next_stage: Stage) -> void:
 			_play_story_sfx("symbiote", 0.02, -3.0)
 			_mission_label.text = "СИМБИОТ ОТДЕЛЯЕТСЯ ОТ ПИТЕРА"
 		Stage.ACT_TWO_VENOM_BIRTH:
+			_venom_birth_revealed = false
 			_set_story_ambience("none")
-			_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
+			_play_story_sfx("symbiote", 0.01, -2.5)
+			_mission_label.visible = true
+			_mission_label.text = "СИМБИОТ ВЫБИРАЕТ НОВОГО ХОЗЯИНА"
+			_stealth_hint_label.visible = false
+		Stage.ACT_THREE_HUNT:
+			_set_story_ambience("none")
+			_mission_label.visible = true
+			_mission_label.text = "АКТ III  |  КТО-ТО СЛЕДИТ ЗА ПИТЕРОМ"
+		Stage.ACT_THREE_AMBUSH:
+			_play_story_sfx("heavy", 0.02, -3.0)
+			_mission_label.visible = true
+			_mission_label.text = "ВЕНОМ АТАКУЕТ!  УЙДИ С ЛИНИИ УДАРА"
+			_stealth_hint_label.text = "L / C / SHIFT — УКЛОНИТЬСЯ ОТ ЗАСАДЫ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_THREE_STANDOFF:
+			_play_story_sfx("boom", 0.02, -5.0)
+			_mission_label.visible = true
+			_mission_label.text = "ПИТЕР ВПЕРВЫЕ ВИДИТ НАСТОЯЩЕГО ВЕНОМА"
+			_stealth_hint_label.visible = false
+		Stage.ACT_THREE_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ"
+			_dialogue_full_text = "АКТ III — ОХОТА\nЭдди Брок и симбиот вышли на след Питера. Теперь у Человека-паука нет чёрного костюма, а у его врага есть всё, чтобы использовать его слабости."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.text = "ENTER — продолжить"
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -1064,6 +1159,8 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ II  •  КОЛОКОЛА"
 		Stage.ACT_TWO_SYMBIOTE_ESCAPE, Stage.ACT_TWO_VENOM_BIRTH, Stage.ACT_TWO_CARD:
 			_chapter_label.text = "АКТ II  •  ЧЁРНАЯ ПОЛОСА"
+		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD:
+			_chapter_label.text = "АКТ III  •  ОХОТА"
 
 
 func _process_stealth(delta: float) -> void:
@@ -1250,6 +1347,14 @@ func _draw() -> void:
 			_draw_act_two_venom_birth()
 		Stage.ACT_TWO_CARD:
 			_draw_act_two_card()
+		Stage.ACT_THREE_HUNT:
+			_draw_act_three_hunt()
+		Stage.ACT_THREE_AMBUSH:
+			_draw_act_three_ambush()
+		Stage.ACT_THREE_STANDOFF:
+			_draw_act_three_standoff()
+		Stage.ACT_THREE_CARD:
+			_draw_act_three_card()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -2392,6 +2497,12 @@ func _draw_act_two_church() -> void:
 	draw_line(Vector2(730, 70), Vector2(710, 300), Color(0.34, 0.28, 0.2), 4.0)
 	draw_circle(Vector2(640, 360), 52.0, Color(0.42, 0.34, 0.25))
 	draw_circle(Vector2(640, 360), 52.0, Color(0.006, 0.01, 0.02), false, 6.0)
+	# Eddie is already inside: his concealed silhouette and camera show that he tracked Peter here.
+	_draw_eddie(Vector2(1100, 558), 1.18)
+	draw_rect(Rect2(1054, 385, 44, 178), Color(0.018, 0.025, 0.045))
+	draw_line(Vector2(1045, 390), Vector2(1045, 554), Color(0.11, 0.13, 0.18), 4.0)
+	draw_rect(Rect2(1022, 460, 21, 15), Color(0.018, 0.024, 0.038))
+	draw_circle(Vector2(1022, 467), 4.5, Color(0.10, 0.14, 0.20))
 	_draw_spider_person(Vector2(385, 548), 1.38, false, true, false, true)
 	_draw_halftone(Rect2(0, 0, 1280, 720), Color(0.65, 0.55, 0.8, 0.035), 19.0, 0.8)
 
@@ -2415,33 +2526,349 @@ func _draw_act_two_bell_ring() -> void:
 func _draw_act_two_symbiote_escape() -> void:
 	_draw_act_two_church()
 	_draw_spider_person(Vector2(385, 548), 1.38, false, true, false, false)
-	var pulse := 0.5 + 0.5 * sin(_clock * 8.0)
-	var center := Vector2(655.0 + clampf(_stage_timer / 3.2, 0.0, 1.0) * 270.0, 510.0 - pulse * 38.0)
-	for i in range(6):
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var root := center + Vector2(side * 18.0, 22.0)
-		var tip := root + Vector2(side * (50.0 + pulse * 42.0), -70.0 - float(i) * 12.0)
-		draw_polyline(PackedVector2Array([root, root + Vector2(side * 32.0, -28.0), tip]), Color(0.002, 0.004, 0.009), 8.0)
-	draw_circle(center, 43.0 + pulse * 12.0, Color(0.002, 0.004, 0.009))
-	draw_circle(center + Vector2(-12.0, -10.0), 10.0, Color(0.09, 0.12, 0.16))
+	var progress := clampf(_stage_timer / 3.2, 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(_clock * 9.0)
+	var origin := Vector2(560.0, 526.0)
+	var destination := Vector2(1050.0, 540.0)
+	# Living tendrils peel away from Peter and crawl across the stone floor towards Eddie.
+	for i in range(7):
+		var offset := float(i) * 8.0 - 24.0
+		var end := origin.lerp(destination, progress) + Vector2(0.0, offset * 0.35)
+		var points := PackedVector2Array([
+			origin + Vector2(0.0, offset * 0.4),
+			origin.lerp(end, 0.36) + Vector2(22.0, -18.0 - pulse * 8.0),
+			origin.lerp(end, 0.72) + Vector2(-18.0, 8.0 + offset * 0.12),
+			end + Vector2(0.0, -1.0)
+		])
+		draw_polyline(points, Color(0.001, 0.003, 0.008), 7.0 + float(i % 3) * 1.7)
+		draw_polyline(PackedVector2Array([points[1], points[2], points[3]]), Color(0.09, 0.12, 0.17, 0.82), 1.4)
+	for i in range(4):
+		var root := destination + Vector2(-8.0 + float(i) * 7.0, 7.0)
+		draw_line(root, root + Vector2(-18.0 + float(i) * 11.0, -34.0 - pulse * 10.0), Color(0.002, 0.004, 0.009), 5.0)
+	draw_string(ThemeDB.fallback_font, Vector2(758, 112), "ОН НЕ СЛУЧАЙНО ОКАЗАЛСЯ ЗДЕСЬ", HORIZONTAL_ALIGNMENT_LEFT, 480.0, 16, Color(0.78, 0.82, 0.90, 0.8))
 
 
 func _draw_act_two_venom_birth() -> void:
-	_draw_city_backdrop(Color(0.003, 0.004, 0.012), Color(0.025, 0.018, 0.042))
-	draw_rect(Rect2(0, 535, 1280, 185), Color(0.008, 0.01, 0.02))
-	_draw_eddie(Vector2(650, 548), 1.8)
-	var pulse := 0.5 + 0.5 * sin(_clock * 4.2)
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.006, 0.009, 0.022))
+	for x in [110.0, 390.0, 890.0, 1170.0]:
+		draw_polygon(PackedVector2Array([Vector2(x - 92.0, 0), Vector2(x, 158), Vector2(x + 92.0, 0)]), PackedColorArray([Color(0.035, 0.055, 0.09)]))
+		draw_rect(Rect2(x - 75.0, 158, 150, 360), Color(0.025, 0.038, 0.068))
+		draw_line(Vector2(x - 48.0, 165), Vector2(x - 48.0, 500), Color(0.24, 0.18, 0.28, 0.35), 3.0)
+		draw_line(Vector2(x + 48.0, 165), Vector2(x + 48.0, 500), Color(0.24, 0.18, 0.28, 0.35), 3.0)
+	draw_rect(Rect2(0, 570, 1280, 150), Color(0.035, 0.031, 0.045))
+	draw_line(Vector2(0, 570), Vector2(1280, 570), Color(0.13, 0.12, 0.16), 5.0)
+	for ray in range(6):
+		var x := 330.0 + float(ray) * 124.0
+		draw_polygon(PackedVector2Array([Vector2(x - 42.0, 0), Vector2(x + 38.0, 0), Vector2(690.0, 564)]), PackedColorArray([Color(0.38, 0.43, 0.58, 0.035)]))
+	_draw_oval(Vector2(660, 614), 112.0, 14.0, Color(0.002, 0.004, 0.009, 0.78), Color(0.0, 0.0, 0.0, 0.0), 0.0)
+	# Eddie's camera falls to the floor as the living suit takes hold of him.
+	draw_rect(Rect2(493, 592, 40, 21), Color(0.018, 0.026, 0.04))
+	draw_rect(Rect2(489, 588, 22, 7), Color(0.11, 0.14, 0.19))
+	draw_circle(Vector2(531, 602), 7.0, Color(0.12, 0.18, 0.23))
+	draw_circle(Vector2(531, 602), 3.0, Color(0.012, 0.018, 0.03))
+	var progress := 1.0 if _venom_birth_revealed else clampf(_stage_timer / 7.8, 0.0, 1.0)
+	_draw_eddie_transformation(progress)
+	var pulse := 0.5 + 0.5 * sin(_clock * 8.5)
+	for i in range(6):
+		var y := 606.0 - float(i) * 7.0
+		var start := Vector2(510.0 + float(i) * 6.0, y)
+		var finish := Vector2(646.0 + float(i % 2) * 12.0, 592.0 - float(i) * 5.0)
+		draw_polyline(PackedVector2Array([start, start.lerp(finish, 0.42) + Vector2(26.0, -14.0 - pulse * 7.0), finish]), Color(0.001, 0.003, 0.008, 0.92), 4.0 + float(i % 3))
+	if progress < 0.99:
+		var caption := "СИМБИОТ ДОБРАЛСЯ ДО НЕГО" if progress < 0.35 else ("ОН ОПЛЕТАЕТ ТЕЛО ЭДДИ" if progress < 0.72 else "НОВЫЙ ХОЗЯИН ПРИНЯТ")
+		draw_string(ThemeDB.fallback_font, Vector2(405, 102), caption, HORIZONTAL_ALIGNMENT_CENTER, 470.0, 22, Color(0.88, 0.91, 0.98, 0.92))
+	else:
+		draw_string(ThemeDB.fallback_font, Vector2(465, 92), "МЫ — ВЕНОМ", HORIZONTAL_ALIGNMENT_CENTER, 380.0, 42, Color(0.92, 0.94, 0.98))
+
+
+func _venom_transform_phase_at(time_sec: float) -> int:
+	if time_sec < 1.35:
+		return 0
+	if time_sec < 2.75:
+		return 1
+	if time_sec < 4.35:
+		return 2
+	if time_sec < 6.15:
+		return 3
+	return 4
+
+
+func _draw_eddie_transformation(progress: float) -> void:
+	var base := Vector2(660.0, 628.0)
+	if progress >= 0.96:
+		_draw_venom_eddie(base, 2.0, 1.0)
+		return
+	_draw_eddie(base, 2.0)
+	if progress < 0.08:
+		return
+	var ink := Color(0.001, 0.003, 0.009)
+	var symbiote := Color(0.009, 0.015, 0.027)
+	var sheen := Color(0.13, 0.18, 0.24)
+	var phase := _venom_transform_phase_at(progress * 7.8)
+	draw_set_transform(base, 0.0, Vector2(2.0, 2.0))
+
+	# First the black mass climbs from his shoes, winding over knees and thighs.
+	if phase >= 1:
+		var cover := clampf((progress - 0.10) / 0.30, 0.0, 1.0)
+		_draw_limb(Vector2(-10, -42), Vector2(-13, -22), symbiote, ink, 11.0 + cover * 4.0)
+		_draw_limb(Vector2(-13, -22), Vector2(-14, -2), symbiote, ink, 9.0 + cover * 3.0)
+		_draw_limb(Vector2(10, -42), Vector2(13, -22), symbiote, ink, 11.0 + cover * 4.0)
+		_draw_limb(Vector2(13, -22), Vector2(14, -2), symbiote, ink, 9.0 + cover * 3.0)
+		draw_line(Vector2(-18, -36), Vector2(-9, -15), sheen, 1.8)
+		draw_line(Vector2(12, -38), Vector2(20, -13), sheen, 1.8)
+
+	# Then it expands the shoulders, wraps his arms and replaces the jacket.
+	if phase >= 2:
+		var cover := clampf((progress - 0.30) / 0.28, 0.0, 1.0)
+		var torso := PackedVector2Array([
+			Vector2(-28, -91), Vector2(-12, -96), Vector2(12, -96),
+			Vector2(30, -88), Vector2(35, -68), Vector2(21, -48),
+			Vector2(-21, -48), Vector2(-35, -68)
+		])
+		draw_polygon(torso, PackedColorArray([symbiote]))
+		draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[0]]), ink, 3.4)
+		_draw_limb(Vector2(-23, -83), Vector2(-35, -58), symbiote, ink, 10.0 + cover * 8.0)
+		_draw_limb(Vector2(-35, -58), Vector2(-28, -34), symbiote, ink, 8.0 + cover * 5.0)
+		_draw_limb(Vector2(23, -83), Vector2(35, -58), symbiote, ink, 10.0 + cover * 8.0)
+		_draw_limb(Vector2(35, -58), Vector2(28, -34), symbiote, ink, 8.0 + cover * 5.0)
+		draw_line(Vector2(-26, -86), Vector2(-37, -58), sheen, 2.0)
+		draw_line(Vector2(26, -86), Vector2(37, -58), sheen, 2.0)
+		for y in [-79.0, -68.0, -57.0]:
+			draw_line(Vector2(-16.0, y), Vector2(-4.0, y + 3.0), Color(0.18, 0.23, 0.29, 0.86), 1.4)
+			draw_line(Vector2(5.0, y + 3.0), Vector2(17.0, y), Color(0.18, 0.23, 0.29, 0.86), 1.4)
+
+	# The mask crawls over his jaw and seals over his eyes last.
+	if phase >= 3:
+		var face_cover := clampf((progress - 0.55) / 0.24, 0.0, 1.0)
+		_draw_oval(Vector2(0, -108), 13.5, 16.0, symbiote, ink, 2.8)
+		draw_polyline(PackedVector2Array([
+			Vector2(-12, -114), Vector2(-17, -126), Vector2(-8, -136),
+			Vector2(0, -140), Vector2(9, -134), Vector2(15, -125), Vector2(11, -111)
+		]), sheen, 1.6)
+		if face_cover > 0.28:
+			draw_polygon(PackedVector2Array([
+				Vector2(-15, -125), Vector2(-8, -135), Vector2(0, -132),
+				Vector2(-3, -120), Vector2(-11, -117)
+			]), PackedColorArray([Color(0.92, 0.95, 0.98)]))
+			draw_polygon(PackedVector2Array([
+				Vector2(15, -125), Vector2(8, -135), Vector2(0, -132),
+				Vector2(3, -120), Vector2(11, -117)
+			]), PackedColorArray([Color(0.92, 0.95, 0.98)]))
+		if face_cover > 0.70:
+			draw_polygon(PackedVector2Array([
+				Vector2(-12, -111), Vector2(-7, -118), Vector2(8, -118),
+				Vector2(13, -110), Vector2(9, -101), Vector2(-8, -101)
+			]), PackedColorArray([Color(0.001, 0.002, 0.006)]))
+			for tooth in range(6):
+				var tx := -10.0 + float(tooth) * 3.7
+				draw_polygon(PackedVector2Array([
+					Vector2(tx, -117), Vector2(tx + 2.6, -117), Vector2(tx + 1.2, -110)
+				]), PackedColorArray([Color(0.94, 0.94, 0.88)]))
+
+	# The large white spider spreads across the chest as the final seal locks in.
+	if phase >= 3:
+		var logo_alpha := clampf((progress - 0.69) / 0.22, 0.0, 1.0)
+		var logo := Color(0.92, 0.95, 0.99, logo_alpha)
+		draw_polyline(PackedVector2Array([Vector2(0, -91), Vector2(-10, -82), Vector2(-22, -85), Vector2(-39, -101)]), logo, 4.0)
+		draw_polyline(PackedVector2Array([Vector2(0, -91), Vector2(10, -82), Vector2(22, -85), Vector2(39, -101)]), logo, 4.0)
+		draw_line(Vector2(0, -91), Vector2(0, -52), logo, 4.0)
+		draw_polyline(PackedVector2Array([Vector2(-3, -80), Vector2(-17, -67), Vector2(-30, -64)]), logo, 3.0)
+		draw_polyline(PackedVector2Array([Vector2(3, -80), Vector2(17, -67), Vector2(30, -64)]), logo, 3.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Small tendrils continue writhing while the suit closes over the host.
+	if phase >= 2:
+		for side in [-1.0, 1.0]:
+			var root := base + Vector2(side * 40.0, -151.0)
+			var tip := root + Vector2(side * (26.0 + progress * 46.0), -32.0 - sin(_clock * 7.0) * 9.0)
+			draw_polyline(PackedVector2Array([root, root + Vector2(side * 18.0, -7.0), tip]), ink, 9.0)
+			draw_line(root + Vector2(side * 4.0, -2.0), tip, sheen, 1.5)
+
+
+func _draw_venom_eddie(position: Vector2, scale: float = 1.0, roar: float = 1.0) -> void:
+	var ink := Color(0.001, 0.003, 0.009)
+	var body := Color(0.008, 0.014, 0.026)
+	var body_light := Color(0.045, 0.065, 0.092)
+	var web := Color(0.28, 0.34, 0.42)
+	var breath := sin(_clock * 3.8) * 1.5
+	var jaw_open := lerpf(7.0, 17.0, clampf(roar, 0.0, 1.0))
+	draw_set_transform(position + Vector2(0, breath), 0.0, Vector2(scale, scale))
+
+	# Massive legs, broad back and planted boots define the silhouette.
+	_draw_limb(Vector2(-17, -55), Vector2(-25, -29), body, ink, 21.0)
+	_draw_limb(Vector2(-25, -29), Vector2(-27, -5), body, ink, 17.0)
+	_draw_limb(Vector2(17, -55), Vector2(25, -29), body, ink, 21.0)
+	_draw_limb(Vector2(25, -29), Vector2(27, -5), body, ink, 17.0)
+	var left_foot := PackedVector2Array([Vector2(-38, -7), Vector2(-18, -10), Vector2(-12, -2), Vector2(-15, 2), Vector2(-43, 2)])
+	var right_foot := PackedVector2Array([Vector2(18, -10), Vector2(38, -7), Vector2(43, 2), Vector2(15, 2), Vector2(12, -2)])
+	draw_polygon(left_foot, PackedColorArray([body]))
+	draw_polyline(PackedVector2Array([left_foot[0], left_foot[1], left_foot[2], left_foot[3], left_foot[4], left_foot[0]]), ink, 3.0)
+	draw_polygon(right_foot, PackedColorArray([body]))
+	draw_polyline(PackedVector2Array([right_foot[0], right_foot[1], right_foot[2], right_foot[3], right_foot[4], right_foot[0]]), ink, 3.0)
+
+	# Huge upper arms taper into forearms and long clawed fingers.
+	_draw_limb(Vector2(-31, -99), Vector2(-48, -72), body, ink, 25.0)
+	_draw_limb(Vector2(-48, -72), Vector2(-46, -35), body, ink, 21.0)
+	_draw_limb(Vector2(31, -99), Vector2(48, -72), body, ink, 25.0)
+	_draw_limb(Vector2(48, -72), Vector2(46, -35), body, ink, 21.0)
+	draw_line(Vector2(-39, -91), Vector2(-52, -64), body_light, 3.2)
+	draw_line(Vector2(39, -91), Vector2(52, -64), body_light, 3.2)
+	for side in [-1.0, 1.0]:
+		var hand := Vector2(side * 46.0, -31.0)
+		for finger in range(4):
+			var spread := (float(finger) - 1.5) * 6.0
+			var tip := hand + Vector2(spread + side * 4.0, 13.0 + float(finger % 2) * 3.0)
+			_draw_limb(hand + Vector2(spread * 0.35, 0.0), tip, body, ink, 5.0)
+			draw_line(hand + Vector2(spread * 0.35 - 1.0, 1.0), tip + Vector2(-1.0, 0.0), body_light, 1.0)
+
+	# A broad V-shaped chest over a tight waist, with sculpted pectorals and ribs.
+	var torso := PackedVector2Array([
+		Vector2(-36, -106), Vector2(-28, -116), Vector2(-13, -121),
+		Vector2(13, -121), Vector2(28, -116), Vector2(36, -106),
+		Vector2(42, -91), Vector2(34, -71), Vector2(25, -54),
+		Vector2(15, -49), Vector2(-15, -49), Vector2(-25, -54),
+		Vector2(-34, -71), Vector2(-42, -91)
+	])
+	draw_polygon(torso, PackedColorArray([body]))
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[8], torso[9], torso[10], torso[11], torso[12], torso[13], torso[0]]), ink, 4.0)
+	draw_polygon(PackedVector2Array([Vector2(-31, -103), Vector2(-7, -112), Vector2(-2, -94), Vector2(-20, -85), Vector2(-36, -90)]), PackedColorArray([body_light]))
+	draw_polygon(PackedVector2Array([Vector2(31, -103), Vector2(7, -112), Vector2(2, -94), Vector2(20, -85), Vector2(36, -90)]), PackedColorArray([body_light]))
+	draw_line(Vector2(-2, -93), Vector2(-4, -56), ink, 2.6)
+	draw_line(Vector2(2, -93), Vector2(4, -56), body_light, 1.8)
+	for rib in range(3):
+		var y := -82.0 + float(rib) * 8.0
+		draw_arc(Vector2(-8, y), 8.0, -0.5, 1.1, 10, body_light, 1.7)
+		draw_arc(Vector2(8, y), 8.0, 2.0, 3.7, 10, body_light, 1.7)
+	draw_line(Vector2(-23, -76), Vector2(-6, -69), body_light, 1.6)
+	draw_line(Vector2(23, -76), Vector2(6, -69), body_light, 1.6)
+
+	# 2007-inspired white spider emblem spans the pectorals and shoulders.
+	var spider_paths := [
+		PackedVector2Array([Vector2(0, -104), Vector2(-8, -99), Vector2(-23, -103), Vector2(-36, -111)]),
+		PackedVector2Array([Vector2(0, -104), Vector2(8, -99), Vector2(23, -103), Vector2(36, -111)]),
+		PackedVector2Array([Vector2(-3, -94), Vector2(-15, -89), Vector2(-28, -92), Vector2(-37, -101)]),
+		PackedVector2Array([Vector2(3, -94), Vector2(15, -89), Vector2(28, -92), Vector2(37, -101)]),
+		PackedVector2Array([Vector2(-2, -93), Vector2(-12, -80), Vector2(-24, -75), Vector2(-29, -64)]),
+		PackedVector2Array([Vector2(2, -93), Vector2(12, -80), Vector2(24, -75), Vector2(29, -64)])
+	]
+	for path in spider_paths:
+		draw_polyline(path, ink, 7.0)
+		draw_polyline(path, Color(0.93, 0.95, 0.98), 3.8)
+	draw_polygon(PackedVector2Array([Vector2(-4, -105), Vector2(4, -105), Vector2(6, -82), Vector2(0, -74), Vector2(-6, -82)]), PackedColorArray([Color(0.94, 0.96, 0.99)]))
+	draw_polyline(PackedVector2Array([Vector2(-1, -74), Vector2(-7, -66), Vector2(-4, -55)]), Color(0.93, 0.95, 0.98), 2.6)
+	draw_polyline(PackedVector2Array([Vector2(1, -74), Vector2(7, -66), Vector2(4, -55)]), Color(0.93, 0.95, 0.98), 2.6)
+
+	# Subtle organic striation, like stretched wet fabric rather than a smooth blob.
+	for row in range(5):
+		var y := -111.0 + float(row) * 10.0
+		draw_line(Vector2(-25.0 + float(row) * 1.5, y), Vector2(22.0 - float(row) * 1.3, y + 4.0), Color(0.12, 0.17, 0.23, 0.68), 1.0)
+	for side in [-1.0, 1.0]:
+		for stripe in range(4):
+			var x := side * (35.0 + float(stripe) * 2.0)
+			draw_arc(Vector2(x, -76.0), 7.0 + float(stripe), -1.0, 1.0, 10, web, 1.0)
+		draw_line(Vector2(side * 23.0, -36.0), Vector2(side * 27.0, -15.0), body_light, 1.5)
+
+	# Oversized head, angular white eyes, jaw full of teeth and a dark red tongue.
+	draw_polygon(PackedVector2Array([Vector2(-15, -120), Vector2(15, -120), Vector2(19, -137), Vector2(-18, -137)]), PackedColorArray([body]))
+	_draw_oval(Vector2(0, -139), 19.5, 23.0, body, ink, 3.6)
+	draw_polygon(PackedVector2Array([
+		Vector2(-18, -145), Vector2(-9, -155), Vector2(0, -151),
+		Vector2(5, -144), Vector2(-4, -139), Vector2(-15, -138)
+	]), PackedColorArray([Color(0.94, 0.96, 0.99)]))
+	draw_polygon(PackedVector2Array([
+		Vector2(18, -145), Vector2(9, -155), Vector2(0, -151),
+		Vector2(-5, -144), Vector2(4, -139), Vector2(15, -138)
+	]), PackedColorArray([Color(0.94, 0.96, 0.99)]))
+	draw_polyline(PackedVector2Array([Vector2(-18, -145), Vector2(-9, -155), Vector2(0, -151)]), Color(0.20, 0.25, 0.31), 1.4)
+	draw_polyline(PackedVector2Array([Vector2(18, -145), Vector2(9, -155), Vector2(0, -151)]), Color(0.20, 0.25, 0.31), 1.4)
+	var mouth := PackedVector2Array([
+		Vector2(-14, -137), Vector2(-9, -132), Vector2(-5, -131),
+		Vector2(0, -132), Vector2(7, -130), Vector2(14, -136),
+		Vector2(11, -120 - jaw_open * 0.18), Vector2(4, -116 - jaw_open * 0.18),
+		Vector2(-5, -117 - jaw_open * 0.18), Vector2(-12, -122 - jaw_open * 0.18)
+	])
+	draw_polygon(mouth, PackedColorArray([Color(0.001, 0.001, 0.004)]))
+	draw_polyline(PackedVector2Array([mouth[0], mouth[1], mouth[2], mouth[3], mouth[4], mouth[5], mouth[6], mouth[7], mouth[8], mouth[9], mouth[0]]), ink, 2.6)
+	for tooth in range(7):
+		var tx := -11.0 + float(tooth) * 3.4
+		draw_polygon(PackedVector2Array([Vector2(tx, -135), Vector2(tx + 2.6, -134), Vector2(tx + 1.25, -127)]), PackedColorArray([Color(0.94, 0.93, 0.85)]))
+	for tooth in range(6):
+		var tx := -9.0 + float(tooth) * 3.5
+		draw_polygon(PackedVector2Array([Vector2(tx, -119 - jaw_open * 0.18), Vector2(tx + 2.7, -120 - jaw_open * 0.18), Vector2(tx + 1.3, -126)]), PackedColorArray([Color(0.89, 0.91, 0.86)]))
+	draw_polygon(PackedVector2Array([Vector2(-7, -122), Vector2(6, -122), Vector2(9, -116), Vector2(2, -112), Vector2(-5, -114)]), PackedColorArray([Color(0.62, 0.075, 0.12)]))
+	draw_line(Vector2(-3, -113), Vector2(5, -115), Color(0.95, 0.24, 0.28), 1.2)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_act_three_hunt_backdrop() -> void:
+	_draw_city_backdrop(Color(0.003, 0.007, 0.022), Color(0.018, 0.022, 0.048))
 	for i in range(9):
-		var angle := float(i) * TAU / 9.0
-		var start := Vector2(650, 460) + Vector2(cos(angle), sin(angle)) * 24.0
-		var end := Vector2(650, 452) + Vector2(cos(angle), sin(angle)) * (125.0 + pulse * 28.0)
-		draw_polyline(PackedVector2Array([start, start.lerp(end, 0.45) + Vector2(0, -22), end]), Color(0.002, 0.004, 0.009), 12.0)
-	draw_circle(Vector2(650, 455), 82.0 + pulse * 14.0, Color(0.002, 0.004, 0.009, 0.92))
-	_draw_oval(Vector2(620, 423), 12.0, 5.0, Color(0.94, 0.95, 0.98), Color(0.002, 0.004, 0.009), 2.0)
-	_draw_oval(Vector2(680, 423), 12.0, 5.0, Color(0.94, 0.95, 0.98), Color(0.002, 0.004, 0.009), 2.0)
+		var x := float(i) * 154.0
+		var top := 155.0 + float((i * 43) % 170)
+		draw_rect(Rect2(x, top, 118, 570.0 - top), Color(0.008, 0.016, 0.035))
+		for row in range(4):
+			for col in range(3):
+				var window := Color(0.45, 0.57, 0.74, 0.11 + float((row + col + i) % 3) * 0.05)
+				draw_rect(Rect2(x + 15.0 + float(col) * 31.0, top + 24.0 + float(row) * 39.0, 9.0, 17.0), window)
+	draw_rect(Rect2(0, 578, 1280, 142), Color(0.012, 0.018, 0.034))
+	draw_line(Vector2(0, 578), Vector2(1280, 578), Color(0.17, 0.19, 0.27), 5.0)
+	for rain in range(24):
+		var rx := fposmod(float(rain) * 79.0 + _clock * 220.0, 1320.0) - 20.0
+		var ry := fposmod(float(rain) * 43.0 + _clock * 340.0, 600.0)
+		draw_line(Vector2(rx, ry), Vector2(rx - 8.0, ry + 23.0), Color(0.44, 0.55, 0.72, 0.16), 1.0)
 
 
-func _draw_act_two_card() -> void:
+func _draw_act_three_hunt() -> void:
+	_draw_act_three_hunt_backdrop()
+	_draw_spider_person(Vector2(345, 578), 1.38, false, false, false, false)
+	_draw_venom_eddie(Vector2(1010, 578), 1.55, 0.65)
+	for i in range(5):
+		draw_line(Vector2(945.0 + float(i) * 12.0, 395.0), Vector2(1000.0 + float(i) * 9.0, 452.0), Color(0.003, 0.006, 0.015, 0.75), 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(742, 160), "ОН УЖЕ ЗДЕСЬ", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 20, Color(0.76, 0.81, 0.92))
+
+
+func _draw_act_three_ambush() -> void:
+	_draw_act_three_hunt_backdrop()
+	_draw_venom_eddie(Vector2(1010, 578), 1.55, 0.85)
+	var impact := clampf(_stage_timer / 2.35, 0.0, 1.0)
+	var strike := Vector2(952.0 - impact * 370.0, 455.0 + impact * 105.0)
+	var root := Vector2(958.0, 450.0)
+	var tendril := PackedVector2Array([root, root + Vector2(-82.0, 24.0), strike + Vector2(58.0, -38.0), strike])
+	draw_polyline(tendril, Color(0.001, 0.002, 0.008), 25.0)
+	draw_polyline(tendril, Color(0.08, 0.12, 0.18), 3.0)
+	if _ambush_dodged:
+		_draw_spider_person(Vector2(520, 510), 1.35, false, true, true, false)
+		draw_line(Vector2(448, 460), Vector2(530, 380), Color(0.84, 0.91, 0.98), 3.0)
+	else:
+		_draw_spider_person(Vector2(420, 584), 1.42, false, true, false, false)
+
+
+func _draw_act_three_standoff() -> void:
+	_draw_act_three_hunt_backdrop()
+	if _ambush_dodged:
+		_draw_spider_person(Vector2(430, 578), 1.4, false, true, false, false)
+	else:
+		draw_polyline(PackedVector2Array([Vector2(355, 560), Vector2(398, 520), Vector2(470, 560)]), Color(0.001, 0.003, 0.009), 13.0)
+		draw_circle(Vector2(410, 535), 8.0, Color(0.75, 0.79, 0.85))
+	_draw_venom_eddie(Vector2(915, 578), 1.72, 0.85)
+	for side in [-1.0, 1.0]:
+		var root := Vector2(915.0 + side * 48.0, 420.0)
+		var tip := root + Vector2(side * 105.0, -72.0 - sin(_clock * 5.0) * 14.0)
+		draw_polyline(PackedVector2Array([root, root + Vector2(side * 54.0, -22.0), tip]), Color(0.001, 0.002, 0.008), 11.0)
+
+
+func _draw_act_three_card() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.003, 0.005, 0.014))
+	_draw_city_backdrop(Color(0.003, 0.005, 0.014), Color(0.026, 0.009, 0.025))
+	_draw_halftone(Rect2(170, 80, 940, 570), Color(0.78, 0.78, 0.9, 0.07), 16.0, 1.0)
+	_draw_venom_eddie(Vector2(870, 642), 1.65, 0.9)
+	draw_rect(Rect2(0, 0, 720, 720), Color(0.004, 0.006, 0.018, 0.65))
+	draw_string(ThemeDB.fallback_font, Vector2(110, 340), "АКТ III", HORIZONTAL_ALIGNMENT_LEFT, 480.0, 88, Color(0.90, 0.92, 0.98))
+	draw_string(ThemeDB.fallback_font, Vector2(118, 405), "ОХОТА", HORIZONTAL_ALIGNMENT_LEFT, 420.0, 50, Color(0.80, 0.13, 0.18))
+	draw_string(ThemeDB.fallback_font, Vector2(122, 462), "ЭДДИ БРОК НАШЁЛ СВОЮ ДОБЫЧУ", HORIZONTAL_ALIGNMENT_LEFT, 500.0, 18, Color(0.70, 0.75, 0.86))
+
+
+func _draw_act_two_card() -> void:func _draw_act_two_card() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0.004, 0.007, 0.018))
 	_draw_city_backdrop(Color(0.004, 0.006, 0.016), Color(0.022, 0.032, 0.068))
 	_draw_halftone(Rect2(220, 100, 840, 500), Color(0.72, 0.78, 0.9, 0.07), 17.0, 1.0)

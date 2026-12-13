@@ -8,6 +8,7 @@ signal status_changed(message: String)
 const ThugScene := preload("res://scenes/thug.tscn")
 const BruiserScene := preload("res://scenes/bruiser.tscn")
 const StreetShooterScene := preload("res://scenes/street_shooter.tscn")
+const StreetCivilianScene := preload("res://scenes/street_civilian.tscn")
 
 const SAFE_EVENT_SPOTS: Array[float] = [2150.0, 3500.0, 4800.0, 6100.0]
 const GANG_SPOTS: Array[float] = [1550.0, 2850.0, 4150.0, 5450.0, 6750.0]
@@ -26,6 +27,8 @@ var _event_title := ""
 var _event_headline := ""
 var _event_reward := 350
 var _event_enemies: Array[CharacterBody2D] = []
+var _civilian: Node2D = null
+var _active_event_type := -1
 
 
 func _ready() -> void:
@@ -119,6 +122,7 @@ func _start_encounter(event_type_override: int = -1) -> void:
 	var event_type := event_type_override
 	if event_type < 0:
 		event_type = _rng.randi_range(0, 3)
+	_active_event_type = event_type
 	match event_type:
 		0:
 			_event_title = "ОГРАБЛЕНИЕ НА УЛИЦЕ"
@@ -143,6 +147,12 @@ func _start_encounter(event_type_override: int = -1) -> void:
 			enemy_types = ["runner", "shooter"]
 
 	_event_enemies.clear()
+	_remove_civilian()
+	if event_type == 0:
+		_civilian = StreetCivilianScene.instantiate() as Node2D
+		_civilian.name = "RobberyVictim"
+		add_child(_civilian)
+		_civilian.global_position = Vector2(_event_x + 148.0, 578.0)
 	for i in range(enemy_types.size()):
 		var kind := enemy_types[i]
 		var enemy_scene: PackedScene = ThugScene
@@ -177,6 +187,7 @@ func _on_event_enemy_defeated(enemy: CharacterBody2D) -> void:
 		return
 
 	_event_active = false
+	_remove_civilian()
 	event_completed.emit(_event_title, _event_reward, _event_headline)
 	status_changed.emit("РАЙОН СПАСЁН  •  +%d ОЧКОВ" % _event_reward)
 	_cooldown = _rng.randf_range(34.0, 48.0)
@@ -185,6 +196,7 @@ func _on_event_enemy_defeated(enemy: CharacterBody2D) -> void:
 
 
 func _fail_event() -> void:
+	_remove_civilian()
 	for enemy in _event_enemies:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
@@ -198,6 +210,7 @@ func _fail_event() -> void:
 
 
 func _clear_offer() -> void:
+	_remove_civilian()
 	_offer_active = false
 	_event_active = false
 	_offer_timer = 0.0
@@ -207,6 +220,12 @@ func _clear_offer() -> void:
 			enemy.queue_free()
 	_event_enemies.clear()
 	queue_redraw()
+
+
+func _remove_civilian() -> void:
+	if is_instance_valid(_civilian):
+		_civilian.queue_free()
+	_civilian = null
 
 
 func _draw() -> void:
@@ -220,9 +239,5 @@ func _draw() -> void:
 	draw_circle(marker, 19.0, Color(0.98, 0.28, 0.18), false, 3.0)
 	draw_string(ThemeDB.fallback_font, marker + Vector2(-5.0, 8.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, Color.WHITE)
 	if _event_active:
-		draw_string(ThemeDB.fallback_font, marker + Vector2(-132.0, -42.0), "ПОМОГИ ЖИТЕЛЯМ!", HORIZONTAL_ALIGNMENT_LEFT, 270.0, 17, Color(1.0, 0.88, 0.72))
-		var civilian := Vector2(_event_x + 148.0, 578.0)
-		draw_circle(civilian + Vector2(0.0, -78.0), 10.0, Color(0.80, 0.62, 0.48))
-		draw_rect(Rect2(civilian + Vector2(-12.0, -67.0), Vector2(24.0, 45.0)), Color(0.18, 0.47, 0.67))
-		draw_line(civilian + Vector2(-7.0, -22.0), civilian + Vector2(-12.0, 0.0), Color(0.035, 0.045, 0.07), 6.0)
-		draw_line(civilian + Vector2(7.0, -22.0), civilian + Vector2(12.0, 0.0), Color(0.035, 0.045, 0.07), 6.0)
+		var event_prompt := "ЗАЩИТИ ПРОХОЖЕГО!" if is_instance_valid(_civilian) else "ОСТАНОВИ НАПАДАВШИХ!"
+		draw_string(ThemeDB.fallback_font, marker + Vector2(-142.0, -42.0), event_prompt, HORIZONTAL_ALIGNMENT_LEFT, 290.0, 17, Color(1.0, 0.88, 0.72))

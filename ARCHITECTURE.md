@@ -201,3 +201,11 @@ godot --headless --path . res://tests/act_two_story_smoke.tscn
 ---
 
 *Актуально для структуры проекта после реализации Акта II и случайных городских событий.*
+
+
+## Городские NPC и Акт III
+
+- `scripts/street_civilian.gd` is a reusable, procedurally drawn civilian used by robbery events. The victim is an articulated cowering character with a hunched pose, segmented limbs, hands, face, hair, clothing folds and ink outlines; the event director no longer draws a placeholder person itself.
+- Eddie traces Peter to the church by enlarging a photograph and spotting the bell tower reflected in a shop window. He hides in the church with his camera before the symbiote leaves Peter.
+- The symbiote birth is a timed cinematic sequence. `_venom_transform_phase_at()` separates the floor approach, leg coating, torso and arms, mask and full reveal. `_draw_venom_eddie()` draws the finished, muscular 2007-inspired silhouette with the white chest spider, sharp eyes and tooth-filled mouth.
+- After the first successful city event following the church, Act III begins with Venom stalking Peter, an interactive ambush and their first standoff. The final multi-phase boss fight remains a later story milestone.

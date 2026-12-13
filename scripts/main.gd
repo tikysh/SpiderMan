@@ -69,6 +69,9 @@ var _act_two_intro_pending := false
 var _act_two_intro_timer := 0.0
 var _act_two_segment_active := false
 var _act_two_part := ""
+var _act_three_segment_active := false
+var _act_three_started := false
+var _act_three_frozen_enemies: Array[Node2D] = []
 var _act_two_progress := 0
 var _act_two_events_completed := 0
 var _act_two_frozen_enemies: Array[Node2D] = []
@@ -210,7 +213,7 @@ func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_F10:
 		return
-	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started and not _act_two_segment_active:
+	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active:
 		_open_openworld_debug_panel()
 
 
@@ -299,7 +302,7 @@ func _process(delta: float) -> void:
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
 			_start_act_two_segment("home")
-	if _act_two_segment_active:
+	if _act_two_segment_active or _act_three_segment_active:
 		return
 
 	if _open_world_active and not _first_venom_scene_started and not _debug_story_preview:
@@ -618,7 +621,7 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active:
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active:
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
@@ -678,7 +681,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active:
+	if _act_two_segment_active or _act_three_segment_active:
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -721,6 +724,9 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 	elif _act_two_progress == 3 and _act_two_events_completed + 1 >= 3:
 		_act_two_events_completed += 1
 		_start_act_two_segment("church")
+	elif _act_two_progress >= 4 and not _act_three_started:
+		_act_two_events_completed += 1
+		_start_act_three_hunt()
 	else:
 		_act_two_events_completed += 1
 
@@ -730,6 +736,71 @@ func _on_city_event_failed(_title: String) -> void:
 		_world_event_label.text = "ПРЕСТУПНИКИ СКРЫЛИСЬ  •  ГОРОД ЖДЁТ ТЕБЯ"
 		_world_event_label.visible = true
 		_world_event_timer = 6.0
+
+
+func _start_act_three_hunt() -> void:
+	if _act_three_segment_active or _act_three_started or not is_instance_valid(player):
+		return
+	_act_three_segment_active = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_three_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_three_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActThreeVenomHunt"
+	_street_story.act_three_story_finished.connect(_on_act_three_hunt_finished)
+	hud_layer.add_child(_street_story)
+	_street_story.start_act_three_story()
+
+
+func _on_act_three_hunt_finished() -> void:
+	if not _act_three_segment_active:
+		return
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+	_street_story = null
+	for enemy in _act_three_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_three_frozen_enemies.clear()
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+		if player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(false)
+	_act_three_segment_active = false
+	_act_three_started = true
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(true)
+	wave_label.text = "АКТ III  •  ОХОТА НАЧАЛАСЬ"
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+	_update_hero_ui()
 
 
 func _start_act_two_segment(part: String) -> void:
