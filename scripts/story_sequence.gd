@@ -1336,16 +1336,19 @@ func _draw_school_student(position: Vector2, scale: float, color: Color, phase: 
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
-func _draw_school_whisper_group(center: Vector2, count: int, phase: float) -> void:
+func _draw_school_whisper_group(center: Vector2, count: int, phase: float, shocked: bool = false) -> void:
 	var colors := [Color(0.35,0.23,0.48),Color(0.12,0.36,0.42),Color(0.48,0.25,0.17)]
 	for i in range(count):
 		var offset := Vector2((float(i)-float(count-1)*0.5)*39.0,0.0)
 		_draw_school_student(center+offset,0.82,colors[(i+int(phase))%colors.size()],phase+float(i)*0.8,false)
 	var bubble := Vector2(center.x+float(count-1)*11.0,center.y-137.0+sin(_clock*2.0+phase)*2.0)
-	draw_circle(bubble,17.0,Color(0.93,0.95,1.0,0.84))
-	draw_circle(bubble+Vector2(-5,13),4.0,Color(0.93,0.95,1.0,0.84))
-	draw_circle(bubble+Vector2(-12,19),2.5,Color(0.93,0.95,1.0,0.84))
-	draw_string(ThemeDB.fallback_font,bubble+Vector2(-10,6),"...",HORIZONTAL_ALIGNMENT_LEFT,-1.0,14,Color(0.12,0.16,0.22))
+	if shocked:
+		draw_string(ThemeDB.fallback_font,bubble+Vector2(-13,9),"?!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,25,Color(1.0,0.82,0.18))
+	else:
+		draw_circle(bubble,17.0,Color(0.93,0.95,1.0,0.84))
+		draw_circle(bubble+Vector2(-5,13),4.0,Color(0.93,0.95,1.0,0.84))
+		draw_circle(bubble+Vector2(-12,19),2.5,Color(0.93,0.95,1.0,0.84))
+		draw_string(ThemeDB.fallback_font,bubble+Vector2(-10,6),"...",HORIZONTAL_ALIGNMENT_LEFT,-1.0,14,Color(0.12,0.16,0.22))
 
 
 func _draw_flash(position: Vector2, scale: float, pose: int) -> void:
@@ -1441,20 +1444,21 @@ func _draw_school_background() -> void:
 	_draw_halftone(Rect2(0,160,240,290),Color(0.88,0.92,0.96,0.08),16.0,1.0)
 
 
-func _draw_school_crowd() -> void:
-	# Two groups whisper together; additional students cross the back of the corridor.
-	_draw_school_whisper_group(Vector2(280,548),3,0.5)
-	_draw_school_whisper_group(Vector2(545,548),2,2.2)
-	_draw_school_whisper_group(Vector2(1040,548),3,4.0)
-	for i in range(4):
-		var x := fposmod(_clock*74.0+float(i)*337.0,1500.0)-100.0
-		var y := 545.0-float(i%2)*22.0
-		_draw_school_student(Vector2(x,y),0.63,Color(0.12,0.27+float(i)*0.035,0.31),float(i)*1.7,true)
+func _draw_school_crowd(shocked: bool = false) -> void:
+	# Two groups whisper together until Flash knocks him down; then the whispers stop.
+	_draw_school_whisper_group(Vector2(280,548),3,0.5,shocked)
+	_draw_school_whisper_group(Vector2(545,548),2,2.2,shocked)
+	_draw_school_whisper_group(Vector2(1040,548),3,4.0,shocked)
+	if not shocked:
+		for i in range(4):
+			var x := fposmod(_clock*74.0+float(i)*337.0,1500.0)-100.0
+			var y := 545.0-float(i%2)*22.0
+			_draw_school_student(Vector2(x,y),0.63,Color(0.12,0.27+float(i)*0.035,0.31),float(i)*1.7,true)
 
 
 func _draw_school_corridor(after_flash: bool) -> void:
 	_draw_school_background()
-	_draw_school_crowd()
+	_draw_school_crowd(after_flash and _stage_timer < 3.2)
 	if after_flash:
 		_draw_flash(Vector2(880,585),0.98,3)
 		_draw_school_peter(Vector2(_school_x,548),_school_moving,false)
@@ -1531,12 +1535,10 @@ func _draw_flash_hit() -> void:
 
 func _draw_flash_reaction() -> void:
 	_draw_school_background()
-	_draw_school_crowd()
+	_draw_school_crowd(true)
 	_draw_flash(Vector2(900,585),1.08,3)
 	_draw_school_peter(Vector2(695,548),false,false)
-	# Stunned classmates stop talking; the speech bubbles become a row of shocked marks.
-	for pos in [Vector2(280,410),Vector2(545,410),Vector2(1040,410)]:
-		draw_string(ThemeDB.fallback_font,pos,"?!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,28,Color(1.0,0.86,0.2))
+	# The fallen Flash and stunned classmates hold the corridor in a brief silence.
 	draw_circle(Vector2(900,476),45.0,Color(0.03,0.035,0.05,0.12))
 
 
