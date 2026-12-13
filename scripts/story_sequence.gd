@@ -678,13 +678,19 @@ func _input(event: InputEvent) -> void:
 		return
 	if key_event.keycode == KEY_F10:
 		_toggle_debug_panel()
-		get_viewport().set_input_as_handled()
+		_mark_input_as_handled()
 	elif key_event.keycode == KEY_ESCAPE and is_instance_valid(_debug_panel) and _debug_panel.visible:
 		_toggle_debug_panel()
-		get_viewport().set_input_as_handled()
+		_mark_input_as_handled()
 	elif _is_returnable_stage() and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]:
 		_finish_returnable_story()
-		get_viewport().set_input_as_handled()
+		_mark_input_as_handled()
+
+
+func _mark_input_as_handled() -> void:
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.set_input_as_handled()
 
 
 func _is_returnable_stage() -> bool:

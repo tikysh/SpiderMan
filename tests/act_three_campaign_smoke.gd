@@ -166,8 +166,8 @@ func _run_test() -> void:
 		return
 
 	# The F10 boss gate is a sandbox and must not mutate the real Act III campaign.
-	var saved_act_three_complete := main._act_three_campaign_complete
-	var saved_act_three_events := main._act_three_events_completed
+	var saved_act_three_complete: bool = bool(main._act_three_campaign_complete)
+	var saved_act_three_events: int = int(main._act_three_events_completed)
 	main._open_openworld_debug_panel()
 	if not main._debug_story_preview:
 		_fail("F10 must open from a free city after the real campaign chapter.")

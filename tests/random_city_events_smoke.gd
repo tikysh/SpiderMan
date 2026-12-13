@@ -19,6 +19,9 @@ func _run_test() -> void:
 	await get_tree().process_frame
 
 	main._activate_open_world()
+	# After Eddie's clue, the next successful street response should lead to Harry.
+	main._act_two_progress = 2
+	main._act_two_events_completed = 1
 	if not is_instance_valid(main._city_events):
 		_fail("The free city should create its standalone random-event director.")
 		return
@@ -52,6 +55,12 @@ func _run_test() -> void:
 	if main.city_reputation != 1 or main.score < 300:
 		_fail("A completed city event should reward score and increase city reputation.")
 		return
+	if main._pending_city_story_part != "harry" or not is_equal_approx(main._pending_city_story_timer, 5.0):
+		_fail("The completed city event must queue Harry's scene with a five-second lead-in.")
+		return
+	if main._act_two_segment_active or not main.player.visible or manager._enabled:
+		_fail("The city must remain playable and stop offering events during the five-second Harry lead-in.")
+		return
 
 	manager._event_x = main.player.global_position.x
 	manager._start_encounter(3)
@@ -74,8 +83,31 @@ func _run_test() -> void:
 	if manager._event_active or main.city_reputation != 2:
 		_fail("Capturing the fleeing suspect should finish the chase and reward another reputation point.")
 		return
+	if main._pending_city_story_part != "harry":
+		_fail("A later city response must not overwrite an already queued Harry story.")
+		return
+	main._process(4.9)
+	if main._act_two_segment_active or main._pending_city_story_timer <= 0.0:
+		_fail("Harry's conversation must not begin before the five-second city interval ends.")
+		return
+	main._process(0.2)
+	if not main._act_two_segment_active or main._act_two_part != "harry" or main._street_story._stage != main._street_story.Stage.ACT_TWO_HARRY:
+		_fail("Harry's conversation must start after the five-second city interval.")
+		return
+	var dialogue_guard := 0
+	while main._street_story._dialogue_active and dialogue_guard < 40:
+		main._street_story._advance_dialogue()
+		dialogue_guard += 1
+	if main._street_story._stage != main._street_story.Stage.ACT_TWO_CARD:
+		_fail("The delayed Harry scene must reach its normal return card.")
+		return
+	main._street_story._return_city_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if main._act_two_segment_active or not main.player.visible or not main._city_events._enabled or main._act_two_progress != 3:
+		_fail("Finishing the delayed Harry scene must restore free city and save normal campaign progress.")
+		return
 
-	print("RANDOM CITY EVENTS TEST PASSED: crime calls, chase AI, encounter completion, score and city reputation.")
+	print("RANDOM CITY EVENTS TEST PASSED: comic victim model, crime calls, chase AI, five-second Harry lead-in and city recovery.")
 	get_tree().quit(0)
 
 
