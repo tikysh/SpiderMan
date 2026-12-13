@@ -567,21 +567,34 @@ func _draw_tentacle(
 	_draw_ribbing(elbow_b, tip, 11.0, ink, highlight)
 	_draw_joint(tip, metal_dark, metal, highlight, ink, 8.0)
 
-	var claw_upper := tip + Vector2(side * 20.0, -13.0)
-	var claw_lower := tip + Vector2(side * 20.0, 13.0)
-	_draw_metal_segment(tip, claw_upper, metal, highlight, ink, 4.8)
-	_draw_metal_segment(tip, claw_lower, metal, highlight, ink, 4.8)
-	draw_circle(tip, 4.0, metal_dark)
+	# The terminal claw rotates with the final segment so the prongs reach toward
+	# the surface/contact direction instead of staying horizontal.
+	var grip_angle := _claw_angle(elbow_b, tip)
+	draw_set_transform(tip, grip_angle, Vector2.ONE)
+	_draw_metal_segment(Vector2(-2.0, 0.0), Vector2(15.0, 0.0), metal, highlight, ink, 5.0)
+	_draw_metal_segment(Vector2(11.0, 0.0), Vector2(24.0, -10.0), metal, highlight, ink, 4.2)
+	_draw_metal_segment(Vector2(11.0, 0.0), Vector2(24.0, 10.0), metal, highlight, ink, 4.2)
+	_draw_metal_segment(Vector2(21.0, -9.0), Vector2(28.0, -13.0), steel_light, highlight, ink, 2.8)
+	_draw_metal_segment(Vector2(21.0, 9.0), Vector2(28.0, 13.0), steel_light, highlight, ink, 2.8)
+	draw_circle(Vector2(4.0, 0.0), 4.0, metal_dark)
 
-	# A narrow blade slides out of the selected claw and retracts in recovery.
+	# The optional blade slides from the palm along the local claw axis, then retracts.
 	if blade_amount > 0.01:
-		var blade_start := tip + Vector2(side * 8.0, 0.0)
-		var blade_end := tip + Vector2(side * (22.0 + 65.0 * blade_amount), -2.0)
+		var blade_start := Vector2(7.0, 0.0)
+		var blade_end := Vector2(22.0 + 70.0 * blade_amount, 0.0)
 		var blade_root_upper := blade_start + Vector2(0.0, -5.0 * blade_amount)
 		var blade_root_lower := blade_start + Vector2(0.0, 5.0 * blade_amount)
 		draw_polygon(PackedVector2Array([blade_root_upper, blade_end, blade_root_lower]), PackedColorArray([Color(0.82, 0.88, 0.92)]))
 		draw_polyline(PackedVector2Array([blade_root_upper, blade_end, blade_root_lower]), ink, 3.0)
 		draw_line(blade_start, blade_end, Color(0.96, 0.99, 1.0), 1.6)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _claw_angle(elbow_b: Vector2, tip: Vector2) -> float:
+	var segment_axis := (tip - elbow_b).normalized()
+	if segment_axis.length_squared() < 0.01:
+		segment_axis = Vector2.RIGHT
+	return segment_axis.angle()
 
 
 func _draw_metal_segment(a: Vector2, b: Vector2, col: Color, highlight: Color, ink: Color, width: float) -> void:

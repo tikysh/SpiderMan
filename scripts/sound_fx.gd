@@ -1,19 +1,30 @@
 extends Node
 
 const MIX_RATE := 22050
-const POOL_SIZE := 8
+const POOL_SIZE := 10
+
+const KENNEY_DIALOGUE_TICK := preload("res://assets/audio/kenney_dialogue_tick.wav")
+const KENNEY_CLOTH_RUSTLE := preload("res://assets/audio/kenney_cloth_rustle.ogg")
+const KENNEY_FOOTSTEP := preload("res://assets/audio/kenney_footstep.ogg")
+const KENNEY_DOOR_OPEN := preload("res://assets/audio/kenney_door_open.ogg")
+const KENNEY_DOOR_CLOSE := preload("res://assets/audio/kenney_door_close.ogg")
+const KENNEY_GLASS_BREAK := preload("res://assets/audio/kenney_glass_break.ogg")
+const KENNEY_METAL_CLANG := preload("res://assets/audio/kenney_metal_clang.ogg")
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next_idx: int = 0
+var _ambience_player: AudioStreamPlayer
+var _ambience_streams: Dictionary = {}
+var _current_ambience: String = ""
 
 
 func _ready() -> void:
 	for i in range(POOL_SIZE):
-		var p := AudioStreamPlayer.new()
-		p.volume_db = -9.0
-		add_child(p)
-		_players.append(p)
+		var player := AudioStreamPlayer.new()
+		player.volume_db = -10.0
+		add_child(player)
+		_players.append(player)
 
 	_streams["punch"] = _make_sweep(210.0, 70.0, 0.11, 0.45)
 	_streams["heavy"] = _make_sweep(150.0, 42.0, 0.22, 0.65)
@@ -25,15 +36,58 @@ func _ready() -> void:
 	_streams["sense"] = _make_sweep(920.0, 1480.0, 0.14, 0.0)
 	_streams["pizza"] = _make_chime([523.25, 659.25, 783.99], 0.24)
 
+	# Real CC0 one-shots from Kenney's UI, RPG and Impact sound packs.
+	_streams["dialogue_tick"] = KENNEY_DIALOGUE_TICK
+	_streams["cloth"] = KENNEY_CLOTH_RUSTLE
+	_streams["footstep"] = KENNEY_FOOTSTEP
+	_streams["door_open"] = KENNEY_DOOR_OPEN
+	_streams["door_close"] = KENNEY_DOOR_CLOSE
+	_streams["glass_break"] = KENNEY_GLASS_BREAK
+	_streams["metal_clang"] = KENNEY_METAL_CLANG
+
+	# Short original cues that complement the recorded foley.
+	_streams["web_swing"] = _make_sweep(760.0, 92.0, 0.42, 0.62)
+	_streams["web_release"] = _make_sweep(360.0, 980.0, 0.19, 0.22)
+	_streams["security_alert"] = _make_sweep(560.0, 940.0, 0.38, 0.06)
+	_streams["symbiote"] = _make_sweep(125.0, 38.0, 0.76, 0.72)
+	_streams["soft_transition"] = _make_sweep(520.0, 240.0, 0.32, 0.16)
+
+	_ambience_player = AudioStreamPlayer.new()
+	_ambience_player.volume_db = -25.0
+	add_child(_ambience_player)
+	_ambience_streams["city"] = _make_ambient_loop("city")
+	_ambience_streams["lab"] = _make_ambient_loop("lab")
+
 
 func play_sfx(sfx_name: String, pitch_jitter: float = 0.08) -> void:
+	play_story_sfx(sfx_name, pitch_jitter, -9.0)
+
+
+func play_story_sfx(sfx_name: String, pitch_jitter: float = 0.05, volume_db: float = -9.0) -> void:
 	if not _streams.has(sfx_name) or _players.is_empty():
 		return
-	var p := _players[_next_idx]
+	var player := _players[_next_idx]
 	_next_idx = (_next_idx + 1) % _players.size()
-	p.stream = _streams[sfx_name]
-	p.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter)
-	p.play()
+	player.stream = _streams[sfx_name]
+	player.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter)
+	player.volume_db = volume_db
+	player.play()
+
+
+func set_story_ambience(ambience_name: String) -> void:
+	if ambience_name == "none":
+		_current_ambience = ""
+		if is_instance_valid(_ambience_player):
+			_ambience_player.stop()
+		return
+	if not _ambience_streams.has(ambience_name):
+		return
+	if _current_ambience == ambience_name and _ambience_player.playing:
+		return
+	_current_ambience = ambience_name
+	_ambience_player.stream = _ambience_streams[ambience_name]
+	_ambience_player.volume_db = -25.0 if ambience_name == "city" else -29.0
+	_ambience_player.play()
 
 
 func _make_sweep(start_freq: float, end_freq: float, dur: float, noise_mix: float) -> AudioStreamWAV:
@@ -51,7 +105,7 @@ func _make_sweep(start_freq: float, end_freq: float, dur: float, noise_mix: floa
 		var noise := randf_range(-1.0, 1.0)
 		var raw := lerpf(tone, noise, noise_mix)
 		var env := (1.0 - t) * (1.0 - t)
-		var sample := int(clampf(raw * env * 28000.0, -32768.0, 32767.0)) & 0xFFFF
+		var sample := int(clampf(raw * env * 26000.0, -32768.0, 32767.0)) & 0xFFFF
 		pcm[i * 2] = sample & 0xFF
 		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
 	return _build_wav(pcm)
@@ -74,6 +128,37 @@ func _make_chime(notes: Array, dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = sample & 0xFF
 		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
 	return _build_wav(pcm)
+
+
+func _make_ambient_loop(kind: String) -> AudioStreamWAV:
+	var duration := 4.0
+	var count := int(float(MIX_RATE) * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(MIX_RATE)
+		var phase := TAU * t
+		var raw := 0.0
+		if kind == "city":
+			raw = sin(phase * 52.0) * 0.16
+			raw += sin(phase * 83.0 + 0.5) * 0.08
+			raw += sin(phase * 171.0) * 0.025
+			raw += sin(phase * 317.0 + 1.2) * 0.014
+			raw += sin(phase * 0.25) * 0.018
+		else:
+			raw = sin(phase * 60.0) * 0.13
+			raw += sin(phase * 120.0 + 0.8) * 0.055
+			raw += sin(phase * 237.0) * 0.026
+			raw += sin(phase * 311.0 + sin(phase * 0.25)) * 0.014
+			raw += sin(phase * 0.5) * 0.014
+		var sample := int(clampf(raw * 11000.0, -32768.0, 32767.0)) & 0xFFFF
+		pcm[i * 2] = sample & 0xFF
+		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
+	var wav := _build_wav(pcm)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
+	return wav
 
 
 func _build_wav(pcm: PackedByteArray) -> AudioStreamWAV:

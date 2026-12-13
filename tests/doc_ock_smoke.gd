@@ -38,6 +38,11 @@ func _ready() -> void:
 	if boss.CRAWL_BODY_LIFT < 24.0 or boss.TENTACLE_ROOT_LIFT_RATIO <= 0.5:
 		_fail("Doctor Octopus should visibly lift his body on the tentacles.")
 		return
+	var up_angle: float = boss._claw_angle(Vector2.ZERO, Vector2(20.0, -20.0))
+	var down_angle: float = boss._claw_angle(Vector2.ZERO, Vector2(20.0, 20.0))
+	if is_equal_approx(up_angle, down_angle):
+		_fail("Tentacle claw tips should rotate toward different support directions.")
+		return
 
 	boss._attack_has_blade = false
 	var blunt_damage: int = boss._attack_damage(20)
@@ -75,7 +80,7 @@ func _ready() -> void:
 		_fail("Boss reward score is unexpectedly low.")
 		return
 
-	print("DOCTOR OCTOPUS TEST PASSED: brown hair, raised crawl pose, 640 HP, bilateral tentacles and blade extend/retract.")
+	print("DOCTOR OCTOPUS TEST PASSED: brown hair, raised crawl pose, bilateral tentacles, rotated claws and blade extend/retract.")
 	get_tree().quit(0)
 
 
