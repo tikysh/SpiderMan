@@ -31,6 +31,14 @@ func _ready() -> void:
 		_fail("Tentacles must stay in a stable two-left / two-right layout.")
 		return
 
+	var hair_color: Color = boss.HAIR_COLOR
+	if hair_color.r <= hair_color.b * 1.4 or hair_color.r < 0.2:
+		_fail("Doctor Octopus hair color should be warm brown.")
+		return
+	if boss.CRAWL_BODY_LIFT < 24.0 or boss.TENTACLE_ROOT_LIFT_RATIO <= 0.5:
+		_fail("Doctor Octopus should visibly lift his body on the tentacles.")
+		return
+
 	boss._attack_has_blade = false
 	var blunt_damage: int = boss._attack_damage(20)
 	boss._attack_has_blade = true
@@ -67,7 +75,7 @@ func _ready() -> void:
 		_fail("Boss reward score is unexpectedly low.")
 		return
 
-	print("DOCTOR OCTOPUS TEST PASSED: 640 HP, bilateral tentacles, blade extend/retract, damage, web status and score.")
+	print("DOCTOR OCTOPUS TEST PASSED: brown hair, raised crawl pose, 640 HP, bilateral tentacles and blade extend/retract.")
 	get_tree().quit(0)
 
 

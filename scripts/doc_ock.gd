@@ -19,6 +19,9 @@ enum State {
 }
 
 const MAX_HP := 640
+const HAIR_COLOR := Color(0.29, 0.16, 0.085)
+const CRAWL_BODY_LIFT := 30.0
+const TENTACLE_ROOT_LIFT_RATIO := 0.72
 const TENTACLE_ROOTS := [
 	Vector2(-27.0, -126.0),
 	Vector2(-28.0, -101.0),
@@ -345,8 +348,11 @@ func _draw() -> void:
 	var leather_light := Color(0.58, 0.33, 0.19)
 	var shirt := Color(0.075, 0.085, 0.105)
 	var skin := Color(0.78, 0.57, 0.43)
-	var hair := Color(0.62, 0.65, 0.66)
-	var body_bob := sin(_anim_time * 6.8) * 3.0 if state == State.APPROACH and absf(velocity.x) > 8.0 else sin(_anim_time * 2.5) * 1.2
+	var hair := HAIR_COLOR
+	var is_crawling := state == State.APPROACH and absf(velocity.x) > 8.0
+	var body_bob := sin(_anim_time * 6.8) * 3.0 if is_crawling else sin(_anim_time * 2.5) * 1.2
+	var body_lift := CRAWL_BODY_LIFT + (8.0 * (0.5 + 0.5 * sin(_anim_time * 4.7))) if is_crawling else CRAWL_BODY_LIFT
+	var root_lift := body_lift * TENTACLE_ROOT_LIFT_RATIO
 
 	# Red comic telegraphs stay on the floor, separate from the mechanical limbs.
 	if state == State.TELEGRAPH_SWEEP:
@@ -376,7 +382,7 @@ func _draw() -> void:
 		var pair_index := i % 2
 		var phase := _anim_time * 4.7 + float(pair_index) * PI + (0.0 if side < 0.0 else 1.05)
 		var gait := sin(phase)
-		var root: Vector2 = TENTACLE_ROOTS[i] + Vector2(0.0, body_bob * 0.55)
+		var root: Vector2 = TENTACLE_ROOTS[i] + Vector2(0.0, body_bob * 0.55 - root_lift)
 		var elbow_a: Vector2
 		var elbow_b: Vector2
 		var tip: Vector2
@@ -388,7 +394,7 @@ func _draw() -> void:
 			tip = Vector2(side * (190.0 + cos(phase * 0.85) * 17.0), -103.0 + gait * 16.0)
 		else:
 			# Lower arm alternates its ground contact, making the boss crawl on the tentacles.
-			var foot_lift := maxf(0.0, gait) * 25.0
+			var foot_lift := maxf(0.0, gait) * 38.0
 			elbow_a = Vector2(side * (78.0 + cos(phase) * 12.0), -93.0 + gait * 12.0 + body_bob * 0.4)
 			elbow_b = Vector2(side * (146.0 + sin(phase * 0.8) * 15.0), -43.0 + cos(phase) * 12.0)
 			tip = Vector2(side * (199.0 + cos(phase) * 20.0), -7.0 - foot_lift)
@@ -411,7 +417,8 @@ func _draw() -> void:
 
 		_draw_tentacle(root, elbow_a, elbow_b, tip, side, steel_dark, steel, steel_light, ink, blade_amount)
 
-	# Human figure suspended above the roof by the lower mechanical supports.
+	# Lift the human body above the roof. The lower pair keeps reaching down to brace and push.
+	draw_set_transform(Vector2(0.0, -body_lift), 0.0, Vector2.ONE)
 	var leg_left := Vector2(-13.0, -70.0 + body_bob)
 	var leg_right := Vector2(13.0, -70.0 + body_bob)
 	_draw_segment(Vector2(-12.0, -91.0 + body_bob), leg_left + Vector2(-4.0, 17.0), shirt, ink, 12.0)
@@ -469,7 +476,7 @@ func _draw() -> void:
 	draw_circle(shoulder_left + Vector2(-7.0, 49.0 + arm_swing), 4.5, ink)
 	draw_circle(shoulder_right + Vector2(7.0, 49.0 - arm_swing), 4.5, ink)
 
-	# Older face, swept grey hair and the unmistakable dark sunglasses.
+	# Older face, swept-back brown hair and the unmistakable dark sunglasses.
 	draw_rect(Rect2(-7.0, -174.0 + body_bob, 14.0, 16.0), skin, true)
 	var head := Vector2(0.0, -187.0 + body_bob)
 	_draw_oval(head, 19.0, 22.0, skin, ink, 3.0)
@@ -489,8 +496,8 @@ func _draw() -> void:
 		Vector2(-8.0, -216.0 + body_bob), Vector2(2.0, -211.0 + body_bob),
 		Vector2(11.0, -215.0 + body_bob), Vector2(21.0, -198.0 + body_bob)
 	]), ink, 2.8)
-	draw_line(Vector2(-15.0, -194.0 + body_bob), Vector2(-6.0, -198.0 + body_bob), steel_light, 2.0)
-	draw_line(Vector2(2.0, -199.0 + body_bob), Vector2(12.0, -202.0 + body_bob), steel_light, 2.0)
+	draw_line(Vector2(-15.0, -194.0 + body_bob), Vector2(-6.0, -198.0 + body_bob), leather_light, 2.0)
+	draw_line(Vector2(2.0, -199.0 + body_bob), Vector2(12.0, -202.0 + body_bob), leather_mid, 2.0)
 	draw_rect(Rect2(-17.0, -193.0 + body_bob, 14.0, 9.0), ink, true)
 	draw_rect(Rect2(3.0, -193.0 + body_bob, 14.0, 9.0), ink, true)
 	draw_rect(Rect2(-15.0, -191.0 + body_bob, 10.0, 5.0), Color(0.055, 0.07, 0.085), true)
