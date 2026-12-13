@@ -502,7 +502,7 @@ func _enter_stage(next_stage: Stage) -> void:
 		Stage.SCHOOL_ENTRY:
 			_play_story_sfx("web_release", 0.04, -15.0)
 			_mission_label.text = "MIDTOWN HIGH  |  ПИТЕР ПЕРЕОДЕЛСЯ И ИДЁТ НА УРОКИ"
-	Stage.SCHOOL_CORRIDOR:
+		Stage.SCHOOL_CORRIDOR:
 			_school_x = 145.0
 			_school_facing = 1
 			_school_moving = false
