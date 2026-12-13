@@ -52,11 +52,11 @@ func _run_test() -> void:
 	if story._dialogue_active:
 		_fail("Venom's birth should begin as an uninterrupted animated transformation.")
 		return
-	var first_phase := story._venom_transform_phase_at(0.2)
-	var legs_phase := story._venom_transform_phase_at(2.0)
-	var body_phase := story._venom_transform_phase_at(3.4)
-	var mask_phase := story._venom_transform_phase_at(5.2)
-	var reveal_phase := story._venom_transform_phase_at(7.2)
+	var first_phase: int = story._venom_transform_phase_at(0.2)
+	var legs_phase: int = story._venom_transform_phase_at(2.0)
+	var body_phase: int = story._venom_transform_phase_at(3.4)
+	var mask_phase: int = story._venom_transform_phase_at(5.2)
+	var reveal_phase: int = story._venom_transform_phase_at(7.2)
 	if first_phase == legs_phase or legs_phase == body_phase or body_phase == mask_phase or mask_phase == reveal_phase:
 		_fail("Eddie's transformation should have distinct staged body phases.")
 		return
