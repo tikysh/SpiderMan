@@ -3,13 +3,6 @@ extends Node
 const MIX_RATE := 22050
 const POOL_SIZE := 10
 
-const KENNEY_DIALOGUE_TICK := preload("res://assets/audio/kenney_dialogue_tick.wav")
-const KENNEY_CLOTH_RUSTLE := preload("res://assets/audio/kenney_cloth_rustle.ogg")
-const KENNEY_FOOTSTEP := preload("res://assets/audio/kenney_footstep.ogg")
-const KENNEY_DOOR_OPEN := preload("res://assets/audio/kenney_door_open.ogg")
-const KENNEY_DOOR_CLOSE := preload("res://assets/audio/kenney_door_close.ogg")
-const KENNEY_GLASS_BREAK := preload("res://assets/audio/kenney_glass_break.ogg")
-const KENNEY_METAL_CLANG := preload("res://assets/audio/kenney_metal_clang.ogg")
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -37,13 +30,14 @@ func _ready() -> void:
 	_streams["pizza"] = _make_chime([523.25, 659.25, 783.99], 0.24)
 
 	# Real CC0 one-shots from Kenney's UI, RPG and Impact sound packs.
-	_streams["dialogue_tick"] = KENNEY_DIALOGUE_TICK
-	_streams["cloth"] = KENNEY_CLOTH_RUSTLE
-	_streams["footstep"] = KENNEY_FOOTSTEP
-	_streams["door_open"] = KENNEY_DOOR_OPEN
-	_streams["door_close"] = KENNEY_DOOR_CLOSE
-	_streams["glass_break"] = KENNEY_GLASS_BREAK
-	_streams["metal_clang"] = KENNEY_METAL_CLANG
+	# Read the original bytes directly, independently of the editor import cache.
+	_streams["dialogue_tick"] = _load_kenney_wav("res://assets/audio/kenney_dialogue_tick.wav", _make_sweep(1120.0, 760.0, 0.045, 0.04))
+	_streams["cloth"] = _load_kenney_ogg("res://assets/audio/kenney_cloth_rustle.ogg", _make_sweep(420.0, 250.0, 0.16, 0.4))
+	_streams["footstep"] = _load_kenney_ogg("res://assets/audio/kenney_footstep.ogg", _make_sweep(150.0, 70.0, 0.10, 0.65))
+	_streams["door_open"] = _load_kenney_ogg("res://assets/audio/kenney_door_open.ogg", _make_sweep(240.0, 90.0, 0.22, 0.5))
+	_streams["door_close"] = _load_kenney_ogg("res://assets/audio/kenney_door_close.ogg", _make_sweep(180.0, 60.0, 0.20, 0.55))
+	_streams["glass_break"] = _load_kenney_ogg("res://assets/audio/kenney_glass_break.ogg", _make_sweep(660.0, 95.0, 0.26, 0.75))
+	_streams["metal_clang"] = _load_kenney_ogg("res://assets/audio/kenney_metal_clang.ogg", _make_sweep(380.0, 85.0, 0.20, 0.58))
 
 	# Short original cues that complement the recorded foley.
 	_streams["web_swing"] = _make_sweep(760.0, 92.0, 0.42, 0.62)
@@ -168,3 +162,28 @@ func _build_wav(pcm: PackedByteArray) -> AudioStreamWAV:
 	wav.stereo = false
 	wav.data = pcm
 	return wav
+
+
+func _load_kenney_wav(path: String, fallback: AudioStream) -> AudioStream:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		push_warning("Kenney WAV not found, using generated fallback: " + path)
+		return fallback
+	var stream := AudioStreamWAV.load_from_buffer(bytes)
+	if stream == null:
+		push_warning("Could not decode Kenney WAV, using generated fallback: " + path)
+		return fallback
+	return stream
+
+
+func _load_kenney_ogg(path: String, fallback: AudioStream) -> AudioStream:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		push_warning("Kenney OGG not found, using generated fallback: " + path)
+		return fallback
+	var stream := AudioStreamOggVorbis.load_from_buffer(bytes)
+	if stream == null:
+		push_warning("Could not decode Kenney OGG, using generated fallback: " + path)
+		return fallback
+	return stream
+

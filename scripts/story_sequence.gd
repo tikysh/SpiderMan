@@ -783,7 +783,7 @@ func _draw_halftone(area: Rect2, dot_color: Color, spacing: float = 18.0, radius
 
 
 func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool = false, moving: bool = false) -> void:
-	var speaker := ["НОРМАН ОСБОРН","ГАРРИ ОСБОРН","ПИТЕР ПАРКЕР","СЕКРЕТАРЬ OSCORP"][kind]
+	var speaker: String = ["НОРМАН ОСБОРН","ГАРРИ ОСБОРН","ПИТЕР ПАРКЕР","СЕКРЕТАРЬ OSCORP"][kind]
 	var talking := _is_speaking(speaker)
 	var phase := _clock*2.7+float(kind)*1.15
 	var bob := sin(phase)*1.2 + (sin(_clock*6.0)*1.1 if talking else 0.0)
