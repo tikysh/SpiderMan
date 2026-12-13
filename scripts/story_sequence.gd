@@ -2,6 +2,8 @@ extends Control
 
 signal act_one_started
 signal symbiote_patrol_started
+signal venom_bugle_story_finished
+signal developer_session_cancelled
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -9,7 +11,9 @@ enum Stage {
 	NIGHT_FLIGHT_HOME, HOME_WINDOW, HOME_ROOM, BEDTIME, MORNING_FLIGHT,
 	SCHOOL_ENTRY, SCHOOL_CORRIDOR, FLASH_CONFRONTATION, FLASH_DODGE,
 	FLASH_PROMPT, FLASH_HIT, FLASH_REACTION, SCHOOL_AFTER_FLASH,
-	SCHOOL_DISMISSAL, ROOFTOP_SUIT, BLACK_SUIT_REVEAL, PATROL_START
+	SCHOOL_DISMISSAL, ROOFTOP_SUIT, BLACK_SUIT_REVEAL, PATROL_START,
+	VENOM_LAST_STAND, VENOM_PROMPT, VENOM_KILL, VENOM_REALIZATION,
+	BUGLE_ENTRY, BUGLE_SCENE, BUGLE_EXIT
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -47,7 +51,14 @@ const DEBUG_STAGE_LABELS := [
 	"28 · Конец учебного дня",
 	"29 · Крыша / новый костюм",
 	"30 · Раскрытие чёрного костюма",
-	"31 · Начало симбиотического патруля"
+	"31 · Начало симбиотического патруля",
+	"32 · Последний бандит / голос Венома",
+	"33 · Приказ «УБЕЙ ЕГО!»",
+	"34 · Первый смертельный удар",
+	"35 · Осознание Питера",
+	"36 · Вход в Daily Bugle",
+	"37 · Джеймсон и Эдди Брок",
+	"38 · Питер покидает редакцию"
 ]
 
 const PLAZA_LINES := [
@@ -108,6 +119,27 @@ const BLACK_SUIT_LINES := [
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Он будто живой... Но почему-то мне кажется, что я могу с ним гораздо больше."},
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Ладно. В городе полно проблем. Разберусь по дороге."}
 ]
+const VENOM_LAST_LINES := [
+	{"speaker":"БАНДИТ","text":"П-подожди! Мы уже уходим! Забирай всё, только не трогай меня!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Вы напали на людей. Кто-то мог серьёзно пострадать."},
+	{"speaker":"ВЕНОМ","text":"Он снова поднимется и сделает это опять. Не отпускай его."}
+]
+const VENOM_REALIZATION_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Нет... Что я натворил? Он ведь уже не мог драться."},
+	{"speaker":"ВЕНОМ","text":"Ты сделал то, на что у тебя раньше не хватало смелости."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я не такой. Я не должен был этого делать."},
+	{"speaker":"ВЕНОМ","text":"Но на секунду тебе понравилось, правда?"}
+]
+const BUGLE_LINES := [
+	{"speaker":"ДЖЕЙ ДЖОНА ДЖЕЙМСОН","text":"Паркер! Ты всё-таки вспомнил, где работаешь? У Брока уже готов материал, а ты только входишь."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я принёс фотографии. Вчера в городе была серьёзная драка."},
+	{"speaker":"ЭДДИ БРОК","text":"Мистер Джеймсон, я тоже кое-что принёс. Снимки нового Человека-паука. Он ведёт себя всё агрессивнее."},
+	{"speaker":"ДЖЕЙ ДЖОНА ДЖЕЙМСОН","text":"Вот это первая полоса! Брок, отныне ты ведёшь тему Человека-паука. Все материалы — тебе."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Но я давно собирал материалы по нему. Это моя тема."},
+	{"speaker":"ДЖЕЙ ДЖОНА ДЖЕЙМСОН","text":"Была твоей. Теперь займись городскими объявлениями и не спорь со мной, Паркер."},
+	{"speaker":"ЭДДИ БРОК","text":"Без обид, Пит. Просто я оказался в нужном месте в нужное время."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Да... конечно. Поздравляю, Брок."}
+]
 
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
@@ -144,6 +176,9 @@ var _school_moving := false
 var _school_flash_triggered := false
 var _flash_hit_landed := false
 var _patrol_started_emitted := false
+var _venom_bugle_finished_emitted := false
+var _debug_external_session := false
+var _debug_selected_stage := false
 var _debug_panel: PanelContainer
 var _debug_stage_picker: OptionButton
 var _debug_current_label: Label
@@ -166,6 +201,20 @@ func _ready() -> void:
 	_set_story_ambience("city")
 	_begin_dialogue(Stage.PLAZA, PLAZA_LINES, Stage.SWING_AWAY)
 	queue_redraw()
+
+
+func start_venom_bugle_story() -> void:
+	_venom_bugle_finished_emitted = false
+	_enter_stage(Stage.VENOM_LAST_STAND)
+
+
+func open_developer_panel() -> void:
+	_debug_external_session = true
+	_debug_selected_stage = false
+	_patrol_started_emitted = true
+	_enter_stage(Stage.PATROL_START)
+	_debug_panel.visible = true
+	_debug_current_label.text = "Текущий этап: СВОБОДНЫЙ ГОРОД / DEV MODE"
 
 
 func _build_ui() -> void:
@@ -361,22 +410,26 @@ func _input(event: InputEvent) -> void:
 		_toggle_debug_panel()
 		get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_ESCAPE and is_instance_valid(_debug_panel) and _debug_panel.visible:
-		_debug_panel.visible = false
+		_toggle_debug_panel()
 		get_viewport().set_input_as_handled()
 
 
 func _toggle_debug_panel() -> void:
 	if not is_instance_valid(_debug_panel):
 		return
-	_debug_panel.visible = not _debug_panel.visible
+	var was_visible := _debug_panel.visible
+	_debug_panel.visible = not was_visible
 	if _debug_panel.visible:
 		_debug_current_label.text = "Текущая сцена: " + _chapter_label.text
 		queue_redraw()
+	elif was_visible and _debug_external_session and not _debug_selected_stage:
+		developer_session_cancelled.emit()
 
 
 func _on_debug_jump_pressed() -> void:
 	if not is_instance_valid(_debug_stage_picker):
 		return
+	_debug_selected_stage = true
 	match _debug_stage_picker.selected:
 		0: _debug_jump_to_stage(Stage.PLAZA)
 		1: _debug_jump_to_stage(Stage.SWING_AWAY)
@@ -409,6 +462,13 @@ func _on_debug_jump_pressed() -> void:
 		28: _debug_jump_to_stage(Stage.ROOFTOP_SUIT)
 		29: _debug_jump_to_stage(Stage.BLACK_SUIT_REVEAL)
 		30: _debug_jump_to_stage(Stage.PATROL_START)
+		31: _debug_jump_to_stage(Stage.VENOM_LAST_STAND)
+		32: _debug_jump_to_stage(Stage.VENOM_PROMPT)
+		33: _debug_jump_to_stage(Stage.VENOM_KILL)
+		34: _debug_jump_to_stage(Stage.VENOM_REALIZATION)
+		35: _debug_jump_to_stage(Stage.BUGLE_ENTRY)
+		36: _debug_jump_to_stage(Stage.BUGLE_SCENE)
+		37: _debug_jump_to_stage(Stage.BUGLE_EXIT)
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
@@ -424,6 +484,7 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_flash_hit_landed = false
 	_ending_acknowledged = false
 	_patrol_started_emitted = false
+	_venom_bugle_finished_emitted = false
 	_symbiote_attached = next_stage >= Stage.PANIC
 	_debug_panel.visible = false
 
@@ -522,6 +583,19 @@ func _process(delta: float) -> void:
 				if _stage_timer >= 3.0 and not _patrol_started_emitted:
 					_patrol_started_emitted = true
 					symbiote_patrol_started.emit()
+			Stage.VENOM_PROMPT:
+				if Input.is_action_just_pressed("attack"):
+					_enter_stage(Stage.VENOM_KILL)
+			Stage.VENOM_KILL:
+				if _stage_timer >= 1.65:
+					_enter_stage(Stage.VENOM_REALIZATION)
+			Stage.BUGLE_ENTRY:
+				if _stage_timer >= 2.8:
+					_enter_stage(Stage.BUGLE_SCENE)
+			Stage.BUGLE_EXIT:
+				if _stage_timer >= 3.2 and not _venom_bugle_finished_emitted:
+					_venom_bugle_finished_emitted = true
+					venom_bugle_story_finished.emit()
 	queue_redraw()
 
 
@@ -761,6 +835,38 @@ func _enter_stage(next_stage: Stage) -> void:
 			_stealth_hint_label.text = "V — УДАР ЩУПАЛЬЦЕМ     B (УДЕРЖ.) — СИМБИОТИЧЕСКИЙ ЩИТ"
 			_stealth_hint_label.visible = true
 			_prompt_label.text = "Чёрный костюм усиливает каждую атаку."
+		Stage.VENOM_LAST_STAND:
+			_set_story_ambience("none")
+			_play_story_sfx("symbiote", 0.02, -8.0)
+			_begin_dialogue(Stage.VENOM_LAST_STAND, VENOM_LAST_LINES, Stage.VENOM_PROMPT)
+		Stage.VENOM_PROMPT:
+			_dialogue_panel.visible = false
+			_mission_label.visible = true
+			_mission_label.text = "ВЕНОМ: УБЕЙ ЕГО!"
+			_stealth_hint_label.text = "J / ЛКМ — ДОБИТЬ"
+			_stealth_hint_label.visible = true
+			_prompt_label.text = "Ты можешь остановиться. Или поддаться ярости."
+		Stage.VENOM_KILL:
+			_play_story_sfx("heavy", 0.01, -3.0)
+			_play_story_sfx("boom", 0.02, -9.0)
+			_mission_label.text = ""
+			_stealth_hint_label.visible = false
+		Stage.VENOM_REALIZATION:
+			_set_story_ambience("none")
+			_play_story_sfx("symbiote", 0.02, -5.0)
+			_begin_dialogue(Stage.VENOM_REALIZATION, VENOM_REALIZATION_LINES, Stage.BUGLE_ENTRY)
+		Stage.BUGLE_ENTRY:
+			_set_story_ambience("city")
+			_play_story_sfx("door_open", 0.04, -12.0)
+			_mission_label.visible = true
+			_mission_label.text = "DAILY BUGLE  |  НОВЫЙ ДЕНЬ, СТАРЫЕ ПРОБЛЕМЫ"
+		Stage.BUGLE_SCENE:
+			_begin_dialogue(Stage.BUGLE_SCENE, BUGLE_LINES, Stage.BUGLE_EXIT)
+		Stage.BUGLE_EXIT:
+			_dialogue_panel.visible = false
+			_mission_label.visible = true
+			_mission_label.text = "DAILY BUGLE  |  ПИТЕР ТЕРЯЕТ СВОЮ ГЛАВНУЮ ТЕМУ"
+			_stealth_hint_label.visible = false
 
 
 func _set_chapter_title() -> void:
@@ -793,6 +899,10 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "ПОСЛЕ УРОКОВ  •  КРЫША"
 		Stage.BLACK_SUIT_REVEAL, Stage.PATROL_START:
 			_chapter_label.text = "АКТ I  •  ЧЁРНЫЙ ПРИЛИВ"
+		Stage.VENOM_LAST_STAND, Stage.VENOM_PROMPT, Stage.VENOM_KILL, Stage.VENOM_REALIZATION:
+			_chapter_label.text = "АКТ I  •  ПЕРВАЯ ЧЕРТА"
+		Stage.BUGLE_ENTRY, Stage.BUGLE_SCENE, Stage.BUGLE_EXIT:
+			_chapter_label.text = "DAILY BUGLE  •  РЕДАКЦИЯ ДЖЕЙМСОНА"
 
 
 func _process_stealth(delta: float) -> void:
@@ -947,6 +1057,20 @@ func _draw() -> void:
 			_draw_black_suit_reveal()
 		Stage.PATROL_START:
 			_draw_patrol_start()
+		Stage.VENOM_LAST_STAND:
+			_draw_venom_last_stand(false)
+		Stage.VENOM_PROMPT:
+			_draw_venom_last_stand(true)
+		Stage.VENOM_KILL:
+			_draw_venom_kill()
+		Stage.VENOM_REALIZATION:
+			_draw_venom_realization()
+		Stage.BUGLE_ENTRY:
+			_draw_bugle_entry()
+		Stage.BUGLE_SCENE:
+			_draw_bugle_office()
+		Stage.BUGLE_EXIT:
+			_draw_bugle_exit()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -1875,6 +1999,242 @@ func _draw_patrol_start() -> void:
 	if t > 0.2:
 		draw_string(ThemeDB.fallback_font,Vector2(350,180),"СИМБИОТ АКТИВЕН",HORIZONTAL_ALIGNMENT_LEFT,-1.0,26,Color(0.9,0.95,1.0))
 		draw_string(ThemeDB.fallback_font,Vector2(350,215),"V — ЩУПАЛЬЦЕ     B — ЩИТ",HORIZONTAL_ALIGNMENT_LEFT,-1.0,18,Color(0.73,0.82,0.96))
+
+
+
+func _draw_venom_city_backdrop() -> void:
+	_draw_night_city_backdrop()
+	draw_rect(Rect2(0, 330, 1280, 220), Color(0.035, 0.045, 0.075, 0.82))
+	draw_rect(Rect2(0, 330, 1280, 220), Color(0.006, 0.01, 0.022), false, 5.0)
+	for x in [80.0, 220.0, 1060.0, 1190.0]:
+		draw_rect(Rect2(x, 355, 88, 160), Color(0.08, 0.095, 0.13))
+		draw_rect(Rect2(x, 355, 88, 160), Color(0.006, 0.01, 0.022), false, 3.0)
+	for y in [390.0, 445.0, 500.0]:
+		draw_line(Vector2(0, y), Vector2(1280, y), Color(0.25, 0.29, 0.36, 0.28), 2.0)
+	draw_rect(Rect2(0, 548, 1280, 172), Color(0.055, 0.06, 0.09))
+	draw_line(Vector2(0, 548), Vector2(1280, 548), Color(0.006, 0.01, 0.022), 6.0)
+
+
+func _draw_gang_thug(position: Vector2, scale: float = 1.0, fallen: bool = false) -> void:
+	draw_set_transform(position, -0.12 if fallen else 0.0, Vector2(scale, scale))
+	var ink := Color(0.004, 0.008, 0.018)
+	var jacket := Color(0.12, 0.14, 0.19)
+	var pants := Color(0.065, 0.08, 0.12)
+	var skin := Color(0.62, 0.43, 0.34)
+	_draw_limb(Vector2(-5,-40),Vector2(-11,-20),pants,ink,10.0)
+	_draw_limb(Vector2(-11,-20),Vector2(-15,-1),pants,ink,8.0)
+	_draw_limb(Vector2(5,-40),Vector2(11,-20),pants,ink,10.0)
+	_draw_limb(Vector2(11,-20),Vector2(15,-1),pants,ink,8.0)
+	var body := PackedVector2Array([Vector2(-19,-88),Vector2(18,-88),Vector2(22,-50),Vector2(12,-42),Vector2(-13,-42),Vector2(-22,-50)])
+	draw_polygon(body,PackedColorArray([jacket]))
+	draw_polyline(PackedVector2Array([body[0],body[1],body[2],body[3],body[4],body[5],body[0]]),ink,3.5)
+	_draw_limb(Vector2(-17,-80),Vector2(-30,-62),jacket,ink,8.5)
+	_draw_limb(Vector2(-30,-62),Vector2(-29,-47),jacket,ink,6.8)
+	_draw_limb(Vector2(17,-80),Vector2(30,-65),jacket,ink,8.5)
+	_draw_limb(Vector2(30,-65),Vector2(35,-52),jacket,ink,6.8)
+	_draw_oval(Vector2(0,-105),12.0,14.0,skin,ink,2.6)
+	var hair := PackedVector2Array([Vector2(-12,-106),Vector2(-12,-119),Vector2(-6,-127),Vector2(6,-127),Vector2(13,-117),Vector2(12,-105),Vector2(4,-111),Vector2(-5,-112)])
+	draw_polygon(hair,PackedColorArray([Color(0.055,0.065,0.09)]))
+	draw_line(Vector2(-6,-104),Vector2(-2,-105),ink,1.7)
+	draw_line(Vector2(3,-105),Vector2(7,-104),ink,1.7)
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+
+func _draw_venom_last_stand(show_prompt: bool) -> void:
+	_draw_venom_city_backdrop()
+	var pulse := 0.5 + 0.5 * sin(_clock * 2.8)
+	_draw_spider_person(Vector2(495,548),1.35,false,false,false,true)
+	_draw_gang_thug(Vector2(845,548),1.12)
+	for side in [-1.0,1.0]:
+		var root := Vector2(502.0 + side * 5.0,470.0)
+		var strand := PackedVector2Array([root,root+Vector2(side*28.0,-24.0-pulse*8.0),root+Vector2(side*35.0,-54.0+pulse*10.0)])
+		draw_polyline(strand,Color(0.004,0.007,0.014),5.5)
+	if show_prompt:
+		var center := Vector2(640,250)
+		var points := PackedVector2Array()
+		for i in range(20):
+			var angle := float(i)*TAU/20.0
+			var radius := 125.0 if i%2==0 else 88.0
+			points.append(center+Vector2(cos(angle)*radius,sin(angle)*radius))
+		draw_polygon(points,PackedColorArray([Color(0.055,0.008,0.018,0.96)]))
+		var border := points.duplicate()
+		border.append(points[0])
+		draw_polyline(border,Color(0.92,0.88,0.85),4.0)
+		draw_string(ThemeDB.fallback_font,Vector2(484,259),"УБЕЙ ЕГО!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,42,Color(1.0,0.26,0.22))
+		draw_string(ThemeDB.fallback_font,Vector2(560,310),"J / ЛКМ",HORIZONTAL_ALIGNMENT_LEFT,-1.0,20,Color(0.92,0.92,0.95))
+
+
+func _draw_venom_kill() -> void:
+	_draw_venom_city_backdrop()
+	var t := clampf(_stage_timer/1.65,0.0,1.0)
+	var lunge := smoothstep(0.0,0.52,t)
+	var fall := smoothstep(0.52,1.0,t)
+	_draw_spider_person(Vector2(500.0+lunge*310.0,548.0-sin(lunge*PI)*55.0),1.36,false,false,true,true)
+	_draw_gang_thug(Vector2(845.0+fall*245.0,548.0+fall*42.0),1.1-fall*0.08,fall>0.78)
+	if t>0.25 and t<0.68:
+		var pulse := sin((t-0.25)/0.43*PI)
+		var center := Vector2(820,420)
+		draw_circle(center,46.0+pulse*82.0,Color(0.95,0.94,0.82,0.22*pulse))
+		for i in range(14):
+			var angle := float(i)*TAU/14.0
+			draw_line(center,center+Vector2(cos(angle),sin(angle))*(92.0+pulse*42.0),Color(0.86,0.92,1.0,pulse*0.8),3.0)
+		draw_string(ThemeDB.fallback_font,Vector2(750,330),"THOOM!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,38,Color(0.94,0.16,0.13))
+	if t>0.72:
+		draw_rect(Rect2(0,0,1280,720),Color(0.004,0.006,0.014,(t-0.72)*0.72))
+
+
+func _draw_venom_realization() -> void:
+	_draw_venom_city_backdrop()
+	_draw_spider_person(Vector2(600,548),1.32,false,true,false,true)
+	var pulse := sin(_clock*5.0)
+	for side in [-1.0,1.0]:
+		var root := Vector2(604.0+side*5.0,470.0)
+		var tip := root+Vector2(side*(30.0+pulse*5.0),-22.0)
+		draw_polyline(PackedVector2Array([root,tip,tip+Vector2(-side*8.0,12.0)]),Color(0.003,0.006,0.012),5.0)
+	draw_circle(Vector2(590,370),140.0,Color(0.0,0.0,0.0,0.13))
+
+
+func _draw_bugle_backdrop() -> void:
+	_draw_comic_interior(Color(0.075,0.095,0.14),Color(0.23,0.19,0.2))
+	for x in [65.0,275.0,485.0,695.0,905.0,1115.0]:
+		draw_rect(Rect2(x,78,150,260),Color(0.035,0.07,0.12))
+		draw_rect(Rect2(x,78,150,260),Color(0.006,0.012,0.025),false,4.0)
+		draw_line(Vector2(x+75,82),Vector2(x+75,334),Color(0.49,0.62,0.73,0.45),2.0)
+	draw_rect(Rect2(0,455,1280,265),Color(0.12,0.11,0.14))
+	for x in [80.0,400.0,725.0,1030.0]:
+		draw_rect(Rect2(x,435,220,22),Color(0.13,0.085,0.06))
+		draw_rect(Rect2(x,435,220,22),Color(0.006,0.012,0.025),false,3.0)
+		draw_rect(Rect2(x+20,457,12,95),Color(0.09,0.07,0.065))
+		draw_rect(Rect2(x+188,457,12,95),Color(0.09,0.07,0.065))
+	draw_rect(Rect2(348,28,584,62),Color(0.48,0.055,0.05))
+	draw_rect(Rect2(348,28,584,62),Color(0.006,0.012,0.025),false,4.0)
+	draw_string(ThemeDB.fallback_font,Vector2(401,72),"DAILY BUGLE",HORIZONTAL_ALIGNMENT_LEFT,-1.0,42,Color(0.98,0.94,0.85))
+	_draw_halftone(Rect2(40,350,260,180),Color(0.93,0.9,0.82,0.06),16.0,0.9)
+
+
+func _draw_bugle_entry() -> void:
+	_draw_bugle_backdrop()
+	var t := clampf(_stage_timer/2.8,0.0,1.0)
+	_draw_peter_person(Vector2(-90.0+t*490.0,548),1.25,false,true)
+	_draw_school_student(Vector2(1000,548),0.82,Color(0.18,0.21,0.28),1.7,false)
+	_draw_school_student(Vector2(1140,548),0.78,Color(0.22,0.16,0.18),2.8,false)
+
+
+func _draw_bugle_office() -> void:
+	_draw_bugle_backdrop()
+	draw_rect(Rect2(620,420,560,48),Color(0.18,0.105,0.06))
+	draw_rect(Rect2(620,420,560,48),Color(0.006,0.012,0.025),false,5.0)
+	draw_rect(Rect2(700,468,24,90),Color(0.10,0.07,0.055))
+	draw_rect(Rect2(1080,468,24,90),Color(0.10,0.07,0.055))
+	for i in range(3):
+		var photo := Rect2(835.0+float(i)*78.0,392.0-float(i%2)*11.0,62.0,42.0)
+		draw_rect(photo,Color(0.87,0.88,0.83))
+		draw_rect(photo,Color(0.006,0.012,0.025),false,2.0)
+		draw_polygon(PackedVector2Array([photo.position+Vector2(5,30),photo.position+Vector2(28,6),photo.position+Vector2(48,30)]),PackedColorArray([Color(0.04,0.055,0.085)]))
+	_draw_peter_person(Vector2(270,548),1.27,false,false)
+	_draw_jameson(Vector2(805,548),1.40)
+	_draw_eddie(Vector2(1080,548),1.34)
+
+
+func _draw_bugle_exit() -> void:
+	_draw_bugle_backdrop()
+	_draw_peter_person(Vector2(420.0-clampf(_stage_timer/3.2,0.0,1.0)*520.0,548),1.27,false,true)
+	_draw_jameson(Vector2(805,548),1.40)
+	_draw_eddie(Vector2(1080,548),1.34)
+
+
+func _draw_jameson(position: Vector2, scale: float = 1.0) -> void:
+	var talking := _is_speaking("ДЖЕЙ ДЖОНА ДЖЕЙМСОН")
+	var bob := sin(_clock*2.8)*1.4
+	var gesture := sin(_clock*7.0) if talking else 0.0
+	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
+	var ink := Color(0.008,0.012,0.022)
+	var shirt := Color(0.55,0.69,0.76)
+	var vest := Color(0.20,0.19,0.18)
+	var skin := Color(0.79,0.59,0.48)
+	_draw_limb(Vector2(-7,-43),Vector2(-12,-20),Color(0.11,0.12,0.14),ink,11.0)
+	_draw_limb(Vector2(-12,-20),Vector2(-13,-1),Color(0.11,0.12,0.14),ink,8.5)
+	_draw_limb(Vector2(7,-43),Vector2(12,-20),Color(0.11,0.12,0.14),ink,11.0)
+	_draw_limb(Vector2(12,-20),Vector2(14,-1),Color(0.11,0.12,0.14),ink,8.5)
+	var torso := PackedVector2Array([Vector2(-23,-91),Vector2(23,-91),Vector2(29,-51),Vector2(17,-42),Vector2(-17,-42),Vector2(-29,-51)])
+	draw_polygon(torso,PackedColorArray([shirt]))
+	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[0]]),ink,4.0)
+	var vest_shape := PackedVector2Array([Vector2(-17,-89),Vector2(-5,-84),Vector2(0,-69),Vector2(5,-84),Vector2(17,-89),Vector2(22,-49),Vector2(11,-43),Vector2(0,-53),Vector2(-11,-43),Vector2(-22,-49)])
+	draw_polygon(vest_shape,PackedColorArray([vest]))
+	draw_polyline(PackedVector2Array([vest_shape[0],vest_shape[1],vest_shape[2],vest_shape[3],vest_shape[4],vest_shape[5],vest_shape[6],vest_shape[7],vest_shape[8],vest_shape[9],vest_shape[0]]),ink,2.8)
+	draw_polygon(PackedVector2Array([Vector2(-4,-75),Vector2(4,-75),Vector2(7,-50),Vector2(0,-44),Vector2(-7,-50)]),PackedColorArray([Color(0.19,0.27,0.34)]))
+	for y in [-68.0,-58.0]: draw_circle(Vector2(0,y),2.2,Color(0.82,0.63,0.31))
+	var arm_l := Vector2(-21,-83)
+	var elbow_l := arm_l+Vector2(-12,20)
+	var hand_l := elbow_l+Vector2(-2,14)
+	var arm_r := Vector2(21,-83)
+	var elbow_r := arm_r+Vector2(11+gesture*4.0,-8.0)
+	var hand_r := elbow_r+Vector2(12+gesture*7.0,-3.0-absf(gesture)*4.0)
+	_draw_limb(arm_l,elbow_l,vest,ink,10.0)
+	_draw_limb(elbow_l,hand_l,shirt,ink,7.0)
+	_draw_limb(arm_r,elbow_r,vest,ink,10.0)
+	_draw_limb(elbow_r,hand_r,shirt,ink,7.0)
+	draw_circle(hand_l,4.0,skin)
+	draw_circle(hand_r,4.0,skin)
+	draw_set_transform(position+Vector2(0,bob)+Vector2(0,-108)*scale,gesture*0.025,Vector2(scale,scale))
+	_draw_oval(Vector2.ZERO,13.0,15.5,skin,ink,2.8)
+	var hair := PackedVector2Array([Vector2(-14,-3),Vector2(-15,-12),Vector2(-10,-19),Vector2(-5,-23),Vector2(3,-22),Vector2(11,-18),Vector2(15,-9),Vector2(13,-2),Vector2(8,-7),Vector2(2,-10),Vector2(-5,-8)])
+	draw_polygon(hair,PackedColorArray([Color(0.38,0.39,0.38)]))
+	draw_polyline(PackedVector2Array([hair[0],hair[1],hair[2],hair[3],hair[4],hair[5],hair[6],hair[7]]),ink,2.4)
+	draw_line(Vector2(-7,-3),Vector2(-2,-4),ink,2.2)
+	draw_line(Vector2(3,-4),Vector2(8,-3),ink,2.2)
+	draw_polygon(PackedVector2Array([Vector2(-9,6),Vector2(-4,5),Vector2(0,7),Vector2(4,5),Vector2(9,6),Vector2(6,11),Vector2(1,10),Vector2(-1,10),Vector2(-6,11)]),PackedColorArray([Color(0.20,0.16,0.15)]))
+	if talking and sin(_clock*15.0)>0.0: _draw_oval(Vector2(1,13),2.7,2.0,Color(0.22,0.07,0.06),ink,0.8)
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+
+func _draw_eddie(position: Vector2, scale: float = 1.0) -> void:
+	var talking := _is_speaking("ЭДДИ БРОК")
+	var bob := sin(_clock*2.6+1.0)*1.2
+	var gesture := sin(_clock*7.0+1.0) if talking else 0.0
+	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
+	var ink := Color(0.006,0.011,0.022)
+	var jacket := Color(0.045,0.055,0.075)
+	var sweater := Color(0.24,0.25,0.26)
+	var skin := Color(0.84,0.65,0.53)
+	_draw_limb(Vector2(-7,-43),Vector2(-12,-20),Color(0.07,0.08,0.11),ink,11.0)
+	_draw_limb(Vector2(-12,-20),Vector2(-14,-1),Color(0.07,0.08,0.11),ink,8.5)
+	_draw_limb(Vector2(7,-43),Vector2(12,-20),Color(0.07,0.08,0.11),ink,11.0)
+	_draw_limb(Vector2(12,-20),Vector2(14,-1),Color(0.07,0.08,0.11),ink,8.5)
+	var torso := PackedVector2Array([Vector2(-24,-91),Vector2(24,-91),Vector2(29,-52),Vector2(17,-42),Vector2(-17,-42),Vector2(-29,-52)])
+	draw_polygon(torso,PackedColorArray([jacket]))
+	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[0]]),ink,4.0)
+	draw_polygon(PackedVector2Array([Vector2(-14,-87),Vector2(0,-81),Vector2(14,-87),Vector2(11,-48),Vector2(-11,-48)]),PackedColorArray([sweater]))
+	for y in [-78.0,-70.0,-62.0,-54.0]: draw_line(Vector2(-10,y),Vector2(10,y),Color(0.42,0.43,0.44,0.62),1.3)
+	draw_polygon(PackedVector2Array([Vector2(-22,-88),Vector2(-8,-81),Vector2(-1,-68),Vector2(-15,-74)]),PackedColorArray([Color(0.16,0.18,0.21)]))
+	draw_polygon(PackedVector2Array([Vector2(22,-88),Vector2(8,-81),Vector2(1,-68),Vector2(15,-74)]),PackedColorArray([Color(0.16,0.18,0.21)]))
+	var arm_l := Vector2(-22,-82)
+	var elbow_l := arm_l+Vector2(-10,18)
+	var hand_l := elbow_l+Vector2(-4,14)
+	var arm_r := Vector2(22,-82)
+	var elbow_r := arm_r+Vector2(10+gesture*3.0,15-gesture*2.0)
+	var hand_r := elbow_r+Vector2(5+gesture*4.0,12)
+	_draw_limb(arm_l,elbow_l,jacket,ink,10.0)
+	_draw_limb(elbow_l,hand_l,jacket,ink,7.0)
+	_draw_limb(arm_r,elbow_r,jacket,ink,10.0)
+	_draw_limb(elbow_r,hand_r,jacket,ink,7.0)
+	draw_circle(hand_l,4.0,skin)
+	draw_circle(hand_r,4.0,skin)
+	draw_set_transform(position+Vector2(0,bob)+Vector2(0,-108)*scale,gesture*0.022,Vector2(scale,scale))
+	_draw_oval(Vector2.ZERO,12.5,15.0,skin,ink,2.8)
+	var hair := PackedVector2Array([Vector2(-13,-3),Vector2(-15,-11),Vector2(-11,-15),Vector2(-12,-22),Vector2(-6,-18),Vector2(-2,-25),Vector2(2,-18),Vector2(7,-24),Vector2(9,-17),Vector2(14,-18),Vector2(14,-9),Vector2(12,-2),Vector2(6,-7),Vector2(0,-9),Vector2(-7,-6)])
+	draw_polygon(hair,PackedColorArray([Color(0.72,0.58,0.32)]))
+	draw_polyline(PackedVector2Array([hair[0],hair[1],hair[2],hair[3],hair[4],hair[5],hair[6],hair[7],hair[8],hair[9],hair[10]]),ink,2.2)
+	for i in range(4):
+		var x := -8.0+float(i)*5.0
+		draw_line(Vector2(x,-17),Vector2(x+2,-21-float(i%2)*2.0),Color(0.94,0.82,0.56),1.6)
+	draw_line(Vector2(-7,-3),Vector2(-2,-4),ink,1.8)
+	draw_line(Vector2(3,-4),Vector2(8,-3),ink,1.8)
+	if talking and sin(_clock*15.0)>0.0:
+		_draw_oval(Vector2(1,8),2.5,2.1,Color(0.23,0.07,0.06),ink,0.8)
+	else:
+		draw_line(Vector2(-3,8),Vector2(4,8),Color(0.3,0.12,0.1),1.4)
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
 

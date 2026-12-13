@@ -53,6 +53,8 @@ var _first_venom_scene_done: bool = false
 var _first_venom_scene_started: bool = false
 var _street_story: Control = null
 var _last_gang_enemy: CharacterBody2D = null
+var _debug_story_preview: bool = false
+var _debug_frozen_enemies: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -111,6 +113,71 @@ func _update_hero_ui() -> void:
 		controls_hint.text = "A/D: Бег | W/Space (удерж.): Полёт | J/ЛКМ: Комбо | K/ПКМ: Репульсор | Shift: Таран | E: Бросок/Ракета | F: UNIBEAM"
 
 
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey:
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_F10:
+		return
+	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started:
+		_open_openworld_debug_panel()
+
+
+func _open_openworld_debug_panel() -> void:
+	if not is_instance_valid(player):
+		return
+	_debug_story_preview = true
+	_debug_frozen_enemies.clear()
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_debug_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "WorldDeveloperPreview"
+	_street_story.symbiote_patrol_started.connect(_on_debug_preview_finished)
+	_street_story.venom_bugle_story_finished.connect(_on_debug_preview_finished)
+	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
+	hud_layer.add_child(_street_story)
+	_street_story.open_developer_panel()
+
+
+func _on_debug_preview_finished() -> void:
+	if not _debug_story_preview:
+		return
+	_debug_story_preview = false
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+	_street_story = null
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+	for enemy in _debug_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_debug_frozen_enemies.clear()
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
+	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0,-110.0)
+
+
 func _process(delta: float) -> void:
 	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
 		Engine.time_scale = 1.0
@@ -122,7 +189,7 @@ func _process(delta: float) -> void:
 			_start_with_hero("iron_man")
 		return
 
-	if _open_world_active and not _first_venom_scene_started:
+	if _open_world_active and not _first_venom_scene_started and not _debug_story_preview:
 		_update_open_world_gangs(delta)
 
 	if is_instance_valid(player):

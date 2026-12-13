@@ -18,7 +18,7 @@ func _run_test() -> void:
 	if story._stage != story.Stage.PLAZA:
 		_fail("Story must begin outside Oscorp, not on a roof.")
 		return
-	if story.DEBUG_STAGE_LABELS.size() != 31:
+	if story.DEBUG_STAGE_LABELS.size() != 38:
 		_fail("Developer scene picker must list every current story stage.")
 		return
 	var f10 := InputEventKey.new()
@@ -202,7 +202,50 @@ func _run_test() -> void:
 		_fail("Story did not hand off to playable symbiote patrol.")
 		return
 
-	print("STORY TEST PASSED: Oscorp prologue, night return home, morning swing, interactive school, Flash dodge + player punch, black suit reveal and playable patrol handoff.")
+	story.start_venom_bugle_story()
+	if story._stage != story.Stage.VENOM_LAST_STAND or not story._dialogue_active:
+		_fail("The first Venom kill confrontation should start with the last gang member.")
+		return
+	for i in range(story.VENOM_LAST_LINES.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.VENOM_PROMPT:
+		_fail("The Venom kill choice prompt should appear after the confrontation.")
+		return
+	Input.action_press("attack")
+	story._process(0.016)
+	Input.action_release("attack")
+	if story._stage != story.Stage.VENOM_KILL:
+		_fail("J/left click should resolve the player's choice to attack.")
+		return
+	story._process(1.7)
+	if story._stage != story.Stage.VENOM_REALIZATION or not story._dialogue_active:
+		_fail("Peter should react to what he has done before going to the Bugle.")
+		return
+	for i in range(story.VENOM_REALIZATION_LINES.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.BUGLE_ENTRY:
+		_fail("Peter should transition from the alley to the Daily Bugle.")
+		return
+	story._process(2.9)
+	if story._stage != story.Stage.BUGLE_SCENE or not story._dialogue_active:
+		_fail("The Daily Bugle conversation with Jameson and Eddie should initialize.")
+		return
+	var bugle_dialogue := ""
+	for line in story.BUGLE_LINES:
+		bugle_dialogue += String(line["speaker"]) + " " + String(line["text"]) + " "
+	if not bugle_dialogue.contains("ЭДДИ БРОК") or not bugle_dialogue.contains("ДЖЕЙ ДЖОНА ДЖЕЙМСОН") or not bugle_dialogue.contains("Брок, отныне ты ведёшь тему"):
+		_fail("Daily Bugle scene must show Eddie taking the Spider-Man assignment from Peter.")
+		return
+	for i in range(story.BUGLE_LINES.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.BUGLE_EXIT:
+		_fail("Daily Bugle scene should conclude with Peter leaving the newsroom.")
+		return
+	story._process(3.3)
+	if not story._venom_bugle_finished_emitted:
+		_fail("Daily Bugle story should return control to the open city.")
+		return
+	print("STORY TEST PASSED: Oscorp, school, symbiote infection, first Venom kill choice, Peter's remorse, Daily Bugle and Eddie Brock taking the Spider-Man assignment.")
 	get_tree().quit(0)
 
 
