@@ -224,6 +224,29 @@ func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Return routing lives in the main controller as a second independent path.
+	# This prevents a broken/covered story GUI button from freezing the open city.
+	var wants_return := false
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		wants_return = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventKey:
+		var return_key := event as InputEventKey
+		wants_return = return_key.pressed and not return_key.echo and return_key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]
+	if wants_return and is_instance_valid(_street_story):
+		var story_stage = _street_story.get("_stage")
+		if _first_venom_scene_started and story_stage == _street_story.Stage.BUGLE_EXIT:
+			_on_venom_bugle_story_finished()
+			get_viewport().set_input_as_handled()
+			return
+		elif _act_two_segment_active and story_stage == _street_story.Stage.ACT_TWO_CARD:
+			_on_act_two_segment_finished()
+			get_viewport().set_input_as_handled()
+			return
+		elif _act_three_segment_active and story_stage in [_street_story.Stage.ACT_THREE_CARD, _street_story.Stage.ACT_THREE_SEGMENT_DONE]:
+			_on_act_three_hunt_finished()
+			get_viewport().set_input_as_handled()
+			return
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey

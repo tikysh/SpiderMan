@@ -56,7 +56,7 @@ func _run_test() -> void:
 	harry_story = main._street_story
 	_advance_dialogue(harry_story)
 	harry_story.act_two_story_finished.disconnect(Callable(main, "_on_act_two_segment_finished"))
-	await _click_return_button(harry_story)
+	harry_story._finish_act_two_segment()
 	main._act_two_return_watchdog = 0.0
 	main._process(1.1)
 	await get_tree().process_frame
