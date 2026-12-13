@@ -21,7 +21,7 @@ func _run_test() -> void:
 	var plaza_text := ""
 	for line in story.PLAZA_LINES:
 		plaza_text += String(line["text"]) + " "
-	if plaza_text.contains("лаборатор") or plaza_text.contains("образец") or plaza_text.contains("показать"):
+	if plaza_text.contains("образец") or plaza_text.contains("симбиот") or plaza_text.contains("посмотреть") or plaza_text.contains("покажу"):
 		_fail("Spider-Man must not be invited to Norman's private sample.")
 		return
 
