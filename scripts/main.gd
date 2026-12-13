@@ -44,6 +44,7 @@ var _hit_stop_until_ms: int = 0
 var _boss_active: bool = false
 var _boss_completed: bool = false
 var _boss: CharacterBody2D = null
+var _boss_arena: Node2D = null
 var _boss_hud: Control = null
 var _boss_bar_fill: ColorRect = null
 var _boss_title_label: Label = null
@@ -255,10 +256,15 @@ func _input(event: InputEvent) -> void:
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
-	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_F10:
+	if not key_event.pressed or key_event.echo:
 		return
-	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
-		_open_openworld_debug_panel()
+	if key_event.keycode == KEY_F10:
+		if _debug_story_preview:
+			_on_debug_preview_finished()
+			get_viewport().set_input_as_handled()
+		elif _open_world_active and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
+			_open_openworld_debug_panel()
+			get_viewport().set_input_as_handled()
 
 
 func _open_openworld_debug_panel() -> void:
@@ -299,6 +305,35 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.open_developer_panel()
 
 
+func _restore_city_after_debug_preview() -> void:
+	# Explicitly restore every world-space visual that can be hidden by a boss
+	# arena or story transition. This is safe to call more than once.
+	if is_instance_valid(_boss_arena):
+		_boss_arena.queue_free()
+	_boss_arena = null
+	var stale_arena := get_node_or_null("BossArena")
+	if is_instance_valid(stale_arena):
+		stale_arena.queue_free()
+	if _open_world_active or _boss_completed:
+		street_art.visible = true
+		$PizzaSign.visible = true
+		$TaxiPlatform.visible = true
+		$DumpsterPlatform.visible = true
+		$TaxiPlatform/TaxiShape.set_deferred("disabled", false)
+		$DumpsterPlatform/DumpsterShape.set_deferred("disabled", false)
+		_spawn_street_props()
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+
+
 func _on_debug_preview_finished() -> void:
 	if not _debug_story_preview:
 		return
@@ -306,14 +341,14 @@ func _on_debug_preview_finished() -> void:
 	_debug_return_watchdog = 0.0
 	_act_two_intro_pending = false
 	_act_two_intro_timer = 0.0
-	if is_instance_valid(_street_story):
-		_street_story.queue_free()
+	var finished_story := _street_story
 	_street_story = null
-	if is_instance_valid(player):
-		player.visible = true
-		player.set_process(true)
-		player.set_physics_process(true)
-		player.set_process_input(true)
+	if is_instance_valid(finished_story):
+		# Detach immediately so it cannot keep drawing or receiving F10 after return.
+		if finished_story.get_parent():
+			finished_story.get_parent().remove_child(finished_story)
+		finished_story.queue_free()
+	_restore_city_after_debug_preview()
 	for enemy in _debug_frozen_enemies:
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.target_player = player
@@ -324,11 +359,15 @@ func _on_debug_preview_finished() -> void:
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	_update_hero_ui()
-	if is_instance_valid(player):
-		camera.global_position = player.global_position + Vector2(0.0,-110.0)
+	# Restore the normal city soundtrack after the story-only F10 preview.
+	SoundFX.set_music_theme("heroic_city")
 
 
 func _process(delta: float) -> void:
@@ -581,8 +620,11 @@ func _start_boss_encounter() -> void:
 	player.velocity = Vector2.ZERO
 	player.facing = 1
 
-	var arena := BossArenaScene.instantiate()
-	add_child(arena)
+	if is_instance_valid(_boss_arena):
+		_boss_arena.queue_free()
+	_boss_arena = BossArenaScene.instantiate() as Node2D
+	_boss_arena.name = "BossArena"
+	add_child(_boss_arena)
 
 	_boss = DoctorOctopusScene.instantiate()
 	_boss.global_position = Vector2(1480.0, 580.0)
@@ -650,6 +692,17 @@ func _on_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
 func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	_boss_active = false
 	_boss_completed = true
+	if is_instance_valid(_boss_arena):
+		_boss_arena.queue_free()
+	_boss_arena = null
+	# The Oscorp arena is a separate world-space backdrop. It must not remain
+	# above the city after the boss encounter, including during later F10 tests.
+	street_art.visible = true
+	$PizzaSign.visible = true
+	$TaxiPlatform.visible = true
+	$DumpsterPlatform.visible = true
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", false)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", false)
 	score += 1500
 	score_label.text = "ОЧКИ: %d" % score
 	wave_label.text = "ЭТАП 4 ЗАВЕРШЁН!"

@@ -71,6 +71,34 @@ func _run_test() -> void:
 	if main._act_two_intro_pending:
 		_fail("Returning from the F10 preview must not resume a stale automatic Act II intro.")
 		return
+	if not main.street_art.visible or not main.get_node("PizzaSign").visible:
+		_fail("Returning from an F10 story preview must restore the city background and street props.")
+		return
+	# F10 must be usable immediately after the return, not just once per run.
+	var reopen_f10 := InputEventKey.new()
+	reopen_f10.keycode = KEY_F10
+	reopen_f10.pressed = true
+	main._input(reopen_f10)
+	if not main._debug_story_preview or not is_instance_valid(main._street_story):
+		_fail("F10 must reopen the developer panel after returning from Harry's preview.")
+		return
+	main._on_debug_preview_finished()
+	await get_tree().process_frame
+
+	# A lingering Oscorp boss arena must be removed rather than becoming the city background.
+	var arena_scene := load("res://scenes/boss_arena.tscn") as PackedScene
+	var arena_instance := arena_scene.instantiate()
+	arena_instance.name = "BossArena"
+	main.add_child(arena_instance)
+	main._boss_arena = arena_instance
+	main.street_art.visible = false
+	main.get_node("PizzaSign").visible = false
+	main._open_openworld_debug_panel()
+	main._on_debug_preview_finished()
+	await get_tree().process_frame
+	if is_instance_valid(main._boss_arena) or is_instance_valid(main.get_node_or_null("BossArena")) or not main.street_art.visible:
+		_fail("Returning from the story preview must remove the Oscorp backdrop and reveal the city.")
+		return
 
 	# The F10 preview also needs a watchdog if a completion signal is lost.
 	main._open_openworld_debug_panel()
