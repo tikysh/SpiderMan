@@ -7,6 +7,7 @@ const BruiserScene := preload("res://scenes/bruiser.tscn")
 const StreetShooterScene := preload("res://scenes/street_shooter.tscn")
 const DoctorOctopusScene := preload("res://scenes/doc_ock.tscn")
 const BossArenaScene := preload("res://scenes/boss_arena.tscn")
+const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
@@ -327,26 +328,38 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	if is_instance_valid(_boss_hud):
 		_boss_hud.visible = false
 
-	var victory_overlay := ColorRect.new()
-	victory_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	victory_overlay.color = Color(0.015, 0.025, 0.05, 0.78)
-	victory_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_layer.add_child(victory_overlay)
+	# The new story chapter belongs to Peter Parker, regardless of the hero
+	# selected for the street/boss combat. Preserve the current health and hype.
+	var carry_hp_ratio := 1.0
+	var carry_hype := 0
+	if is_instance_valid(player):
+		carry_hp_ratio = float(player.hp) / float(player.max_hp)
+		carry_hype = player.hype
+		player.global_position = Vector2(720.0, 580.0)
+		player.velocity = Vector2.ZERO
+	if current_hero_id != "spider_man":
+		_spawn_hero("spider_man", Vector2(720.0, 580.0), carry_hp_ratio, carry_hype)
+	if is_instance_valid(player):
+		player.visible = false
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
 
-	var label := Label.new()
-	label.set_anchors_preset(Control.PRESET_CENTER)
-	label.offset_left = -390.0
-	label.offset_top = -100.0
-	label.offset_right = 390.0
-	label.offset_bottom = 100.0
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.text = "DOCTOR OCTOPUS DEFEATED!\\nЭТАП 4 ПРОЙДЕН!\\n\\nНажми R, чтобы сыграть снова"
-	label.add_theme_font_size_override("font_size", 34)
-	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.25))
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 8)
-	victory_overlay.add_child(label)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	hero_select_panel.visible = false
+	game_over_panel.visible = false
+
+	var story := StorySequenceScene.instantiate() as Control
+	story.name = "StorySequence"
+	story.act_one_started.connect(_on_story_act_one_started)
+	hud_layer.add_child(story)
+
+
+func _on_story_act_one_started() -> void:
+	wave_label.text = "АКТ I: ЧЁРНЫЙ ПРИЛИВ"
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:

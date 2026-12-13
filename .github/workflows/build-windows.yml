@@ -44,6 +44,9 @@ jobs:
       - name: Test Doctor Octopus Encounter Flow
         run: timeout 30s godot --headless --path . res://tests/boss_flow_smoke.tscn
 
+      - name: Test Oscorp Story and Act I Intro
+        run: timeout 30s godot --headless --path . res://tests/story_sequence_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 
