@@ -44,6 +44,15 @@ var _counter_buff: bool = false
 var _ult_timer: float = 0.0
 var _ult_web_targets: Array[Vector2] = []
 
+var symbiote_suit: bool = false
+var _symbiote_shield_extend: float = 0.0
+var _tendril_timer: float = 0.0
+var _tendril_cooldown: float = 0.0
+var _tendril_start: Vector2 = Vector2.ZERO
+var _tendril_target_pos: Vector2 = Vector2.ZERO
+var _tendril_target: Node2D = null
+var _tendril_hit_applied: bool = false
+
 var main_scene: Node = null
 
 const QUIPS_HIT := [
@@ -74,6 +83,15 @@ func set_initial_state(hp_ratio: float, start_hype: int) -> void:
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
 
 
+func set_symbiote_mode(enabled: bool) -> void:
+	symbiote_suit = enabled
+	_symbiote_shield_extend = 0.0
+	_tendril_timer = 0.0
+	_tendril_cooldown = 0.0
+	_tendril_target = null
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
 	if _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0:
 		modulate.a = 0.45
@@ -89,6 +107,13 @@ func _physics_process(delta: float) -> void:
 	_anim_time += delta
 	_update_timers(delta)
 	_check_spider_sense()
+	if symbiote_suit:
+		var shield_wanted := Input.is_action_pressed("symbiote_shield")
+		_symbiote_shield_extend = move_toward(_symbiote_shield_extend, 1.0 if shield_wanted else 0.0, delta * 4.8)
+		if Input.is_action_just_pressed("symbiote_tendril") and _tendril_cooldown <= 0.0:
+			_perform_symbiote_tendril()
+	else:
+		_symbiote_shield_extend = move_toward(_symbiote_shield_extend, 0.0, delta * 6.0)
 
 	if _zip_timer > 0.0:
 		move_and_slide()
@@ -104,7 +129,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_timer <= 0.0:
 		if dir != 0.0:
 			facing = 1 if dir > 0.0 else -1
-			velocity.x = move_toward(velocity.x, dir * SPEED, 2900.0 * delta)
+			velocity.x = move_toward(velocity.x, dir * SPEED * (1.14 if symbiote_suit else 1.0), 2900.0 * delta)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, 2400.0 * delta)
 	else:
@@ -136,6 +161,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_timers(delta: float) -> void:
+	_tendril_cooldown = maxf(0.0, _tendril_cooldown - delta)
+	if _tendril_timer > 0.0:
+		var old_progress := 1.0 - _tendril_timer / 0.62
+		_tendril_timer = maxf(0.0, _tendril_timer - delta)
+		var new_progress := 1.0 - _tendril_timer / 0.62
+		if not _tendril_hit_applied and old_progress < 0.46 and new_progress >= 0.46:
+			_resolve_symbiote_tendril_hit()
+		if _tendril_timer <= 0.0:
+			_tendril_target = null
 	if _attack_timer > 0.0:
 		_attack_timer -= delta
 	if _attack_cooldown > 0.0:
@@ -231,6 +265,10 @@ func _perform_attack() -> void:
 		stop_dur = 0.065
 		is_heavy = true
 
+	if symbiote_suit:
+		dmg = int(round(float(dmg) * 1.24))
+		kb *= 1.12
+
 	if _counter_buff:
 		dmg *= 2
 		is_heavy = true
@@ -268,6 +306,104 @@ func _perform_attack() -> void:
 			main_scene.trigger_hit_stop(stop_dur)
 		if randf() < 0.35 and _quip_cooldown <= 0.0:
 			_say_quip(QUIPS_HIT.pick_random())
+
+
+
+
+func _perform_symbiote_tendril() -> void:
+	if not symbiote_suit:
+		return
+	_tendril_cooldown = 0.95
+	_tendril_timer = 0.62
+	_tendril_hit_applied = false
+	_tendril_start = global_position + Vector2(facing * 12.0, -64.0)
+	_tendril_target = null
+	var best_dist := 330.0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+		var delta_to_enemy: Vector2 = enemy.global_position + Vector2(0.0, -52.0) - _tendril_start
+		if delta_to_enemy.x * float(facing) < -34.0:
+			continue
+		var distance := delta_to_enemy.length()
+		if distance < best_dist:
+			best_dist = distance
+			_tendril_target = enemy as Node2D
+	if is_instance_valid(_tendril_target):
+		_tendril_target_pos = _tendril_target.global_position + Vector2(0.0, -52.0)
+	else:
+		_tendril_target_pos = _tendril_start + Vector2(facing * 250.0, -24.0)
+	SoundFX.play_sfx("symbiote")
+	_spawn_popup(global_position + Vector2(0.0, -116.0), "TENDRIL!", Color(0.9, 0.96, 1.0), false, 0.42)
+	queue_redraw()
+
+
+func _resolve_symbiote_tendril_hit() -> void:
+	_tendril_hit_applied = true
+	if not is_instance_valid(_tendril_target) or _tendril_target.is_dead:
+		return
+	var knockback := Vector2(facing * 540.0, -300.0)
+	_tendril_target.take_hit(38, knockback, true)
+	var impact_pos := _tendril_target.global_position + Vector2(0.0, -52.0)
+	var burst := HitBurstScript.new()
+	burst.setup(impact_pos, Color(0.08, 0.09, 0.12), 52.0)
+	get_parent().add_child(burst)
+	_spawn_popup(impact_pos + Vector2(0.0, -36.0), "SMASH!", Color(0.92, 0.96, 1.0), false, 0.58)
+	if main_scene:
+		main_scene.add_shake(8.0)
+		main_scene.trigger_hit_stop(0.045)
+
+
+func _draw_symbiote_tendril() -> void:
+	if _tendril_timer <= 0.0:
+		return
+	var progress := 1.0 - _tendril_timer / 0.62
+	var reach := 0.0
+	if progress < 0.72:
+		reach = smoothstep(0.0, 0.72, progress)
+	else:
+		reach = 1.0 - smoothstep(0.72, 1.0, progress)
+	var start := to_local(_tendril_start)
+	var finish := start.lerp(to_local(_tendril_target_pos), reach)
+	var side := float(facing)
+	var wave := sin(_anim_time * 22.0) * 13.0
+	var control := (start + finish) * 0.5 + Vector2(side * 16.0, -42.0 + wave)
+	var points := PackedVector2Array()
+	for i in range(13):
+		var t := float(i) / 12.0
+		var p := start.lerp(control, t).lerp(control.lerp(finish, t), t)
+		points.append(p)
+	draw_polyline(points, Color(0.004, 0.008, 0.016), 17.0)
+	draw_polyline(points, Color(0.035, 0.045, 0.065), 11.0)
+	draw_polyline(points, Color(0.16, 0.19, 0.23, 0.9), 2.2)
+	var tip := finish
+	draw_line(tip, tip + Vector2(side * 18.0, -8.0), Color(0.004, 0.008, 0.016), 6.0)
+	draw_line(tip, tip + Vector2(side * 13.0, 9.0), Color(0.004, 0.008, 0.016), 5.0)
+
+
+func _draw_symbiote_shield() -> void:
+	var amount := _symbiote_shield_extend
+	if amount <= 0.01:
+		return
+	var f := float(facing)
+	var shield := PackedVector2Array()
+	for p in [
+		Vector2(14.0, -100.0), Vector2(40.0, -104.0), Vector2(67.0, -88.0),
+		Vector2(72.0, -57.0), Vector2(62.0, -25.0), Vector2(34.0, -17.0),
+		Vector2(19.0, -43.0), Vector2(9.0, -70.0)
+	]:
+		shield.append(Vector2(p.x * f * amount, p.y))
+	draw_polygon(shield, PackedColorArray([Color(0.006, 0.009, 0.018, 0.96 * amount)]))
+	var outline := shield.duplicate()
+	outline.append(shield[0])
+	draw_polyline(outline, Color(0.32, 0.38, 0.46, 0.92 * amount), 3.2)
+	draw_polyline(PackedVector2Array([
+		Vector2(21.0 * f * amount, -91.0), Vector2(47.0 * f * amount, -82.0),
+		Vector2(55.0 * f * amount, -60.0), Vector2(43.0 * f * amount, -34.0)
+	]), Color(0.56, 0.64, 0.72, 0.78 * amount), 2.2)
+	for i in range(3):
+		var y := -82.0 + float(i) * 19.0
+		draw_line(Vector2(24.0 * f * amount, y), Vector2(59.0 * f * amount, y + 7.0), Color(0.26, 0.31, 0.39, 0.8 * amount), 1.5)
 
 
 func _perform_web_shot() -> void:
@@ -396,7 +532,10 @@ func _register_combo_hit(hype_gain: int) -> void:
 func take_damage(amount: int, knockback: Vector2) -> void:
 	if is_dead or _invuln_timer > 0.0:
 		return
-	hp = max(0, hp - amount)
+	var final_amount := amount
+	if symbiote_suit and _symbiote_shield_extend >= 0.55:
+		final_amount = maxi(1, int(ceil(float(amount) * 0.38)))
+	hp = max(0, hp - final_amount)
 	_invuln_timer = 0.55
 	velocity = knockback
 	_hit_combo_count = 0
@@ -450,12 +589,18 @@ func _draw() -> void:
 	var bob := -absf(sin(phase)) * 4.0 if running else sin(_anim_time * 3.6) * 1.8
 	var lean := (5.0 * f) if running else ((7.0 * f) if airborne else (1.5 * f))
 
-	# Ultimate Spider-Man comic palette
+	# Ultimate Spider-Man comic palette; symbiote mode converts the panels to living black.
 	var red := Color(0.84, 0.11, 0.16)
 	var red_dark := Color(0.54, 0.05, 0.1)
 	var blue := Color(0.08, 0.29, 0.48)
 	var blue_dark := Color(0.04, 0.15, 0.28)
 	var ink := Color(0.07, 0.07, 0.1)
+	if symbiote_suit:
+		red = Color(0.012, 0.018, 0.03)
+		red_dark = Color(0.003, 0.006, 0.012)
+		blue = Color(0.045, 0.058, 0.078)
+		blue_dark = Color(0.008, 0.014, 0.024)
+		ink = Color(0.002, 0.004, 0.008)
 
 	if _counter_buff:
 		draw_circle(Vector2(0, -54 + bob), 46.0, Color(1.0, 0.92, 0.2, 0.22))
@@ -516,11 +661,12 @@ func _draw() -> void:
 
 	# Crisp Spider Emblem on Chest
 	var emb := Vector2(lean + 1.5 * f, sh_y + 12.0)
-	draw_circle(emb, 2.8, ink)
+	var emblem_col := Color(0.91, 0.95, 1.0) if symbiote_suit else ink
+	draw_circle(emb, 3.2 if symbiote_suit else 2.8, emblem_col)
 	for side in [-1.0, 1.0]:
-		draw_line(emb, emb + Vector2(side * 6.5, -4.5), ink, 1.4)
-		draw_line(emb, emb + Vector2(side * 7.0, 0.5), ink, 1.4)
-		draw_line(emb, emb + Vector2(side * 6.0, 5.5), ink, 1.4)
+		draw_line(emb, emb + Vector2(side * 7.5, -5.0), emblem_col, 1.8 if symbiote_suit else 1.4)
+		draw_line(emb, emb + Vector2(side * 8.0, 0.5), emblem_col, 1.8 if symbiote_suit else 1.4)
+		draw_line(emb, emb + Vector2(side * 7.0, 6.0), emblem_col, 1.8 if symbiote_suit else 1.4)
 
 	# Articulated Front Leg
 	var f_knee := Vector2((7.0 + stride * 14.0) * f, -19.0 + bob)
@@ -579,6 +725,10 @@ func _draw() -> void:
 	_draw_segment(f_elbow, f_hand, red, ink, 7.2)
 	draw_circle(f_hand, 5.2, ink)
 	draw_circle(f_hand, 3.8, red)
+
+	# The shield grows out of the forearm while the key is held.
+	_draw_symbiote_shield()
+	_draw_symbiote_tendril()
 
 	# Spider-Sense comic lightning zig-zags
 	if _sense_active:

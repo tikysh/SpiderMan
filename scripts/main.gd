@@ -94,6 +94,8 @@ func _update_hero_ui() -> void:
 	if current_hero_id == "spider_man":
 		hero_label.text = "SPIDER-MAN  [Tab: Сменить]"
 		controls_hint.text = "A/D: Бег | W/Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: Паутина | Shift: Рывок/Чутьё | E: Бросок/Тяга | F: УЛЬТА"
+		if is_instance_valid(player) and player.get("symbiote_suit") == true:
+			controls_hint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ЧЁРНАЯ ПАУТИНА | V: ЩУПАЛЬЦЕ | B (удерж.): ЩИТ | L: РЫВОК | F: УЛЬТА"
 	else:
 		hero_label.text = "IRON MAN  [Tab: Сменить]"
 		controls_hint.text = "A/D: Бег | W/Space (удерж.): Полёт | J/ЛКМ: Комбо | K/ПКМ: Репульсор | Shift: Таран | E: Бросок/Ракета | F: UNIBEAM"
@@ -222,7 +224,11 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 		await get_tree().create_timer(1.25).timeout
 		if not is_instance_valid(self) or not is_instance_valid(player) or player.is_dead:
 			return
-		if cleared_wave >= 3:
+		if _boss_completed:
+			wave = cleared_wave + 1
+			_spawn_street_props()
+			_spawn_wave(wave)
+		elif cleared_wave >= 3:
 			_start_boss_encounter()
 		else:
 			wave = cleared_wave + 1
@@ -355,11 +361,50 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	var story := StorySequenceScene.instantiate() as Control
 	story.name = "StorySequence"
 	story.act_one_started.connect(_on_story_act_one_started)
+	story.symbiote_patrol_started.connect(_on_symbiote_patrol_started)
 	hud_layer.add_child(story)
 
 
 func _on_story_act_one_started() -> void:
 	wave_label.text = "АКТ I: ЧЁРНЫЙ ПРИЛИВ"
+
+
+func _on_symbiote_patrol_started() -> void:
+	if not is_instance_valid(player):
+		return
+	var story := hud_layer.get_node_or_null("StorySequence")
+	if is_instance_valid(story):
+		story.queue_free()
+
+	street_art.visible = true
+	$PizzaSign.visible = true
+	$TaxiPlatform.visible = true
+	$DumpsterPlatform.visible = true
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", false)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", false)
+
+	player.global_position = Vector2(720.0, 580.0)
+	player.velocity = Vector2.ZERO
+	player.facing = 1
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	if player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(true)
+
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	$HUD/ControlsHint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ЧЁРНАЯ ПАУТИНА | V: ЩУПАЛЬЦЕ | B (удерж.): СИМБИОТИЧЕСКИЙ ЩИТ | L: РЫВОК | F: УЛЬТА"
+	game_over_panel.visible = false
+	wave = 4
+	wave_label.text = "АКТ I: ЧЁРНЫЙ ПРИЛИВ"
+	_update_hero_ui()
+	_spawn_street_props()
+	_spawn_wave(wave)
+	camera.global_position = player.global_position + Vector2(0.0, -110.0)
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:

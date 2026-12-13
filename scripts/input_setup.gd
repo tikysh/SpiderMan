@@ -17,6 +17,8 @@ func _setup_actions() -> void:
 	_bind_keys("web_zip", [KEY_L, KEY_C, KEY_SHIFT])
 	_bind_keys("web_pull", [KEY_E, KEY_Q])
 	_bind_keys("ultimate", [KEY_F, KEY_U])
+	_bind_keys("symbiote_tendril", [KEY_V])
+	_bind_keys("symbiote_shield", [KEY_B])
 	_bind_keys("switch_hero", [KEY_TAB])
 	_bind_keys("select_1", [KEY_1])
 	_bind_keys("select_2", [KEY_2])

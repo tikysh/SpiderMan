@@ -46,6 +46,13 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var local_origin := to_local(origin_pos)
-	draw_line(local_origin, Vector2.ZERO, Color(1, 1, 1, 0.85), 3.0)
-	draw_circle(Vector2.ZERO, 9.0, Color.BLACK)
-	draw_circle(Vector2.ZERO, 6.5, Color.WHITE)
+	var symbiote_web := is_instance_valid(owner_node) and bool(owner_node.get("symbiote_suit"))
+	if symbiote_web:
+		draw_line(local_origin, Vector2.ZERO, Color(0.78, 0.84, 0.92, 0.88), 4.0)
+		draw_line(local_origin, Vector2.ZERO, Color(0.012, 0.018, 0.028), 2.4)
+		draw_circle(Vector2.ZERO, 9.0, Color(0.78, 0.84, 0.92))
+		draw_circle(Vector2.ZERO, 6.5, Color(0.012, 0.018, 0.028))
+	else:
+		draw_line(local_origin, Vector2.ZERO, Color(1, 1, 1, 0.85), 3.0)
+		draw_circle(Vector2.ZERO, 9.0, Color.BLACK)
+		draw_circle(Vector2.ZERO, 6.5, Color.WHITE)
