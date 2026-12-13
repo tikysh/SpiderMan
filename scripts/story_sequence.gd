@@ -768,9 +768,9 @@ func _draw_plaza() -> void:
 	_draw_halftone(Rect2(12,110,330,370),Color(0.75,0.8,0.95,0.12),17.0,1.0)
 
 	if _stage == Stage.PLAZA:
-		_draw_norman(Vector2(350,548),1.0)
-		_draw_harry(Vector2(590,548),1.0)
-		_draw_spider_person(Vector2(920,548),1.04,false,false,sin(_clock*2.1)>0.65)
+		_draw_norman(Vector2(350,548),1.2)
+		_draw_harry(Vector2(590,548),1.2)
+		_draw_spider_person(Vector2(920,548),1.12,false,false,sin(_clock*2.1)>0.65)
 	else:
 		var t := clampf(_stage_timer/3.25,0.0,1.0)
 		var pos := Vector2(925.0+t*490.0,430.0-sin(t*PI*0.92)*315.0)
@@ -930,8 +930,8 @@ func _draw_lobby() -> void:
 	draw_rect(Rect2(865,392,325,96),Color(0.006,0.014,0.028),false,5.0)
 	draw_string(ThemeDB.fallback_font,Vector2(918,450),"OSCORP  •  RECEPTION",HORIZONTAL_ALIGNMENT_LEFT,-1.0,22,Color(0.56,0.83,0.94))
 	draw_circle(Vector2(1050,438),25.0,Color(0.2,0.75,0.9,0.12))
-	_draw_peter_person(Vector2(lerpf(-80.0,330.0,clampf(_stage_timer*0.9,0.0,1.0)),548),1.02,false,true)
-	_draw_human_reception(Vector2(980,548),0.94)
+	_draw_peter_person(Vector2(lerpf(-80.0,330.0,clampf(_stage_timer*0.9,0.0,1.0)),548),1.12,false,true)
+	_draw_human_reception(Vector2(980,548),1.06)
 
 
 func _draw_office() -> void:
@@ -956,15 +956,15 @@ func _draw_office() -> void:
 	draw_rect(Rect2(880,375,130,52),Color(0.12,0.24,0.27))
 	draw_line(Vector2(900,390),Vector2(994,390),Color(0.38,0.72,0.76),2.0)
 	draw_line(Vector2(900,404),Vector2(976,404),Color(0.38,0.72,0.76),2.0)
-	_draw_norman(Vector2(770,548),1.0)
+	_draw_norman(Vector2(770,548),1.2)
 	if _dialogue_index < 4:
-		_draw_harry(Vector2(1050,548),0.98)
+		_draw_harry(Vector2(1050,548),1.16)
 	elif _office_harry_exit_progress < 1.0:
 		var exit_x := lerpf(1050.0, 1320.0, _office_harry_exit_progress)
-		_draw_harry(Vector2(exit_x,548),0.98)
+		_draw_harry(Vector2(exit_x,548),1.16)
 	if _dialogue_index >= 2 and _office_peter_entry_started:
 		var peter_entry_x := lerpf(-90.0, 330.0, _office_peter_entry_progress)
-		_draw_peter_person(Vector2(peter_entry_x,548),1.02,false,_office_peter_entry_progress < 1.0)
+		_draw_peter_person(Vector2(peter_entry_x,548),1.14,false,_office_peter_entry_progress < 1.0)
 
 
 func _draw_lab(night: bool) -> void:
@@ -984,8 +984,8 @@ func _draw_lab(night: bool) -> void:
 		draw_line(Vector2(x+18.0,456),Vector2(x+70.0,456),Color(0.3,0.81,0.9,0.6),2.0)
 	_draw_reservoir(night,false)
 	if not night:
-		_draw_peter_person(Vector2(315,548),1.05,false,true)
-		_draw_norman(Vector2(710,548),1.05)
+		_draw_peter_person(Vector2(315,548),1.14,false,true)
+		_draw_norman(Vector2(710,548),1.18)
 		_draw_halftone(Rect2(260,365,560,130),Color(0.9,0.94,1.0,0.06),16.0,0.9)
 
 
@@ -1210,15 +1210,12 @@ func _draw_home_room() -> void:
 	draw_rect(Rect2(420,520,520,34),Color(0.22,0.24,0.32))
 	draw_rect(Rect2(420,520,520,34),Color(0.006,0.012,0.025),false,4.0)
 	var shake := sin(_clock*15.0)*5.0
-	_draw_spider_person(Vector2(640.0+shake,548.0),1.14,true,false,true)
-	# Black strands lash out from the shoulders, then recoil into the costume.
-	var strand := 0.5+0.5*sin(_clock*10.0)
+	_draw_spider_person(Vector2(640.0+shake,548.0),1.14,false,false,true)
+	# Only short comic motion marks remain as Peter shakes out his arms; no detached tendrils.
 	for side in [-1.0,1.0]:
-		var root := Vector2(640.0+side*12.0,470.0)
-		var mid := root+Vector2(side*(38.0+strand*28.0),-35.0-strand*18.0)
-		var tip := mid+Vector2(side*(24.0+strand*16.0),-44.0+strand*18.0)
-		draw_polyline(PackedVector2Array([root,mid,tip]),Color(0.004,0.007,0.014),8.0)
-		draw_line(tip,tip+Vector2(side*14.0,-9.0),Color(0.004,0.007,0.014),4.0)
+		var x := 640.0 + side * 72.0
+		draw_line(Vector2(x,442.0),Vector2(x+side*13.0,426.0),Color(0.58,0.65,0.75,0.42),2.0)
+		draw_line(Vector2(x+side*4.0,466.0),Vector2(x+side*17.0,452.0),Color(0.58,0.65,0.75,0.28),1.5)
 	draw_circle(Vector2(640,365),125.0,Color(0.0,0.0,0.0,0.08))
 
 
@@ -1328,8 +1325,42 @@ func _draw_school_student(position: Vector2, scale: float, color: Color, phase: 
 	_draw_limb(arm_e,arm_f,color,ink,5.8)
 	draw_circle(arm_c,3.3,Color(0.77,0.54,0.42))
 	draw_circle(arm_f,3.3,Color(0.77,0.54,0.42))
-	_draw_oval(Vector2(1,-99),11.5,13.5,Color(0.76,0.55,0.44),ink,2.4)
-	draw_arc(Vector2(1,-101),12.0,PI,TAU,16,Color(0.15,0.1,0.08),5.0)
+	var head := Vector2(1.0,-99.0)
+	_draw_oval(head,11.5,13.5,Color(0.76,0.55,0.44),ink,2.4)
+	var hair_color := Color(0.12,0.075,0.055)
+	var hair_style := int(absf(position.x) / 48.0 + phase) % 3
+	var hair := PackedVector2Array()
+	match hair_style:
+		0:
+			hair = PackedVector2Array([
+				head+Vector2(-11,-2),head+Vector2(-12,-10),head+Vector2(-7,-15),
+				head+Vector2(-1,-13),head+Vector2(4,-17),head+Vector2(10,-11),
+				head+Vector2(12,-2),head+Vector2(6,-6),head+Vector2(0,-7),
+				head+Vector2(-6,-4)
+			])
+		1:
+			hair = PackedVector2Array([
+				head+Vector2(-11,-2),head+Vector2(-13,-10),head+Vector2(-7,-9),
+				head+Vector2(-6,-17),head+Vector2(0,-11),head+Vector2(5,-18),
+				head+Vector2(8,-10),head+Vector2(13,-8),head+Vector2(11,-1),
+				head+Vector2(5,-5),head+Vector2(-2,-6)
+			])
+		_:
+			hair = PackedVector2Array([
+				head+Vector2(-12,-2),head+Vector2(-12,-9),head+Vector2(-8,-15),
+				head+Vector2(-3,-14),head+Vector2(1,-17),head+Vector2(7,-14),
+				head+Vector2(12,-8),head+Vector2(11,-1),head+Vector2(5,-5),
+				head+Vector2(-1,-6),head+Vector2(-7,-4)
+			])
+	if hair_style == 1:
+		hair_color = Color(0.075,0.055,0.045)
+	elif hair_style == 2:
+		hair_color = Color(0.22,0.12,0.075)
+	draw_polygon(hair,PackedColorArray([hair_color]))
+	var hair_outline := hair.duplicate()
+	hair_outline.append(hair[0])
+	draw_polyline(hair_outline,ink,2.1)
+	draw_line(head+Vector2(-7,-11),head+Vector2(-1,-14),Color(0.38,0.25,0.16,0.75),1.4)
 	draw_line(Vector2(-5,-100),Vector2(-1,-101),ink,1.3)
 	draw_line(Vector2(3,-101),Vector2(7,-100),ink,1.3)
 	draw_line(Vector2(-2,-92),Vector2(4,-92),Color(0.3,0.11,0.1),1.3)
@@ -1737,8 +1768,8 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
 	var hip := Vector2(0,-43)
 	var peter := kind == 2
-	var leg_upper_width := 9.5 if peter else 11.0
-	var leg_lower_width := 7.6 if peter else 9.0
+	var leg_upper_width := 8.4 if peter else 11.0
+	var leg_lower_width := 6.7 if peter else 9.0
 	var lk := Vector2(-10.0-stride*0.82,-22)
 	var rk := Vector2(10.0+stride*0.82,-22)
 	var lf := Vector2(-12.0-stride,-1)
@@ -1751,9 +1782,9 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	_draw_boot(rf,ink)
 
 	var sy := -88.0
-	var shoulder_half := 14.0 if peter else 16.0
-	var waist_half := 7.5 if peter else 9.0
-	var side_half := 17.0 if peter else 22.0
+	var shoulder_half := 12.5 if peter else 16.0
+	var waist_half := 6.4 if peter else 9.0
+	var side_half := 15.0 if peter else 22.0
 	var sl := Vector2(-shoulder_half,sy)
 	var sr := Vector2(shoulder_half,sy)
 	var torso := PackedVector2Array([
@@ -1787,8 +1818,8 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 			draw_line(Vector2(-18,y),Vector2(-10,y+1),Color(0.34,0.35,0.47),1.0)
 			draw_line(Vector2(10,y+1),Vector2(18,y),Color(0.34,0.35,0.47),1.0)
 
-	var arm_upper_width := 7.4 if peter else 9.0
-	var arm_lower_width := 5.9 if peter else 7.0
+	var arm_upper_width := 6.6 if peter else 9.0
+	var arm_lower_width := 5.1 if peter else 7.0
 	var be := sl+Vector2(-7,15)
 	var bh := be+Vector2(-3,13)
 	var fe := sr+Vector2(8.0,16.0+(gesture*5.0 if talking else 0.0))

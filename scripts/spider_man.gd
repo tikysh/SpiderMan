@@ -167,6 +167,8 @@ func _physics_process(delta: float) -> void:
 func _update_timers(delta: float) -> void:
 	_tendril_cooldown = maxf(0.0, _tendril_cooldown - delta)
 	if _tendril_timer > 0.0:
+		if is_instance_valid(_tendril_target) and not _tendril_target.is_dead:
+			_tendril_target_pos = _tendril_target.global_position + Vector2(0.0, -52.0)
 		var old_progress := 1.0 - _tendril_timer / 0.62
 		_tendril_timer = maxf(0.0, _tendril_timer - delta)
 		var new_progress := 1.0 - _tendril_timer / 0.62
@@ -320,7 +322,7 @@ func _perform_symbiote_tendril() -> void:
 	_tendril_cooldown = 0.95
 	_tendril_timer = 0.62
 	_tendril_hit_applied = false
-	_tendril_start = global_position + Vector2(facing * 12.0, -64.0)
+	_tendril_start = global_position + Vector2(facing * 4.0, -70.0)
 	_tendril_target = null
 	var best_dist := 330.0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -359,6 +361,11 @@ func _resolve_symbiote_tendril_hit() -> void:
 		main_scene.trigger_hit_stop(0.045)
 
 
+func _symbiote_tendril_root_local() -> Vector2:
+	# The origin is deliberately inside the suit silhouette, between chest and shoulder.
+	return Vector2(float(facing) * 4.5, -70.0)
+
+
 func _draw_symbiote_tendril() -> void:
 	if _tendril_timer <= 0.0:
 		return
@@ -368,22 +375,34 @@ func _draw_symbiote_tendril() -> void:
 		reach = smoothstep(0.0, 0.72, progress)
 	else:
 		reach = 1.0 - smoothstep(0.72, 1.0, progress)
-	var start := to_local(_tendril_start)
-	var finish := start.lerp(to_local(_tendril_target_pos), reach)
+	var start := _symbiote_tendril_root_local()
+	var target := to_local(_tendril_target_pos)
+	var finish := start.lerp(target, reach)
 	var side := float(facing)
-	var wave := sin(_anim_time * 22.0) * 13.0
-	var control := (start + finish) * 0.5 + Vector2(side * 16.0, -42.0 + wave)
+	var wave := sin(_anim_time * 22.0) * 8.0
+	var bend_amount := clampf(absf(finish.x - start.x) * 0.16, 12.0, 46.0)
+	var control := (start + finish) * 0.5 + Vector2(side * bend_amount, -23.0 + wave)
 	var points := PackedVector2Array()
-	for i in range(13):
-		var t := float(i) / 12.0
-		var p := start.lerp(control, t).lerp(control.lerp(finish, t), t)
-		points.append(p)
-	draw_polyline(points, Color(0.004, 0.008, 0.016), 17.0)
-	draw_polyline(points, Color(0.035, 0.045, 0.065), 11.0)
-	draw_polyline(points, Color(0.16, 0.19, 0.23, 0.9), 2.2)
+	for i in range(15):
+		var t := float(i) / 14.0
+		points.append(start.lerp(control, t).lerp(control.lerp(finish, t), t))
+
+	# A broad first segment overlaps the shoulder so the tendril reads as living tissue,
+	# then narrows toward its striking tip instead of appearing as a floating cable.
+	draw_circle(start, 11.0, Color(0.003, 0.006, 0.012))
+	draw_circle(start, 7.0, Color(0.025, 0.032, 0.046))
+	for i in range(points.size() - 1):
+		var t := float(i) / float(points.size() - 1)
+		var width := lerpf(16.0, 5.5, t)
+		draw_line(points[i], points[i + 1], Color(0.002, 0.004, 0.009), width + 3.0)
+		draw_line(points[i], points[i + 1], Color(0.025, 0.034, 0.05), width)
+		if i < 5:
+			draw_line(points[i] + Vector2(0.0, -1.5), points[i + 1] + Vector2(0.0, -1.5), Color(0.16, 0.19, 0.24, 0.72), 1.2)
+
 	var tip := finish
-	draw_line(tip, tip + Vector2(side * 18.0, -8.0), Color(0.004, 0.008, 0.016), 6.0)
-	draw_line(tip, tip + Vector2(side * 13.0, 9.0), Color(0.004, 0.008, 0.016), 5.0)
+	draw_circle(tip, 4.0, Color(0.003, 0.006, 0.012))
+	draw_line(tip, tip + Vector2(side * 12.0, -5.0), Color(0.003, 0.006, 0.012), 4.2)
+	draw_line(tip, tip + Vector2(side * 9.0, 6.0), Color(0.003, 0.006, 0.012), 3.4)
 
 
 func _draw_symbiote_shield() -> void:
@@ -575,16 +594,24 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 
 
 func _draw() -> void:
+	var web_core := Color(0.008, 0.012, 0.022) if symbiote_suit else Color.WHITE
+	var web_edge := Color(0.55, 0.62, 0.72, 0.92) if symbiote_suit else Color(0.012, 0.018, 0.03, 0.9)
 	if _ult_timer > 0.0:
 		draw_circle(Vector2(0, -52), 140.0 * (_ult_timer / 0.42), Color(1, 1, 1, 0.25))
 		for target_pos in _ult_web_targets:
-			draw_line(Vector2(0, -56), to_local(target_pos), Color.WHITE, 4.0)
+			var end := to_local(target_pos)
+			draw_line(Vector2(0, -56), end, web_edge, 5.0)
+			draw_line(Vector2(0, -56), end, web_core, 2.5)
 
 	if _zip_timer > 0.0:
-		draw_line(Vector2(facing * 18, -62), to_local(_zip_anchor), Color.WHITE, 3.0)
+		var zip_end := to_local(_zip_anchor)
+		draw_line(Vector2(facing * 18, -62), zip_end, web_edge, 5.0)
+		draw_line(Vector2(facing * 18, -62), zip_end, web_core, 2.5)
 
 	if _pull_line_timer > 0.0:
-		draw_line(Vector2(facing * 18, -54), to_local(_pull_target_pos), Color.WHITE, 3.0)
+		var pull_end := to_local(_pull_target_pos)
+		draw_line(Vector2(facing * 18, -54), pull_end, web_edge, 5.0)
+		draw_line(Vector2(facing * 18, -54), pull_end, web_core, 2.5)
 
 	var f := float(facing)
 	var airborne := not is_on_floor()

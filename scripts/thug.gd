@@ -19,6 +19,7 @@ var facing: int = -1
 var _state: State = State.CHASE
 var _state_timer: float = 0.0
 var _web_timer: float = 0.0
+var _symbiote_webbed: bool = false
 var _attack_cooldown: float = 0.0
 var _anim_time: float = 0.0
 var _jacket_color: Color = Color(0.45, 0.25, 0.72)
@@ -62,10 +63,11 @@ func is_winding_up() -> bool:
 	return _state == State.WINDUP
 
 
-func apply_web(duration: float) -> void:
+func apply_web(duration: float, symbiote: bool = false) -> void:
 	if is_dead:
 		return
 	_web_timer = maxf(_web_timer, duration)
+	_symbiote_webbed = symbiote
 	_state = State.WEBBED
 	_state_timer = _web_timer
 	queue_redraw()
@@ -340,10 +342,14 @@ func _draw() -> void:
 	draw_circle(hand, 3.7, Color(0.62, 0.43, 0.31))
 
 	if is_webbed():
+		var web_core := Color(0.006, 0.009, 0.016) if _symbiote_webbed else Color.WHITE
+		var web_edge := Color(0.36, 0.43, 0.52, 0.9) if _symbiote_webbed else Color(0.012, 0.018, 0.03, 0.9)
 		for i in range(5):
 			var y_off := -82.0 + float(i) * 11.0
-			draw_line(Vector2(-19.0, y_off), Vector2(19.0, y_off + 7.0), Color.WHITE, 2.8)
-			draw_line(Vector2(-19.0, y_off + 7.0), Vector2(19.0, y_off), Color.WHITE, 2.2)
+			draw_line(Vector2(-19.0, y_off), Vector2(19.0, y_off + 7.0), web_edge, 3.8)
+			draw_line(Vector2(-19.0, y_off), Vector2(19.0, y_off + 7.0), web_core, 2.4)
+			draw_line(Vector2(-19.0, y_off + 7.0), Vector2(19.0, y_off), web_edge, 3.2)
+			draw_line(Vector2(-19.0, y_off + 7.0), Vector2(19.0, y_off), web_core, 2.0)
 	if _state == State.WINDUP:
 		draw_circle(Vector2(0.0, -139.0), 10.0, Color(1.0, 0.78, 0.12))
 		draw_arc(Vector2(0.0, -139.0), 10.0, 0.0, TAU, 16, ink, 2.4)

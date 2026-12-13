@@ -48,6 +48,7 @@ var _barrage_centers: Array[float] = []
 var _barrage_step: int = 0
 var _barrage_timer: float = 0.0
 var _web_timer: float = 0.0
+var _symbiote_webbed: bool = false
 var _exposed_timer: float = 0.0
 var _anim_time: float = 0.0
 var _hit_flash: float = 0.0
@@ -275,8 +276,9 @@ func _enter_recovery() -> void:
 	popup.setup(global_position + Vector2(0, -214), "OPEN!", Color(0.45, 1.0, 0.75), false, 0.62)
 	get_parent().add_child(popup)
 
-func apply_web(duration: float) -> void:
+func apply_web(duration: float, symbiote: bool = false) -> void:
 	_web_timer = maxf(_web_timer, duration)
+	_symbiote_webbed = symbiote
 	_exposed_timer = maxf(_exposed_timer, duration * 0.9)
 	if state == State.APPROACH:
 		velocity.x *= 0.35
@@ -511,10 +513,14 @@ func _draw() -> void:
 	if _hit_flash > 0.0:
 		draw_circle(Vector2(0.0, -118.0 + body_bob), 58.0, Color(0.55, 0.95, 1.0, 0.20))
 	if _web_timer > 0.0:
+		var web_core := Color(0.006, 0.009, 0.016) if _symbiote_webbed else Color.WHITE
+		var web_edge := Color(0.36, 0.43, 0.52, 0.9) if _symbiote_webbed else Color(0.012, 0.018, 0.03, 0.9)
 		for i in range(5):
 			var y := -158.0 + float(i) * 23.0 + body_bob
-			draw_line(Vector2(-55.0, y), Vector2(55.0, y + 12.0), Color.WHITE, 2.4)
-			draw_line(Vector2(-55.0, y + 12.0), Vector2(55.0, y), Color.WHITE, 2.0)
+			draw_line(Vector2(-55.0, y), Vector2(55.0, y + 12.0), web_edge, 3.5)
+			draw_line(Vector2(-55.0, y), Vector2(55.0, y + 12.0), web_core, 2.1)
+			draw_line(Vector2(-55.0, y + 12.0), Vector2(55.0, y), web_edge, 3.1)
+			draw_line(Vector2(-55.0, y + 12.0), Vector2(55.0, y), web_core, 1.9)
 
 
 func _is_telegraph_state() -> bool:

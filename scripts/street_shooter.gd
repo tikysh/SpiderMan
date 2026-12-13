@@ -21,6 +21,7 @@ var target_player: Node2D = null
 var _state: State = State.KEEP_DISTANCE
 var _state_timer: float = 0.0
 var _web_timer: float = 0.0
+var _symbiote_webbed: bool = false
 var _shoot_cooldown: float = 1.15
 var _anim_time: float = 0.0
 var _flash_timer: float = 0.0
@@ -46,10 +47,11 @@ func is_winding_up() -> bool:
 	return _state == State.WINDUP
 
 
-func apply_web(duration: float) -> void:
+func apply_web(duration: float, symbiote: bool = false) -> void:
 	if is_dead:
 		return
 	_web_timer = maxf(_web_timer, duration)
+	_symbiote_webbed = symbiote
 	_state = State.WEBBED
 	_state_timer = _web_timer
 	queue_redraw()
@@ -305,6 +307,16 @@ func _draw() -> void:
 	draw_rect(Rect2(bottle_pos.x - 4.5, bottle_pos.y - 11.0, 9.0, 18.0), Color(0.19, 0.48, 0.28), true)
 	draw_rect(Rect2(bottle_pos.x - 4.5, bottle_pos.y - 11.0, 9.0, 18.0), ink, false, 1.5)
 	draw_rect(Rect2(bottle_pos.x - 2.0, bottle_pos.y - 15.0, 4.0, 5.0), Color(0.76, 0.68, 0.45), true)
+
+	if is_webbed():
+		var web_core := Color(0.006, 0.009, 0.016) if _symbiote_webbed else Color.WHITE
+		var web_edge := Color(0.36, 0.43, 0.52, 0.9) if _symbiote_webbed else Color(0.012, 0.018, 0.03, 0.9)
+		for i in range(5):
+			var y_off := -74.0 + float(i) * 10.0
+			draw_line(Vector2(-20.0, y_off), Vector2(20.0, y_off + 7.0), web_edge, 3.4)
+			draw_line(Vector2(-20.0, y_off), Vector2(20.0, y_off + 7.0), web_core, 2.1)
+			draw_line(Vector2(-20.0, y_off + 7.0), Vector2(20.0, y_off), web_edge, 3.0)
+			draw_line(Vector2(-20.0, y_off + 7.0), Vector2(20.0, y_off), web_core, 1.9)
 
 	if not is_dead and hp < max_hp:
 		var ratio := float(hp) / float(max_hp)

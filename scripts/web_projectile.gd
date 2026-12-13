@@ -31,9 +31,11 @@ func _process(delta: float) -> void:
 			continue
 		var hit_center: Vector2 = enemy.global_position + Vector2(0, -40)
 		if global_position.distance_to(hit_center) <= 42.0:
-			enemy.apply_web(2.8)
+			var symbiote_web := is_instance_valid(owner_node) and bool(owner_node.get("symbiote_suit"))
+			enemy.apply_web(2.8, symbiote_web)
+			var burst_color := Color(0.5, 0.58, 0.68) if symbiote_web else Color.WHITE
 			var burst := HitBurstScript.new()
-			burst.setup(hit_center, Color.WHITE, 26.0)
+			burst.setup(hit_center, burst_color, 26.0)
 			get_parent().add_child(burst)
 			if owner_node and owner_node.has_method("on_web_hit"):
 				owner_node.on_web_hit(enemy)
