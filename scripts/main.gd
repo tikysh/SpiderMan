@@ -12,6 +12,8 @@ const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
+const VenomBossScene := preload("res://scenes/venom_boss.tscn")
+const VenomHarborBackdropScene := preload("res://scenes/venom_harbor_backdrop.tscn")
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -74,6 +76,15 @@ var _act_two_part := ""
 var _act_three_segment_active := false
 var _act_three_started := false
 var _act_three_frozen_enemies: Array[Node2D] = []
+var _act_three_events_completed := 0
+var _act_three_campaign_complete := false
+var _venom_boss_active := false
+var _venom_boss: CharacterBody2D = null
+var _venom_boss_hud: Control = null
+var _venom_boss_bar_fill: ColorRect = null
+var _venom_boss_title_label: Label = null
+var _venom_harbor_backdrop: Node2D = null
+var _venom_frozen_enemies: Array[Node2D] = []
 var _act_two_progress := 0
 var _act_two_events_completed := 0
 var _act_two_frozen_enemies: Array[Node2D] = []
@@ -215,7 +226,7 @@ func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_F10:
 		return
-	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active:
+	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
 		_open_openworld_debug_panel()
 
 
@@ -327,6 +338,8 @@ func _process(delta: float) -> void:
 		else:
 			target_cam = Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
 		camera.global_position = camera.global_position.lerp(target_cam, clampf(8.0 * delta, 0.0, 1.0))
+		if _venom_boss_active and is_instance_valid(_venom_harbor_backdrop):
+			_venom_harbor_backdrop.global_position = camera.global_position - Vector2(640.0, 360.0)
 
 	if _shake_amount > 0.0:
 		_shake_amount = maxf(0.0, _shake_amount - 38.0 * delta)
@@ -598,6 +611,7 @@ func get_web_swing_anchors() -> Array[Vector2]:
 
 
 func _activate_open_world() -> void:
+	SoundFX.set_music_theme("heroic_city")
 	_open_world_active = true
 	_gang_encounter_active = false
 	_first_venom_scene_started = false
@@ -632,7 +646,7 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active:
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
@@ -692,7 +706,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active:
+	if _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -738,7 +752,13 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 	elif _act_two_progress >= 4 and not _act_three_started:
 		_act_two_events_completed += 1
 		_start_act_three_hunt()
-	else:
+	elif _act_three_started and not _act_three_campaign_complete and not _act_three_segment_active and not _venom_boss_active:
+		_act_three_events_completed += 1
+		if _act_three_events_completed == 1:
+			_start_act_three_segment("trail")
+		elif _act_three_events_completed == 2:
+			_start_act_three_segment("harbor_intro")
+	elif not _act_three_started:
 		_act_two_events_completed += 1
 
 
@@ -750,7 +770,11 @@ func _on_city_event_failed(_title: String) -> void:
 
 
 func _start_act_three_hunt() -> void:
-	if _act_three_segment_active or _act_three_started or not is_instance_valid(player):
+	_start_act_three_segment("hunt")
+
+
+func _start_act_three_segment(part: String) -> void:
+	if _act_three_segment_active or _venom_boss_active or not is_instance_valid(player):
 		return
 	_act_three_segment_active = true
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
@@ -774,24 +798,41 @@ func _start_act_three_hunt() -> void:
 	if is_instance_valid(_news_headline_label):
 		_news_headline_label.visible = false
 	_street_story = StorySequenceScene.instantiate() as Control
-	_street_story.name = "ActThreeVenomHunt"
+	_street_story.name = "ActThree_%s" % part
 	_street_story.act_three_story_finished.connect(_on_act_three_hunt_finished)
+	_street_story.act_three_boss_requested.connect(_start_venom_boss_encounter)
 	hud_layer.add_child(_street_story)
-	_street_story.start_act_three_story()
+	_street_story.start_act_three_story(part)
+	SoundFX.set_music_theme("venom_hunt")
 
 
-func _on_act_three_hunt_finished() -> void:
-	if not _act_three_segment_active:
-		return
-	if is_instance_valid(_street_story):
-		_street_story.queue_free()
-	_street_story = null
+func _restore_act_three_enemies() -> void:
 	for enemy in _act_three_frozen_enemies:
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.target_player = player
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_act_three_frozen_enemies.clear()
+
+
+func _restore_venom_frozen_enemies() -> void:
+	for enemy in _venom_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_venom_frozen_enemies.clear()
+
+
+func _on_act_three_hunt_finished() -> void:
+	if not _act_three_segment_active:
+		return
+	var completed_part := "hunt"
+	if is_instance_valid(_street_story):
+		completed_part = str(_street_story.get("_act_three_part"))
+		_street_story.queue_free()
+	_street_story = null
+	_restore_act_three_enemies()
 	if is_instance_valid(player):
 		player.visible = true
 		player.set_process(true)
@@ -802,16 +843,158 @@ func _on_act_three_hunt_finished() -> void:
 			player.set_symbiote_mode(false)
 	_act_three_segment_active = false
 	_act_three_started = true
+	if completed_part == "after_harbor":
+		_act_three_campaign_complete = true
 	$HUD/TopLeft.visible = true
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
 		_city_events.set_enabled(true)
-	wave_label.text = "АКТ III  •  ОХОТА НАЧАЛАСЬ"
+	wave_label.text = "АКТ III  •  ДАННЫЕ СОХРАНЕНЫ" if completed_part == "after_harbor" else "АКТ III  •  ОХОТА ПРОДОЛЖАЕТСЯ"
+	SoundFX.set_music_theme("heroic_city")
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 	_update_hero_ui()
+
+
+func _start_venom_boss_encounter() -> void:
+	if _venom_boss_active or not is_instance_valid(player):
+		return
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+	_street_story = null
+	_act_three_segment_active = false
+	_restore_act_three_enemies()
+	_venom_boss_active = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_venom_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_venom_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	player.global_position.x = clampf(player.global_position.x, 700.0, 6200.0)
+	player.global_position.y = 580.0
+	if player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  J — КОМБО  |  K / ПКМ — ПАУТИНА (ОТКРЫВАЕТ ВЕНОМА)  |  C / SHIFT — РЫВОК"
+	var direction := 1.0 if player.global_position.x < 5700.0 else -1.0
+	var boss := VenomBossScene.instantiate() as CharacterBody2D
+	boss.global_position = Vector2(clampf(player.global_position.x + direction * 480.0, 180.0, 6840.0), 580.0)
+	boss.target_player = player
+	boss.main_scene = self
+	boss.health_changed.connect(_on_venom_boss_health_changed)
+	boss.escaped.connect(_on_venom_boss_escaped)
+	_venom_boss = boss
+	add_child(_venom_boss)
+	_create_venom_boss_hud()
+	_on_venom_boss_health_changed(boss.hp, boss.max_hp)
+	wave_label.text = "АКТ III  •  ПОРТ РЕД-ХУК"
+	_world_event_timer = 0.0
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	SoundFX.set_music_theme("venom_battle")
+	var intro := ComicPopupScript.new()
+	intro.setup(boss.global_position + Vector2(0.0, -250.0), "PIER 41  •  BOSS ENCOUNTER", Color(1.0, 0.34, 0.25), true, 1.2)
+	add_child(intro)
+	camera.global_position = player.global_position + Vector2(0.0, -110.0)
+	_venom_harbor_backdrop = VenomHarborBackdropScene.instantiate() as Node2D
+	add_child(_venom_harbor_backdrop)
+	_venom_harbor_backdrop.global_position = camera.global_position - Vector2(640.0, 360.0)
+
+
+func _create_venom_boss_hud() -> void:
+	if is_instance_valid(_venom_boss_hud):
+		_venom_boss_hud.queue_free()
+	_venom_boss_hud = Control.new()
+	_venom_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_venom_boss_hud.offset_left = -282.0
+	_venom_boss_hud.offset_top = 72.0
+	_venom_boss_hud.offset_right = 282.0
+	_venom_boss_hud.offset_bottom = 148.0
+	_venom_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_venom_boss_hud)
+	_venom_boss_title_label = Label.new()
+	_venom_boss_title_label.position = Vector2(0.0, 0.0)
+	_venom_boss_title_label.size = Vector2(564.0, 22.0)
+	_venom_boss_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_venom_boss_title_label.add_theme_font_size_override("font_size", 18)
+	_venom_boss_title_label.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0))
+	_venom_boss_title_label.add_theme_color_override("font_outline_color", Color(0.01, 0.01, 0.02))
+	_venom_boss_title_label.add_theme_constant_override("outline_size", 5)
+	_venom_boss_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_venom_boss_hud.add_child(_venom_boss_title_label)
+	var back := ColorRect.new()
+	back.position = Vector2(0.0, 27.0)
+	back.size = Vector2(564.0, 22.0)
+	back.color = Color(0.018, 0.022, 0.032, 0.94)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_venom_boss_hud.add_child(back)
+	_venom_boss_bar_fill = ColorRect.new()
+	_venom_boss_bar_fill.position = Vector2(4.0, 4.0)
+	_venom_boss_bar_fill.size = Vector2(556.0, 14.0)
+	_venom_boss_bar_fill.color = Color(0.77, 0.10, 0.16)
+	_venom_boss_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_venom_boss_bar_fill)
+	var boss_hint := Label.new()
+	boss_hint.position = Vector2(0.0, 54.0)
+	boss_hint.size = Vector2(564.0, 18.0)
+	boss_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_hint.text = "ПАУТИНА СРЫВАЕТ ЗАЩИТУ  •  УКЛОНЯЙСЯ ОТ КРАСНЫХ МЕТОК"
+	boss_hint.add_theme_font_size_override("font_size", 11)
+	boss_hint.add_theme_color_override("font_color", Color(0.66, 0.82, 0.92))
+	boss_hint.add_theme_color_override("font_outline_color", Color(0.005, 0.008, 0.018))
+	boss_hint.add_theme_constant_override("outline_size", 3)
+	boss_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_venom_boss_hud.add_child(boss_hint)
+
+
+func _on_venom_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_venom_boss_bar_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_venom_boss_bar_fill.size.x = 556.0 * ratio
+	if is_instance_valid(_venom_boss_title_label):
+		_venom_boss_title_label.text = "VENOM  •  %s" % ("RAGE PHASE" if ratio <= 0.52 else "EDDIE BROCK / SYMBIOTE")
+		_venom_boss_bar_fill.color = Color(0.98, 0.16, 0.12) if ratio <= 0.52 else Color(0.72, 0.82, 0.94)
+
+
+func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
+	if not _venom_boss_active:
+		return
+	_venom_boss_active = false
+	score += 1100
+	score_label.text = "ОЧКИ: %d" % score
+	if is_instance_valid(_venom_boss_hud):
+		_venom_boss_hud.queue_free()
+	_venom_boss_hud = null
+	_venom_boss_bar_fill = null
+	_venom_boss_title_label = null
+	if is_instance_valid(_venom_harbor_backdrop):
+		_venom_harbor_backdrop.queue_free()
+	_venom_harbor_backdrop = null
+	_venom_boss = null
+	_restore_venom_frozen_enemies()
+	if is_instance_valid(player):
+		player.heal(14)
+		player.velocity = Vector2.ZERO
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -170.0), "VENOM RETREATED!  +1100", Color(0.42, 0.91, 1.0), false, 1.1)
+	add_child(popup)
+	SoundFX.set_music_theme("venom_hunt")
+	_start_act_three_segment("after_harbor")
+
 
 
 func _start_act_two_segment(part: String) -> void:

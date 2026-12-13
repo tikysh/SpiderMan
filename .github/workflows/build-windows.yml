@@ -65,6 +65,12 @@ jobs:
       - name: Test Act II and Act III Story
         run: timeout 30s godot --headless --path . res://tests/act_two_story_smoke.tscn
 
+      - name: Test Venom Boss Combat
+        run: timeout 30s godot --headless --path . res://tests/venom_boss_smoke.tscn
+
+      - name: Test Act III Campaign Handoff
+        run: timeout 45s godot --headless --path . res://tests/act_three_campaign_smoke.tscn
+
       - name: Test Daily Bugle Return Flow
         run: timeout 30s godot --headless --path . res://tests/venom_bugle_return_smoke.tscn
 

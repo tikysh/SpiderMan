@@ -6,6 +6,7 @@ signal venom_bugle_story_finished
 signal act_two_story_finished
 signal developer_session_cancelled
 signal act_three_story_finished
+signal act_three_boss_requested
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -19,7 +20,9 @@ enum Stage {
 	ACT_TWO_HOME, ACT_TWO_EDDIE, ACT_TWO_HARRY, ACT_TWO_CHURCH,
 	ACT_TWO_BELL_PROMPT, ACT_TWO_BELL_RING, ACT_TWO_SYMBIOTE_ESCAPE,
 	ACT_TWO_VENOM_BIRTH, ACT_TWO_CARD,
-	ACT_THREE_HUNT, ACT_THREE_AMBUSH, ACT_THREE_STANDOFF, ACT_THREE_CARD
+	ACT_THREE_HUNT, ACT_THREE_AMBUSH, ACT_THREE_STANDOFF, ACT_THREE_CARD,
+	ACT_THREE_TRAIL, ACT_THREE_CHASE, ACT_THREE_TRAIL_END,
+	ACT_THREE_HARBOR_INTRO, ACT_THREE_BOSS_GATE, ACT_THREE_AFTER_HARBOR, ACT_THREE_SEGMENT_DONE
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -77,7 +80,14 @@ const DEBUG_STAGE_LABELS := [
 	"48 · Первая встреча с Веномом",
 	"49 · Засада / уклонение",
 	"50 · Питер против Венома",
-	"51 · Карточка Акта III"
+	"51 · Карточка Акта III",
+	"52 · Радиосвязь с Гарри",
+	"53 · Погоня по крышам",
+	"54 · След в порту",
+	"55 · Порт / засада Венома",
+	"56 · Начало боя с Веномом",
+	"57 · После столкновения",
+	"58 · Возвращение в город"
 ]
 
 const PLAZA_LINES := [
@@ -222,11 +232,48 @@ const ACT_THREE_STANDOFF_LINES := [
 	{"speaker":"ВЕНОМ","text":"Тогда беги. ОХОТА НАЧАЛАСЬ."}
 ]
 
+const ACT_THREE_TRAIL_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он не просто напал. Он загнал меня туда, где не было выхода. Эдди уже знает, как я двигаюсь."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Питер, я поднял архив охраны Oscorp. Ночью со склада пропал акустический резонатор и контейнер с экспериментальными усилителями."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И куда это всё отправили?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Последний сигнал — грузовой терминал у Красного Крюка. Там камеры ослепли одновременно. Это не похоже на обычную кражу."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди хочет, чтобы я пришёл. Что ж... не дам ему выбрать место и время."}
+]
+
+const ACT_THREE_TRAIL_END_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"След ведёт в порт. Он забрал не просто оборудование — он хочет усилить то, что симбиот помнит обо мне."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Не лезь туда один. Я уже вызвал охрану."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Пока они доедут, Веном успеет исчезнуть. Я проверю терминал и выйду на связь."}
+]
+
+const ACT_THREE_HARBOR_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Гарри, я на месте. Здесь пусто. Слишком пусто."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Не подходи к резонатору! Его переделали — он может перегрузить акустические датчики."},
+	{"speaker":"ЭДДИ БРОК","text":"Ты всё-таки пришёл, Паркер. Я знал, что ты не бросишь людей, даже если это ловушка."},
+	{"speaker":"ВЕНОМ","text":"Теперь посмотрим, как долго ты продержишься без нас."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди, послушай. Он использует тебя. Это не месть — это голод."},
+	{"speaker":"ЭДДИ БРОК / ВЕНОМ","text":"Хватит говорить. ПОПРОБУЙ ОСТАНОВИТЬ НАС!"}
+]
+
+const ACT_THREE_AFTER_HARBOR_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он ушёл... Я даже не смог его удержать."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Ты выжил. Это уже кое-что. Резонатор записал реакцию симбиота на частоты — я сохраню данные."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"В следующий раз он не будет решать, где и когда мы встретимся."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер... будь осторожен. В архиве отца есть ещё кое-что. И я не уверен, что тебе понравится."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
 var _dialogue_after: Stage = Stage.SWING_AWAY
 var _dialogue_active := false
+var _act_three_part := "hunt"
+var _chase_step := 0
+var _chase_step_timer := 0.0
+var _chase_motion := 0.0
+var _chase_successes := 0
+var _chase_feedback := ""
+var _chase_feedback_timer := 0.0
 var _dialogue_full_text := ""
 var _typewriter_progress := 0.0
 var _typewriter_last_tick := 0
@@ -311,10 +358,26 @@ func start_act_two_story(part: String) -> void:
 			_enter_stage(Stage.ACT_TWO_HOME)
 
 
-func start_act_three_story() -> void:
+func start_act_three_story(part: String = "hunt") -> void:
 	_act_three_finished_emitted = false
 	_ambush_dodged = false
-	_enter_stage(Stage.ACT_THREE_HUNT)
+	_act_three_part = part
+	_chase_step = 0
+	_chase_step_timer = 0.0
+	_chase_motion = 0.0
+	_chase_successes = 0
+	_chase_feedback = ""
+	_chase_feedback_timer = 0.0
+	match part:
+		"trail":
+			_enter_stage(Stage.ACT_THREE_TRAIL)
+		"harbor_intro":
+			_enter_stage(Stage.ACT_THREE_HARBOR_INTRO)
+		"after_harbor":
+			_enter_stage(Stage.ACT_THREE_AFTER_HARBOR)
+		_:
+			_act_three_part = "hunt"
+			_enter_stage(Stage.ACT_THREE_HUNT)
 
 
 func open_developer_panel() -> void:
@@ -610,6 +673,13 @@ func _on_debug_jump_pressed() -> void:
 		48: _debug_jump_to_stage(Stage.ACT_THREE_AMBUSH)
 		49: _debug_jump_to_stage(Stage.ACT_THREE_STANDOFF)
 		50: _debug_jump_to_stage(Stage.ACT_THREE_CARD)
+		51: _debug_jump_to_stage(Stage.ACT_THREE_TRAIL)
+		52: _debug_jump_to_stage(Stage.ACT_THREE_CHASE)
+		53: _debug_jump_to_stage(Stage.ACT_THREE_TRAIL_END)
+		54: _debug_jump_to_stage(Stage.ACT_THREE_HARBOR_INTRO)
+		55: _debug_jump_to_stage(Stage.ACT_THREE_BOSS_GATE)
+		56: _debug_jump_to_stage(Stage.ACT_THREE_AFTER_HARBOR)
+		57: _debug_jump_to_stage(Stage.ACT_THREE_SEGMENT_DONE)
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
@@ -774,6 +844,11 @@ func _process(delta: float) -> void:
 				_update_title_typewriter(delta)
 				if _is_story_confirm_just_pressed():
 					_finish_act_three_segment()
+			Stage.ACT_THREE_CHASE:
+				_process_act_three_chase(delta)
+			Stage.ACT_THREE_SEGMENT_DONE:
+				if _stage_timer >= 0.28:
+					_finish_act_three_segment()
 	queue_redraw()
 
 
@@ -882,8 +957,45 @@ func _finish_act_three_segment() -> void:
 		return
 	_act_three_finished_emitted = true
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
-	_prompt_label.text = "ВЕНОМ ИСЧЕЗ В ТЕМНОТЕ"
+	_prompt_label.text = "ВОЗВРАТ В ГОРОД"
 	act_three_story_finished.emit()
+
+
+func _process_act_three_chase(delta: float) -> void:
+	_chase_motion += delta
+	_chase_step_timer += delta
+	_chase_feedback_timer = maxf(0.0, _chase_feedback_timer - delta)
+	var completed := false
+	match _chase_step:
+		0:
+			completed = Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip")
+			_stealth_hint_label.text = "ПРОВАЛ МЕЖДУ КРЫШАМИ  •  SPACE / W / SHIFT — ПРЫГНУТЬ"
+		1:
+			completed = Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("web_pull")
+			_stealth_hint_label.text = "ПРОЛЁТ КРАНА  •  K / ПКМ / E — ЗАЦЕПИТЬСЯ ПАУТИНОЙ"
+		2:
+			completed = Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("jump")
+			_stealth_hint_label.text = "БАЛКА ПЕРЕД ТОБОЙ  •  C / SHIFT / SPACE — РЕЗКО УЙТИ ВВЕРХ"
+	if completed:
+		_chase_successes += 1
+		_chase_feedback = ["AIR TIME!", "THWIP!", "CLEAN DODGE!"][_chase_step]
+		_chase_feedback_timer = 0.82
+		SoundFX.play_story_sfx("web_snap" if _chase_step == 1 else "wind_rush", 0.05, -5.0)
+		if _chase_step == 0:
+			SoundFX.play_story_sfx("web_swing", 0.04, -9.0)
+		_advance_chase_step()
+	elif _chase_step_timer >= 2.05:
+		_chase_feedback = "KEEP MOVING!"
+		_chase_feedback_timer = 0.7
+		SoundFX.play_story_sfx("comic_impact", 0.03, -13.0)
+		_advance_chase_step()
+
+
+func _advance_chase_step() -> void:
+	_chase_step += 1
+	_chase_step_timer = 0.0
+	if _chase_step >= 3:
+		_begin_dialogue(Stage.ACT_THREE_TRAIL_END, ACT_THREE_TRAIL_END_LINES, Stage.ACT_THREE_SEGMENT_DONE)
 
 
 func _enter_stage(next_stage: Stage) -> void:
@@ -1156,6 +1268,39 @@ func _enter_stage(next_stage: Stage) -> void:
 			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — продолжить"
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+		Stage.ACT_THREE_TRAIL:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_THREE_TRAIL, ACT_THREE_TRAIL_LINES, Stage.ACT_THREE_CHASE)
+		Stage.ACT_THREE_CHASE:
+			_chase_step = 0
+			_chase_step_timer = 0.0
+			_chase_motion = 0.0
+			_chase_feedback = ""
+			_mission_label.visible = true
+			_mission_label.text = "ПОГОНЯ  |  НЕ ДАЙ ВЕНОМУ СКРЫТЬСЯ В ПОРТУ"
+			_stealth_hint_label.text = "SPACE — ПЕРЕПРЫГНУТЬ ПРОВАЛ"
+			_stealth_hint_label.visible = true
+			_play_story_sfx("wind_rush", 0.03, -8.0)
+		Stage.ACT_THREE_TRAIL_END:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_THREE_TRAIL_END, ACT_THREE_TRAIL_END_LINES, Stage.ACT_THREE_SEGMENT_DONE)
+		Stage.ACT_THREE_HARBOR_INTRO:
+			_set_story_ambience("none")
+			_play_story_sfx("metal_crash", 0.03, -6.0)
+			_begin_dialogue(Stage.ACT_THREE_HARBOR_INTRO, ACT_THREE_HARBOR_LINES, Stage.ACT_THREE_BOSS_GATE)
+		Stage.ACT_THREE_BOSS_GATE:
+			_set_story_ambience("none")
+			_mission_label.visible = true
+			_mission_label.text = "ВЕНОМ  |  НЕ ДАЙ ЕМУ ДОБРАТЬСЯ ДО РЕЗОНАТОРА"
+			act_three_boss_requested.emit()
+		Stage.ACT_THREE_AFTER_HARBOR:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_THREE_AFTER_HARBOR, ACT_THREE_AFTER_HARBOR_LINES, Stage.ACT_THREE_SEGMENT_DONE)
+		Stage.ACT_THREE_SEGMENT_DONE:
+			_set_story_ambience("none")
+			_mission_label.visible = false
+			_dialogue_panel.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -1222,7 +1367,7 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ II  •  КОЛОКОЛА"
 		Stage.ACT_TWO_SYMBIOTE_ESCAPE, Stage.ACT_TWO_VENOM_BIRTH, Stage.ACT_TWO_CARD:
 			_chapter_label.text = "АКТ II  •  ЧЁРНАЯ ПОЛОСА"
-		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD:
+		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD, Stage.ACT_THREE_TRAIL, Stage.ACT_THREE_CHASE, Stage.ACT_THREE_TRAIL_END, Stage.ACT_THREE_HARBOR_INTRO, Stage.ACT_THREE_BOSS_GATE, Stage.ACT_THREE_AFTER_HARBOR, Stage.ACT_THREE_SEGMENT_DONE:
 			_chapter_label.text = "АКТ III  •  ОХОТА"
 
 
@@ -1418,6 +1563,16 @@ func _draw() -> void:
 			_draw_act_three_standoff()
 		Stage.ACT_THREE_CARD:
 			_draw_act_three_card()
+		Stage.ACT_THREE_TRAIL:
+			_draw_act_three_trail()
+		Stage.ACT_THREE_CHASE:
+			_draw_act_three_chase()
+		Stage.ACT_THREE_TRAIL_END:
+			_draw_act_three_trail_end()
+		Stage.ACT_THREE_HARBOR_INTRO, Stage.ACT_THREE_BOSS_GATE:
+			_draw_act_three_harbor_intro()
+		Stage.ACT_THREE_AFTER_HARBOR, Stage.ACT_THREE_SEGMENT_DONE:
+			_draw_act_three_after_harbor()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -2918,6 +3073,127 @@ func _draw_act_three_standoff() -> void:
 		var root := Vector2(915.0 + side * 48.0, 420.0)
 		var tip := root + Vector2(side * 105.0, -72.0 - sin(_clock * 5.0) * 14.0)
 		draw_polyline(PackedVector2Array([root, root + Vector2(side * 54.0, -22.0), tip]), Color(0.001, 0.002, 0.008), 11.0)
+
+
+
+
+func _draw_act_three_harbor_backdrop() -> void:
+	_draw_city_backdrop(Color(0.004, 0.008, 0.024), Color(0.032, 0.028, 0.046))
+	# Port cranes and stacked containers create a new, readable silhouette rather than a generic city wall.
+	draw_polygon(PackedVector2Array([Vector2(45, 205), Vector2(70, 205), Vector2(180, 62), Vector2(204, 62), Vector2(160, 225), Vector2(150, 500), Vector2(127, 500), Vector2(132, 225)]), PackedColorArray([Color(0.07, 0.10, 0.15)]))
+	draw_polyline(PackedVector2Array([Vector2(45, 205), Vector2(180, 62), Vector2(204, 62), Vector2(160, 225), Vector2(150, 500)]), INK, 7.0)
+	draw_line(Vector2(170, 72), Vector2(470, 72), Color(0.09, 0.13, 0.19), 9.0)
+	draw_line(Vector2(170, 72), Vector2(470, 72), INK, 3.0)
+	draw_line(Vector2(430, 72), Vector2(430, 285), Color(0.10, 0.13, 0.19), 5.0)
+	draw_line(Vector2(421, 285), Vector2(439, 285), Color(0.72, 0.56, 0.28), 5.0)
+	for i in range(4):
+		var x := 370.0 + float(i) * 18.0
+		draw_line(Vector2(x, 72), Vector2(x, 285), Color(0.08, 0.11, 0.16), 2.0)
+	# Shipping containers in layered perspective.
+	for box in [Rect2(34, 385, 330, 188), Rect2(915, 355, 310, 218), Rect2(520, 440, 290, 133)]:
+		var fill := Color(0.07, 0.10, 0.15) if box.position.x < 500.0 else Color(0.095, 0.045, 0.065)
+		draw_rect(box, fill)
+		draw_rect(box, INK, false, 6.0)
+		for seam in range(1, 7):
+			var x := box.position.x + float(seam) * box.size.x / 7.0
+			draw_line(Vector2(x, box.position.y + 8.0), Vector2(x, box.position.y + box.size.y - 8.0), Color(0.23, 0.28, 0.35, 0.45), 2.0)
+		draw_line(Vector2(box.position.x + 8.0, box.position.y + 15.0), Vector2(box.position.x + box.size.x - 8.0, box.position.y + 15.0), Color(0.34, 0.40, 0.48, 0.34), 2.0)
+	# Dock floor, painted safety stripes and water reflections.
+	draw_rect(Rect2(0, 570, 1280, 150), Color(0.035, 0.043, 0.058))
+	draw_line(Vector2(0, 570), Vector2(1280, 570), INK, 7.0)
+	for x in range(-50, 1380, 150):
+		draw_polygon(PackedVector2Array([Vector2(float(x), 572), Vector2(float(x + 54), 572), Vector2(float(x + 20), 586), Vector2(float(x - 34), 586)]), PackedColorArray([Color(0.77, 0.48, 0.19, 0.48)]))
+	for i in range(24):
+		var x := fposmod(float(i) * 83.0 + _clock * 53.0, 1300.0)
+		draw_line(Vector2(x, 612.0 + float(i % 4) * 18.0), Vector2(x + 34.0 + float(i % 3) * 17.0, 612.0 + float(i % 4) * 18.0), Color(0.38, 0.54, 0.67, 0.16), 2.0)
+	# Search lamps cut through the rain.
+	for lamp_x in [260.0, 1060.0]:
+		draw_circle(Vector2(lamp_x, 160), 12.0, Color(1.0, 0.72, 0.37, 0.85))
+		draw_polygon(PackedVector2Array([Vector2(lamp_x - 8.0, 168), Vector2(lamp_x + 8.0, 168), Vector2(lamp_x + 180.0, 570), Vector2(lamp_x - 170.0, 570)]), PackedColorArray([Color(0.74, 0.73, 0.58, 0.035)]))
+	for rain in range(34):
+		var rx := fposmod(float(rain) * 61.0 + _clock * 270.0, 1320.0) - 20.0
+		var ry := fposmod(float(rain) * 47.0 + _clock * 360.0, 610.0)
+		draw_line(Vector2(rx, ry), Vector2(rx - 10.0, ry + 27.0), Color(0.57, 0.69, 0.83, 0.18), 1.1)
+	_draw_halftone(Rect2(0, 0, 480, 560), Color(0.72, 0.78, 0.91, 0.045), 18.0, 0.9)
+	draw_rect(Rect2(8, 8, 1264, 704), Color(0.004, 0.006, 0.018, 0.0), false, 8.0)
+
+
+func _draw_act_three_trail() -> void:
+	_draw_act_three_hunt_backdrop()
+	_draw_halftone(Rect2(34, 84, 450, 390), Color(0.76, 0.84, 0.98, 0.10), 15.0, 1.0)
+	draw_polygon(PackedVector2Array([Vector2(66, 0), Vector2(330, 0), Vector2(640, 578), Vector2(0, 578)]), PackedColorArray([Color(0.015, 0.025, 0.05, 0.45)]))
+	_draw_spider_person(Vector2(362, 578), 1.38, false, false, false, false)
+	_draw_venom_eddie(Vector2(1088, 578), 1.30, 0.20)
+	draw_rect(Rect2(805, 115, 378, 72), Color(0.008, 0.016, 0.03, 0.90))
+	draw_rect(Rect2(805, 115, 378, 72), Color(0.32, 0.72, 0.88, 0.65), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(831, 160), "OSCORP SECURITY  //  SIGNAL LOST", HORIZONTAL_ALIGNMENT_LEFT, 340.0, 17, Color(0.67, 0.88, 0.98))
+	for i in range(5):
+		var y := 225.0 + float(i) * 24.0
+		draw_line(Vector2(870, y), Vector2(1160, y + sin(_clock * 3.0 + float(i)) * 6.0), Color(0.32, 0.72, 0.88, 0.26), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(810, 360), "RED HOOK  /  02:17 AM", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 21, Color(0.90, 0.58, 0.35))
+
+
+func _draw_act_three_chase() -> void:
+	_draw_act_three_hunt_backdrop()
+	var step_x := 230.0 + float(_chase_step) * 265.0
+	for i in range(12):
+		var y := 130.0 + float((i * 43) % 310)
+		var drift := fposmod(_chase_motion * (340.0 + float(i % 3) * 60.0) + float(i) * 115.0, 1320.0)
+		draw_line(Vector2(drift, y), Vector2(drift - 80.0, y + 8.0), Color(0.78, 0.85, 0.98, 0.24), 2.0)
+	# A gap, then a crane cable, then a descending beam: each obstacle matches its input hint.
+	match _chase_step:
+		0:
+			draw_polygon(PackedVector2Array([Vector2(0, 560), Vector2(365, 560), Vector2(470, 720), Vector2(0, 720)]), PackedColorArray([Color(0.10, 0.12, 0.16)]))
+			draw_polygon(PackedVector2Array([Vector2(550, 560), Vector2(1280, 560), Vector2(1280, 720), Vector2(465, 720)]), PackedColorArray([Color(0.10, 0.12, 0.16)]))
+			draw_rect(Rect2(365, 560, 185, 160), Color(0.001, 0.004, 0.012))
+			draw_line(Vector2(365, 560), Vector2(550, 560), Color(1.0, 0.28, 0.18, 0.86), 4.0)
+		1:
+			draw_line(Vector2(720, 40), Vector2(720, 510), Color(0.08, 0.12, 0.18), 11.0)
+			draw_line(Vector2(710, 42), Vector2(710, 510), Color(0.43, 0.53, 0.65), 2.0)
+			draw_polygon(PackedVector2Array([Vector2(710, 250), Vector2(890, 250), Vector2(940, 275), Vector2(705, 275)]), PackedColorArray([Color(0.13, 0.16, 0.20)]))
+			draw_polyline(PackedVector2Array([Vector2(710, 250), Vector2(890, 250), Vector2(940, 275)]), INK, 5.0)
+			draw_circle(Vector2(714, 282), 13.0, Color(0.88, 0.62, 0.27))
+		_:
+			draw_polygon(PackedVector2Array([Vector2(1020, 180), Vector2(1100, 180), Vector2(850, 560), Vector2(770, 560)]), PackedColorArray([Color(0.13, 0.15, 0.19)]))
+			draw_polyline(PackedVector2Array([Vector2(1020, 180), Vector2(1100, 180), Vector2(850, 560)]), INK, 9.0)
+	_draw_spider_swing_pose(Vector2(230.0 + float(_chase_step) * 280.0 + _chase_step_timer * 62.0, 490.0 - sin(_chase_motion * 7.0) * 42.0), -0.22, 1.22, _chase_motion)
+	draw_rect(Rect2(34, 34, 300, 14), Color(0.015, 0.02, 0.04, 0.82))
+	draw_rect(Rect2(38, 38, 292.0 * float(_chase_successes) / 3.0, 6), Color(0.32, 0.84, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(40, 28), "ROOFTOP PURSUIT  •  %d / 3" % _chase_successes, HORIZONTAL_ALIGNMENT_LEFT, 320.0, 15, Color(0.84, 0.91, 1.0))
+	if _chase_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(690, 162), _chase_feedback, HORIZONTAL_ALIGNMENT_CENTER, 430.0, 38, Color(1.0, 0.84, 0.23))
+
+
+func _draw_act_three_trail_end() -> void:
+	_draw_act_three_harbor_backdrop()
+	_draw_spider_person(Vector2(360, 570), 1.30, false, true, false, false)
+	_draw_venom_eddie(Vector2(1010, 570), 1.25, 0.32)
+	draw_rect(Rect2(786, 110, 340, 70), Color(0.006, 0.012, 0.026, 0.82))
+	draw_string(ThemeDB.fallback_font, Vector2(810, 154), "PIER 41  •  RED HOOK", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 24, Color(0.95, 0.63, 0.35))
+
+
+func _draw_act_three_harbor_intro() -> void:
+	_draw_act_three_harbor_backdrop()
+	_draw_venom_eddie(Vector2(1010, 570), 1.48, 0.78)
+	_draw_spider_person(Vector2(330, 570), 1.32, false, true, false, false)
+	# A foreground container hides Venom's lower body until the ambush begins.
+	draw_rect(Rect2(852, 470, 365, 110), Color(0.055, 0.025, 0.043))
+	draw_rect(Rect2(852, 470, 365, 110), INK, false, 6.0)
+	draw_line(Vector2(875, 488), Vector2(1195, 488), Color(0.42, 0.18, 0.20), 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(872, 451), "VENOM  //  LIVE CARGO", HORIZONTAL_ALIGNMENT_LEFT, 330.0, 19, Color(0.88, 0.30, 0.25))
+	for i in range(4):
+		var pulse := 0.5 + 0.5 * sin(_clock * 5.0 + float(i))
+		draw_circle(Vector2(640 + i * 18, 330), 3.0 + pulse * 2.0, Color(0.86, 0.28, 0.22, 0.78))
+
+
+func _draw_act_three_after_harbor() -> void:
+	_draw_act_three_harbor_backdrop()
+	_draw_spider_person(Vector2(380, 570), 1.34, false, true, false, false)
+	_draw_venom_eddie(Vector2(1080.0 - clampf(_stage_timer * 84.0, 0.0, 330.0), 570), 1.28, 0.28)
+	for i in range(9):
+		var x := fposmod(float(i) * 120.0 + _clock * 280.0, 1320.0)
+		draw_line(Vector2(x, 80.0 + float(i % 4) * 70.0), Vector2(x - 40.0, 110.0 + float(i % 4) * 70.0), Color(0.76, 0.84, 0.95, 0.25), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(435, 115), "HE'S NOT FINISHED", HORIZONTAL_ALIGNMENT_CENTER, 450.0, 26, Color(0.90, 0.93, 0.98))
 
 
 func _draw_act_three_card() -> void:

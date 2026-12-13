@@ -11,6 +11,10 @@ var _ambience_player: AudioStreamPlayer
 var _ambience_streams: Dictionary = {}
 var _current_ambience: String = ""
 var _kenney_loaded_assets: int = 0
+var _music_player: AudioStreamPlayer
+var _music_fade: Tween
+var _music_streams: Dictionary = {}
+var _current_music: String = ""
 
 
 func _ready() -> void:
@@ -46,12 +50,23 @@ func _ready() -> void:
 	_streams["security_alert"] = _make_sweep(560.0, 940.0, 0.38, 0.06)
 	_streams["symbiote"] = _make_sweep(125.0, 38.0, 0.76, 0.72)
 	_streams["soft_transition"] = _make_sweep(520.0, 240.0, 0.32, 0.16)
+	_streams["venom_roar"] = _make_sweep(92.0, 28.0, 0.82, 0.42)
+	_streams["comic_impact"] = _make_sweep(108.0, 24.0, 0.18, 0.82)
+	_streams["wind_rush"] = _make_sweep(1480.0, 185.0, 0.34, 0.58)
+	_streams["metal_crash"] = _make_sweep(310.0, 48.0, 0.46, 0.62)
+	_streams["web_snap"] = _make_sweep(1120.0, 460.0, 0.12, 0.22)
 
 	_ambience_player = AudioStreamPlayer.new()
 	_ambience_player.volume_db = -25.0
 	add_child(_ambience_player)
 	_ambience_streams["city"] = _make_ambient_loop("city")
 	_ambience_streams["lab"] = _make_ambient_loop("lab")
+	_music_player = AudioStreamPlayer.new()
+	_music_player.volume_db = -20.0
+	add_child(_music_player)
+	_music_streams["heroic_city"] = _make_music_theme("heroic_city")
+	_music_streams["venom_hunt"] = _make_music_theme("venom_hunt")
+	_music_streams["venom_battle"] = _make_music_theme("venom_battle")
 
 
 func play_sfx(sfx_name: String, pitch_jitter: float = 0.08) -> void:
@@ -83,6 +98,80 @@ func set_story_ambience(ambience_name: String) -> void:
 	_ambience_player.stream = _ambience_streams[ambience_name]
 	_ambience_player.volume_db = -25.0 if ambience_name == "city" else -29.0
 	_ambience_player.play()
+
+
+func set_music_theme(theme_name: String) -> void:
+	if theme_name == "none":
+		_current_music = ""
+		if is_instance_valid(_music_fade) and _music_fade.is_running():
+			_music_fade.kill()
+		if is_instance_valid(_music_player):
+			_music_player.stop()
+		return
+	if not _music_streams.has(theme_name) or not is_instance_valid(_music_player):
+		return
+	if _current_music == theme_name and _music_player.playing:
+		return
+	_current_music = theme_name
+	if is_instance_valid(_music_fade) and _music_fade.is_running():
+		_music_fade.kill()
+	_music_player.stop()
+	_music_player.stream = _music_streams[theme_name]
+	var target_volume := -20.0 if theme_name == "heroic_city" else (-22.0 if theme_name == "venom_hunt" else -18.0)
+	_music_player.volume_db = -36.0
+	_music_player.play()
+	_music_fade = create_tween()
+	_music_fade.tween_property(_music_player, "volume_db", target_volume, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _make_music_theme(theme_name: String) -> AudioStreamWAV:
+	# Original, loop-safe 8-bar comic action cue synthesized at runtime.
+	var tempo := 116.0 if theme_name == "heroic_city" else (108.0 if theme_name == "venom_hunt" else 126.0)
+	var duration := 32.0 * 60.0 / tempo
+	var count := int(float(MIX_RATE) * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var dark := theme_name != "heroic_city"
+	var roots: Array[float] = [55.0, 65.41, 49.0, 73.42] if not dark else [55.0, 51.91, 49.0, 46.25]
+	var melody := [1.0, 1.25, 1.5, 1.25, 1.78, 1.5, 1.25, 1.12]
+	var beat_duration := 60.0 / tempo
+	for i in range(count):
+		var t := float(i) / float(MIX_RATE)
+		var beat_index := int(floor(t / beat_duration))
+		var beat_phase := fposmod(t / beat_duration, 1.0)
+		var bar_index := int(floor(float(beat_index) / 4.0)) % 4
+		var root_hz: float = roots[bar_index]
+		var step := beat_index % 8
+		var bass := sin(TAU * root_hz * 0.5 * t) * 0.22
+		bass += sin(TAU * root_hz * t) * 0.10
+		var chord_third := root_hz * (1.20 if dark else 1.25)
+		var chord_fifth := root_hz * 1.50
+		var pad := sin(TAU * chord_third * t) * 0.055
+		pad += sin(TAU * chord_fifth * t) * 0.045
+		pad += sin(TAU * root_hz * 2.0 * t) * 0.025
+		var note_env := exp(-beat_phase * (3.4 if not dark else 2.6))
+		var note_hz: float = root_hz * 2.0 * float(melody[step])
+		var pluck := sin(TAU * note_hz * t) * note_env * (0.10 if not dark else 0.075)
+		pluck += sin(TAU * note_hz * 2.01 * t) * note_env * 0.018
+		var kick_env := exp(-beat_phase * 15.0)
+		var kick := sin(TAU * (58.0 - 20.0 * beat_phase) * beat_phase) * kick_env * (0.34 if theme_name == "venom_battle" else 0.25)
+		var snare := 0.0
+		if beat_index % 4 == 1 or beat_index % 4 == 3:
+			var snare_env := exp(-beat_phase * 24.0)
+			snare = (sin(TAU * 183.0 * beat_phase) + sin(TAU * 271.0 * beat_phase) * 0.45) * snare_env * 0.075
+		var hat_phase := fposmod(t / (beat_duration * 0.5), 1.0)
+		var hat := sin(TAU * (1900.0 + 140.0 * sin(t * 3.0)) * t) * exp(-hat_phase * 42.0) * 0.025
+		var accent := sin(TAU * root_hz * 4.0 * t) * (0.025 if theme_name == "venom_battle" else 0.012)
+		var raw := bass + pad + pluck + kick + snare + hat + accent
+		var seam := clampf(minf(t / 0.08, (duration - t) / 0.08), 0.0, 1.0)
+		var sample := int(clampf(raw * seam * 23500.0, -32768.0, 32767.0)) & 0xFFFF
+		pcm[i * 2] = sample & 0xFF
+		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
+	var wav := _build_wav(pcm)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
+	return wav
 
 
 func _make_sweep(start_freq: float, end_freq: float, dur: float, noise_mix: float) -> AudioStreamWAV:
