@@ -45,7 +45,47 @@ func _run_test() -> void:
 		_fail("Street arena and obstacles should return after the cinematic.")
 		return
 
-	print("SYMBIOTE PATROL TEST PASSED: gameplay control restored, black suit equipped and street wave spawned.")
+	main._activate_open_world()
+	var f10 := InputEventKey.new()
+	f10.keycode = KEY_F10
+	f10.pressed = true
+	main._input(f10)
+	await get_tree().process_frame
+	if not main._debug_story_preview or not is_instance_valid(main._street_story):
+		_fail("F10 should open the scene picker from the unlocked free city.")
+		return
+	if not main._street_story._debug_panel.visible:
+		_fail("The open-world F10 preview should show the story scene picker.")
+		return
+	if main.player.visible or main.player.is_processing() or main.player.is_physics_processing():
+		_fail("The player should be frozen and hidden while browsing developer scenes.")
+		return
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead and (enemy.is_processing() or enemy.is_physics_processing()):
+			_fail("Active street enemies should pause while the scene picker is open.")
+			return
+
+	var story := main._street_story
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	story._input(escape)
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story):
+		_fail("Closing the preview without selecting a scene should restore the city.")
+		return
+	if not main.player.visible or not main.player.is_processing() or not main.player.is_physics_processing():
+		_fail("Closing the preview should restore Spider-Man controls.")
+		return
+	if not main._open_world_active or main.wave != 6:
+		_fail("The free city and its current progression should survive a developer preview.")
+		return
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead and (not enemy.is_processing() or not enemy.is_physics_processing()):
+			_fail("Active street enemies should resume after closing the preview.")
+			return
+
+	print("SYMBIOTE PATROL TEST PASSED: playable handoff, black suit, wave spawn, F10 free-city preview pause and full restore.")
 	get_tree().quit(0)
 
 
