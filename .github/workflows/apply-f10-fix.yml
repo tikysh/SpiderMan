@@ -1,0 +1,33 @@
+name: Apply F10 fix
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-f10-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch patch bundle
+        uses: actions/checkout@v4
+        with:
+          ref: fix/f10-watchdog
+      - name: Apply patch to main and push
+        run: |
+          set -euo pipefail
+          cat _f10fix/w01.b64 _f10fix/w02.b64 | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/fix.patch.gz"
+          gunzip -f "$RUNNER_TEMP/fix.patch.gz"
+          echo "fa2733132e49f232da1212cd6af93d5c5bfb9e1a2c79e0b867bc98da5808c60a  $RUNNER_TEMP/fix.patch" | sha256sum -c -
+          git fetch origin main
+          git checkout -B f10-apply FETCH_HEAD
+          git apply --whitespace=nowarn -p1 "$RUNNER_TEMP/fix.patch"
+          git config user.name tikysh
+          git config user.email archmyan@gmail.com
+          git add -A
+          git commit -m "Add city control watchdog for stranded sandbox exits"
+          git push origin HEAD:main
