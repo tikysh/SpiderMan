@@ -31,7 +31,7 @@ func _run_test() -> void:
 		_fail("Approaching a city-event marker should spawn a distinct street encounter.")
 		return
 
-	var spawned := manager._event_enemies.duplicate()
+	var spawned: Array = manager._event_enemies.duplicate()
 	for enemy in spawned:
 		if is_instance_valid(enemy):
 			enemy.take_hit(9999, Vector2.ZERO, true)
