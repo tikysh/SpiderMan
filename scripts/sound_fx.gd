@@ -132,7 +132,7 @@ func _make_music_theme(theme_name: String) -> AudioStreamWAV:
 	var pcm := PackedByteArray()
 	pcm.resize(count * 2)
 	var dark := theme_name != "heroic_city"
-	var roots: Array[float] = [55.0, 65.41, 49.0, 73.42] if not dark else [55.0, 51.91, 49.0, 46.25]
+	var roots: Array = [55.0, 65.41, 49.0, 73.42] if not dark else [55.0, 51.91, 49.0, 46.25]
 	var melody := [1.0, 1.25, 1.5, 1.25, 1.78, 1.5, 1.25, 1.12]
 	var beat_duration := 60.0 / tempo
 	for i in range(count):

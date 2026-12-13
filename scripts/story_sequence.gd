@@ -29,6 +29,7 @@ const STAGE_STEALTH := Stage.STEALTH
 const STAGE_TANK_BREAK := Stage.TANK_BREAK
 const STAGE_ACT_ONE := Stage.ACT_ONE
 const VIEW_SIZE := Vector2(1280.0, 720.0)
+const INK := Color(0.002, 0.006, 0.016)
 const DEBUG_STAGE_LABELS := [
 	"01 · Площадь Oscorp",
 	"02 · Полёт с площади",
@@ -3095,7 +3096,7 @@ func _draw_act_three_harbor_backdrop() -> void:
 		draw_rect(box, fill)
 		draw_rect(box, INK, false, 6.0)
 		for seam in range(1, 7):
-			var x := box.position.x + float(seam) * box.size.x / 7.0
+			var x: float = box.position.x + float(seam) * box.size.x / 7.0
 			draw_line(Vector2(x, box.position.y + 8.0), Vector2(x, box.position.y + box.size.y - 8.0), Color(0.23, 0.28, 0.35, 0.45), 2.0)
 		draw_line(Vector2(box.position.x + 8.0, box.position.y + 15.0), Vector2(box.position.x + box.size.x - 8.0, box.position.y + 15.0), Color(0.34, 0.40, 0.48, 0.34), 2.0)
 	# Dock floor, painted safety stripes and water reflections.
