@@ -237,16 +237,17 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.985, 0.98))
 	var f := float(facing)
 	var walking := _state == State.CHASE and absf(velocity.x) > 15.0
 	var vaulting := _vault_timer > 0.0
 	var stride := sin(_anim_time * 10.0) * 9.0 if walking else 0.0
 	var bob := absf(sin(_anim_time * 10.0)) * -2.8 if walking else 0.0
-	var ink := Color(0.035, 0.04, 0.065)
+	var ink := Color(0.012, 0.015, 0.028)
 	var jacket := _jacket_color
 	var jacket_shadow := jacket.darkened(0.32)
 	var pants := Color(0.13, 0.16, 0.22) if _variant % 2 == 0 else Color(0.24, 0.19, 0.16)
-	var skin := Color(0.9, 0.68, 0.52)
+	var skin := Color(0.91, 0.64, 0.47)
 	var shirt := Color(0.84, 0.82, 0.72) if _variant % 2 == 0 else Color(0.16, 0.18, 0.22)
 	var tuck := sin((1.0 - _vault_timer / maxf(_vault_duration, 0.001)) * PI) if vaulting else 0.0
 
@@ -284,7 +285,7 @@ func _draw() -> void:
 		Vector2(-19.0, -46.0 + bob), Vector2(-20.0, -77.0 + bob)
 	])
 	draw_polygon(torso, PackedColorArray([jacket]))
-	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[0]]), ink, 3.2)
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[0]]), ink, 3.8)
 	var shirt_pts := PackedVector2Array([Vector2(-7.0, -87.0 + bob), Vector2(7.0, -87.0 + bob), Vector2(6.0, -45.0 + bob), Vector2(-5.0, -45.0 + bob)])
 	draw_polygon(shirt_pts, PackedColorArray([shirt]))
 	draw_polygon(PackedVector2Array([Vector2(-14.0, -86.0 + bob), Vector2(-5.0, -75.0 + bob), Vector2(-1.0, -62.0 + bob), Vector2(-10.0, -68.0 + bob)]), PackedColorArray([jacket_shadow]))
@@ -295,7 +296,7 @@ func _draw() -> void:
 	draw_line(Vector2(8.0, -48.0 + bob), Vector2(15.0, -52.0 + bob), Color(0.85, 0.72, 0.22), 2.0)
 
 	var head := Vector2(0.0, -107.0 + bob)
-	_draw_oval(head, 14.5, 17.0, skin, ink, 2.4)
+	_draw_oval(head, 14.5, 17.0, skin, ink, 2.9)
 	draw_circle(head + Vector2(-14.0, 0.0), 3.2, skin)
 	draw_circle(head + Vector2(14.0, 0.0), 3.2, skin)
 	match _variant:

@@ -238,14 +238,15 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.985, 0.98))
 	var f := float(facing)
 	var walking := _state == State.CHASE and absf(velocity.x) > 10.0
 	var vaulting := _vault_timer > 0.0
 	var stride := sin(_anim_time * 8.0) * 8.0 if walking else 0.0
 	var bob := absf(sin(_anim_time * 8.0)) * -2.5 if walking else 0.0
 	var tuck := sin((1.0 - _vault_timer / maxf(_vault_duration, 0.001)) * PI) if vaulting else 0.0
-	var ink := Color(0.025, 0.028, 0.04)
-	var skin := Color(0.72, 0.48, 0.36) if _flash_timer <= 0.0 else Color.WHITE
+	var ink := Color(0.012, 0.015, 0.028)
+	var skin := Color(0.78, 0.48, 0.34) if _flash_timer <= 0.0 else Color.WHITE
 	var skin_shadow := skin.darkened(0.23)
 	var vest := Color(0.14, 0.16, 0.2) if _flash_timer <= 0.0 else Color.WHITE
 	var vest_trim := Color(0.62, 0.11, 0.12)
@@ -285,7 +286,7 @@ func _draw() -> void:
 		Vector2(-23.0, -40.0 + bob), Vector2(-31.0, -78.0 + bob)
 	])
 	draw_polygon(torso, PackedColorArray([vest]))
-	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[0]]), ink, 4.0)
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[0]]), ink, 4.4)
 	var chest := PackedVector2Array([
 		Vector2(-20.0, -86.0 + bob), Vector2(20.0, -86.0 + bob),
 		Vector2(15.0, -55.0 + bob), Vector2(0.0, -49.0 + bob),
@@ -322,7 +323,7 @@ func _draw() -> void:
 	draw_circle(front_hand, 5.8, Color(0.58, 0.28, 0.23))
 
 	var head := Vector2(0.0, -111.0 + bob)
-	_draw_oval(head, 18.0, 19.0, skin, ink, 3.0)
+	_draw_oval(head, 18.0, 19.0, skin, ink, 3.4)
 	draw_arc(head + Vector2(0.0, -3.0), 18.0, PI, TAU, 20, Color(0.08, 0.07, 0.08), 8.0)
 	draw_line(head + Vector2(-11.0, -5.0), head + Vector2(-2.0, -4.0), ink, 3.2)
 	draw_line(head + Vector2(3.0, -4.0), head + Vector2(12.0, -5.0), ink, 3.2)

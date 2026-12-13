@@ -218,17 +218,18 @@ func _spawn_popup(pos: Vector2, msg: String, col: Color, speech: bool, dur: floa
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.985, 0.98))
 	var f := float(facing)
 	var walking := _state == State.KEEP_DISTANCE and absf(velocity.x) > 10.0
 	var vaulting := _vault_timer > 0.0
 	var stride := sin(_anim_time * 9.0) * 7.0 if walking else 0.0
 	var bob := absf(sin(_anim_time * 9.0)) * -2.0 if walking else 0.0
 	var tuck := sin((1.0 - _vault_timer / maxf(_vault_duration, 0.001)) * PI) if vaulting else 0.0
-	var ink := Color(0.025, 0.03, 0.045)
-	var hoodie := Color(0.11, 0.15, 0.22) if _flash_timer <= 0.0 else Color.WHITE
+	var ink := Color(0.012, 0.015, 0.028)
+	var hoodie := Color(0.09, 0.15, 0.27) if _flash_timer <= 0.0 else Color.WHITE
 	var hoodie_light := hoodie.lightened(0.15)
 	var pants := Color(0.1, 0.12, 0.17)
-	var skin := Color(0.76, 0.57, 0.44)
+	var skin := Color(0.82, 0.56, 0.42)
 
 	var left_knee := Vector2(-9.0 - stride, -18.0 + bob)
 	var right_knee := Vector2(9.0 + stride, -18.0 + bob)
@@ -255,7 +256,7 @@ func _draw() -> void:
 		Vector2(-17.0, -37.0 + bob), Vector2(-21.0, -67.0 + bob)
 	])
 	draw_polygon(torso, PackedColorArray([hoodie]))
-	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[0]]), ink, 3.2)
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[0]]), ink, 3.8)
 	draw_line(Vector2(-17.0, -70.0 + bob), Vector2(17.0, -70.0 + bob), hoodie_light, 1.8)
 	draw_rect(Rect2(-14.0, -60.0 + bob, 9.0, 10.0), hoodie.darkened(0.22), true)
 	draw_rect(Rect2(-14.0, -60.0 + bob, 9.0, 10.0), ink, false, 1.5)
@@ -269,7 +270,7 @@ func _draw() -> void:
 	var head := Vector2(0.0, -96.0 + bob)
 	_draw_oval(head, 18.0, 20.0, ink, ink, 2.0)
 	_draw_oval(head + Vector2(0.0, -1.0), 14.5, 17.0, hoodie.darkened(0.1), ink, 1.8)
-	_draw_oval(head + Vector2(0.0, -1.0), 11.5, 13.0, skin, ink, 1.5)
+	_draw_oval(head + Vector2(0.0, -1.0), 11.5, 13.0, skin, ink, 1.9)
 	draw_rect(Rect2(-12.0, -94.0 + bob, 24.0, 10.0), Color(0.51, 0.07, 0.12), true)
 	draw_rect(Rect2(-12.0, -94.0 + bob, 24.0, 10.0), ink, false, 1.6)
 	_draw_oval(head + Vector2(-5.0 * f, -3.0), 2.6, 1.8, Color.WHITE, ink, 0.8)
