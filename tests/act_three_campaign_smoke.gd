@@ -91,6 +91,7 @@ func _run_test() -> void:
 		_fail("The Red Hook harbor encounter should begin after the five-second delay.")
 		return
 	_advance_dialogue(story)
+	await get_tree().process_frame # Apply deferred city-platform collision changes before inspecting the arena.
 	if main._act_three_segment_active or not main._venom_boss_active or not is_instance_valid(main._venom_boss):
 		_fail("The harbor intro should hand off to a live, playable Venom boss encounter.")
 		return
