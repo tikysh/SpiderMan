@@ -63,7 +63,7 @@ func _run_test() -> void:
 	if _act_two_finish_count != 1 or story._stage != story.Stage.ACT_TWO_CARD or not story._return_city_button.visible:
 		_fail("Eddie's investigation should end on a visible Act II return card.")
 		return
-	story._return_city_button.emit_signal("pressed")
+	await _click_return_button(story)
 	if _act_two_finish_count != 2:
 		_fail("Eddie's investigation should return to the city with the return button.")
 		return
@@ -175,6 +175,26 @@ func _on_act_two_story_finished() -> void:
 
 func _on_bugle_story_finished() -> void:
 	_bugle_finish_count += 1
+
+
+func _click_return_button(story) -> void:
+	await get_tree().process_frame
+	var button: Button = story._return_city_button
+	var center: Vector2 = button.get_global_rect().get_center()
+	var pressed := InputEventMouseButton.new()
+	pressed.button_index = MOUSE_BUTTON_LEFT
+	pressed.pressed = true
+	pressed.position = center
+	pressed.global_position = center
+	story.get_viewport().push_input(pressed)
+	await get_tree().process_frame
+	var released := InputEventMouseButton.new()
+	released.button_index = MOUSE_BUTTON_LEFT
+	released.pressed = false
+	released.position = center
+	released.global_position = center
+	story.get_viewport().push_input(released)
+	await get_tree().process_frame
 
 
 func _fail(message: String) -> void:

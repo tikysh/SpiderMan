@@ -59,12 +59,14 @@ func _run_test() -> void:
 		return
 
 	story._venom_bugle_finished_emitted = false
-	story._return_city_button.emit_signal("pressed")
+	story._enter_stage(story.Stage.BUGLE_EXIT)
+	await _click_return_button(story)
 	if _finish_count != 2:
-		_fail("The visible return button should immediately leave the Bugle.")
+		_fail("A real GUI click on the visible return button should leave the Bugle.")
 		return
 
 	story._venom_bugle_finished_emitted = false
+	story._enter_stage(story.Stage.BUGLE_EXIT)
 	var enter := InputEventKey.new()
 	enter.keycode = KEY_ENTER
 	enter.pressed = true
@@ -74,20 +76,38 @@ func _run_test() -> void:
 		return
 
 	story._venom_bugle_finished_emitted = false
-	var mouse := InputEventMouseButton.new()
-	mouse.button_index = MOUSE_BUTTON_LEFT
-	mouse.pressed = true
-	story._input(mouse)
+	story._enter_stage(story.Stage.BUGLE_EXIT)
+	await _click_return_button(story)
 	if _finish_count != 4:
-		_fail("Left click should immediately return to the city.")
+		_fail("The return button should continue receiving real GUI clicks after re-entry.")
 		return
 
-	print("VENOM / DAILY BUGLE RETURN TEST PASSED: full story route, timed handoff, Enter and mouse fallback.")
+	print("VENOM / DAILY BUGLE RETURN TEST PASSED: full story route, timer, keyboard and real GUI button clicks.")
 	get_tree().quit(0)
 
 
 func _on_bugle_finished() -> void:
 	_finish_count += 1
+
+
+func _click_return_button(story) -> void:
+	await get_tree().process_frame
+	var button: Button = story._return_city_button
+	var center: Vector2 = button.get_global_rect().get_center()
+	var pressed := InputEventMouseButton.new()
+	pressed.button_index = MOUSE_BUTTON_LEFT
+	pressed.pressed = true
+	pressed.position = center
+	pressed.global_position = center
+	story.get_viewport().push_input(pressed)
+	await get_tree().process_frame
+	var released := InputEventMouseButton.new()
+	released.button_index = MOUSE_BUTTON_LEFT
+	released.pressed = false
+	released.position = center
+	released.global_position = center
+	story.get_viewport().push_input(released)
+	await get_tree().process_frame
 
 
 func _fail(message: String) -> void:

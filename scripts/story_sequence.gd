@@ -471,12 +471,16 @@ func _build_ui() -> void:
 	_return_city_button = Button.new()
 	_return_city_button.name = "ReturnToCityButton"
 	_return_city_button.text = "ВЕРНУТЬСЯ В ГОРОД"
-	_return_city_button.position = Vector2(824.0, 116.0)
+	# Keep this control at the story root, above the dialogue panel. Mouse input
+	# is handled by Button._gui_input, never by a global click interceptor.
+	_return_city_button.position = Vector2(VIEW_SIZE.x - 428.0, VIEW_SIZE.y - 54.0)
 	_return_city_button.size = Vector2(352.0, 34.0)
+	_return_city_button.z_index = 120
+	_return_city_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_return_city_button.visible = false
 	_return_city_button.focus_mode = Control.FOCUS_ALL
 	_return_city_button.pressed.connect(_finish_returnable_story)
-	_dialogue_panel.add_child(_return_city_button)
+	add_child(_return_city_button)
 
 	_alert_back = ColorRect.new()
 	_alert_back.position = Vector2(34.0, 108.0)
@@ -584,12 +588,8 @@ func _build_debug_panel() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mouse_event := event as InputEventMouseButton
-		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT and _is_returnable_stage():
-			_finish_returnable_story()
-			get_viewport().set_input_as_handled()
-		return
+	# Leave mouse events to the actual return Button. Consuming them in _input
+	# runs before Control._gui_input and can prevent the Button from receiving clicks.
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey

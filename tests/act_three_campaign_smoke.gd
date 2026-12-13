@@ -56,8 +56,7 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_THREE_SEGMENT_DONE or not story._return_city_button.visible:
 		_fail("The rooftop chase should expose a visible return-to-city control.")
 		return
-	story._return_city_button.emit_signal("pressed")
-	await get_tree().process_frame
+	await _click_return_button(story)
 	if main._act_three_segment_active or not main.player.visible or not main.player.is_processing():
 		_fail("Finishing the chase chapter should reliably restore Peter and city control.")
 		return
@@ -118,8 +117,7 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_THREE_SEGMENT_DONE or not story._return_city_button.visible:
 		_fail("The final debrief should expose a visible, clickable return-to-city control.")
 		return
-	story._return_city_button.emit_signal("pressed")
-	await get_tree().process_frame
+	await _click_return_button(story)
 	if main._act_three_segment_active or not main.player.visible or main.player.is_dead:
 		_fail("The final debrief should return a live, controllable Peter to the city.")
 		return
@@ -158,6 +156,26 @@ func _press_chase_action(story, action_name: String) -> void:
 	Input.action_press(action_name)
 	story._process(0.016)
 	Input.action_release(action_name)
+
+
+func _click_return_button(story) -> void:
+	await get_tree().process_frame
+	var button: Button = story._return_city_button
+	var center: Vector2 = button.get_global_rect().get_center()
+	var pressed := InputEventMouseButton.new()
+	pressed.button_index = MOUSE_BUTTON_LEFT
+	pressed.pressed = true
+	pressed.position = center
+	pressed.global_position = center
+	story.get_viewport().push_input(pressed)
+	await get_tree().process_frame
+	var released := InputEventMouseButton.new()
+	released.button_index = MOUSE_BUTTON_LEFT
+	released.pressed = false
+	released.position = center
+	released.global_position = center
+	story.get_viewport().push_input(released)
+	await get_tree().process_frame
 
 
 func _fail(message: String) -> void:
