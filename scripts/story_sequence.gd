@@ -2,7 +2,7 @@ extends Control
 
 signal act_one_started
 
-enum Stage { PLAZA, SWING_AWAY, PETER_ROOFTOP, LOBBY, OFFICE, LAB, EVENING, NIGHT_ENTRY, STEALTH, TANK_BREAK, PANIC, ESCAPE, ACT_ONE }
+enum Stage { PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB, EVENING, NIGHT_ENTRY, STEALTH, TANK_BREAK, PANIC, ESCAPE, ACT_ONE }
 
 const STAGE_STEALTH := Stage.STEALTH
 const STAGE_TANK_BREAK := Stage.TANK_BREAK
@@ -224,7 +224,9 @@ func _process(delta: float) -> void:
 			Stage.SWING_AWAY:
 				if _stage_timer >= 3.25: _enter_stage(Stage.PETER_ROOFTOP)
 			Stage.PETER_ROOFTOP:
-				if _stage_timer >= 4.7: _enter_stage(Stage.LOBBY)
+				if _stage_timer >= 4.7: _enter_stage(Stage.RETURN_TO_OSCORP)
+			Stage.RETURN_TO_OSCORP:
+				if _stage_timer >= 2.9: _enter_stage(Stage.LOBBY)
 			Stage.EVENING:
 				if _stage_timer >= 2.9: _enter_stage(Stage.NIGHT_ENTRY)
 			Stage.STEALTH:
@@ -330,6 +332,11 @@ func _enter_stage(next_stage: Stage) -> void:
 			_play_story_sfx("cloth", 0.02, -12.0)
 			_mission_label.visible = true
 			_mission_label.text = "КРЫША СОСЕДНЕГО ДОМА  |  Питер снимает костюм"
+		Stage.RETURN_TO_OSCORP:
+			_play_story_sfx("web_swing", 0.03, -8.0)
+			_play_story_sfx("web_release", 0.04, -15.0)
+			_mission_label.visible = true
+			_mission_label.text = "ПИТЕР ПАРКЕР  |  ВОЗВРАЩАЕТСЯ В OSCORP"
 		Stage.LOBBY:
 			_play_story_sfx("door_open", 0.04, -9.0)
 			_set_story_ambience("city")
@@ -582,6 +589,98 @@ func _draw_neighbor_roof() -> void:
 		draw_rect(Rect2(720,487,106,65),Color(0.006,0.012,0.025),false,4.0)
 		draw_rect(Rect2(738,500,68,38),Color(0.08,0.13,0.19))
 		draw_string(ThemeDB.fallback_font,Vector2(730,477),"BACKPACK",HORIZONTAL_ALIGNMENT_LEFT,-1.0,13,Color(0.72,0.83,0.92))
+
+
+func _draw_peter_return_swing() -> void:
+	_draw_city_backdrop(Color(0.06, 0.10, 0.20), Color(0.30, 0.16, 0.22))
+	# Oscorp is now the destination. Peter is already in civilian clothes;
+	# a second web arc carries him toward its upper entrance.
+	draw_polygon(PackedVector2Array([
+		Vector2(890, 76), Vector2(1155, 76), Vector2(1210, 558), Vector2(825, 558)
+	]), PackedColorArray([Color(0.025, 0.075, 0.12)]))
+	draw_polyline(PackedVector2Array([
+		Vector2(890, 76), Vector2(1155, 76), Vector2(1210, 558), Vector2(825, 558), Vector2(890, 76)
+	]), Color(0.006, 0.012, 0.026), 7.0)
+	for x in [920.0, 990.0, 1060.0, 1130.0]:
+		draw_line(Vector2(x, 90), Vector2(x - 24, 555), Color(0.27, 0.49, 0.6, 0.7), 4.0)
+	for y in [190.0, 290.0, 390.0]:
+		draw_line(Vector2(868, y), Vector2(1185, y), Color(0.2, 0.4, 0.52, 0.6), 3.0)
+	draw_rect(Rect2(924, 125, 220, 57), Color(0.02, 0.045, 0.075))
+	draw_rect(Rect2(924, 125, 220, 57), Color(0.006, 0.012, 0.026), false, 4.0)
+	draw_string(ThemeDB.fallback_font, Vector2(956, 164), "OSCORP", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 32, Color(0.55, 0.88, 0.98))
+	draw_rect(Rect2(0, 558, 1280, 162), Color(0.12, 0.14, 0.18))
+	draw_line(Vector2(0, 558), Vector2(1280, 558), Color(0.006, 0.012, 0.025), 6.0)
+
+	var t := clampf(_stage_timer / 2.9, 0.0, 1.0)
+	var pos := Vector2(185.0 + t * 830.0, 440.0 - sin(t * PI) * 270.0)
+	var angle := lerpf(-0.55, 0.32, t)
+	var hand := pos + Vector2(28.0, -49.0).rotated(angle)
+	var anchor := Vector2(1070.0 + sin(t * PI) * 75.0, -24.0)
+	var control := (hand + anchor) * 0.5 + Vector2(-60.0, 18.0)
+	var rope := PackedVector2Array()
+	for i in range(17):
+		var k := float(i) / 16.0
+		rope.append(hand.lerp(control, k).lerp(control.lerp(anchor, k), k))
+	draw_polyline(rope, Color(0.005, 0.012, 0.025), 5.0)
+	draw_polyline(rope, Color(0.94, 0.97, 1.0), 2.2)
+	_draw_peter_swing_pose(pos, angle, 1.0, t)
+	for i in range(5):
+		var y := 335.0 + float(i) * 35.0
+		draw_line(Vector2(600.0 - float(i) * 18.0, y), Vector2(770.0, y - 25.0), Color(0.85, 0.92, 1.0, 0.20), 2.0)
+
+
+func _draw_peter_swing_pose(position: Vector2, angle: float, scale: float, progress: float) -> void:
+	draw_set_transform(position, angle, Vector2(scale, scale))
+	var ink := Color(0.012, 0.018, 0.03)
+	var jacket := Color(0.12, 0.17, 0.23)
+	var jacket_light := Color(0.23, 0.30, 0.38)
+	var pants := Color(0.08, 0.11, 0.17)
+	var skin := Color(0.85, 0.64, 0.51)
+	var hip := Vector2(0, -39)
+	var shoulder := Vector2(0, -77)
+	var rear_knee := Vector2(-19.0 - sin(progress * PI) * 4.0, -27.0)
+	var rear_foot := Vector2(-31.0, -18.0)
+	var front_knee := Vector2(17.0, -34.0 + sin(progress * PI) * 5.0)
+	var front_foot := Vector2(29.0, -24.0)
+	_draw_limb(hip + Vector2(-4, 0), rear_knee, pants, ink, 10.5)
+	_draw_limb(rear_knee, rear_foot, pants, ink, 8.5)
+	_draw_boot(rear_foot, ink)
+	_draw_limb(hip + Vector2(4, 0), front_knee, pants, ink, 10.5)
+	_draw_limb(front_knee, front_foot, pants, ink, 8.5)
+	_draw_boot(front_foot, ink)
+
+	var torso := PackedVector2Array([
+		Vector2(-15, -81), Vector2(15, -81), Vector2(12, -43), Vector2(-12, -43)
+	])
+	draw_polygon(torso, PackedColorArray([jacket]))
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[0]]), ink, 3.0)
+	draw_polygon(PackedVector2Array([
+		Vector2(-7, -78), Vector2(7, -78), Vector2(5, -46), Vector2(-5, -46)
+	]), PackedColorArray([Color(0.48, 0.55, 0.62)]))
+	draw_line(Vector2(-11, -78), Vector2(-6, -45), jacket_light, 2.0)
+	draw_line(Vector2(11, -78), Vector2(6, -45), jacket_light, 2.0)
+
+	var trailing_shoulder := Vector2(-8, -75)
+	var trailing_elbow := trailing_shoulder + Vector2(-16, -2)
+	var trailing_hand := trailing_elbow + Vector2(-17, -8)
+	_draw_limb(trailing_shoulder, trailing_elbow, jacket, ink, 8.0)
+	_draw_limb(trailing_elbow, trailing_hand, jacket_light, ink, 6.8)
+	draw_circle(trailing_hand, 3.8, skin)
+	var web_shoulder := Vector2(8, -75)
+	var web_elbow := web_shoulder + Vector2(13, -20)
+	var web_hand := web_elbow + Vector2(11, -25)
+	_draw_limb(web_shoulder, web_elbow, jacket_light, ink, 8.5)
+	_draw_limb(web_elbow, web_hand, jacket, ink, 7.0)
+	draw_circle(web_hand, 4.0, skin)
+	_draw_oval(Vector2(2, -96), 12.0, 14.0, skin, ink, 2.4)
+	draw_polygon(PackedVector2Array([
+		Vector2(-11, -98), Vector2(-10, -110), Vector2(-4, -115),
+		Vector2(4, -113), Vector2(12, -105), Vector2(10, -99),
+		Vector2(3, -104), Vector2(-4, -102)
+	]), PackedColorArray([Color(0.16, 0.085, 0.045)]))
+	draw_line(Vector2(-6, -96), Vector2(-1, -97), ink, 1.5)
+	draw_line(Vector2(3, -97), Vector2(8, -96), ink, 1.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_lobby() -> void:

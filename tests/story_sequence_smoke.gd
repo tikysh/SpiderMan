@@ -34,6 +34,10 @@ func _run_test() -> void:
 	if story._dialogue_active or story._stage != story.Stage.PETER_ROOFTOP:
 		_fail("Peter's rooftop costume change should be an animated scene.")
 		return
+	story._enter_stage(story.Stage.RETURN_TO_OSCORP)
+	if story._dialogue_active or story._stage != story.Stage.RETURN_TO_OSCORP:
+		_fail("Peter's civilian web-swing return to Oscorp did not initialize.")
+		return
 
 	story._enter_stage(story.Stage.OFFICE)
 	if not story._dialogue_active or story._dialogue_lines.size() < 6:

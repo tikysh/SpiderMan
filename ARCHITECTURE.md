@@ -155,7 +155,7 @@ Workflow **`.github/workflows/build-windows.yml`** запускается при
    - `tests/doc_ock_smoke.tscn` — загрузка босса, интерфейс боя, урон и эффект паутины;
    - `tests/boss_flow_smoke.tscn` — подключение босса, активного героя и HUD из основной сцены;
    - `tests/story_sequence_smoke.tscn` — сюжетная последовательность: площадь Oscorp, крыша, кабинет, лаборатория, стелс и акт I;
-   - `tests/story_sequence_smoke.tscn` — сюжетная последовательность, площадка Oscorp, переход на крышу, lab, стелс и акт I;
+   - `tests/story_sequence_smoke.tscn` — сюжетная последовательность, площадка Oscorp, переодевание на крыше, обратный паутинный пролёт, lab, стелс и акт I;
    - `tests/story_sequence_smoke.tscn` — начальные диалоги, переход к ночному проникновению, доступность резервуара и финальный титр Акта I;
 5. экспортирует Windows Desktop в `build/windows/` и загружает артефакт `SpiderMan-Win64`.
 
