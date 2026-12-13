@@ -475,7 +475,7 @@ func _build_ui() -> void:
 	_return_city_button.size = Vector2(352.0, 34.0)
 	_return_city_button.visible = false
 	_return_city_button.focus_mode = Control.FOCUS_ALL
-	_return_city_button.pressed.connect(_finish_venom_bugle_story)
+	_return_city_button.pressed.connect(_finish_returnable_story)
 	_dialogue_panel.add_child(_return_city_button)
 
 	_alert_back = ColorRect.new()
@@ -586,8 +586,8 @@ func _build_debug_panel() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
-		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT and _stage == Stage.BUGLE_EXIT:
-			_finish_venom_bugle_story()
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT and _is_returnable_stage():
+			_finish_returnable_story()
 			get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventKey:
@@ -601,9 +601,23 @@ func _input(event: InputEvent) -> void:
 	elif key_event.keycode == KEY_ESCAPE and is_instance_valid(_debug_panel) and _debug_panel.visible:
 		_toggle_debug_panel()
 		get_viewport().set_input_as_handled()
-	elif _stage == Stage.BUGLE_EXIT and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]:
-		_finish_venom_bugle_story()
+	elif _is_returnable_stage() and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]:
+		_finish_returnable_story()
 		get_viewport().set_input_as_handled()
+
+
+func _is_returnable_stage() -> bool:
+	return _stage in [Stage.BUGLE_EXIT, Stage.ACT_TWO_CARD, Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE]
+
+
+func _finish_returnable_story() -> void:
+	match _stage:
+		Stage.BUGLE_EXIT:
+			_finish_venom_bugle_story()
+		Stage.ACT_TWO_CARD:
+			_finish_act_two_segment()
+		Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE:
+			_finish_act_three_segment()
 
 
 func _toggle_debug_panel() -> void:
@@ -848,7 +862,7 @@ func _process(delta: float) -> void:
 			Stage.ACT_THREE_CHASE:
 				_process_act_three_chase(delta)
 			Stage.ACT_THREE_SEGMENT_DONE:
-				if _stage_timer >= 0.28:
+				if _stage_timer >= 3.0:
 					_finish_act_three_segment()
 	queue_redraw()
 
@@ -938,6 +952,7 @@ func _finish_venom_bugle_story() -> void:
 		return
 	_venom_bugle_finished_emitted = true
 	_dialogue_active = false
+	_return_city_button.visible = false
 	_dialogue_panel.visible = false
 	_mission_label.visible = false
 	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
@@ -948,8 +963,9 @@ func _finish_act_two_segment() -> void:
 	if _act_two_finished_emitted:
 		return
 	_act_two_finished_emitted = true
+	_return_city_button.visible = false
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
-	_prompt_label.text = "ВОЗВРАТ В ГОРОД"
+	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
 	act_two_story_finished.emit()
 
 
@@ -957,8 +973,10 @@ func _finish_act_three_segment() -> void:
 	if _act_three_finished_emitted:
 		return
 	_act_three_finished_emitted = true
+	_return_city_button.visible = false
+	_dialogue_active = false
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
-	_prompt_label.text = "ВОЗВРАТ В ГОРОД"
+	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
 	act_three_story_finished.emit()
 
 
@@ -1266,7 +1284,11 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
 			_typewriter_last_tick = 0
-			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — продолжить"
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — ВЕРНУТЬСЯ В ГОРОД"
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_return_city_button.visible = true
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
 		Stage.ACT_THREE_TRAIL:
@@ -1299,8 +1321,17 @@ func _enter_stage(next_stage: Stage) -> void:
 			_begin_dialogue(Stage.ACT_THREE_AFTER_HARBOR, ACT_THREE_AFTER_HARBOR_LINES, Stage.ACT_THREE_SEGMENT_DONE)
 		Stage.ACT_THREE_SEGMENT_DONE:
 			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "ПОСЛЕ RED HOOK"
+			_dialogue_full_text = "Питер возвращается в Нью-Йорк. Но Эдди Брок и симбиот всё ещё где-то там."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = _dialogue_full_text.length()
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — ВЕРНУТЬСЯ В ГОРОД"
+			_return_city_button.visible = true
 			_mission_label.visible = false
-			_dialogue_panel.visible = false
 			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
@@ -1319,7 +1350,11 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
 			_typewriter_last_tick = 0
-			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — вернуться в город"
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — ВЕРНУТЬСЯ В ГОРОД"
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_return_city_button.visible = true
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
 

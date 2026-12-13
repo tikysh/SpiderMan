@@ -78,6 +78,8 @@ var _act_three_started := false
 var _act_three_frozen_enemies: Array[Node2D] = []
 var _act_three_events_completed := 0
 var _act_three_campaign_complete := false
+var _act_three_active_part := ""
+var _act_three_return_watchdog := 0.0
 var _venom_boss_active := false
 var _venom_boss: CharacterBody2D = null
 var _venom_boss_hud: Control = null
@@ -319,6 +321,22 @@ func _process(delta: float) -> void:
 				_on_venom_bugle_story_finished()
 		else:
 			_bugle_exit_watchdog = 0.0
+	if _act_three_segment_active:
+		if is_instance_valid(_street_story):
+			if _street_story._stage == _street_story.Stage.ACT_THREE_SEGMENT_DONE:
+				_act_three_return_watchdog += delta
+				if _act_three_return_watchdog >= 5.5:
+					# Last-resort recovery if the story node stops processing before emitting.
+					_on_act_three_hunt_finished()
+			else:
+				_act_three_return_watchdog = 0.0
+		else:
+			_act_three_return_watchdog += delta
+			if _act_three_return_watchdog >= 1.0:
+				# A missing story node must never leave the player frozen.
+				_on_act_three_hunt_finished()
+	else:
+		_act_three_return_watchdog = 0.0
 	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview:
 		_act_two_intro_timer -= delta
 		if _act_two_intro_timer <= 0.0:
@@ -776,6 +794,8 @@ func _start_act_three_hunt() -> void:
 func _start_act_three_segment(part: String) -> void:
 	if _act_three_segment_active or _venom_boss_active or not is_instance_valid(player):
 		return
+	_act_three_active_part = part
+	_act_three_return_watchdog = 0.0
 	_act_three_segment_active = true
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
 		_city_events.set_enabled(false)
@@ -827,11 +847,13 @@ func _restore_venom_frozen_enemies() -> void:
 func _on_act_three_hunt_finished() -> void:
 	if not _act_three_segment_active:
 		return
-	var completed_part := "hunt"
+	var completed_part := _act_three_active_part if not _act_three_active_part.is_empty() else "hunt"
 	if is_instance_valid(_street_story):
 		completed_part = str(_street_story.get("_act_three_part"))
 		_street_story.queue_free()
 	_street_story = null
+	_act_three_active_part = ""
+	_act_three_return_watchdog = 0.0
 	_restore_act_three_enemies()
 	if is_instance_valid(player):
 		player.visible = true
@@ -850,6 +872,7 @@ func _on_act_three_hunt_finished() -> void:
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.player = player
 		_city_events.set_enabled(true)
 	wave_label.text = "АКТ III  •  ДАННЫЕ СОХРАНЕНЫ" if completed_part == "after_harbor" else "АКТ III  •  ОХОТА ПРОДОЛЖАЕТСЯ"
 	SoundFX.set_music_theme("heroic_city")
@@ -1065,6 +1088,7 @@ func _on_act_two_segment_finished() -> void:
 			_act_two_progress = 4
 	_act_two_part = ""
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.player = player
 		_city_events.set_enabled(true)
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	if is_instance_valid(player):
@@ -1152,6 +1176,9 @@ func _on_venom_bugle_story_finished() -> void:
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.player = player
+		_city_events.set_enabled(true)
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	if is_instance_valid(player):

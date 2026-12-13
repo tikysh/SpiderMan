@@ -112,7 +112,10 @@ func _run_test() -> void:
 		_fail("The post-fight dialogue should begin after Venom escapes.")
 		return
 	_advance_dialogue(story)
-	story._process(0.30)
+	if story._stage != story.Stage.ACT_THREE_SEGMENT_DONE or not story._return_city_button.visible:
+		_fail("The final debrief should expose a visible, clickable return-to-city control.")
+		return
+	story._return_city_button.emit_signal("pressed")
 	await get_tree().process_frame
 	if main._act_three_segment_active or not main.player.visible or main.player.is_dead:
 		_fail("The final debrief should return a live, controllable Peter to the city.")
