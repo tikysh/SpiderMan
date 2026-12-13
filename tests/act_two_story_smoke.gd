@@ -43,8 +43,14 @@ func _run_test() -> void:
 		return
 	for i in range(home_line_count - 1):
 		story._advance_dialogue()
-	if _act_two_finish_count != 1 or story._stage == story.Stage.ACT_TWO_CARD:
-		_fail("Peter's home scene should return directly to the city without an Act II card.")
+	if _act_two_finish_count != 0 or story._stage != story.Stage.ACT_TWO_CARD or not story._return_city_button.visible:
+		_fail("Peter's home scene should end on a visible Act II return card.")
+		return
+	Input.action_press("confirm")
+	story._process(0.016)
+	Input.action_release("confirm")
+	if _act_two_finish_count != 1:
+		_fail("The Peter/Venom return card should return to the city with Enter.")
 		return
 
 	story.start_act_two_story("eddie")
@@ -54,8 +60,12 @@ func _run_test() -> void:
 	var eddie_line_count: int = story._dialogue_lines.size()
 	for i in range(eddie_line_count):
 		story._advance_dialogue()
-	if _act_two_finish_count != 2 or story._stage == story.Stage.ACT_TWO_CARD:
-		_fail("Eddie's investigation should return directly to the city without an Act II card.")
+	if _act_two_finish_count != 1 or story._stage != story.Stage.ACT_TWO_CARD or not story._return_city_button.visible:
+		_fail("Eddie's investigation should end on a visible Act II return card.")
+		return
+	story._return_city_button.emit_signal("pressed")
+	if _act_two_finish_count != 2:
+		_fail("Eddie's investigation should return to the city with the return button.")
 		return
 
 	story.start_act_two_story("harry")
@@ -65,8 +75,15 @@ func _run_test() -> void:
 	var harry_line_count: int = story._dialogue_lines.size()
 	for i in range(harry_line_count):
 		story._advance_dialogue()
-	if _act_two_finish_count != 3 or story._stage == story.Stage.ACT_TWO_CARD:
-		_fail("Harry's confrontation should return directly to the city without an Act II card.")
+	if _act_two_finish_count != 2 or story._stage != story.Stage.ACT_TWO_CARD or not story._return_city_button.visible:
+		_fail("Harry's confrontation should end on a visible Act II return card.")
+		return
+	var enter_harry := InputEventKey.new()
+	enter_harry.keycode = KEY_ENTER
+	enter_harry.pressed = true
+	story._input(enter_harry)
+	if _act_two_finish_count != 3:
+		_fail("Harry's conversation should return to the city with Enter.")
 		return
 
 	story.start_act_two_story("church")
