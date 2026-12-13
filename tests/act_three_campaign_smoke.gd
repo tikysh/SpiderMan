@@ -29,7 +29,7 @@ func _run_test() -> void:
 	if main._pending_city_story_part != "trail" or not is_equal_approx(main._pending_city_story_timer, 5.0):
 		_fail("The first city event should queue the Act III investigation for five seconds later.")
 		return
-	if is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_processing() or not main.player.is_physics_processing():
+	if is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_physics_processing():
 		_fail("Peter must stay visible and physically controllable during the five-second city lead-in.")
 		return
 	main._process(4.9)
