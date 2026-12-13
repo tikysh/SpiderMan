@@ -1,0 +1,51 @@
+extends Node
+
+const MainScene := preload("res://scenes/main.tscn")
+
+
+func _ready() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var main := MainScene.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	main._start_with_hero("spider_man")
+	await get_tree().process_frame
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	await get_tree().process_frame
+
+	main._activate_open_world()
+	if not is_instance_valid(main._city_events):
+		_fail("The free city should create its standalone random-event director.")
+		return
+	var manager: Node2D = main._city_events
+	manager.set_enabled(true)
+	manager._offer_event()
+	manager._event_x = main.player.global_position.x
+	manager._process(0.1)
+	if not manager._event_active or manager._event_enemies.size() < 3:
+		_fail("Approaching a city-event marker should spawn a distinct street encounter.")
+		return
+
+	var spawned := manager._event_enemies.duplicate()
+	for enemy in spawned:
+		if is_instance_valid(enemy):
+			enemy.take_hit(9999, Vector2.ZERO, true)
+	if manager._event_active:
+		_fail("Defeating the event enemies should complete the encounter.")
+		return
+	if main.city_reputation != 1 or main.score < 300:
+		_fail("A completed city event should reward score and increase city reputation.")
+		return
+
+	print("RANDOM CITY EVENTS TEST PASSED: event marker, enemy encounter, completion reward and city reputation.")
+	get_tree().quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	get_tree().quit(1)

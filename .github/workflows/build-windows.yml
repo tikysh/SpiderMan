@@ -56,6 +56,15 @@ jobs:
       - name: Test Web Swing and Open City
         run: timeout 30s godot --headless --path . res://tests/web_swing_smoke.tscn
 
+      - name: Test Symbiote Rage System
+        run: timeout 30s godot --headless --path . res://tests/symbiote_rage_smoke.tscn
+
+      - name: Test Random City Events
+        run: timeout 30s godot --headless --path . res://tests/random_city_events_smoke.tscn
+
+      - name: Test Act II Story
+        run: timeout 30s godot --headless --path . res://tests/act_two_story_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 

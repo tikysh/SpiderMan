@@ -11,6 +11,7 @@ const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
+const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -55,6 +56,22 @@ var _street_story: Control = null
 var _last_gang_enemy: CharacterBody2D = null
 var _debug_story_preview: bool = false
 var _debug_frozen_enemies: Array[Node2D] = []
+var _city_events = null
+var _world_event_label: Label
+var _news_headline_label: Label
+var _rage_label: Label
+var _rage_back: ColorRect
+var _rage_fill: ColorRect
+var _news_headline_timer := 0.0
+var _world_event_timer := 0.0
+var city_reputation := 0
+var _act_two_intro_pending := false
+var _act_two_intro_timer := 0.0
+var _act_two_segment_active := false
+var _act_two_part := ""
+var _act_two_progress := 0
+var _act_two_events_completed := 0
+var _act_two_frozen_enemies: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -65,6 +82,54 @@ func _ready() -> void:
 	camera.global_position = Vector2(540.0, 440.0)
 	street_art.set("camera_ref", camera)
 	_spawn_street_props()
+	_build_extra_hud()
+
+
+func _build_extra_hud() -> void:
+	_rage_label = Label.new()
+	_rage_label.position = Vector2(0.0, 132.0)
+	_rage_label.size = Vector2(320.0, 23.0)
+	_rage_label.add_theme_font_size_override("font_size", 15)
+	_rage_label.add_theme_color_override("font_color", Color(0.82, 0.87, 0.96))
+	_rage_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_rage_label.add_theme_constant_override("outline_size", 4)
+	_rage_label.text = "ЯРОСТЬ СИМБИОТА: 0%"
+	_rage_label.visible = false
+	$HUD/TopLeft.add_child(_rage_label)
+
+	_rage_back = ColorRect.new()
+	_rage_back.position = Vector2(0.0, 156.0)
+	_rage_back.size = Vector2(240.0, 10.0)
+	_rage_back.color = Color(0.045, 0.05, 0.075, 0.96)
+	_rage_back.visible = false
+	$HUD/TopLeft.add_child(_rage_back)
+	_rage_fill = ColorRect.new()
+	_rage_fill.position = Vector2(3.0, 3.0)
+	_rage_fill.size = Vector2(234.0, 4.0)
+	_rage_fill.color = Color(0.12, 0.48, 0.82)
+	_rage_back.add_child(_rage_fill)
+
+	_world_event_label = Label.new()
+	_world_event_label.position = Vector2(210.0, 78.0)
+	_world_event_label.size = Vector2(860.0, 34.0)
+	_world_event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_world_event_label.add_theme_font_size_override("font_size", 20)
+	_world_event_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.36))
+	_world_event_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_world_event_label.add_theme_constant_override("outline_size", 5)
+	_world_event_label.visible = false
+	hud_layer.add_child(_world_event_label)
+
+	_news_headline_label = Label.new()
+	_news_headline_label.position = Vector2(210.0, 116.0)
+	_news_headline_label.size = Vector2(860.0, 30.0)
+	_news_headline_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_news_headline_label.add_theme_font_size_override("font_size", 15)
+	_news_headline_label.add_theme_color_override("font_color", Color(0.78, 0.88, 0.98))
+	_news_headline_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_news_headline_label.add_theme_constant_override("outline_size", 4)
+	_news_headline_label.visible = false
+	hud_layer.add_child(_news_headline_label)
 
 
 func _on_pick_spider() -> void:
@@ -96,6 +161,11 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	player.died.connect(_on_player_died)
 	add_child(player)
 	player.set_initial_state(hp_ratio, start_hype)
+	if player.has_signal("rage_changed"):
+		player.rage_changed.connect(_on_player_rage_changed)
+		_on_player_rage_changed(0, 100, false)
+	else:
+		_set_rage_hud_visible(false)
 	if _boss_active and is_instance_valid(_boss):
 		_boss.target_player = player
 	_update_hero_ui()
@@ -111,6 +181,27 @@ func _update_hero_ui() -> void:
 	else:
 		hero_label.text = "IRON MAN  [Tab: Сменить]"
 		controls_hint.text = "A/D: Бег | W/Space (удерж.): Полёт | J/ЛКМ: Комбо | K/ПКМ: Репульсор | Shift: Таран | E: Бросок/Ракета | F: UNIBEAM"
+	_set_rage_hud_visible(current_hero_id == "spider_man" and is_instance_valid(player) and bool(player.get("symbiote_suit")))
+
+
+func _set_rage_hud_visible(visible: bool) -> void:
+	if is_instance_valid(_rage_label):
+		_rage_label.visible = visible
+	if is_instance_valid(_rage_back):
+		_rage_back.visible = visible
+
+
+func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
+	if not is_instance_valid(_rage_label) or not is_instance_valid(_rage_fill):
+		return
+	var has_symbiote := is_instance_valid(player) and current_hero_id == "spider_man" and bool(player.get("symbiote_suit"))
+	_set_rage_hud_visible(has_symbiote)
+	if not has_symbiote:
+		return
+	var ratio := clampf(float(rage) / float(maxi(1, max_rage)), 0.0, 1.0)
+	_rage_label.text = "ЯРОСТЬ СИМБИОТА: %d%%  %s" % [rage, "• СРЫВ КОНТРОЛЯ" if dangerous else ""]
+	_rage_fill.size.x = 234.0 * ratio
+	_rage_fill.color = Color(0.88, 0.14, 0.16) if dangerous else Color(0.12, 0.48, 0.82)
 
 
 func _input(event: InputEvent) -> void:
@@ -119,7 +210,7 @@ func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_F10:
 		return
-	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started:
+	if _open_world_active and not _debug_story_preview and not _first_venom_scene_started and not _act_two_segment_active:
 		_open_openworld_debug_panel()
 
 
@@ -141,11 +232,17 @@ func _open_openworld_debug_panel() -> void:
 	$HUD/TopRight.visible = false
 	$HUD/TopCenter.visible = false
 	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
 	_street_story = StorySequenceScene.instantiate() as Control
 	_street_story.name = "WorldDeveloperPreview"
 	_street_story.symbiote_patrol_started.connect(_on_debug_preview_finished)
 	_street_story.venom_bugle_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_two_story_finished.connect(_on_debug_preview_finished)
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
+	_street_story.act_two_story_finished.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
 
@@ -174,6 +271,7 @@ func _on_debug_preview_finished() -> void:
 	$HUD/ControlsHint.visible = true
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
+	_update_hero_ui()
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0,-110.0)
 
@@ -187,6 +285,22 @@ func _process(delta: float) -> void:
 			_start_with_hero("spider_man")
 		elif Input.is_action_just_pressed("select_2"):
 			_start_with_hero("iron_man")
+		return
+
+	if _news_headline_timer > 0.0:
+		_news_headline_timer = maxf(0.0, _news_headline_timer - delta)
+		if _news_headline_timer <= 0.0 and is_instance_valid(_news_headline_label):
+			_news_headline_label.visible = false
+	if _world_event_timer > 0.0:
+		_world_event_timer = maxf(0.0, _world_event_timer - delta)
+		if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
+			_world_event_label.visible = false
+	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview:
+		_act_two_intro_timer -= delta
+		if _act_two_intro_timer <= 0.0:
+			_act_two_intro_pending = false
+			_start_act_two_segment("home")
+	if _act_two_segment_active:
 		return
 
 	if _open_world_active and not _first_venom_scene_started and not _debug_story_preview:
@@ -485,6 +599,18 @@ func _activate_open_world() -> void:
 	_gang_zone_triggered.clear()
 	for zone in _gang_zones:
 		_gang_zone_triggered.append(false)
+	if not is_instance_valid(_city_events):
+		_city_events = RandomCityEventsScene.instantiate() as Node2D
+		_city_events.name = "RandomCityEvents"
+		add_child(_city_events)
+		_city_events.setup(self, player)
+		_city_events.event_started.connect(_on_city_event_started)
+		_city_events.event_completed.connect(_on_city_event_completed)
+		_city_events.event_failed.connect(_on_city_event_failed)
+		_city_events.status_changed.connect(_on_city_event_status_changed)
+		_city_events.set_enabled(false)
+	else:
+		_city_events.player = player
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): ЦЕПЛЯТЬСЯ / КАЧАТЬСЯ | Отпустить K: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	var popup := ComicPopupScript.new()
@@ -493,7 +619,9 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started:
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active:
+		return
+	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
 	for i in range(_gang_zones.size()):
 		if _gang_zone_triggered[i]:
@@ -540,6 +668,144 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 		var intro := ComicPopupScript.new()
 		intro.setup(player.global_position + Vector2(0.0, -152.0), "ОНИ ТЕБЯ ЗАМЕТИЛИ!", Color(1.0, 0.35, 0.24), false, 1.1)
 		add_child(intro)
+
+
+func _on_city_event_started(title: String, event_x: float) -> void:
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = "СРОЧНЫЙ ВЫЗОВ  •  %s" % title
+		_world_event_label.visible = true
+		_world_event_timer = 7.0
+	wave_label.text = "ГОРОДСКОЕ СОБЫТИЕ  •  РАЙОН %.0f" % event_x
+
+
+func _on_city_event_status_changed(message: String) -> void:
+	if _act_two_segment_active:
+		return
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = message
+		_world_event_label.visible = true
+		_world_event_timer = 5.5
+
+
+func _on_city_event_completed(title: String, reward: int, headline: String) -> void:
+	score += reward
+	city_reputation += 1
+	score_label.text = "ОЧКИ: %d" % score
+	if is_instance_valid(player):
+		if player.has_method("heal"):
+			player.heal(8)
+		if player.has_method("_add_hype"):
+			player._add_hype(12)
+		var rage_value := 0.0
+		if current_hero_id == "spider_man" and player.get("symbiote_rage") != null:
+			rage_value = float(player.get("symbiote_rage"))
+		if rage_value >= 70.0:
+			headline = "DAILY BUGLE: «ЧЁРНЫЙ КОСТЮМ СПАСАЕТ ГОРОД — НО КТО ОН ТАКОЙ?»"
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.text = headline
+		_news_headline_label.visible = true
+		_news_headline_timer = 13.0
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = "СПАСЕНИЕ УДАЛОСЬ  •  %s  •  РЕПУТАЦИЯ +1" % title
+		_world_event_label.visible = true
+		_world_event_timer = 7.0
+	wave_label.text = "СВОБОДНЫЙ ГОРОД  •  ДОВЕРИЕ: %d" % city_reputation
+	if _city_events and _city_events.has_method("set_enabled"):
+		if _act_two_progress >= 1:
+			_city_events.set_enabled(true)
+	if _act_two_progress == 1 and _act_two_events_completed + 1 >= 1:
+		_act_two_events_completed += 1
+		_start_act_two_segment("eddie")
+	elif _act_two_progress == 2 and _act_two_events_completed + 1 >= 2:
+		_act_two_events_completed += 1
+		_start_act_two_segment("harry")
+	elif _act_two_progress == 3 and _act_two_events_completed + 1 >= 3:
+		_act_two_events_completed += 1
+		_start_act_two_segment("church")
+	else:
+		_act_two_events_completed += 1
+
+
+func _on_city_event_failed(_title: String) -> void:
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = "ПРЕСТУПНИКИ СКРЫЛИСЬ  •  ГОРОД ЖДЁТ ТЕБЯ"
+		_world_event_label.visible = true
+		_world_event_timer = 6.0
+
+
+func _start_act_two_segment(part: String) -> void:
+	if _act_two_segment_active or not is_instance_valid(player):
+		return
+	_act_two_segment_active = true
+	_act_two_part = part
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_two_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_two_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActTwoStory_%s" % part
+	_street_story.act_two_story_finished.connect(_on_act_two_segment_finished)
+	hud_layer.add_child(_street_story)
+	_street_story.start_act_two_story(part)
+
+
+func _on_act_two_segment_finished() -> void:
+	if not _act_two_segment_active:
+		return
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+	_street_story = null
+	for enemy in _act_two_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_two_frozen_enemies.clear()
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+		if player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(_act_two_part != "church")
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	_act_two_segment_active = false
+	match _act_two_part:
+		"home":
+			_act_two_progress = 1
+		"eddie":
+			_act_two_progress = 2
+		"harry":
+			_act_two_progress = 3
+		"church":
+			_act_two_progress = 4
+	_act_two_part = ""
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(true)
+	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+	_update_hero_ui()
 
 
 func _finish_gang_encounter() -> void:
@@ -590,6 +856,10 @@ func _on_venom_bugle_story_finished() -> void:
 	_first_venom_scene_done = true
 	_gang_encounter_active = false
 	_alive_enemies = 0
+	_act_two_intro_pending = true
+	_act_two_intro_timer = 8.0
+	_act_two_progress = 0
+	_act_two_events_completed = 0
 	if is_instance_valid(player):
 		player.visible = true
 		player.set_process(true)

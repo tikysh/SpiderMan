@@ -3,6 +3,7 @@ extends Control
 signal act_one_started
 signal symbiote_patrol_started
 signal venom_bugle_story_finished
+signal act_two_story_finished
 signal developer_session_cancelled
 
 enum Stage {
@@ -13,7 +14,10 @@ enum Stage {
 	FLASH_PROMPT, FLASH_HIT, FLASH_REACTION, SCHOOL_AFTER_FLASH,
 	SCHOOL_DISMISSAL, ROOFTOP_SUIT, BLACK_SUIT_REVEAL, PATROL_START,
 	VENOM_LAST_STAND, VENOM_PROMPT, VENOM_KILL, VENOM_REALIZATION,
-	BUGLE_ENTRY, BUGLE_SCENE, BUGLE_EXIT
+	BUGLE_ENTRY, BUGLE_SCENE, BUGLE_EXIT,
+	ACT_TWO_HOME, ACT_TWO_EDDIE, ACT_TWO_HARRY, ACT_TWO_CHURCH,
+	ACT_TWO_BELL_PROMPT, ACT_TWO_BELL_RING, ACT_TWO_SYMBIOTE_ESCAPE,
+	ACT_TWO_VENOM_BIRTH, ACT_TWO_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -58,7 +62,16 @@ const DEBUG_STAGE_LABELS := [
 	"35 · Осознание Питера",
 	"36 · Вход в Daily Bugle",
 	"37 · Джеймсон и Эдди Брок",
-	"38 · Питер покидает редакцию"
+	"38 · Питер покидает редакцию",
+	"39 · После Bugle / квартира Питера",
+	"40 · Эдди начинает расследование",
+	"41 · Гарри замечает перемены",
+	"42 · Старая церковь / решение Питера",
+	"43 · Ударить в колокол",
+	"44 · Симбиот сопротивляется",
+	"45 · Симбиот покидает Питера",
+	"46 · Эдди и новый хозяин",
+	"47 · Карточка Акта II"
 ]
 
 const PLAZA_LINES := [
@@ -141,6 +154,50 @@ const BUGLE_LINES := [
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Да... конечно. Поздравляю, Брок."}
 ]
 
+const ACT_TWO_HOME_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди получил мою тему, город считает меня угрозой, а я до сих пор слышу тот переулок."},
+	{"speaker":"ВЕНОМ","text":"Ты спас десятки людей. Один преступник получил то, что заслужил."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он уже не мог сопротивляться. Я должен был остановиться."},
+	{"speaker":"ВЕНОМ","text":"Ты слаб, когда сомневаешься. Мы можем сделать так, чтобы никто больше не посмел причинить тебе боль."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Мы? Это моё тело. И я сам решаю, кем быть."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Завтра поговорю с Гарри. А пока... нужно выйти и хоть кому-то помочь."}
+]
+
+const ACT_TWO_EDDIE_LINES := [
+	{"speaker":"ЭДДИ БРОК","text":"Эти кадры сделаны в разных районах. Один и тот же чёрный костюм, одна и та же манера двигаться."},
+	{"speaker":"РЕДАКТОР","text":"На снимках он спасает людей. Но посмотри на лица свидетелей — они его боятся."},
+	{"speaker":"ЭДДИ БРОК","text":"Я видел, как он сорвался на одного из бандитов. Это не просто новый костюм. С ним что-то происходит."},
+	{"speaker":"РЕДАКТОР","text":"Джеймсон хочет имя, лицо и доказательства. Без сенсаций он тебя не услышит."},
+	{"speaker":"ЭДДИ БРОК","text":"Тогда я найду его сам. И выясню, кто скрывается под маской."}
+]
+
+const ACT_TWO_HARRY_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, ты не отвечаешь на звонки. В редакции говорят, что ты почти не спишь."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Просто навалилось слишком много всего. Я справлюсь."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я знаю этот взгляд. Так смотрел отец, когда пытался контролировать то, что уже вышло из-под контроля."},
+	{"speaker":"ВЕНОМ","text":"Он не понимает, что ты сильнее всех здесь. Не позволяй ему мешать."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Гарри, отойди. Сейчас не время."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я твой друг, Пит. И я не собираюсь делать вид, что всё нормально."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда поверь мне: мне нужно разобраться с этим самому."}
+]
+
+const ACT_TWO_CHURCH_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я проверил записи лаборатории. Симбиот реагировал на акустические импульсы сильнее, чем на электричество."},
+	{"speaker":"ВЕНОМ","text":"Не слушай эти звуки. Они причинят нам боль."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, это правда. Колокола могут отделить тебя от меня."},
+	{"speaker":"ВЕНОМ","text":"Мы — одно целое! Ты не сможешь жить без нас."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я жил до тебя. И хочу снова быть собой."}
+]
+
+const ACT_TWO_VENOM_BIRTH_LINES := [
+	{"speaker":"ЭДДИ БРОК","text":"Что за чёрная жижа?.. Эй! Отойди от меня!"},
+	{"speaker":"ВЕНОМ","text":"Мы знаем твою боль. Твою ярость. Того, кто отнял у тебя всё."},
+	{"speaker":"ЭДДИ БРОК","text":"Паркер. Это всё из-за Паркера... Ты можешь помочь мне добраться до него?"},
+	{"speaker":"ВЕНОМ","text":"Мы знаем Питера Паркера. И мы знаем, что он сделал с нами."},
+	{"speaker":"ЭДДИ БРОК","text":"Тогда у нас одна цель."},
+	{"speaker":"ВЕНОМ","text":"Мы — Веном."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
@@ -177,6 +234,8 @@ var _school_flash_triggered := false
 var _flash_hit_landed := false
 var _patrol_started_emitted := false
 var _venom_bugle_finished_emitted := false
+var _act_two_part := ""
+var _act_two_finished_emitted := false
 var _debug_external_session := false
 var _debug_selected_stage := false
 var _debug_panel: PanelContainer
@@ -206,6 +265,22 @@ func _ready() -> void:
 func start_venom_bugle_story() -> void:
 	_venom_bugle_finished_emitted = false
 	_enter_stage(Stage.VENOM_LAST_STAND)
+
+
+func start_act_two_story(part: String) -> void:
+	_act_two_part = part
+	_act_two_finished_emitted = false
+	match part:
+		"home":
+			_enter_stage(Stage.ACT_TWO_HOME)
+		"eddie":
+			_enter_stage(Stage.ACT_TWO_EDDIE)
+		"harry":
+			_enter_stage(Stage.ACT_TWO_HARRY)
+		"church":
+			_enter_stage(Stage.ACT_TWO_CHURCH)
+		_:
+			_enter_stage(Stage.ACT_TWO_HOME)
 
 
 func open_developer_panel() -> void:
@@ -469,6 +544,15 @@ func _on_debug_jump_pressed() -> void:
 		35: _debug_jump_to_stage(Stage.BUGLE_ENTRY)
 		36: _debug_jump_to_stage(Stage.BUGLE_SCENE)
 		37: _debug_jump_to_stage(Stage.BUGLE_EXIT)
+		38: _debug_jump_to_stage(Stage.ACT_TWO_HOME)
+		39: _debug_jump_to_stage(Stage.ACT_TWO_EDDIE)
+		40: _debug_jump_to_stage(Stage.ACT_TWO_HARRY)
+		41: _debug_jump_to_stage(Stage.ACT_TWO_CHURCH)
+		42: _debug_jump_to_stage(Stage.ACT_TWO_BELL_PROMPT)
+		43: _debug_jump_to_stage(Stage.ACT_TWO_BELL_RING)
+		44: _debug_jump_to_stage(Stage.ACT_TWO_SYMBIOTE_ESCAPE)
+		45: _debug_jump_to_stage(Stage.ACT_TWO_VENOM_BIRTH)
+		46: _debug_jump_to_stage(Stage.ACT_TWO_CARD)
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
@@ -485,6 +569,7 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_ending_acknowledged = false
 	_patrol_started_emitted = false
 	_venom_bugle_finished_emitted = false
+	_act_two_finished_emitted = false
 	_symbiote_attached = next_stage >= Stage.PANIC
 	_debug_panel.visible = false
 
@@ -596,6 +681,22 @@ func _process(delta: float) -> void:
 				if _stage_timer >= 3.2 and not _venom_bugle_finished_emitted:
 					_venom_bugle_finished_emitted = true
 					venom_bugle_story_finished.emit()
+			Stage.ACT_TWO_BELL_PROMPT:
+				if Input.is_action_just_pressed("attack"):
+					_enter_stage(Stage.ACT_TWO_BELL_RING)
+			Stage.ACT_TWO_BELL_RING:
+				if _stage_timer >= 3.4:
+					_enter_stage(Stage.ACT_TWO_SYMBIOTE_ESCAPE)
+			Stage.ACT_TWO_SYMBIOTE_ESCAPE:
+				if _stage_timer >= 3.2:
+					_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
+			Stage.ACT_TWO_CARD:
+				_update_title_typewriter(delta)
+				if Input.is_action_just_pressed("confirm") and not _act_two_finished_emitted:
+					_act_two_finished_emitted = true
+					_dialogue_label.visible_characters = -1
+					_prompt_label.text = "ВОЗВРАТ В ГОРОД"
+					act_two_story_finished.emit()
 	queue_redraw()
 
 
@@ -867,6 +968,56 @@ func _enter_stage(next_stage: Stage) -> void:
 			_mission_label.visible = true
 			_mission_label.text = "DAILY BUGLE  |  ПИТЕР ТЕРЯЕТ СВОЮ ГЛАВНУЮ ТЕМУ"
 			_stealth_hint_label.visible = false
+		Stage.ACT_TWO_HOME:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_TWO_HOME, ACT_TWO_HOME_LINES, Stage.ACT_TWO_CARD)
+		Stage.ACT_TWO_EDDIE:
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_TWO_EDDIE, ACT_TWO_EDDIE_LINES, Stage.ACT_TWO_CARD)
+		Stage.ACT_TWO_HARRY:
+			_set_story_ambience("lab")
+			_begin_dialogue(Stage.ACT_TWO_HARRY, ACT_TWO_HARRY_LINES, Stage.ACT_TWO_CARD)
+		Stage.ACT_TWO_CHURCH:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_TWO_CHURCH, ACT_TWO_CHURCH_LINES, Stage.ACT_TWO_BELL_PROMPT)
+		Stage.ACT_TWO_BELL_PROMPT:
+			_dialogue_panel.visible = false
+			_mission_label.visible = true
+			_mission_label.text = "СТАРАЯ ЦЕРКОВЬ  |  КОЛОКОЛ МОЖЕТ ИЗБАВИТЬ ПИТЕРА ОТ СИМБИОТА"
+			_stealth_hint_label.text = "J / ЛКМ — УДАРИТЬ ПО КОЛОКОЛУ"
+			_stealth_hint_label.visible = true
+			_prompt_label.text = "Не дай симбиоту остановить тебя."
+		Stage.ACT_TWO_BELL_RING:
+			_play_story_sfx("metal_clang", 0.02, -3.0)
+			_play_story_sfx("boom", 0.03, -8.0)
+			_mission_label.text = "ЗВУК РАСКАТЫВАЕТСЯ ПОД СВОДАМИ..."
+			_stealth_hint_label.visible = false
+		Stage.ACT_TWO_SYMBIOTE_ESCAPE:
+			_play_story_sfx("symbiote", 0.02, -3.0)
+			_mission_label.text = "СИМБИОТ ОТДЕЛЯЕТСЯ ОТ ПИТЕРА"
+		Stage.ACT_TWO_VENOM_BIRTH:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
+		Stage.ACT_TWO_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ"
+			match _act_two_part:
+				"home":
+					_dialogue_full_text = "Питер признаёт, что симбиот меняет его. Но впереди ещё одна встреча, которая заставит его сделать выбор."
+				"eddie":
+					_dialogue_full_text = "Эдди Брок начинает собственную охоту за Человеком-пауком. Его расследование становится личным."
+				"harry":
+					_dialogue_full_text = "Гарри видит, как его друг исчезает за маской. Питер остаётся всё более одиноким."
+				_:
+					_dialogue_full_text = "Питер освободился от симбиота. Но он не погиб — он нашёл нового хозяина. РОЖДЕНИЕ ВЕНОМА."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.text = "ENTER — вернуться в город"
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 
 
 func _set_chapter_title() -> void:
@@ -903,6 +1054,16 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ I  •  ПЕРВАЯ ЧЕРТА"
 		Stage.BUGLE_ENTRY, Stage.BUGLE_SCENE, Stage.BUGLE_EXIT:
 			_chapter_label.text = "DAILY BUGLE  •  РЕДАКЦИЯ ДЖЕЙМСОНА"
+		Stage.ACT_TWO_HOME:
+			_chapter_label.text = "АКТ II  •  ПОСЛЕ ВСЕГО"
+		Stage.ACT_TWO_EDDIE:
+			_chapter_label.text = "АКТ II  •  РАССЛЕДОВАНИЕ ЭДДИ БРОКА"
+		Stage.ACT_TWO_HARRY:
+			_chapter_label.text = "АКТ II  •  СТАРЫЙ ДРУГ"
+		Stage.ACT_TWO_CHURCH, Stage.ACT_TWO_BELL_PROMPT, Stage.ACT_TWO_BELL_RING:
+			_chapter_label.text = "АКТ II  •  КОЛОКОЛА"
+		Stage.ACT_TWO_SYMBIOTE_ESCAPE, Stage.ACT_TWO_VENOM_BIRTH, Stage.ACT_TWO_CARD:
+			_chapter_label.text = "АКТ II  •  ЧЁРНАЯ ПОЛОСА"
 
 
 func _process_stealth(delta: float) -> void:
@@ -1071,6 +1232,24 @@ func _draw() -> void:
 			_draw_bugle_office()
 		Stage.BUGLE_EXIT:
 			_draw_bugle_exit()
+		Stage.ACT_TWO_HOME:
+			_draw_act_two_home()
+		Stage.ACT_TWO_EDDIE:
+			_draw_act_two_eddie()
+		Stage.ACT_TWO_HARRY:
+			_draw_act_two_harry()
+		Stage.ACT_TWO_CHURCH:
+			_draw_act_two_church()
+		Stage.ACT_TWO_BELL_PROMPT:
+			_draw_act_two_church()
+		Stage.ACT_TWO_BELL_RING:
+			_draw_act_two_bell_ring()
+		Stage.ACT_TWO_SYMBIOTE_ESCAPE:
+			_draw_act_two_symbiote_escape()
+		Stage.ACT_TWO_VENOM_BIRTH:
+			_draw_act_two_venom_birth()
+		Stage.ACT_TWO_CARD:
+			_draw_act_two_card()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -2141,6 +2320,136 @@ func _draw_bugle_exit() -> void:
 	_draw_peter_person(Vector2(420.0-clampf(_stage_timer/3.2,0.0,1.0)*520.0,548),1.27,false,true)
 	_draw_jameson(Vector2(805,548),1.40)
 	_draw_eddie(Vector2(1080,548),1.34)
+
+
+func _draw_act_two_home() -> void:
+	_draw_city_backdrop(Color(0.012, 0.025, 0.06), Color(0.10, 0.055, 0.12))
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.008, 0.012, 0.026, 0.32))
+	draw_rect(Rect2(110, 82, 1060, 458), Color(0.035, 0.045, 0.075))
+	draw_rect(Rect2(110, 82, 1060, 458), Color(0.004, 0.008, 0.018), false, 8.0)
+	draw_rect(Rect2(760, 125, 315, 235), Color(0.025, 0.055, 0.11))
+	for x in [790.0, 870.0, 950.0, 1030.0]:
+		draw_rect(Rect2(x, 150, 34, 188), Color(0.96, 0.64, 0.31, 0.22))
+	draw_line(Vector2(918, 125), Vector2(918, 360), Color(0.005, 0.01, 0.025), 8.0)
+	draw_line(Vector2(760, 242), Vector2(1075, 242), Color(0.005, 0.01, 0.025), 8.0)
+	draw_rect(Rect2(178, 468, 500, 48), Color(0.15, 0.10, 0.095))
+	draw_rect(Rect2(178, 468, 500, 48), Color(0.005, 0.009, 0.02), false, 4.0)
+	draw_rect(Rect2(214, 515, 22, 72), Color(0.10, 0.07, 0.065))
+	draw_rect(Rect2(620, 515, 22, 72), Color(0.10, 0.07, 0.065))
+	_draw_peter_person(Vector2(430, 548), 1.45, false, false)
+	draw_string(ThemeDB.fallback_font, Vector2(790, 415), "02:17 AM", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 22, Color(0.72, 0.83, 0.98))
+	_draw_halftone(Rect2(760, 125, 315, 235), Color(0.88, 0.82, 0.72, 0.08), 16.0, 1.0)
+
+
+func _draw_act_two_eddie() -> void:
+	_draw_bugle_backdrop()
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.12, 0.012, 0.02, 0.24))
+	draw_rect(Rect2(70, 135, 560, 330), Color(0.10, 0.07, 0.065))
+	draw_rect(Rect2(70, 135, 560, 330), Color(0.006, 0.01, 0.02), false, 5.0)
+	for i in range(5):
+		var photo := Rect2(98.0 + float(i % 3) * 170.0, 165.0 + float(i / 3) * 128.0, 132.0, 92.0)
+		draw_rect(photo, Color(0.78, 0.82, 0.84))
+		draw_rect(photo, Color(0.005, 0.009, 0.02), false, 3.0)
+		draw_polygon(PackedVector2Array([photo.position + Vector2(8, 76), photo.position + Vector2(65, 12), photo.position + Vector2(122, 76)]), PackedColorArray([Color(0.025, 0.035, 0.055)]))
+		draw_circle(photo.position + Vector2(65, 45), 15.0, Color(0.008, 0.012, 0.022))
+		draw_line(photo.position + Vector2(65, 52), photo.position + Vector2(65, 76), Color(0.008, 0.012, 0.022), 12.0)
+	draw_line(Vector2(120, 110), Vector2(540, 500), Color(0.72, 0.12, 0.11), 3.0)
+	draw_line(Vector2(535, 110), Vector2(160, 500), Color(0.72, 0.12, 0.11), 3.0)
+	_draw_eddie(Vector2(910, 548), 1.52)
+	draw_string(ThemeDB.fallback_font, Vector2(755, 300), "CASE FILE #02", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(1.0, 0.28, 0.2))
+
+
+func _draw_act_two_harry() -> void:
+	_draw_comic_interior(Color(0.055, 0.08, 0.12), Color(0.16, 0.19, 0.23))
+	draw_rect(Rect2(75, 110, 1130, 370), Color(0.045, 0.075, 0.12))
+	draw_rect(Rect2(75, 110, 1130, 370), Color(0.004, 0.01, 0.022), false, 6.0)
+	draw_rect(Rect2(445, 178, 390, 175), Color(0.02, 0.055, 0.085))
+	draw_string(ThemeDB.fallback_font, Vector2(542, 270), "OSCORP", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 58, Color(0.32, 0.76, 0.88))
+	draw_line(Vector2(640, 115), Vector2(640, 472), Color(0.52, 0.62, 0.72, 0.16), 3.0)
+	_draw_harry(Vector2(440, 548), 1.5)
+	_draw_peter_person(Vector2(835, 548), 1.45, false, false)
+	draw_string(ThemeDB.fallback_font, Vector2(420, 635), "ГАРРИ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, Color(0.82, 0.9, 0.98))
+	draw_string(ThemeDB.fallback_font, Vector2(815, 635), "ПИТЕР", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, Color(0.82, 0.9, 0.98))
+
+
+func _draw_act_two_church() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.012, 0.016, 0.034))
+	for x in [90.0, 360.0, 920.0, 1190.0]:
+		draw_polygon(PackedVector2Array([Vector2(x - 86, 0), Vector2(x, 165), Vector2(x + 86, 0)]), PackedColorArray([Color(0.035, 0.06, 0.11)]))
+		draw_rect(Rect2(x - 72, 165, 144, 310), Color(0.045, 0.065, 0.105))
+		draw_rect(Rect2(x - 72, 165, 144, 310), Color(0.004, 0.008, 0.02), false, 5.0)
+		for j in range(3):
+			draw_line(Vector2(x - 52 + float(j) * 52.0, 172), Vector2(x - 52 + float(j) * 52.0, 458), Color(0.38, 0.26, 0.44, 0.42), 4.0)
+	draw_rect(Rect2(0, 560, 1280, 160), Color(0.055, 0.045, 0.055))
+	draw_line(Vector2(0, 560), Vector2(1280, 560), Color(0.005, 0.008, 0.016), 7.0)
+	draw_rect(Rect2(520, 80, 240, 260), Color(0.10, 0.12, 0.19))
+	draw_rect(Rect2(520, 80, 240, 260), Color(0.004, 0.008, 0.02), false, 6.0)
+	draw_circle(Vector2(640, 160), 54.0, Color(0.35, 0.25, 0.42))
+	draw_line(Vector2(640, 205), Vector2(640, 410), Color(0.035, 0.025, 0.03), 15.0)
+	draw_line(Vector2(520, 260), Vector2(760, 260), Color(0.035, 0.025, 0.03), 12.0)
+	draw_line(Vector2(540, 70), Vector2(740, 70), Color(0.20, 0.16, 0.14), 9.0)
+	draw_line(Vector2(550, 70), Vector2(570, 300), Color(0.34, 0.28, 0.2), 4.0)
+	draw_line(Vector2(730, 70), Vector2(710, 300), Color(0.34, 0.28, 0.2), 4.0)
+	draw_circle(Vector2(640, 360), 52.0, Color(0.42, 0.34, 0.25))
+	draw_circle(Vector2(640, 360), 52.0, Color(0.006, 0.01, 0.02), false, 6.0)
+	_draw_spider_person(Vector2(385, 548), 1.38, false, true, false, true)
+	_draw_halftone(Rect2(0, 0, 1280, 720), Color(0.65, 0.55, 0.8, 0.035), 19.0, 0.8)
+
+
+func _draw_act_two_bell_ring() -> void:
+	_draw_act_two_church()
+	var t := clampf(_stage_timer / 3.4, 0.0, 1.0)
+	var swing := sin(t * TAU * 2.0) * (0.32 + t * 0.52)
+	draw_set_transform(Vector2(640, 360), swing, Vector2.ONE)
+	draw_line(Vector2(0, -235), Vector2(0, -58), Color(0.36, 0.31, 0.23), 12.0)
+	draw_circle(Vector2(0, 0), 55.0, Color(0.68, 0.52, 0.23))
+	draw_circle(Vector2(0, 0), 55.0, Color(0.008, 0.012, 0.024), false, 7.0)
+	draw_arc(Vector2.ZERO, 37.0, PI, TAU, 22, Color(0.92, 0.76, 0.38), 8.0)
+	draw_circle(Vector2(0, 58), 12.0, Color(0.55, 0.42, 0.24))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for i in range(7):
+		var radius := 120.0 + float(i) * 54.0
+		draw_arc(Vector2(640, 360), radius, -0.75, 0.75, 28, Color(0.88, 0.82, 0.72, 0.55 - float(i) * 0.055), 3.0)
+
+
+func _draw_act_two_symbiote_escape() -> void:
+	_draw_act_two_church()
+	_draw_spider_person(Vector2(385, 548), 1.38, false, true, false, false)
+	var pulse := 0.5 + 0.5 * sin(_clock * 8.0)
+	var center := Vector2(655.0 + clampf(_stage_timer / 3.2, 0.0, 1.0) * 270.0, 510.0 - pulse * 38.0)
+	for i in range(6):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var root := center + Vector2(side * 18.0, 22.0)
+		var tip := root + Vector2(side * (50.0 + pulse * 42.0), -70.0 - float(i) * 12.0)
+		draw_polyline(PackedVector2Array([root, root + Vector2(side * 32.0, -28.0), tip]), Color(0.002, 0.004, 0.009), 8.0)
+	draw_circle(center, 43.0 + pulse * 12.0, Color(0.002, 0.004, 0.009))
+	draw_circle(center + Vector2(-12.0, -10.0), 10.0, Color(0.09, 0.12, 0.16))
+
+
+func _draw_act_two_venom_birth() -> void:
+	_draw_city_backdrop(Color(0.003, 0.004, 0.012), Color(0.025, 0.018, 0.042))
+	draw_rect(Rect2(0, 535, 1280, 185), Color(0.008, 0.01, 0.02))
+	_draw_eddie(Vector2(650, 548), 1.8)
+	var pulse := 0.5 + 0.5 * sin(_clock * 4.2)
+	for i in range(9):
+		var angle := float(i) * TAU / 9.0
+		var start := Vector2(650, 460) + Vector2(cos(angle), sin(angle)) * 24.0
+		var end := Vector2(650, 452) + Vector2(cos(angle), sin(angle)) * (125.0 + pulse * 28.0)
+		draw_polyline(PackedVector2Array([start, start.lerp(end, 0.45) + Vector2(0, -22), end]), Color(0.002, 0.004, 0.009), 12.0)
+	draw_circle(Vector2(650, 455), 82.0 + pulse * 14.0, Color(0.002, 0.004, 0.009, 0.92))
+	_draw_oval(Vector2(620, 423), 12.0, 5.0, Color(0.94, 0.95, 0.98), Color(0.002, 0.004, 0.009), 2.0)
+	_draw_oval(Vector2(680, 423), 12.0, 5.0, Color(0.94, 0.95, 0.98), Color(0.002, 0.004, 0.009), 2.0)
+
+
+func _draw_act_two_card() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.004, 0.007, 0.018))
+	_draw_city_backdrop(Color(0.004, 0.006, 0.016), Color(0.022, 0.032, 0.068))
+	_draw_halftone(Rect2(220, 100, 840, 500), Color(0.72, 0.78, 0.9, 0.07), 17.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(_clock * 2.0)
+	draw_circle(Vector2(640, 360), 190.0 + pulse * 12.0, Color(0.005, 0.008, 0.018, 0.64))
+	draw_circle(Vector2(640, 360), 154.0, Color(0.04, 0.055, 0.09, 0.5), false, 4.0)
+	draw_string(ThemeDB.fallback_font, Vector2(315, 385), "АКТ II", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 82, Color(0.90, 0.91, 0.95))
+	draw_string(ThemeDB.fallback_font, Vector2(338, 442), "ЧЁРНАЯ ПОЛОСА", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 34, Color(0.82, 0.14, 0.18))
 
 
 func _draw_jameson(position: Vector2, scale: float = 1.0) -> void:

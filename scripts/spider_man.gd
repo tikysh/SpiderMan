@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal stats_changed(hp: int, max_hp: int, combo: int, hype: int, max_hype: int)
+signal rage_changed(rage: int, max_rage: int, dangerous: bool)
 signal died
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
@@ -12,6 +13,7 @@ const JUMP_VELOCITY := -745.0
 const GRAVITY := 1950.0
 const MAX_HP := 100
 const MAX_HYPE := 100
+const MAX_SYMBIOTE_RAGE := 100.0
 
 var hero_id: String = "spider_man"
 var hp: int = MAX_HP
@@ -49,6 +51,10 @@ var _ult_timer: float = 0.0
 var _ult_web_targets: Array[Vector2] = []
 
 var symbiote_suit: bool = false
+var symbiote_rage: float = 0.0
+var symbiote_overdrive_timer: float = 0.0
+var _last_reported_rage: int = -1
+var _last_reported_dangerous: bool = false
 var _symbiote_shield_extend: float = 0.0
 var _tendril_timer: float = 0.0
 var _tendril_cooldown: float = 0.0
@@ -91,10 +97,13 @@ func set_symbiote_mode(enabled: bool) -> void:
 	symbiote_suit = enabled
 	if not enabled:
 		_web_swing_active = false
+		symbiote_overdrive_timer = 0.0
+		symbiote_rage = 0.0
 	_symbiote_shield_extend = 0.0
 	_tendril_timer = 0.0
 	_tendril_cooldown = 0.0
 	_tendril_target = null
+	_emit_rage_changed()
 	queue_redraw()
 
 
@@ -112,6 +121,7 @@ func _physics_process(delta: float) -> void:
 
 	_anim_time += delta
 	_update_timers(delta)
+	_update_symbiote_rage(delta)
 	_check_spider_sense()
 	if symbiote_suit:
 		var shield_wanted := Input.is_action_pressed("symbiote_shield")
@@ -292,7 +302,7 @@ func _perform_attack() -> void:
 		is_heavy = true
 
 	if symbiote_suit:
-		dmg = int(round(float(dmg) * 1.24))
+		dmg = int(round(float(dmg) * 1.24 * get_symbiote_attack_multiplier()))
 		kb *= 1.12
 
 	if _counter_buff:
@@ -371,6 +381,7 @@ func _resolve_symbiote_tendril_hit() -> void:
 	SoundFX.play_sfx("heavy",0.04)
 	var knockback := Vector2(facing * 540.0, -300.0)
 	_tendril_target.take_hit(38, knockback, true)
+	_add_symbiote_rage(16.0)
 	var impact_pos := _tendril_target.global_position + Vector2(0.0, -52.0)
 	var burst := HitBurstScript.new()
 	burst.setup(impact_pos, Color(0.08, 0.09, 0.12), 52.0)
@@ -655,7 +666,66 @@ func _register_combo_hit(hype_gain: int) -> void:
 	_hit_combo_count += 1
 	_hit_combo_expire = 2.8
 	hype = mini(max_hype, hype + hype_gain)
+	if symbiote_suit:
+		_add_symbiote_rage(11.0)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
+
+
+func _add_symbiote_rage(amount: float) -> void:
+	if not symbiote_suit or symbiote_overdrive_timer > 0.0:
+		return
+	var was_below_max := symbiote_rage < MAX_SYMBIOTE_RAGE
+	symbiote_rage = minf(MAX_SYMBIOTE_RAGE, symbiote_rage + amount)
+	if was_below_max and symbiote_rage >= MAX_SYMBIOTE_RAGE:
+		symbiote_overdrive_timer = 3.2
+		SoundFX.play_sfx("symbiote")
+		_spawn_popup(global_position + Vector2(0.0, -154.0), "RAGE UNLEASHED!", Color(0.92, 0.94, 1.0), false, 1.0)
+	_emit_rage_changed()
+
+
+func _update_symbiote_rage(delta: float) -> void:
+	if not symbiote_suit:
+		return
+	if symbiote_overdrive_timer > 0.0:
+		symbiote_overdrive_timer = maxf(0.0, symbiote_overdrive_timer - delta)
+		if symbiote_overdrive_timer <= 0.0:
+			symbiote_rage = 34.0
+		_emit_rage_changed()
+	elif _hit_combo_expire <= 0.0 and symbiote_rage > 0.0:
+		symbiote_rage = maxf(0.0, symbiote_rage - 5.5 * delta)
+		_emit_rage_changed()
+
+
+func get_symbiote_attack_multiplier() -> float:
+	if not symbiote_suit:
+		return 1.0
+	if symbiote_overdrive_timer > 0.0:
+		return 1.48
+	if symbiote_rage >= 70.0:
+		return 1.24
+	if symbiote_rage >= 35.0:
+		return 1.12
+	return 1.0
+
+
+func get_symbiote_incoming_multiplier() -> float:
+	if not symbiote_suit or _symbiote_shield_extend >= 0.55:
+		return 1.0
+	if symbiote_overdrive_timer > 0.0:
+		return 1.28
+	if symbiote_rage >= 70.0:
+		return 1.20
+	return 1.0
+
+
+func _emit_rage_changed() -> void:
+	var rage_value := int(round(symbiote_rage))
+	var dangerous := symbiote_rage >= 70.0 or symbiote_overdrive_timer > 0.0
+	if rage_value == _last_reported_rage and dangerous == _last_reported_dangerous:
+		return
+	_last_reported_rage = rage_value
+	_last_reported_dangerous = dangerous
+	rage_changed.emit(rage_value, int(MAX_SYMBIOTE_RAGE), dangerous)
 
 
 func take_damage(amount: int, knockback: Vector2) -> void:
@@ -664,6 +734,8 @@ func take_damage(amount: int, knockback: Vector2) -> void:
 	var final_amount := amount
 	if symbiote_suit and _symbiote_shield_extend >= 0.55:
 		final_amount = maxi(1, int(ceil(float(amount) * 0.38)))
+	elif symbiote_suit:
+		final_amount = maxi(1, int(ceil(float(amount) * get_symbiote_incoming_multiplier())))
 	hp = max(0, hp - final_amount)
 	_invuln_timer = 0.55
 	velocity = knockback
