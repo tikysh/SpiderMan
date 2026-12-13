@@ -80,6 +80,9 @@ jobs:
       - name: Test City Return Recovery
         run: timeout 45s godot --headless --path . res://tests/city_return_recovery_smoke.tscn
 
+      - name: Test F10 Universal Sandbox Exit
+        run: timeout 60s godot --headless --path . res://tests/f10_exit_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 
