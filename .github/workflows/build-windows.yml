@@ -74,6 +74,9 @@ jobs:
       - name: Test Daily Bugle Return Flow
         run: timeout 30s godot --headless --path . res://tests/venom_bugle_return_smoke.tscn
 
+      - name: Test F10 Full Story List and Daily Bugle Handoff
+        run: timeout 45s godot --headless --path . res://tests/f10_bugle_handoff_smoke.tscn
+
       - name: Test City Return Recovery
         run: timeout 45s godot --headless --path . res://tests/city_return_recovery_smoke.tscn
 

@@ -240,6 +240,11 @@ func _input(event: InputEvent) -> void:
 		elif _open_world_active and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
 			_open_openworld_debug_panel()
 			get_viewport().set_input_as_handled()
+		elif _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
+			# Do not let an attached cutscene open its private debug panel.
+			# F10 is a city-level tool; it must not replace the live story node
+			# and silently disconnect the campaign's completion signal.
+			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -293,6 +298,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.venom_bugle_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_two_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_three_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_three_boss_requested.connect(_on_debug_preview_boss_requested)
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
@@ -463,6 +469,19 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 	_world_event_timer = 8.0
 
 
+func _on_debug_preview_boss_requested() -> void:
+	if not _debug_story_preview:
+		return
+	# Stage 56 in the F10 list is the actual Venom boss gate, not a static
+	# backdrop. Close the preview cleanly, restore the city, then start the
+	# same boss encounter used by the campaign.
+	_act_three_started = true
+	_act_three_campaign_complete = false
+	_act_three_events_completed = 0
+	_on_debug_preview_finished()
+	_start_venom_boss_encounter()
+
+
 func _on_debug_preview_finished() -> void:
 	if not _debug_story_preview:
 		return
@@ -534,14 +553,25 @@ func _process(delta: float) -> void:
 			_debug_return_watchdog = 0.0
 	else:
 		_debug_return_watchdog = 0.0
-	if _first_venom_scene_started and is_instance_valid(_street_story):
-		if _street_story._stage == _street_story.Stage.BUGLE_EXIT:
+	if _first_venom_scene_started:
+		if not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion():
+			# If the story node vanished before its signal reached Main, recover
+			# the player and city instead of leaving a permanent empty scene.
 			_bugle_exit_watchdog += delta
-			if _bugle_exit_watchdog >= 4.5:
-				# Hard fallback: never leave Peter frozen if the story signal is missed.
+			if _bugle_exit_watchdog >= 1.0:
+				_on_venom_bugle_story_finished()
+		elif _street_story._stage == _street_story.Stage.BUGLE_EXIT:
+			_bugle_exit_watchdog += delta
+			var story_already_finished := bool(_street_story.get("_venom_bugle_finished_emitted")) or not _street_story.visible
+			var watchdog_limit := 0.55 if story_already_finished else 4.5
+			if _bugle_exit_watchdog >= watchdog_limit:
+				# Normal exit is 3.2 seconds; this is only a fallback for a lost
+				# signal or disabled story processing.
 				_on_venom_bugle_story_finished()
 		else:
 			_bugle_exit_watchdog = 0.0
+	else:
+		_bugle_exit_watchdog = 0.0
 	if _act_two_segment_active:
 		if not is_instance_valid(_street_story):
 			_act_two_return_watchdog += delta

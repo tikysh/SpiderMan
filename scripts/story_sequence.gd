@@ -375,7 +375,7 @@ var _venom_birth_revealed := false
 var _debug_external_session := false
 var _debug_selected_stage := false
 var _debug_panel: PanelContainer
-var _debug_stage_picker: OptionButton
+var _debug_stage_picker: ItemList
 var _debug_current_label: Label
 var _dialogue_panel: ColorRect
 var _speaker_label: Label
@@ -580,15 +580,15 @@ func _build_ui() -> void:
 func _build_debug_panel() -> void:
 	_debug_panel = PanelContainer.new()
 	_debug_panel.name = "DeveloperScenePanel"
-	_debug_panel.position = Vector2(32.0, 142.0)
-	_debug_panel.custom_minimum_size = Vector2(450.0, 286.0)
-	_debug_panel.size = Vector2(450.0, 286.0)
+	_debug_panel.position = Vector2(28.0, 78.0)
+	_debug_panel.custom_minimum_size = Vector2(500.0, 570.0)
+	_debug_panel.size = Vector2(500.0, 570.0)
 	_debug_panel.z_index = 100
 	_debug_panel.visible = false
 	_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.012, 0.022, 0.043, 0.97)
+	panel_style.bg_color = Color(0.012, 0.022, 0.043, 0.98)
 	panel_style.border_color = Color(0.18, 0.72, 0.88, 0.95)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(8)
@@ -600,11 +600,11 @@ func _build_debug_panel() -> void:
 	add_child(_debug_panel)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 9)
+	layout.add_theme_constant_override("separation", 7)
 	_debug_panel.add_child(layout)
 
 	var title := Label.new()
-	title.text = "DEV PANEL  /  ПЕРЕХОД К СЦЕНЕ"
+	title.text = "DEV PANEL  /  ВСЕ СЮЖЕТНЫЕ СЦЕНЫ"
 	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(0.62, 0.91, 1.0))
 	layout.add_child(title)
@@ -617,17 +617,24 @@ func _build_debug_panel() -> void:
 	layout.add_child(_debug_current_label)
 
 	var hint := Label.new()
-	hint.text = "Выбери любой сюжетный момент. Таймеры и диалоги сцены будут подготовлены автоматически."
+	hint.text = "Полный список из 58 сцен. Прокручивай список вниз: после Daily Bugle идут Акты II и III."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.74, 0.79, 0.86))
 	layout.add_child(hint)
 
-	_debug_stage_picker = OptionButton.new()
-	_debug_stage_picker.custom_minimum_size = Vector2(0.0, 40.0)
+	# ItemList has an always-visible scrollable viewport, unlike the old
+	# OptionButton popup whose long list could look truncated on Windows.
+	_debug_stage_picker = ItemList.new()
+	_debug_stage_picker.name = "AllStoryStages"
+	_debug_stage_picker.custom_minimum_size = Vector2(0.0, 350.0)
 	_debug_stage_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_debug_stage_picker.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_debug_stage_picker.select_mode = ItemList.SELECT_SINGLE
+	_debug_stage_picker.add_theme_font_size_override("font_size", 13)
 	for label in DEBUG_STAGE_LABELS:
 		_debug_stage_picker.add_item(label)
+	_debug_stage_picker.item_selected.connect(_on_debug_stage_item_selected)
 	layout.add_child(_debug_stage_picker)
 
 	var buttons := HBoxContainer.new()
@@ -652,6 +659,13 @@ func _build_debug_panel() -> void:
 	footer.add_theme_font_size_override("font_size", 12)
 	footer.add_theme_color_override("font_color", Color(0.54, 0.66, 0.77))
 	layout.add_child(footer)
+
+
+func _on_debug_stage_item_selected(index: int) -> void:
+	if not is_instance_valid(_debug_current_label):
+		return
+	if index >= 0 and index < DEBUG_STAGE_LABELS.size():
+		_debug_current_label.text = "Выбрано: " + DEBUG_STAGE_LABELS[index]
 
 
 func _input(event: InputEvent) -> void:
@@ -702,11 +716,14 @@ func _toggle_debug_panel() -> void:
 func _on_debug_jump_pressed() -> void:
 	if not is_instance_valid(_debug_stage_picker):
 		return
-	var selected_index := _debug_stage_picker.selected
+	var selected_items := _debug_stage_picker.get_selected_items()
+	if selected_items.is_empty():
+		return
+	var selected_index := int(selected_items[0])
 	if selected_index < 0 or selected_index >= DEBUG_STAGE_ORDER.size():
 		return
-	if DEBUG_STAGE_LABELS.size() != DEBUG_STAGE_ORDER.size():
-		push_error("Developer stage labels and stage order are out of sync.")
+	if DEBUG_STAGE_LABELS.size() != DEBUG_STAGE_ORDER.size() or _debug_stage_picker.get_item_count() != DEBUG_STAGE_ORDER.size():
+		push_error("Developer stage labels, picker items and stage order are out of sync.")
 		return
 	_debug_selected_stage = true
 	_debug_jump_to_stage(DEBUG_STAGE_ORDER[selected_index])

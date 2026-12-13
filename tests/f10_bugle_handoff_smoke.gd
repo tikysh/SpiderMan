@@ -1,0 +1,180 @@
+extends Node
+
+const MainScene := preload("res://scenes/main.tscn")
+const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
+
+
+func _ready() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	# The F10 control must expose and map every entry after "Peter leaves Bugle".
+	var picker_story = StorySequenceScene.instantiate()
+	add_child(picker_story)
+	await get_tree().process_frame
+	if picker_story.DEBUG_STAGE_LABELS.size() != 58 or picker_story.DEBUG_STAGE_ORDER.size() != 58:
+		_fail("The F10 catalogue must contain all 58 labels and stages.")
+		return
+	if picker_story._debug_stage_picker.get_item_count() != 58:
+		_fail("The visible F10 list must contain all 58 selectable items.")
+		return
+	if picker_story._debug_stage_picker.get_item_text(37) != "38 · Питер покидает редакцию":
+		_fail("F10 index 38 must remain the Daily Bugle departure stage.")
+		return
+	if picker_story._debug_stage_picker.get_item_text(38) != "39 · После Bugle / квартира Питера":
+		_fail("The first stage after the Bugle must be present directly below it.")
+		return
+	for index in range(38, 58):
+		picker_story.open_developer_panel()
+		picker_story._debug_stage_picker.select(index)
+		picker_story._on_debug_jump_pressed()
+		if picker_story._stage != picker_story.DEBUG_STAGE_ORDER[index]:
+			_fail("F10 stage %d did not map to the expected story stage." % (index + 1))
+			return
+		if picker_story._debug_panel.visible:
+			_fail("Selecting a later story stage must close the F10 panel cleanly.")
+			return
+	picker_story.queue_free()
+	await get_tree().process_frame
+
+	# The F10 preview of BUGLE_EXIT must finish its story session and restore the city.
+	var main = MainScene.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	main._start_with_hero("spider_man")
+	await get_tree().process_frame
+	main._activate_open_world()
+	main._open_openworld_debug_panel()
+	var preview = main._street_story
+	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 58:
+		_fail("The world F10 preview must display the complete 58-stage story list.")
+		return
+	preview._debug_stage_picker.select(37)
+	preview._on_debug_jump_pressed()
+	if preview._stage != preview.Stage.BUGLE_EXIT or not preview._return_city_button.visible:
+		_fail("The F10 Daily Bugle departure must initialize its visible return card.")
+		return
+	preview._process(3.3)
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story):
+		_fail("The F10 Daily Bugle departure must close the preview instead of leaving the player inside Bugle.")
+		return
+	_assert_city_restored(main, "F10 Daily Bugle exit")
+	if not main._city_events._enabled:
+		_fail("F10 Daily Bugle exit must restore city events.")
+		return
+
+	# Reopen F10 and verify the first chapter after Bugle remains directly playable.
+	main._open_openworld_debug_panel()
+	preview = main._street_story
+	preview._debug_stage_picker.select(38)
+	preview._on_debug_jump_pressed()
+	if preview._stage != preview.Stage.ACT_TWO_HOME or not preview._dialogue_active:
+		_fail("The first post-Bugle story, Peter at home, must be launchable from F10.")
+		return
+	_advance_dialogue(preview)
+	if preview._stage != preview.Stage.ACT_TWO_CARD or not preview._dialogue_full_text.contains("Питер признаёт"):
+		_fail("The post-Bugle home chapter must reach its own Act II return card.")
+		return
+	preview._return_city_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story):
+		_fail("Returning from the post-Bugle F10 chapter must restore the city.")
+		return
+	_assert_city_restored(main, "F10 post-Bugle chapter")
+
+	# Run the actual game callback and entire Daily Bugle route, not a fake story node.
+	var thug = main.ThugScene.instantiate()
+	thug.target_player = main.player
+	thug.global_position = main.player.global_position + Vector2(140.0, 0.0)
+	main.add_child(thug)
+	await get_tree().process_frame
+	main._start_first_venom_scene()
+	var live_story = main._street_story
+	if not is_instance_valid(live_story) or not main._first_venom_scene_started:
+		_fail("The real first-Venom sequence must start from a live city enemy.")
+		return
+	_advance_dialogue(live_story)
+	if live_story._stage != live_story.Stage.VENOM_PROMPT:
+		_fail("The first-Venom confrontation must reach the player choice.")
+		return
+	live_story._enter_stage(live_story.Stage.VENOM_KILL)
+	live_story._process(1.7)
+	if live_story._stage != live_story.Stage.VENOM_REALIZATION or not live_story._dialogue_active:
+		_fail("The first-Venom choice must lead into Peter's realization scene.")
+		return
+	_advance_dialogue(live_story)
+	if live_story._stage != live_story.Stage.BUGLE_ENTRY:
+		_fail("Peter must leave the alley and arrive at the Daily Bugle.")
+		return
+	live_story._process(2.9)
+	if live_story._stage != live_story.Stage.BUGLE_SCENE or not live_story._dialogue_active:
+		_fail("Jameson and Eddie's Daily Bugle conversation must start.")
+		return
+	_advance_dialogue(live_story)
+	if live_story._stage != live_story.Stage.BUGLE_EXIT or not live_story._return_city_button.visible:
+		_fail("Peter must reach the Daily Bugle departure card with a visible return button.")
+		return
+	# This is the exact timer-based exit used during ordinary play.
+	live_story._process(3.3)
+	await get_tree().process_frame
+	if main._first_venom_scene_started or not main._first_venom_scene_done:
+		_fail("The real Daily Bugle route must hand control back to Main exactly once.")
+		return
+	if is_instance_valid(main._street_story):
+		_fail("The real Daily Bugle story node must be removed after the timed handoff.")
+		return
+	_assert_city_restored(main, "Real Daily Bugle exit")
+	if not main._open_world_active or not main._city_events._enabled:
+		_fail("The real Daily Bugle exit must restore open-world city events.")
+		return
+	if not main._act_two_intro_pending or main._act_two_intro_timer < 20.0:
+		_fail("The first Act II intro must be scheduled after the Bugle city handoff.")
+		return
+
+	# Verify the delayed home scene no longer strands the campaign after Bugle.
+	main._process(23.9)
+	if main._act_two_segment_active:
+		_fail("The post-Bugle free-roam interval must not launch Act II early.")
+		return
+	main._process(0.2)
+	if not main._act_two_segment_active or main._act_two_part != "home":
+		_fail("After the Bugle city interval, Act II must begin with Peter at home.")
+		return
+	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_TWO_HOME:
+		_fail("The scheduled post-Bugle story must open the correct home scene.")
+		return
+
+	print("F10 / BUGLE HANDOFF TEST PASSED: all 58 picker entries, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
+	get_tree().quit(0)
+
+
+func _advance_dialogue(story) -> void:
+	var guard := 0
+	while story._dialogue_active and guard < 60:
+		story._advance_dialogue()
+		guard += 1
+
+
+func _assert_city_restored(main, context: String) -> void:
+	if not is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+		_fail("%s: Spider-Man must be alive, attached to Main and visible." % context)
+		return
+	if not main.player.is_processing() or not main.player.is_physics_processing() or not main.player.is_processing_input():
+		_fail("%s: Spider-Man must have gameplay, physics and input processing enabled." % context)
+		return
+	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
+		_fail("%s: all city HUD layers must be visible." % context)
+		return
+	if not main.camera.enabled or not main.camera.is_current():
+		_fail("%s: the city camera must be enabled and current." % context)
+		return
+	if main.get_tree().paused or Engine.time_scale != 1.0:
+		_fail("%s: pause and time scale must be reset." % context)
+		return
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	get_tree().quit(1)
