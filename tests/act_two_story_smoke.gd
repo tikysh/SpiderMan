@@ -26,7 +26,7 @@ func _run_test() -> void:
 	if story._dialogue_lines.size() < 5:
 		_fail("The apartment scene should contain the full Peter/Venom exchange.")
 		return
-	var home_line_count := story._dialogue_lines.size()
+	var home_line_count: int = story._dialogue_lines.size()
 	for i in range(home_line_count):
 		story._advance_dialogue()
 	if _act_two_finish_count != 1 or story._stage == story.Stage.ACT_TWO_CARD:
@@ -37,7 +37,7 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_TWO_EDDIE or not story._dialogue_active:
 		_fail("Eddie's investigation should be a playable story-sequence segment.")
 		return
-	var eddie_line_count := story._dialogue_lines.size()
+	var eddie_line_count: int = story._dialogue_lines.size()
 	for i in range(eddie_line_count):
 		story._advance_dialogue()
 	if _act_two_finish_count != 2 or story._stage == story.Stage.ACT_TWO_CARD:
@@ -48,7 +48,7 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_TWO_HARRY or not story._dialogue_active:
 		_fail("Harry's confrontation should be a playable story-sequence segment.")
 		return
-	var harry_line_count := story._dialogue_lines.size()
+	var harry_line_count: int = story._dialogue_lines.size()
 	for i in range(harry_line_count):
 		story._advance_dialogue()
 	if _act_two_finish_count != 3 or story._stage == story.Stage.ACT_TWO_CARD:
@@ -85,7 +85,7 @@ func _run_test() -> void:
 	if not story._dialogue_active or story._dialogue_lines.size() < 6 or not story._venom_birth_revealed:
 		_fail("The full Venom form should be revealed before the dialogue starts.")
 		return
-	var birth_line_count := story._dialogue_lines.size()
+	var birth_line_count: int = story._dialogue_lines.size()
 	for i in range(birth_line_count):
 		story._advance_dialogue()
 	if story._stage != story.Stage.ACT_TWO_CARD or _act_two_finish_count != 3:
