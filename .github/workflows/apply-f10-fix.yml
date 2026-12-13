@@ -1,0 +1,33 @@
+name: Apply F10 fix
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-f10-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch patch bundle
+        uses: actions/checkout@v4
+        with:
+          ref: fix/f10-city
+      - name: Apply patch to main and push
+        run: |
+          set -euo pipefail
+          cat _f10fix/v01.b64 _f10fix/v02.b64 | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/fix.patch.gz"
+          gunzip -f "$RUNNER_TEMP/fix.patch.gz"
+          echo "048b4aaec43296831ee4495daeb1c0b8b472af6ab10bc2cd19e863ffebef446e  $RUNNER_TEMP/fix.patch" | sha256sum -c -
+          git fetch origin main
+          git checkout -B f10-apply FETCH_HEAD
+          git apply --whitespace=nowarn -p1 "$RUNNER_TEMP/fix.patch"
+          git config user.name tikysh
+          git config user.email archmyan@gmail.com
+          git add -A
+          git commit -m "Open the free city right after the Oscorp boss"
+          git push origin HEAD:main
