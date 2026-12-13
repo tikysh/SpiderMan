@@ -67,6 +67,7 @@ var _debug_saved_music_theme := "heroic_city"
 var _debug_boss_preview: bool = false
 var _debug_boss_arena_started: bool = false
 var _debug_boss_return_watchdog := 0.0
+var _city_controls_watchdog := 0.0
 var _debug_boss_saved_city_events_enabled: bool = true
 var _debug_boss_saved_symbiote_mode: bool = false
 var _city_events = null
@@ -540,10 +541,93 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	_restore_city_hud_after_debug_preview()
 	_restore_debug_city_state()
 	_ensure_playable_city_player()
+	_force_city_controls()
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 		camera.reset_smoothing()
+	_write_debug_log("exit reason=%s story=%s boss=%s hud=%s player_visible=%s" % [
+		_reason,
+		str(had_story_preview),
+		str(had_boss_preview),
+		str(hud_layer.visible and $HUD/TopLeft.visible),
+		str(is_instance_valid(player) and player.visible),
+	])
 	return true
+
+
+func _force_city_controls() -> void:
+	# The last word on the sandbox contract: Peter must be attached to Main,
+	# visible, animated and playable, and the city HUD must be back. Played after
+	# every sandbox exit so a partially restored city can never stay on screen.
+	_ensure_city_player()
+	if not is_instance_valid(player):
+		return
+	player.visible = true
+	player.modulate.a = 1.0
+	player.self_modulate.a = 1.0
+	player.z_index = 15
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	hud_layer.visible = true
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	hero_select_panel.visible = false
+	if not player.is_dead:
+		game_over_panel.visible = false
+	camera.enabled = true
+	camera.make_current()
+
+
+func _write_debug_log(message: String) -> void:
+	# Release builds print nothing, so keep a tiny diagnostic log in the user
+	# folder: it shows why and how a sandbox exit restored the city.
+	var path := "user://f10_exit.log"
+	var previous := ""
+	if FileAccess.file_exists(path):
+		var reader := FileAccess.open(path, FileAccess.READ)
+		if reader != null:
+			previous = reader.get_as_text()
+			reader.close()
+			if previous.length() > 6000:
+				previous = previous.substr(previous.length() - 6000)
+	var writer := FileAccess.open(path, FileAccess.WRITE)
+	if writer == null:
+		return
+	writer.store_string(previous + Time.get_datetime_string_from_system() + " | " + message + "\n")
+	writer.close()
+
+
+func _watch_city_controls(delta: float) -> void:
+	# Safety net: F10 previews, campaign segments and boss fights hide the hero
+	# and the HUD on purpose. If none of them owns the screen but they are still
+	# hidden, the city is stranded - take the controls back.
+	if not is_instance_valid(player) or player.is_dead or get_tree().paused:
+		_city_controls_watchdog = 0.0
+		return
+	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _boss_active:
+		_city_controls_watchdog = 0.0
+		return
+	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active:
+		_city_controls_watchdog = 0.0
+		return
+	if is_instance_valid(_street_story):
+		_city_controls_watchdog = 0.0
+		return
+	var controls_lost: bool = not player.visible or not player.is_physics_processing()
+	var hud_lost: bool = not hud_layer.visible or not $HUD/TopLeft.visible
+	if not controls_lost and not hud_lost:
+		_city_controls_watchdog = 0.0
+		return
+	_city_controls_watchdog += delta
+	if _city_controls_watchdog < 0.75:
+		return
+	_city_controls_watchdog = 0.0
+	_force_city_controls()
+	_restore_city_hud_after_debug_preview()
+	_write_debug_log("watchdog restored city controls (controls_lost=%s hud_lost=%s)" % [str(controls_lost), str(hud_lost)])
 
 
 func _detach_developer_preview_story() -> void:
@@ -663,6 +747,8 @@ func _process(delta: float) -> void:
 		elif Input.is_action_just_pressed("select_2"):
 			_start_with_hero("iron_man")
 		return
+
+	_watch_city_controls(delta)
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
