@@ -16,6 +16,39 @@ const STAGE_STEALTH := Stage.STEALTH
 const STAGE_TANK_BREAK := Stage.TANK_BREAK
 const STAGE_ACT_ONE := Stage.ACT_ONE
 const VIEW_SIZE := Vector2(1280.0, 720.0)
+const DEBUG_STAGE_LABELS := [
+	"01 · Площадь Oscorp",
+	"02 · Полёт с площади",
+	"03 · Крыша / переодевание",
+	"04 · Обратный полёт в Oscorp",
+	"05 · Холл Oscorp",
+	"06 · Кабинет Нормана",
+	"07 · Лаборатория",
+	"08 · Уход из Oscorp",
+	"09 · Ночное проникновение",
+	"10 · Стелс со сканером",
+	"11 · Разбитый резервуар",
+	"12 · Первое заражение",
+	"13 · Побег из лаборатории",
+	"14 · Карточка акта I",
+	"15 · Ночной полёт домой",
+	"16 · Окно квартиры",
+	"17 · Питер дома",
+	"18 · Питер ложится спать",
+	"19 · Утренний полёт",
+	"20 · Вход в школу",
+	"21 · Школьный коридор (управление)",
+	"22 · Разговор с Флэшем",
+	"23 · Уклонение паучьим чутьём",
+	"24 · Команда «УДАРЬ ЕГО!»",
+	"25 · Удар по Флэшу",
+	"26 · Реакция учеников",
+	"27 · После драки в школе",
+	"28 · Конец учебного дня",
+	"29 · Крыша / новый костюм",
+	"30 · Раскрытие чёрного костюма",
+	"31 · Начало симбиотического патруля"
+]
 
 const PLAZA_LINES := [
 	{"speaker":"НОРМАН ОСБОРН","text":"Человек-паук. От имени Oscorp — спасибо. Октавиус угрожал моим сотрудникам и всему зданию. Вы остановили его."},
@@ -111,6 +144,9 @@ var _school_moving := false
 var _school_flash_triggered := false
 var _flash_hit_landed := false
 var _patrol_started_emitted := false
+var _debug_panel: PanelContainer
+var _debug_stage_picker: OptionButton
+var _debug_current_label: Label
 var _dialogue_panel: ColorRect
 var _speaker_label: Label
 var _dialogue_label: Label
@@ -235,9 +271,180 @@ func _build_ui() -> void:
 	_stealth_hint_label.visible = false
 	add_child(_stealth_hint_label)
 
+	_build_debug_panel()
+
+
+func _build_debug_panel() -> void:
+	_debug_panel = PanelContainer.new()
+	_debug_panel.name = "DeveloperScenePanel"
+	_debug_panel.position = Vector2(32.0, 142.0)
+	_debug_panel.custom_minimum_size = Vector2(450.0, 286.0)
+	_debug_panel.size = Vector2(450.0, 286.0)
+	_debug_panel.z_index = 100
+	_debug_panel.visible = false
+	_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.022, 0.043, 0.97)
+	panel_style.border_color = Color(0.18, 0.72, 0.88, 0.95)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 16.0
+	panel_style.content_margin_right = 16.0
+	panel_style.content_margin_top = 14.0
+	panel_style.content_margin_bottom = 14.0
+	_debug_panel.add_theme_stylebox_override("panel", panel_style)
+	add_child(_debug_panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 9)
+	_debug_panel.add_child(layout)
+
+	var title := Label.new()
+	title.text = "DEV PANEL  /  ПЕРЕХОД К СЦЕНЕ"
+	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_color_override("font_color", Color(0.62, 0.91, 1.0))
+	layout.add_child(title)
+
+	_debug_current_label = Label.new()
+	_debug_current_label.text = "Текущий этап: " + _chapter_label.text
+	_debug_current_label.add_theme_font_size_override("font_size", 13)
+	_debug_current_label.add_theme_color_override("font_color", Color(0.72, 0.79, 0.88))
+	_debug_current_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(_debug_current_label)
+
+	var hint := Label.new()
+	hint.text = "Выбери любой сюжетный момент. Таймеры и диалоги сцены будут подготовлены автоматически."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.74, 0.79, 0.86))
+	layout.add_child(hint)
+
+	_debug_stage_picker = OptionButton.new()
+	_debug_stage_picker.custom_minimum_size = Vector2(0.0, 40.0)
+	_debug_stage_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for label in DEBUG_STAGE_LABELS:
+		_debug_stage_picker.add_item(label)
+	layout.add_child(_debug_stage_picker)
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	layout.add_child(buttons)
+
+	var jump_button := Button.new()
+	jump_button.text = "ПЕРЕЙТИ К СЦЕНЕ"
+	jump_button.custom_minimum_size = Vector2(0.0, 42.0)
+	jump_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jump_button.pressed.connect(_on_debug_jump_pressed)
+	buttons.add_child(jump_button)
+
+	var close_button := Button.new()
+	close_button.text = "Закрыть"
+	close_button.custom_minimum_size = Vector2(100.0, 42.0)
+	close_button.pressed.connect(_toggle_debug_panel)
+	buttons.add_child(close_button)
+
+	var footer := Label.new()
+	footer.text = "F10 — открыть / закрыть     ESC — закрыть панель"
+	footer.add_theme_font_size_override("font_size", 12)
+	footer.add_theme_color_override("font_color", Color(0.54, 0.66, 0.77))
+	layout.add_child(footer)
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey:
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == KEY_F10:
+		_toggle_debug_panel()
+		get_viewport().set_input_as_handled()
+	elif key_event.keycode == KEY_ESCAPE and is_instance_valid(_debug_panel) and _debug_panel.visible:
+		_debug_panel.visible = false
+		get_viewport().set_input_as_handled()
+
+
+func _toggle_debug_panel() -> void:
+	if not is_instance_valid(_debug_panel):
+		return
+	_debug_panel.visible = not _debug_panel.visible
+	if _debug_panel.visible:
+		_debug_current_label.text = "Текущая сцена: " + _chapter_label.text
+		queue_redraw()
+
+
+func _on_debug_jump_pressed() -> void:
+	if not is_instance_valid(_debug_stage_picker):
+		return
+	match _debug_stage_picker.selected:
+		0: _debug_jump_to_stage(Stage.PLAZA)
+		1: _debug_jump_to_stage(Stage.SWING_AWAY)
+		2: _debug_jump_to_stage(Stage.PETER_ROOFTOP)
+		3: _debug_jump_to_stage(Stage.RETURN_TO_OSCORP)
+		4: _debug_jump_to_stage(Stage.LOBBY)
+		5: _debug_jump_to_stage(Stage.OFFICE)
+		6: _debug_jump_to_stage(Stage.LAB)
+		7: _debug_jump_to_stage(Stage.EVENING)
+		8: _debug_jump_to_stage(Stage.NIGHT_ENTRY)
+		9: _debug_jump_to_stage(Stage.STEALTH)
+		10: _debug_jump_to_stage(Stage.TANK_BREAK)
+		11: _debug_jump_to_stage(Stage.PANIC)
+		12: _debug_jump_to_stage(Stage.ESCAPE)
+		13: _debug_jump_to_stage(Stage.ACT_ONE)
+		14: _debug_jump_to_stage(Stage.NIGHT_FLIGHT_HOME)
+		15: _debug_jump_to_stage(Stage.HOME_WINDOW)
+		16: _debug_jump_to_stage(Stage.HOME_ROOM)
+		17: _debug_jump_to_stage(Stage.BEDTIME)
+		18: _debug_jump_to_stage(Stage.MORNING_FLIGHT)
+		19: _debug_jump_to_stage(Stage.SCHOOL_ENTRY)
+		20: _debug_jump_to_stage(Stage.SCHOOL_CORRIDOR)
+		21: _debug_jump_to_stage(Stage.FLASH_CONFRONTATION)
+		22: _debug_jump_to_stage(Stage.FLASH_DODGE)
+		23: _debug_jump_to_stage(Stage.FLASH_PROMPT)
+		24: _debug_jump_to_stage(Stage.FLASH_HIT)
+		25: _debug_jump_to_stage(Stage.FLASH_REACTION)
+		26: _debug_jump_to_stage(Stage.SCHOOL_AFTER_FLASH)
+		27: _debug_jump_to_stage(Stage.SCHOOL_DISMISSAL)
+		28: _debug_jump_to_stage(Stage.ROOFTOP_SUIT)
+		29: _debug_jump_to_stage(Stage.BLACK_SUIT_REVEAL)
+		30: _debug_jump_to_stage(Stage.PATROL_START)
+
+
+func _debug_jump_to_stage(next_stage: Stage) -> void:
+	_dialogue_lines.clear()
+	_dialogue_index = 0
+	_dialogue_active = false
+	_dialogue_full_text = ""
+	_office_peter_entry_started = false
+	_office_peter_entry_progress = 0.0
+	_office_harry_exit_started = false
+	_office_harry_exit_progress = 0.0
+	_school_flash_triggered = false
+	_flash_hit_landed = false
+	_ending_acknowledged = false
+	_patrol_started_emitted = false
+	_symbiote_attached = next_stage >= Stage.PANIC
+	_debug_panel.visible = false
+
+	match next_stage:
+		Stage.PLAZA:
+			_begin_dialogue(Stage.PLAZA, PLAZA_LINES, Stage.SWING_AWAY)
+		Stage.FLASH_CONFRONTATION:
+			_school_x = 685.0
+			_begin_dialogue(Stage.FLASH_CONFRONTATION, FLASH_LINES, Stage.FLASH_DODGE)
+		Stage.BLACK_SUIT_REVEAL:
+			_begin_dialogue(Stage.BLACK_SUIT_REVEAL, BLACK_SUIT_LINES, Stage.PATROL_START)
+		_:
+			_enter_stage(next_stage)
+	queue_redraw()
+
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if is_instance_valid(_debug_panel) and _debug_panel.visible:
+		queue_redraw()
+		return
 	_stage_timer += delta
 	_fade_alpha = move_toward(_fade_alpha, 0.0, delta * 2.8)
 	_footstep_cooldown = maxf(0.0, _footstep_cooldown - delta)
@@ -768,9 +975,9 @@ func _draw_plaza() -> void:
 	_draw_halftone(Rect2(12,110,330,370),Color(0.75,0.8,0.95,0.12),17.0,1.0)
 
 	if _stage == Stage.PLAZA:
-		_draw_norman(Vector2(350,548),1.2)
-		_draw_harry(Vector2(590,548),1.2)
-		_draw_spider_person(Vector2(920,548),1.12,false,false,sin(_clock*2.1)>0.65)
+		_draw_norman(Vector2(350,548),1.48)
+		_draw_harry(Vector2(590,548),1.48)
+		_draw_spider_person(Vector2(920,548),1.36,false,false,sin(_clock*2.1)>0.65)
 	else:
 		var t := clampf(_stage_timer/3.25,0.0,1.0)
 		var pos := Vector2(925.0+t*490.0,430.0-sin(t*PI*0.92)*315.0)
@@ -784,7 +991,7 @@ func _draw_plaza() -> void:
 			rope.append(hand.lerp(control,k).lerp(control.lerp(anchor,k),k))
 		draw_polyline(rope,Color(0.005,0.012,0.025),5.0)
 		draw_polyline(rope,Color(0.94,0.97,1.0),2.2)
-		_draw_spider_swing_pose(pos,swing_angle,1.04,t)
+		_draw_spider_swing_pose(pos,swing_angle,1.27,t)
 		for i in range(6):
 			var y := 332.0+float(i)*33.0
 			draw_line(Vector2(1120.0-float(i)*22.0,y),Vector2(1270,y-20.0),Color(0.85,0.92,1.0,0.22),2.0)
@@ -809,15 +1016,15 @@ func _draw_neighbor_roof() -> void:
 	_draw_halftone(Rect2(720,360,220,150),Color(0.62,0.72,0.86,0.12),16.0,1.0)
 	var p := clampf(_stage_timer/4.7,0.0,1.0)
 	if p < 0.50:
-		_draw_spider_person(Vector2(625,558),1.12,false,p>0.25,false)
+		_draw_spider_person(Vector2(625,558),1.28,false,p>0.25,false)
 	elif p < 0.66:
 		var flash := sin(clampf((p-0.50)/0.16,0.0,1.0)*PI)
-		_draw_spider_person(Vector2(625,558),1.12,false,true)
-		_draw_peter_person(Vector2(625,558),1.12,true)
+		_draw_spider_person(Vector2(625,558),1.28,false,true)
+		_draw_peter_person(Vector2(625,558),1.28,true)
 		draw_circle(Vector2(625,410),110.0+flash*40.0,Color(0.96,0.98,1.0,flash*0.3))
 		draw_line(Vector2(540,410),Vector2(700,410),Color(0.92,0.96,1.0,flash*0.75),3.0)
 	else:
-		_draw_peter_person(Vector2(625,558),1.12,true)
+		_draw_peter_person(Vector2(625,558),1.28,true)
 		draw_rect(Rect2(720,487,106,65),Color(0.035,0.055,0.085))
 		draw_rect(Rect2(720,487,106,65),Color(0.006,0.012,0.025),false,4.0)
 		draw_rect(Rect2(738,500,68,38),Color(0.08,0.13,0.19))
@@ -856,7 +1063,7 @@ func _draw_peter_return_swing() -> void:
 		rope.append(hand.lerp(control, k).lerp(control.lerp(anchor, k), k))
 	draw_polyline(rope, Color(0.005, 0.012, 0.025), 5.0)
 	draw_polyline(rope, Color(0.94, 0.97, 1.0), 2.2)
-	_draw_peter_swing_pose(pos, angle, 1.0, t)
+	_draw_peter_swing_pose(pos, angle, 1.18, t)
 	for i in range(5):
 		var y := 335.0 + float(i) * 35.0
 		draw_line(Vector2(600.0 - float(i) * 18.0, y), Vector2(770.0, y - 25.0), Color(0.85, 0.92, 1.0, 0.20), 2.0)
@@ -930,8 +1137,8 @@ func _draw_lobby() -> void:
 	draw_rect(Rect2(865,392,325,96),Color(0.006,0.014,0.028),false,5.0)
 	draw_string(ThemeDB.fallback_font,Vector2(918,450),"OSCORP  •  RECEPTION",HORIZONTAL_ALIGNMENT_LEFT,-1.0,22,Color(0.56,0.83,0.94))
 	draw_circle(Vector2(1050,438),25.0,Color(0.2,0.75,0.9,0.12))
-	_draw_peter_person(Vector2(lerpf(-80.0,330.0,clampf(_stage_timer*0.9,0.0,1.0)),548),1.12,false,true)
-	_draw_human_reception(Vector2(980,548),1.06)
+	_draw_peter_person(Vector2(lerpf(-80.0,330.0,clampf(_stage_timer*0.9,0.0,1.0)),548),1.28,false,true)
+	_draw_human_reception(Vector2(980,548),1.24)
 
 
 func _draw_office() -> void:
@@ -956,15 +1163,15 @@ func _draw_office() -> void:
 	draw_rect(Rect2(880,375,130,52),Color(0.12,0.24,0.27))
 	draw_line(Vector2(900,390),Vector2(994,390),Color(0.38,0.72,0.76),2.0)
 	draw_line(Vector2(900,404),Vector2(976,404),Color(0.38,0.72,0.76),2.0)
-	_draw_norman(Vector2(770,548),1.2)
+	_draw_norman(Vector2(770,548),1.46)
 	if _dialogue_index < 4:
-		_draw_harry(Vector2(1050,548),1.16)
+		_draw_harry(Vector2(1050,548),1.40)
 	elif _office_harry_exit_progress < 1.0:
 		var exit_x := lerpf(1050.0, 1320.0, _office_harry_exit_progress)
-		_draw_harry(Vector2(exit_x,548),1.16)
+		_draw_harry(Vector2(exit_x,548),1.40)
 	if _dialogue_index >= 2 and _office_peter_entry_started:
 		var peter_entry_x := lerpf(-90.0, 330.0, _office_peter_entry_progress)
-		_draw_peter_person(Vector2(peter_entry_x,548),1.14,false,_office_peter_entry_progress < 1.0)
+		_draw_peter_person(Vector2(peter_entry_x,548),1.34,false,_office_peter_entry_progress < 1.0)
 
 
 func _draw_lab(night: bool) -> void:
@@ -984,8 +1191,8 @@ func _draw_lab(night: bool) -> void:
 		draw_line(Vector2(x+18.0,456),Vector2(x+70.0,456),Color(0.3,0.81,0.9,0.6),2.0)
 	_draw_reservoir(night,false)
 	if not night:
-		_draw_peter_person(Vector2(315,548),1.14,false,true)
-		_draw_norman(Vector2(710,548),1.18)
+		_draw_peter_person(Vector2(315,548),1.34,false,true)
+		_draw_norman(Vector2(710,548),1.42)
 		_draw_halftone(Rect2(260,365,560,130),Color(0.9,0.94,1.0,0.06),16.0,0.9)
 
 

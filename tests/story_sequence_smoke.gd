@@ -18,6 +18,25 @@ func _run_test() -> void:
 	if story._stage != story.Stage.PLAZA:
 		_fail("Story must begin outside Oscorp, not on a roof.")
 		return
+	if story.DEBUG_STAGE_LABELS.size() != 31:
+		_fail("Developer scene picker must list every current story stage.")
+		return
+	var f10 := InputEventKey.new()
+	f10.keycode = KEY_F10
+	f10.pressed = true
+	story._input(f10)
+	if not story._debug_panel.visible:
+		_fail("F10 must open the developer scene panel.")
+		return
+	story._debug_stage_picker.select(5)
+	story._on_debug_jump_pressed()
+	if story._stage != story.Stage.OFFICE or not story._dialogue_active:
+		_fail("Developer panel must jump directly to the office conversation.")
+		return
+	if story._debug_panel.visible:
+		_fail("Developer panel should close after selecting a scene.")
+		return
+	story._debug_jump_to_stage(story.Stage.PLAZA)
 	var plaza_text := ""
 	for line in story.PLAZA_LINES:
 		plaza_text += String(line["text"]) + " "
