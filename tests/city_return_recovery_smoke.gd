@@ -1,6 +1,7 @@
 extends Node
 
 const MainScene := preload("res://scenes/main.tscn")
+const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 
 
 func _ready() -> void:
@@ -19,7 +20,15 @@ func _run_test() -> void:
 	# city events disabled. Reproduce the exact main-scene callback.
 	main._city_events.set_enabled(false)
 	main._first_venom_scene_started = true
-	main._on_venom_bugle_story_finished()
+	var bugle_story = StorySequenceScene.instantiate()
+	main.hud_layer.add_child(bugle_story)
+	main._street_story = bugle_story
+	bugle_story.start_venom_bugle_story()
+	bugle_story._enter_stage(bugle_story.Stage.BUGLE_EXIT)
+	var bugle_click := InputEventMouseButton.new()
+	bugle_click.button_index = MOUSE_BUTTON_LEFT
+	bugle_click.pressed = true
+	main._input(bugle_click)
 	if main._first_venom_scene_started or not main._first_venom_scene_done:
 		_fail("The Daily Bugle handoff should close the story session exactly once.")
 		return
@@ -42,7 +51,11 @@ func _run_test() -> void:
 	if harry_story._stage != harry_story.Stage.ACT_TWO_CARD or not harry_story._return_city_button.visible:
 		_fail("The Peter/Harry conversation must show an explicit return-to-city card.")
 		return
-	await _click_return_button(harry_story)
+	var harry_click := InputEventMouseButton.new()
+	harry_click.button_index = MOUSE_BUTTON_LEFT
+	harry_click.pressed = true
+	main._input(harry_click)
+	await get_tree().process_frame
 	if main._act_two_segment_active or not main.player.visible or not main.player.is_processing_input():
 		_fail("The Peter/Harry return action must restore controllable Peter.")
 		return
@@ -94,26 +107,6 @@ func _advance_dialogue(story) -> void:
 	while story._dialogue_active and guard < 40:
 		story._advance_dialogue()
 		guard += 1
-
-
-func _click_return_button(story) -> void:
-	await get_tree().process_frame
-	var button: Button = story._return_city_button
-	var center: Vector2 = button.get_global_rect().get_center()
-	var pressed := InputEventMouseButton.new()
-	pressed.button_index = MOUSE_BUTTON_LEFT
-	pressed.pressed = true
-	pressed.position = center
-	pressed.global_position = center
-	story.get_viewport().push_input(pressed)
-	await get_tree().process_frame
-	var released := InputEventMouseButton.new()
-	released.button_index = MOUSE_BUTTON_LEFT
-	released.pressed = false
-	released.position = center
-	released.global_position = center
-	story.get_viewport().push_input(released)
-	await get_tree().process_frame
 
 
 func _fail(message: String) -> void:
