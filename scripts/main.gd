@@ -325,9 +325,48 @@ func _clear_boss_arena_backdrops() -> void:
 	_boss_arena = null
 
 
-func _restore_city_after_debug_preview() -> void:
-	# Restore the complete open-world presentation and remove any temporary
-	# Oscorp boss backdrop before player control is returned.
+func _ensure_city_player() -> void:
+	# A story return must never leave the world with a stale player reference.
+	if not is_instance_valid(player) or player.is_queued_for_deletion():
+		var existing_player := get_tree().get_first_node_in_group("player")
+		if existing_player is CharacterBody2D and not existing_player.is_queued_for_deletion():
+			player = existing_player as CharacterBody2D
+		else:
+			_spawn_hero(current_hero_id, Vector2(720.0, 580.0), 1.0, 0)
+	if not is_instance_valid(player):
+		push_error("CITY RETURN RECOVERY: unable to restore a player node.")
+		return
+	if player.get_parent() != self:
+		if player.is_inside_tree():
+			player.reparent(self)
+		else:
+			add_child(player)
+	player.add_to_group("player")
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.visible = true
+	player.modulate.a = 1.0
+	player.self_modulate.a = 1.0
+	player.z_index = 15
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	# Keep the last city position, but recover from invalid/off-world coordinates.
+	var px := player.global_position.x
+	var py := player.global_position.y
+	if not is_finite(px) or px < 64.0 or px > 6936.0:
+		px = 720.0
+	if not is_finite(py) or py < 120.0 or py > 620.0:
+		py = 580.0
+	player.global_position = Vector2(px, py)
+
+
+func _restore_interactive_city_state() -> void:
+	# One single recovery path is shared by F10 previews and every real story
+	# handoff. Restore the scene tree, player, camera, HUD and city systems.
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	_game_started = true
 	_clear_boss_arena_backdrops()
 	if _open_world_active or _boss_completed:
 		street_art.visible = true
@@ -337,18 +376,45 @@ func _restore_city_after_debug_preview() -> void:
 		$TaxiPlatform/TaxiShape.set_deferred("disabled", false)
 		$DumpsterPlatform/DumpsterShape.set_deferred("disabled", false)
 		_spawn_street_props()
+	_ensure_city_player()
 	if is_instance_valid(player):
 		player.visible = true
 		player.set_process(true)
 		player.set_physics_process(true)
 		player.set_process_input(true)
 		player.velocity = Vector2.ZERO
+	# CanvasLayer visibility is independent of its child Controls. Restore both.
+	hud_layer.visible = true
+	hero_select_panel.visible = false
+	game_over_panel.visible = false
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	if is_instance_valid(_rage_label):
+		_rage_label.visible = current_hero_id == "spider_man" and is_instance_valid(player) and bool(player.get("symbiote_suit"))
+	if is_instance_valid(_rage_back):
+		_rage_back.visible = _rage_label.visible
+	if is_instance_valid(_boss_hud):
+		_boss_hud.visible = false
+	if is_instance_valid(_venom_boss_hud):
+		_venom_boss_hud.visible = false
 	if is_instance_valid(_city_events):
 		_city_events.player = player
 		if _open_world_active:
 			_city_events.set_enabled(true)
 	if is_instance_valid(player):
+		camera.enabled = true
+		camera.make_current()
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+		camera.reset_smoothing()
+	_update_hero_ui()
+	$HUD/TopLeft/HPBack/HPFill.queue_redraw()
+	street_art.queue_redraw()
+
+
+func _restore_city_after_debug_preview() -> void:
+	_restore_interactive_city_state()
 
 
 func _apply_debug_preview_campaign_progress(finished_story: Control) -> String:
@@ -1041,30 +1107,15 @@ func _on_act_three_hunt_finished() -> void:
 	_act_three_active_part = ""
 	_act_three_return_watchdog = 0.0
 	_restore_act_three_enemies()
-	if is_instance_valid(player):
-		player.visible = true
-		player.set_process(true)
-		player.set_physics_process(true)
-		player.set_process_input(true)
-		player.velocity = Vector2.ZERO
-		if player.has_method("set_symbiote_mode"):
-			player.set_symbiote_mode(false)
+	if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
 	_act_three_segment_active = false
 	_act_three_started = true
 	if completed_part == "after_harbor":
 		_act_three_campaign_complete = true
-	$HUD/TopLeft.visible = true
-	$HUD/TopRight.visible = true
-	$HUD/TopCenter.visible = true
-	$HUD/ControlsHint.visible = true
-	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
-		_city_events.player = player
-		_city_events.set_enabled(true)
 	wave_label.text = "АКТ III  •  ДАННЫЕ СОХРАНЕНЫ" if completed_part == "after_harbor" else "АКТ III  •  ОХОТА ПРОДОЛЖАЕТСЯ"
+	_restore_interactive_city_state()
 	SoundFX.set_music_theme("heroic_city")
-	if is_instance_valid(player):
-		camera.global_position = player.global_position + Vector2(0.0, -110.0)
-	_update_hero_ui()
 
 
 func _start_venom_boss_encounter() -> void:
@@ -1256,18 +1307,8 @@ func _on_act_two_segment_finished() -> void:
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_act_two_frozen_enemies.clear()
-	if is_instance_valid(player):
-		player.visible = true
-		player.set_process(true)
-		player.set_physics_process(true)
-		player.set_process_input(true)
-		player.velocity = Vector2.ZERO
-		if player.has_method("set_symbiote_mode"):
-			player.set_symbiote_mode(_act_two_part != "church")
-	$HUD/TopLeft.visible = true
-	$HUD/TopRight.visible = true
-	$HUD/TopCenter.visible = true
-	$HUD/ControlsHint.visible = true
+	if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(_act_two_part != "church")
 	_act_two_segment_active = false
 	match _act_two_part:
 		"home":
@@ -1279,13 +1320,8 @@ func _on_act_two_segment_finished() -> void:
 		"church":
 			_act_two_progress = 4
 	_act_two_part = ""
-	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
-		_city_events.player = player
-		_city_events.set_enabled(true)
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
-	if is_instance_valid(player):
-		camera.global_position = player.global_position + Vector2(0.0, -110.0)
-	_update_hero_ui()
+	_restore_interactive_city_state()
 	_show_act_two_city_followup(completed_part)
 
 
@@ -1358,24 +1394,12 @@ func _on_venom_bugle_story_finished() -> void:
 	_act_two_intro_timer = 24.0
 	_act_two_progress = 0
 	_act_two_events_completed = 0
-	if is_instance_valid(player):
-		player.visible = true
-		player.set_process(true)
-		player.set_physics_process(true)
-		player.set_process_input(true)
-		player.velocity = Vector2.ZERO
+	if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
 		player.set_symbiote_mode(true)
-	$HUD/TopLeft.visible = true
-	$HUD/TopRight.visible = true
-	$HUD/TopCenter.visible = true
-	$HUD/ControlsHint.visible = true
-	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
-		_city_events.player = player
-		_city_events.set_enabled(true)
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
+	_restore_interactive_city_state()
 	if is_instance_valid(player):
-		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 		var return_popup := ComicPopupScript.new()
 		return_popup.setup(player.global_position + Vector2(0.0, -145.0), "ГОРОД СНОВА ОТКРЫТ", Color(0.36, 0.94, 1.0), false, 1.2)
 		add_child(return_popup)

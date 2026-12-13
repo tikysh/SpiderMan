@@ -61,10 +61,8 @@ func _run_test() -> void:
 	if debug_story._stage != debug_story.Stage.ACT_TWO_CARD or not debug_story._dialogue_full_text.contains("Гарри видит"):
 		_fail("The F10 Harry preview must end on Harry's own return card, not the generic Act II finale.")
 		return
-	var debug_return_click := InputEventMouseButton.new()
-	debug_return_click.button_index = MOUSE_BUTTON_LEFT
-	debug_return_click.pressed = true
-	main._unhandled_input(debug_return_click)
+	# Exercise the exact Button.pressed signal used by the on-screen return control.
+	debug_story._return_city_button.emit_signal("pressed")
 	await get_tree().process_frame
 	if main._debug_story_preview or is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_processing_input():
 		_fail("Any click on the F10 story return card must return to the controllable city.")
@@ -78,6 +76,19 @@ func _run_test() -> void:
 	if not main.street_art.visible or not main.get_node("PizzaSign").visible:
 		_fail("Returning from an F10 story preview must restore the city background and street props.")
 		return
+	if not main.is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+		_fail("F10 Harry return: Spider-Man must exist under Main and be visible in the scene tree.")
+		return
+	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
+		_fail("F10 Harry return: the complete HUD CanvasLayer must be visible after return.")
+		return
+	if not main.camera.enabled or not main.camera.is_current():
+		_fail("F10 Harry return: the city camera must be active after return.")
+		return
+	if main.get_tree().paused or Engine.time_scale != 1.0:
+		_fail("F10 Harry return: pause/time-scale state must be reset after return.")
+		return
+
 	# F10 must be usable immediately after the return, not just once per run.
 	var reopen_f10 := InputEventKey.new()
 	reopen_f10.keycode = KEY_F10
@@ -144,6 +155,19 @@ func _run_test() -> void:
 	if not main._city_events._enabled or main._act_two_progress != 3:
 		_fail("The Peter/Harry return must resume city events and preserve Act II progression.")
 		return
+	if not main.is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+		_fail("Normal Harry return: Spider-Man must exist under Main and be visible in the scene tree.")
+		return
+	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
+		_fail("Normal Harry return: the complete HUD CanvasLayer must be visible after return.")
+		return
+	if not main.camera.enabled or not main.camera.is_current():
+		_fail("Normal Harry return: the city camera must be active after return.")
+		return
+	if main.get_tree().paused or Engine.time_scale != 1.0:
+		_fail("Normal Harry return: pause/time-scale state must be reset after return.")
+		return
+
 
 	# Simulate a story node that emits its return signal but loses the connection.
 	main._city_events.set_enabled(false)
@@ -197,7 +221,30 @@ func _run_test() -> void:
 	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_TWO_CHURCH:
 		_fail("The next story after Harry must open on the old-church sequence, not repeat the city.")
 		return
-	print("CITY RETURN RECOVERY TEST PASSED: clickable return routing, F10 campaign progress, Oscorp backdrop cleanup, Harry-to-church handoff and Act III watchdog.")
+	# Recovery must also recreate a missing player node instead of presenting a background-only city.
+	if is_instance_valid(main.player):
+		main.player.queue_free()
+	await get_tree().process_frame
+	main.player = null
+	main._restore_interactive_city_state()
+	await get_tree().process_frame
+	if not is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+		_fail("City recovery must recreate Spider-Man if a previous story handoff dropped the player node.")
+		return
+	if not main.is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+		_fail("Player recreation recovery: Spider-Man must exist under Main and be visible in the scene tree.")
+		return
+	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
+		_fail("Player recreation recovery: the complete HUD CanvasLayer must be visible after return.")
+		return
+	if not main.camera.enabled or not main.camera.is_current():
+		_fail("Player recreation recovery: the city camera must be active after return.")
+		return
+	if main.get_tree().paused or Engine.time_scale != 1.0:
+		_fail("Player recreation recovery: pause/time-scale state must be reset after return.")
+		return
+
+	print("CITY RETURN RECOVERY TEST PASSED: full scene-tree player/HUD/camera restoration, real button signal, F10 progression, Oscorp backdrop cleanup, Harry-to-church handoff and Act III watchdog.")
 	get_tree().quit(0)
 
 
