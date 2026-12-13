@@ -2764,7 +2764,7 @@ func _draw_venom_eddie(position: Vector2, scale: float = 1.0, roar: float = 1.0)
 		draw_line(Vector2(-25.0 + float(row) * 1.5, y), Vector2(22.0 - float(row) * 1.3, y + 4.0), Color(0.12, 0.17, 0.23, 0.68), 1.0)
 	for side in [-1.0, 1.0]:
 		for stripe in range(4):
-			var x := side * (35.0 + float(stripe) * 2.0)
+			var x: float = float(side) * (35.0 + float(stripe) * 2.0)
 			draw_arc(Vector2(x, -76.0), 7.0 + float(stripe), -1.0, 1.0, 10, web, 1.0)
 		draw_line(Vector2(side * 23.0, -36.0), Vector2(side * 27.0, -15.0), body_light, 1.5)
 
@@ -2868,7 +2868,7 @@ func _draw_act_three_card() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(122, 462), "ЭДДИ БРОК НАШЁЛ СВОЮ ДОБЫЧУ", HORIZONTAL_ALIGNMENT_LEFT, 500.0, 18, Color(0.70, 0.75, 0.86))
 
 
-func _draw_act_two_card() -> void:
+func _draw_act_two_card() -> void:func _draw_act_two_card() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0.004, 0.007, 0.018))
 	_draw_city_backdrop(Color(0.004, 0.006, 0.016), Color(0.022, 0.032, 0.068))
 	_draw_halftone(Rect2(220, 100, 840, 500), Color(0.72, 0.78, 0.9, 0.07), 17.0, 1.0)
