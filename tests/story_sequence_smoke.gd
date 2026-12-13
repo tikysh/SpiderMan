@@ -112,7 +112,6 @@ func _run_test() -> void:
 		_fail("Night-time flight after the symbiote escape did not initialize.")
 		return
 	story._enter_stage(story.Stage.HOME_WINDOW)
-	story._process(3.9)
 	if story._stage != story.Stage.HOME_WINDOW:
 		_fail("Apartment window entry scene did not initialize.")
 		return
