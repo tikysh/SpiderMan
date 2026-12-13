@@ -53,7 +53,10 @@ func _run_test() -> void:
 		return
 
 	_advance_dialogue(story)
-	story._process(0.30)
+	if story._stage != story.Stage.ACT_THREE_SEGMENT_DONE or not story._return_city_button.visible:
+		_fail("The rooftop chase should expose a visible return-to-city control.")
+		return
+	story._return_city_button.emit_signal("pressed")
 	await get_tree().process_frame
 	if main._act_three_segment_active or not main.player.visible or not main.player.is_processing():
 		_fail("Finishing the chase chapter should reliably restore Peter and city control.")
