@@ -376,7 +376,7 @@ func _draw() -> void:
 		var pair_index := i % 2
 		var phase := _anim_time * 4.7 + float(pair_index) * PI + (0.0 if side < 0.0 else 1.05)
 		var gait := sin(phase)
-		var root := TENTACLE_ROOTS[i] + Vector2(0.0, body_bob * 0.55)
+		var root: Vector2 = TENTACLE_ROOTS[i] + Vector2(0.0, body_bob * 0.55)
 		var elbow_a: Vector2
 		var elbow_b: Vector2
 		var tip: Vector2
@@ -562,8 +562,8 @@ func _draw_tentacle(
 
 	var claw_upper := tip + Vector2(side * 20.0, -13.0)
 	var claw_lower := tip + Vector2(side * 20.0, 13.0)
-	_draw_metal_segment(tip, claw_upper, highlight, ink, 4.8)
-	_draw_metal_segment(tip, claw_lower, highlight, ink, 4.8)
+	_draw_metal_segment(tip, claw_upper, metal, highlight, ink, 4.8)
+	_draw_metal_segment(tip, claw_lower, metal, highlight, ink, 4.8)
 	draw_circle(tip, 4.0, metal_dark)
 
 	# A narrow blade slides out of the selected claw and retracts in recovery.
