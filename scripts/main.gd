@@ -72,6 +72,7 @@ var city_reputation := 0
 var _act_two_intro_pending := false
 var _act_two_intro_timer := 0.0
 var _act_two_segment_active := false
+var _act_two_return_watchdog := 0.0
 var _act_two_part := ""
 var _act_three_segment_active := false
 var _act_three_started := false
@@ -321,6 +322,21 @@ func _process(delta: float) -> void:
 				_on_venom_bugle_story_finished()
 		else:
 			_bugle_exit_watchdog = 0.0
+	if _act_two_segment_active:
+		if not is_instance_valid(_street_story):
+			_act_two_return_watchdog += delta
+			if _act_two_return_watchdog >= 1.0:
+				# Recover if the Harry/Eddie/Peter story node is unexpectedly removed.
+				_on_act_two_segment_finished()
+		elif bool(_street_story.get("_act_two_finished_emitted")):
+			_act_two_return_watchdog += delta
+			if _act_two_return_watchdog >= 1.0:
+				# The scene tried to return, but its handoff signal was missed.
+				_on_act_two_segment_finished()
+		else:
+			_act_two_return_watchdog = 0.0
+	else:
+		_act_two_return_watchdog = 0.0
 	if _act_three_segment_active:
 		if is_instance_valid(_street_story):
 			if _street_story._stage == _street_story.Stage.ACT_THREE_SEGMENT_DONE:
@@ -1025,6 +1041,7 @@ func _start_act_two_segment(part: String) -> void:
 		return
 	_act_two_segment_active = true
 	_act_two_part = part
+	_act_two_return_watchdog = 0.0
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
 		_city_events.set_enabled(false)
 	_act_two_frozen_enemies.clear()
@@ -1055,6 +1072,7 @@ func _start_act_two_segment(part: String) -> void:
 func _on_act_two_segment_finished() -> void:
 	if not _act_two_segment_active:
 		return
+	_act_two_return_watchdog = 0.0
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 	_street_story = null

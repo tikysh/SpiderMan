@@ -941,9 +941,6 @@ func _advance_dialogue() -> void:
 		_show_dialogue_line()
 	else:
 		_dialogue_active = false
-		if _stage == Stage.ACT_TWO_HOME or _stage == Stage.ACT_TWO_EDDIE or _stage == Stage.ACT_TWO_HARRY:
-			_finish_act_two_segment()
-			return
 		_enter_stage(_dialogue_after)
 
 
