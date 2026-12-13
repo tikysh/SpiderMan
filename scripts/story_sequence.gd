@@ -472,7 +472,7 @@ func _on_debug_jump_pressed() -> void:
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
-	_dialogue_lines.clear()
+	_dialogue_lines = []
 	_dialogue_index = 0
 	_dialogue_active = false
 	_dialogue_full_text = ""
