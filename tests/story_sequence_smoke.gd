@@ -43,6 +43,33 @@ func _run_test() -> void:
 	if not story._dialogue_active or story._dialogue_lines.size() < 6:
 		_fail("Norman's private invitation must happen in his office with Peter.")
 		return
+	story._advance_dialogue()
+	story._advance_dialogue()
+	if not story._office_peter_entry_started:
+		_fail("Peter's office entrance should begin when his first line starts.")
+		return
+	story._process(0.35)
+	var peter_entry_before_next_line: float = story._office_peter_entry_progress
+	story._advance_dialogue()
+	story._process(0.25)
+	if story._office_peter_entry_progress <= peter_entry_before_next_line:
+		_fail("Peter's office entrance should continue once, not reset on Enter.")
+		return
+	story._advance_dialogue()
+	if not story._office_harry_exit_started:
+		_fail("Harry should begin leaving when his farewell line starts.")
+		return
+	story._process(1.0)
+	if story._office_peter_entry_progress < 0.99 or story._office_harry_exit_progress < 0.99:
+		_fail("Peter's entrance and Harry's exit should finish and stay complete.")
+		return
+	var peter_entry_finished: float = story._office_peter_entry_progress
+	var harry_exit_finished: float = story._office_harry_exit_progress
+	story._advance_dialogue()
+	story._process(0.2)
+	if not is_equal_approx(story._office_peter_entry_progress, peter_entry_finished) or not is_equal_approx(story._office_harry_exit_progress, harry_exit_finished):
+		_fail("Office character blocking must not replay on later Enter presses.")
+		return
 	story._enter_stage(story.Stage.LAB)
 	if not story._dialogue_active or story._dialogue_lines.size() < 8:
 		_fail("Research lab conversation did not initialize.")

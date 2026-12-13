@@ -76,6 +76,10 @@ var _footstep_cooldown := 0.0
 var _tank_near := false
 var _symbiote_attached := false
 var _ending_acknowledged := false
+var _office_peter_entry_started := false
+var _office_peter_entry_progress := 0.0
+var _office_harry_exit_started := false
+var _office_harry_exit_progress := 0.0
 
 var _dialogue_panel: ColorRect
 var _speaker_label: Label
@@ -207,6 +211,11 @@ func _process(delta: float) -> void:
 	_stage_timer += delta
 	_fade_alpha = move_toward(_fade_alpha, 0.0, delta * 2.8)
 	_footstep_cooldown = maxf(0.0, _footstep_cooldown - delta)
+	if _stage == Stage.OFFICE:
+		if _office_peter_entry_started:
+			_office_peter_entry_progress = minf(1.0, _office_peter_entry_progress + delta / 0.9)
+		if _office_harry_exit_started:
+			_office_harry_exit_progress = minf(1.0, _office_harry_exit_progress + delta / 0.85)
 	if _notice_timer > 0.0:
 		_notice_timer = maxf(0.0, _notice_timer - delta)
 		_notice_label.visible = _notice_timer > 0.0
@@ -296,6 +305,14 @@ func _show_dialogue_line() -> void:
 	_dialogue_label.visible_characters = 0
 	_typewriter_progress = 0.0
 	_typewriter_last_tick = 0
+	# Character blocking is a one-shot cue, not part of the typewriter animation.
+	if _stage == Stage.OFFICE:
+		if _dialogue_index >= 2 and not _office_peter_entry_started:
+			_office_peter_entry_started = true
+			_office_peter_entry_progress = 0.0
+		if _dialogue_index >= 4 and not _office_harry_exit_started:
+			_office_harry_exit_started = true
+			_office_harry_exit_progress = 0.0
 
 
 func _advance_dialogue() -> void:
@@ -342,6 +359,10 @@ func _enter_stage(next_stage: Stage) -> void:
 			_set_story_ambience("city")
 			_begin_dialogue(Stage.LOBBY, LOBBY_LINES, Stage.OFFICE)
 		Stage.OFFICE:
+			_office_peter_entry_started = false
+			_office_peter_entry_progress = 0.0
+			_office_harry_exit_started = false
+			_office_harry_exit_progress = 0.0
 			_begin_dialogue(Stage.OFFICE, OFFICE_LINES, Stage.LAB)
 		Stage.LAB:
 			_play_story_sfx("door_close", 0.04, -11.0)
@@ -642,15 +663,15 @@ func _draw_peter_swing_pose(position: Vector2, angle: float, scale: float, progr
 	var rear_foot := Vector2(-31.0, -18.0)
 	var front_knee := Vector2(17.0, -34.0 + sin(progress * PI) * 5.0)
 	var front_foot := Vector2(29.0, -24.0)
-	_draw_limb(hip + Vector2(-4, 0), rear_knee, pants, ink, 10.5)
-	_draw_limb(rear_knee, rear_foot, pants, ink, 8.5)
+	_draw_limb(hip + Vector2(-4, 0), rear_knee, pants, ink, 9.2)
+	_draw_limb(rear_knee, rear_foot, pants, ink, 7.4)
 	_draw_boot(rear_foot, ink)
-	_draw_limb(hip + Vector2(4, 0), front_knee, pants, ink, 10.5)
-	_draw_limb(front_knee, front_foot, pants, ink, 8.5)
+	_draw_limb(hip + Vector2(4, 0), front_knee, pants, ink, 9.2)
+	_draw_limb(front_knee, front_foot, pants, ink, 7.4)
 	_draw_boot(front_foot, ink)
 
 	var torso := PackedVector2Array([
-		Vector2(-15, -81), Vector2(15, -81), Vector2(12, -43), Vector2(-12, -43)
+		Vector2(-12.5, -81), Vector2(12.5, -81), Vector2(10.5, -43), Vector2(-10.5, -43)
 	])
 	draw_polygon(torso, PackedColorArray([jacket]))
 	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[0]]), ink, 3.0)
@@ -663,14 +684,14 @@ func _draw_peter_swing_pose(position: Vector2, angle: float, scale: float, progr
 	var trailing_shoulder := Vector2(-8, -75)
 	var trailing_elbow := trailing_shoulder + Vector2(-16, -2)
 	var trailing_hand := trailing_elbow + Vector2(-17, -8)
-	_draw_limb(trailing_shoulder, trailing_elbow, jacket, ink, 8.0)
-	_draw_limb(trailing_elbow, trailing_hand, jacket_light, ink, 6.8)
+	_draw_limb(trailing_shoulder, trailing_elbow, jacket, ink, 7.2)
+	_draw_limb(trailing_elbow, trailing_hand, jacket_light, ink, 5.9)
 	draw_circle(trailing_hand, 3.8, skin)
 	var web_shoulder := Vector2(8, -75)
 	var web_elbow := web_shoulder + Vector2(13, -20)
 	var web_hand := web_elbow + Vector2(11, -25)
-	_draw_limb(web_shoulder, web_elbow, jacket_light, ink, 8.5)
-	_draw_limb(web_elbow, web_hand, jacket, ink, 7.0)
+	_draw_limb(web_shoulder, web_elbow, jacket_light, ink, 7.4)
+	_draw_limb(web_elbow, web_hand, jacket, ink, 6.0)
 	draw_circle(web_hand, 4.0, skin)
 	_draw_oval(Vector2(2, -96), 12.0, 14.0, skin, ink, 2.4)
 	draw_polygon(PackedVector2Array([
@@ -724,13 +745,14 @@ func _draw_office() -> void:
 	draw_line(Vector2(900,390),Vector2(994,390),Color(0.38,0.72,0.76),2.0)
 	draw_line(Vector2(900,404),Vector2(976,404),Color(0.38,0.72,0.76),2.0)
 	_draw_norman(Vector2(770,548),1.0)
-	if _dialogue_index < 2:
+	if _dialogue_index < 4:
 		_draw_harry(Vector2(1050,548),0.98)
-	elif _dialogue_index < 5:
-		var exit_t := clampf(_typewriter_progress/22.0,0.0,1.0)
-		_draw_harry(Vector2(1050+exit_t*250.0,548),0.98)
-	if _dialogue_index >= 2:
-		_draw_peter_person(Vector2(-90.0+clampf(_typewriter_progress/24.0,0.0,1.0)*420.0,548),1.02,false,true)
+	elif _office_harry_exit_progress < 1.0:
+		var exit_x := lerpf(1050.0, 1320.0, _office_harry_exit_progress)
+		_draw_harry(Vector2(exit_x,548),0.98)
+	if _dialogue_index >= 2 and _office_peter_entry_started:
+		var peter_entry_x := lerpf(-90.0, 330.0, _office_peter_entry_progress)
+		_draw_peter_person(Vector2(peter_entry_x,548),1.02,false,_office_peter_entry_progress < 1.0)
 
 
 func _draw_lab(night: bool) -> void:
@@ -939,28 +961,45 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 
 	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
 	var hip := Vector2(0,-43)
-	var lk := Vector2(-11.0-stride,-22)
-	var rk := Vector2(11.0+stride,-22)
-	var lf := Vector2(-14.0-stride*1.15,-1)
-	var rf := Vector2(14.0+stride*1.15,-1)
-	_draw_limb(hip+Vector2(-6,0),lk,suit_shadow,ink,11)
-	_draw_limb(lk,lf,suit,ink,9)
-	_draw_limb(hip+Vector2(6,0),rk,suit,ink,11)
-	_draw_limb(rk,rf,suit_light,ink,9)
+	var peter := kind == 2
+	var leg_upper_width := 9.5 if peter else 11.0
+	var leg_lower_width := 7.6 if peter else 9.0
+	var lk := Vector2(-10.0-stride*0.82,-22)
+	var rk := Vector2(10.0+stride*0.82,-22)
+	var lf := Vector2(-12.0-stride,-1)
+	var rf := Vector2(12.0+stride,-1)
+	_draw_limb(hip+Vector2(-5.5,0),lk,suit_shadow,ink,leg_upper_width)
+	_draw_limb(lk,lf,suit,ink,leg_lower_width)
+	_draw_limb(hip+Vector2(5.5,0),rk,suit,ink,leg_upper_width)
+	_draw_limb(rk,rf,suit_light,ink,leg_lower_width)
 	_draw_boot(lf,ink)
 	_draw_boot(rf,ink)
 
 	var sy := -88.0
-	var sl := Vector2(-15,sy)
-	var sr := Vector2(15,sy)
-	var torso := PackedVector2Array([Vector2(-16,-93),Vector2(16,-93),Vector2(22,-77),Vector2(17,-47),Vector2(9,-42),Vector2(-9,-42),Vector2(-17,-47),Vector2(-22,-77)])
+	var shoulder_half := 14.0 if peter else 16.0
+	var waist_half := 7.5 if peter else 9.0
+	var side_half := 17.0 if peter else 22.0
+	var sl := Vector2(-shoulder_half,sy)
+	var sr := Vector2(shoulder_half,sy)
+	var torso := PackedVector2Array([
+		Vector2(-shoulder_half,-93),Vector2(shoulder_half,-93),
+		Vector2(side_half,-77),Vector2(waist_half,-47),
+		Vector2(waist_half,-42),Vector2(-waist_half,-42),
+		Vector2(-waist_half,-47),Vector2(-side_half,-77)
+	])
 	draw_polygon(torso,PackedColorArray([suit]))
 	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[6],torso[7],torso[0]]),ink,3.3)
 	draw_polygon(PackedVector2Array([Vector2(-7,-91),Vector2(7,-91),Vector2(9,-48),Vector2(-9,-48)]),PackedColorArray([shirt]))
 	if kind==2:
-		draw_polygon(PackedVector2Array([Vector2(-18,-91),Vector2(-7,-89),Vector2(-3,-49),Vector2(-15,-44),Vector2(-22,-61)]),PackedColorArray([suit_shadow]))
-		draw_polygon(PackedVector2Array([Vector2(18,-91),Vector2(7,-89),Vector2(3,-49),Vector2(15,-44),Vector2(22,-61)]),PackedColorArray([suit_light]))
-		draw_line(Vector2(-8,-89),Vector2(0,-46),Color(0.48,0.56,0.63),2.0)
+		draw_polygon(PackedVector2Array([
+			Vector2(-shoulder_half-1.0,-91),Vector2(-6.0,-88),Vector2(-3.0,-49),
+			Vector2(-waist_half-4.0,-44),Vector2(-side_half-1.0,-61)
+		]),PackedColorArray([suit_shadow]))
+		draw_polygon(PackedVector2Array([
+			Vector2(shoulder_half+1.0,-91),Vector2(6.0,-88),Vector2(3.0,-49),
+			Vector2(waist_half+4.0,-44),Vector2(side_half+1.0,-61)
+		]),PackedColorArray([suit_light]))
+		draw_line(Vector2(-6,-89),Vector2(0,-46),Color(0.48,0.56,0.63),1.6)
 	else:
 		draw_polygon(PackedVector2Array([Vector2(-13,-92),Vector2(-5,-83),Vector2(0,-72),Vector2(-10,-78)]),PackedColorArray([suit_shadow]))
 		draw_polygon(PackedVector2Array([Vector2(13,-92),Vector2(5,-83),Vector2(0,-72),Vector2(10,-78)]),PackedColorArray([suit_light]))
@@ -973,20 +1012,22 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 			draw_line(Vector2(-18,y),Vector2(-10,y+1),Color(0.34,0.35,0.47),1.0)
 			draw_line(Vector2(10,y+1),Vector2(18,y),Color(0.34,0.35,0.47),1.0)
 
-	var be := sl+Vector2(-8,15)
+	var arm_upper_width := 7.4 if peter else 9.0
+	var arm_lower_width := 5.9 if peter else 7.0
+	var be := sl+Vector2(-7,15)
 	var bh := be+Vector2(-3,13)
-	var fe := sr+Vector2(9.0,16.0+(gesture*6.0 if talking else 0.0))
-	var fh := fe+Vector2(5,12)
+	var fe := sr+Vector2(8.0,16.0+(gesture*5.0 if talking else 0.0))
+	var fh := fe+Vector2(4,12)
 	if talking:
 		fe += Vector2(gesture*4.0,-gesture*4.0)
 		fh += Vector2(gesture*11.0,-9.0-absf(gesture)*5.0)
 	if kind==2 and holding_mask:
 		fe=sr+Vector2(9,13)
 		fh=Vector2(34,-66)
-	_draw_limb(sl,be,suit_shadow,ink,9)
-	_draw_limb(be,bh,suit,ink,7)
-	_draw_limb(sr,fe,suit_light,ink,9)
-	_draw_limb(fe,fh,suit,ink,7)
+	_draw_limb(sl,be,suit_shadow,ink,arm_upper_width)
+	_draw_limb(be,bh,suit,ink,arm_lower_width)
+	_draw_limb(sr,fe,suit_light,ink,arm_upper_width)
+	_draw_limb(fe,fh,suit,ink,arm_lower_width)
 	draw_circle(bh,4.0,skin_shadow)
 	draw_circle(fh,4.3,skin)
 	if kind==0:
