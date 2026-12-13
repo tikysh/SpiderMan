@@ -40,13 +40,13 @@ func _ready() -> void:
 		return
 
 	boss._attack_has_blade = true
-	boss.state = boss.State.TELEGRAPH_JAB
+	boss.set("state", 6)
 	boss._process(0.25)
 	if boss._blade_deploy <= 0.0:
 		_fail("Blade did not extend during the attack telegraph.")
 		return
 	boss._attack_has_blade = false
-	boss.state = boss.State.RECOVERY
+	boss.set("state", 10)
 	boss._process(0.25)
 	if boss._blade_deploy > 0.01:
 		_fail("Blade did not retract during recovery.")
