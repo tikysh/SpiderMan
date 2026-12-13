@@ -111,7 +111,7 @@ func _draw() -> void:
 	for x in [450.0, 1910.0]:
 		draw_rect(Rect2(x, 548.0, 140.0, 18.0), AMBER)
 		for stripe in range(5):
-			var stripe_x := x + float(stripe) * 30.0
+			var stripe_x: float = x + float(stripe) * 30.0
 			draw_line(Vector2(stripe_x, 548.0), Vector2(stripe_x + 18.0, 566.0), INK, 5.0)
 	for puddle in range(32):
 		var px := fposmod(float(puddle) * 77.0 + _clock * (22.0 + float(puddle % 3) * 7.0), ARENA_SIZE.x)

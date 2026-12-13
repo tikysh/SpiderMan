@@ -121,7 +121,7 @@ func _run_test() -> void:
 	if not is_equal_approx(main._venom_boss._arena_left_x, main._venom_arena_origin_x + 120.0) or not is_equal_approx(main._venom_boss._arena_right_x, main._venom_arena_origin_x + 2280.0):
 		_fail("Venom must stay inside the same open battlefield as Spider-Man.")
 		return
-	var target_camera_x := (main.player.global_position.x + main._venom_boss.global_position.x) * 0.5
+	var target_camera_x: float = (main.player.global_position.x + main._venom_boss.global_position.x) * 0.5
 	main._process(0.8)
 	if absf(main.camera.global_position.x - target_camera_x) > 20.0:
 		_fail("The battle camera should keep both fighters in frame, like the Doctor Octopus arena.")
