@@ -1571,7 +1571,7 @@ func _draw_evening_rooftop_backdrop() -> void:
 	draw_line(Vector2(0,530),Vector2(1280,530),Color(0.006,0.012,0.025),6.0)
 
 
-func _draw_rooftop_suit(show_peter: bool = true) -> void:
+func _draw_rooftop_suit(show_peter: bool = true, show_folded_suit: bool = true) -> void:
 	_draw_evening_rooftop_backdrop()
 	var t := clampf(_stage_timer/5.0,0.0,1.0)
 	draw_rect(Rect2(0,558,1280,162),Color(0.11,0.12,0.16))
@@ -1583,36 +1583,37 @@ func _draw_rooftop_suit(show_peter: bool = true) -> void:
 	if show_peter and t <= 0.66:
 		_draw_school_peter(Vector2(620,558),false,false)
 	# The folded suit changes from familiar red/blue fabric to an organic black shell.
-	var suit_box := Rect2(790,472,190,66)
-	draw_rect(suit_box,Color(0.035,0.05,0.075))
-	draw_rect(suit_box,Color(0.006,0.012,0.025),false,4.0)
-	if t < 0.35:
-		draw_polygon(PackedVector2Array([
-			Vector2(815,490),Vector2(858,480),Vector2(900,500),Vector2(950,490),
-			Vector2(956,530),Vector2(832,530)
-		]),PackedColorArray([Color(0.08,0.29,0.48)]))
-		draw_polygon(PackedVector2Array([
-			Vector2(855,486),Vector2(886,490),Vector2(890,525),Vector2(842,527)
-		]),PackedColorArray([Color(0.84,0.11,0.16)]))
-	else:
-		var tendril_amount := clampf((t-0.25)/0.55,0.0,1.0)
-		for i in range(5):
-			var root := Vector2(870.0+float(i)*13.0,500.0)
-			var tip := Vector2(620.0+float(i)*7.0,430.0+sin(_clock*4.0+float(i))*22.0)
-			draw_polyline(PackedVector2Array([root,root.lerp(tip,0.48),tip]),Color(0.004,0.007,0.014,0.85*tendril_amount),5.0+float(i%2)*2.0)
-		# A black organic sheen spreads across the folded fabric.
-		draw_rect(Rect2(810,480,150,48),Color(0.004,0.007,0.014,0.92*tendril_amount))
-		draw_polyline(PackedVector2Array([Vector2(814,493),Vector2(850,485),Vector2(900,499),Vector2(950,488)]),Color(0.32,0.38,0.47,0.8*tendril_amount),3.0)
+	if show_folded_suit:
+		var suit_box := Rect2(790,472,190,66)
+		draw_rect(suit_box,Color(0.035,0.05,0.075))
+		draw_rect(suit_box,Color(0.006,0.012,0.025),false,4.0)
+		if t < 0.35:
+			draw_polygon(PackedVector2Array([
+				Vector2(815,490),Vector2(858,480),Vector2(900,500),Vector2(950,490),
+				Vector2(956,530),Vector2(832,530)
+			]),PackedColorArray([Color(0.08,0.29,0.48)]))
+			draw_polygon(PackedVector2Array([
+				Vector2(855,486),Vector2(886,490),Vector2(890,525),Vector2(842,527)
+			]),PackedColorArray([Color(0.84,0.11,0.16)]))
+		else:
+			var tendril_amount := clampf((t-0.25)/0.55,0.0,1.0)
+			for i in range(5):
+				var root := Vector2(870.0+float(i)*13.0,500.0)
+				var tip := Vector2(620.0+float(i)*7.0,430.0+sin(_clock*4.0+float(i))*22.0)
+				draw_polyline(PackedVector2Array([root,root.lerp(tip,0.48),tip]),Color(0.004,0.007,0.014,0.85*tendril_amount),5.0+float(i%2)*2.0)
+			# A black organic sheen spreads across the folded fabric.
+			draw_rect(Rect2(810,480,150,48),Color(0.004,0.007,0.014,0.92*tendril_amount))
+			draw_polyline(PackedVector2Array([Vector2(814,493),Vector2(850,485),Vector2(900,499),Vector2(950,488)]),Color(0.32,0.38,0.47,0.8*tendril_amount),3.0)
 	if t > 0.66 and show_peter:
 		var merge := clampf((t-0.66)/0.34,0.0,1.0)
 		_draw_spider_person(Vector2(620,558),1.08,false,false,false,true)
 		draw_circle(Vector2(620,440),95.0*merge,Color(0.01,0.015,0.025,0.12*merge))
-	else:
+	elif show_peter:
 		draw_string(ThemeDB.fallback_font,Vector2(805,455),"...",HORIZONTAL_ALIGNMENT_LEFT,-1.0,24,Color(0.9,0.94,1.0,0.8))
 
 
 func _draw_black_suit_reveal() -> void:
-	_draw_rooftop_suit(false)
+	_draw_rooftop_suit(false,false)
 	_draw_spider_person(Vector2(620,558),1.12,false,false,false,true)
 	for i in range(9):
 		var angle := _clock*0.6+float(i)*TAU/9.0
