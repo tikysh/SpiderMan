@@ -65,6 +65,8 @@ var _debug_frozen_enemies: Array[Node2D] = []
 var _debug_saved_city_events_enabled: bool = false
 var _debug_saved_music_theme := "heroic_city"
 var _debug_boss_preview: bool = false
+var _debug_boss_arena_started: bool = false
+var _debug_boss_return_watchdog := 0.0
 var _debug_boss_saved_city_events_enabled: bool = true
 var _debug_boss_saved_symbiote_mode: bool = false
 var _city_events = null
@@ -244,15 +246,18 @@ func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	# F10 is handled here. Story return input is deliberately left to the
-	# StorySequence Control so its real GUI button and keyboard handler run first.
+	# StorySequence Control so its real GUI button and keyboard handler run first,
+	# but every path below funnels into the same exit_developer_preview().
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo:
 		return
 	if key_event.keycode == KEY_F10:
-		if _debug_story_preview:
-			_on_debug_preview_finished()
+		if _debug_story_preview or _debug_boss_preview:
+			# The sandbox exit must also work when the preview node is already
+			# gone (Venom boss gate) or its signal never reached Main.
+			exit_developer_preview("F10")
 			get_viewport().set_input_as_handled()
 		elif _open_world_active and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
 			_open_openworld_debug_panel()
@@ -262,6 +267,10 @@ func _input(event: InputEvent) -> void:
 			# F10 is a city-level tool; it must not replace the live story node
 			# and silently disconnect the campaign's completion signal.
 			get_viewport().set_input_as_handled()
+	elif key_event.keycode == KEY_ESCAPE and (_debug_story_preview or _debug_boss_preview):
+		# Keyboard fallback in case the preview node cannot receive input.
+		exit_developer_preview("ESC")
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -283,7 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_openworld_debug_panel() -> void:
-	if not is_instance_valid(player) or _debug_story_preview or _venom_boss_active:
+	if not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview or _venom_boss_active:
 		return
 	# F10 is a sandbox overlay. Preserve every pending campaign beat and the
 	# current city-event/music state; Main's timers are paused while previewing.
@@ -494,34 +503,74 @@ func _on_debug_preview_boss_requested() -> void:
 	if not _debug_story_preview:
 		return
 	# F10 boss access is a combat sandbox, not an Act III campaign milestone.
-	_debug_boss_preview = true
+	# Preserve the live city state, close the story overlay through the same
+	# universal exit, then build the arena beside the untouched city.
 	_debug_boss_saved_city_events_enabled = _debug_saved_city_events_enabled
 	_debug_boss_saved_symbiote_mode = is_instance_valid(player) and current_hero_id == "spider_man" and bool(player.get("symbiote_suit"))
-	_on_debug_preview_finished()
+	exit_developer_preview("boss_requested")
+	_debug_boss_preview = true
+	_debug_boss_arena_started = false
+	_debug_boss_return_watchdog = 0.0
 	_start_venom_boss_encounter()
+	_debug_boss_arena_started = _venom_boss_active
+
 
 func _on_debug_preview_finished() -> void:
-	if not _debug_story_preview:
-		return
+	# Kept as the one signal/watchdog entry point used by StorySequence.
+	exit_developer_preview("preview_finished")
+
+
+func exit_developer_preview(_reason: String = "") -> bool:
+	# ONE universal exit for the F10 sandbox, valid for all 58 stages:
+	# ordinary, interactive, never-ending, lost-signal and the Venom boss gate.
+	# The city below is never reloaded and no campaign flag is advanced.
+	# Idempotent: completion signal + F10 + watchdog may all call it safely.
+	var had_story_preview := _debug_story_preview
+	var had_boss_preview := _debug_boss_preview
+	if not had_story_preview and not had_boss_preview:
+		return false
 	_debug_story_preview = false
+	_debug_boss_preview = false
 	_debug_return_watchdog = 0.0
+	_debug_boss_return_watchdog = 0.0
+	_return_debug_boss_to_city(had_boss_preview)
+	_detach_developer_preview_story()
+	_restore_city_after_debug_preview()
+	_restore_debug_frozen_enemies()
+	_restore_city_hud_after_debug_preview()
+	_restore_debug_city_state()
+	_ensure_playable_city_player()
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+		camera.reset_smoothing()
+	return true
+
+
+func _detach_developer_preview_story() -> void:
 	var finished_story := _street_story
 	_street_story = null
-	if is_instance_valid(finished_story):
-		# Detach immediately so the preview cannot draw over the city or receive input.
-		finished_story.visible = false
-		finished_story.set_process(false)
-		finished_story.set_process_input(false)
-		if finished_story.get_parent():
-			finished_story.get_parent().remove_child(finished_story)
-		finished_story.queue_free()
-	_restore_city_after_debug_preview()
+	if not is_instance_valid(finished_story):
+		return
+	# Detach immediately so the preview cannot draw over the city or receive input.
+	finished_story.visible = false
+	finished_story.set_process(false)
+	finished_story.set_process_input(false)
+	var story_parent := finished_story.get_parent()
+	if story_parent != null:
+		story_parent.remove_child(finished_story)
+	finished_story.queue_free()
+
+
+func _restore_debug_frozen_enemies() -> void:
 	for enemy in _debug_frozen_enemies:
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.target_player = player
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_debug_frozen_enemies.clear()
+
+
+func _restore_city_hud_after_debug_preview() -> void:
 	$HUD/TopLeft.visible = true
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
@@ -531,11 +580,78 @@ func _on_debug_preview_finished() -> void:
 	if is_instance_valid(_news_headline_label):
 		_news_headline_label.visible = _news_headline_timer > 0.0
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
-	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	_update_hero_ui()
+
+
+func _restore_debug_city_state() -> void:
+	# Restore exactly the city-event and music state saved when F10 was opened.
 	if is_instance_valid(_city_events):
+		_city_events.player = player
 		_city_events.set_enabled(_debug_saved_city_events_enabled and _pending_city_story_part.is_empty())
 	SoundFX.set_music_theme(_debug_saved_music_theme if not _debug_saved_music_theme.is_empty() else "heroic_city")
+	var sound_node := get_node_or_null("/root/SoundFX")
+	if sound_node != null and sound_node.has_method("set_story_ambience"):
+		sound_node.set_story_ambience("none")
+
+
+func _return_debug_boss_to_city(boss_preview_active: bool) -> void:
+	# Abort the F10 Venom sandbox: the campaign Act III flags are untouched.
+	if not boss_preview_active:
+		return
+	_venom_boss_active = false
+	if is_instance_valid(_venom_boss):
+		_venom_boss.set_process(false)
+		_venom_boss.set_physics_process(false)
+		var boss_parent := _venom_boss.get_parent()
+		if boss_parent != null:
+			boss_parent.remove_child(_venom_boss)
+		_venom_boss.queue_free()
+	_venom_boss = null
+	if is_instance_valid(_venom_boss_hud):
+		_venom_boss_hud.visible = false
+		_venom_boss_hud.queue_free()
+	_venom_boss_hud = null
+	_venom_boss_bar_fill = null
+	_venom_boss_title_label = null
+	if is_instance_valid(_venom_harbor_backdrop):
+		_venom_harbor_backdrop.visible = false
+		var backdrop_parent := _venom_harbor_backdrop.get_parent()
+		if backdrop_parent != null:
+			backdrop_parent.remove_child(_venom_harbor_backdrop)
+		_venom_harbor_backdrop.queue_free()
+	_venom_harbor_backdrop = null
+	_restore_venom_frozen_enemies()
+	_restore_venom_frozen_props()
+	_restore_act_three_enemies()
+	if _debug_boss_arena_started:
+		street_art.visible = _venom_saved_street_art_visible
+		$PizzaSign.visible = _venom_saved_pizza_sign_visible
+		$TaxiPlatform.visible = _venom_saved_taxi_visible
+		$DumpsterPlatform.visible = _venom_saved_dumpster_visible
+		$TaxiPlatform/TaxiShape.set_deferred("disabled", _venom_saved_taxi_collision_disabled)
+		$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _venom_saved_dumpster_collision_disabled)
+		if is_instance_valid(player):
+			player.global_position = _venom_saved_player_position
+			player.velocity = Vector2.ZERO
+			if current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
+	_debug_boss_arena_started = false
+
+
+func _ensure_playable_city_player() -> void:
+	# A sandbox exit must always hand back a visible, controllable hero, even if
+	# the preview dropped the node or the boss sandbox killed Peter.
+	_ensure_city_player()
+	if not is_instance_valid(player):
+		return
+	if not bool(player.get("is_dead")):
+		return
+	var respawn_position := player.global_position
+	if not is_finite(respawn_position.x) or respawn_position.x < 64.0 or respawn_position.x > 6936.0:
+		respawn_position = Vector2(720.0, 580.0)
+	_spawn_hero(current_hero_id, Vector2(respawn_position.x, 580.0), 1.0, 0)
+	_ensure_city_player()
+
 
 func _process(delta: float) -> void:
 	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
@@ -560,15 +676,31 @@ func _process(delta: float) -> void:
 	if _debug_story_preview:
 		var preview_handoff_started := not is_instance_valid(_street_story)
 		if is_instance_valid(_street_story):
-			preview_handoff_started = not _street_story.visible or bool(_street_story.get("_venom_bugle_finished_emitted")) or bool(_street_story.get("_act_two_finished_emitted")) or bool(_street_story.get("_act_three_finished_emitted"))
+			preview_handoff_started = (
+				not _street_story.visible
+				or _street_story.get_parent() != hud_layer
+				or bool(_street_story.get("_venom_bugle_finished_emitted"))
+				or bool(_street_story.get("_act_two_finished_emitted"))
+				or bool(_street_story.get("_act_three_finished_emitted"))
+			)
 		if preview_handoff_started:
 			_debug_return_watchdog += delta
 			if _debug_return_watchdog >= 0.45:
-				_on_debug_preview_finished()
+				exit_developer_preview("preview_watchdog")
 		else:
 			_debug_return_watchdog = 0.0
 	else:
 		_debug_return_watchdog = 0.0
+	if _debug_boss_preview:
+		if _venom_boss_active and is_instance_valid(_venom_boss):
+			_debug_boss_return_watchdog = 0.0
+		else:
+			_debug_boss_return_watchdog += delta
+			if _debug_boss_return_watchdog >= 1.0:
+				# The sandbox boss vanished or never spawned: hand the city back.
+				exit_developer_preview("boss_watchdog")
+	else:
+		_debug_boss_return_watchdog = 0.0
 	if _first_venom_scene_started:
 		if not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion():
 			# If the story node vanished before its signal reached Main, recover
@@ -662,7 +794,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
@@ -1391,12 +1523,14 @@ func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
 	add_child(popup)
 	if _debug_boss_preview:
 		_debug_boss_preview = false
+		_debug_boss_arena_started = false
+		_debug_boss_return_watchdog = 0.0
 		if is_instance_valid(player) and current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
 			player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
-		_restore_interactive_city_state()
-		if is_instance_valid(_city_events):
-			_city_events.set_enabled(_debug_boss_saved_city_events_enabled and _pending_city_story_part.is_empty())
-		SoundFX.set_music_theme(_debug_saved_music_theme if not _debug_saved_music_theme.is_empty() else "heroic_city")
+		_restore_city_after_debug_preview()
+		_restore_city_hud_after_debug_preview()
+		_restore_debug_city_state()
+		_ensure_playable_city_player()
 		return
 	SoundFX.set_music_theme("venom_hunt")
 	_start_act_three_segment("after_harbor")

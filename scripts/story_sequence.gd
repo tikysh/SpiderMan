@@ -382,6 +382,8 @@ var _speaker_label: Label
 var _dialogue_label: Label
 var _return_city_button: Button
 var _debug_exit_button: Button
+var _debug_menu_button: Button
+var _developer_exit_requested := false
 var _prompt_label: Label
 var _chapter_label: Label
 var _mission_label: Label
@@ -452,10 +454,12 @@ func start_act_three_story(part: String = "hunt") -> void:
 func open_developer_panel() -> void:
 	_debug_external_session = true
 	_debug_selected_stage = false
+	_developer_exit_requested = false
 	_patrol_started_emitted = true
 	_enter_stage(Stage.PATROL_START)
 	_debug_panel.visible = true
 	_debug_exit_button.visible = true
+	_debug_menu_button.visible = true
 	_debug_current_label.text = "Текущий этап: СВОБОДНЫЙ ГОРОД / DEV MODE"
 
 
@@ -572,6 +576,29 @@ func _build_ui() -> void:
 	_debug_exit_button.pressed.connect(_request_developer_exit)
 	add_child(_debug_exit_button)
 
+	# F10/ESC always leave the sandbox, therefore the stage picker gets its own
+	# button and its own key so a selected scene never traps the session.
+	_debug_menu_button = Button.new()
+	_debug_menu_button.name = "DebugStageListButton"
+	_debug_menu_button.text = "СПИСОК СЦЕН  •  F9"
+	_debug_menu_button.position = Vector2(744.0, 20.0)
+	_debug_menu_button.size = Vector2(200.0, 40.0)
+	_debug_menu_button.z_index = 140
+	_debug_menu_button.visible = false
+	_debug_menu_button.focus_mode = Control.FOCUS_ALL
+	_debug_menu_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_debug_menu_button.add_theme_font_size_override("font_size", 15)
+	var debug_menu_style := StyleBoxFlat.new()
+	debug_menu_style.bg_color = Color(0.035, 0.2, 0.3, 0.96)
+	debug_menu_style.border_color = Color(0.3, 0.78, 0.95, 0.96)
+	debug_menu_style.set_border_width_all(2)
+	debug_menu_style.set_corner_radius_all(5)
+	_debug_menu_button.add_theme_stylebox_override("normal", debug_menu_style)
+	_debug_menu_button.add_theme_stylebox_override("hover", debug_menu_style)
+	_debug_menu_button.add_theme_color_override("font_color", Color(0.9, 0.97, 1.0))
+	_debug_menu_button.pressed.connect(_toggle_debug_panel)
+	add_child(_debug_menu_button)
+
 	_alert_back = ColorRect.new()
 	_alert_back.position = Vector2(34.0, 108.0)
 	_alert_back.size = Vector2(180.0, 9.0)
@@ -678,7 +705,7 @@ func _build_debug_panel() -> void:
 	buttons.add_child(close_button)
 
 	var footer := Label.new()
-	footer.text = "F10 — открыть / закрыть     ESC — закрыть панель"
+	footer.text = "F9 — список сцен     F10 / ESC — вернуться в город"
 	footer.add_theme_font_size_override("font_size", 12)
 	footer.add_theme_color_override("font_color", Color(0.54, 0.66, 0.77))
 	layout.add_child(footer)
@@ -700,13 +727,25 @@ func _input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 	if key_event.keycode == KEY_F10:
-		_toggle_debug_panel()
-		_mark_input_as_handled()
-	elif key_event.keycode == KEY_ESCAPE:
-		if is_instance_valid(_debug_panel) and _debug_panel.visible:
+		# Inside the F10 sandbox F10 always means "return to the city". It must
+		# never be swallowed by the panel toggle: after a stage was picked the
+		# old toggle left the player inside the preview with no way out.
+		if _debug_external_session:
+			_mark_input_as_handled()
+			request_developer_exit("F10")
+		else:
+			# A campaign story keeps its own developer overview panel.
 			_toggle_debug_panel()
-		elif _debug_external_session:
-			developer_session_cancelled.emit()
+			_mark_input_as_handled()
+	elif key_event.keycode == KEY_ESCAPE:
+		if _debug_external_session:
+			_mark_input_as_handled()
+			request_developer_exit("ESC")
+		elif is_instance_valid(_debug_panel) and _debug_panel.visible:
+			_toggle_debug_panel()
+			_mark_input_as_handled()
+	elif key_event.keycode == KEY_F9 and _debug_external_session:
+		_toggle_debug_panel()
 		_mark_input_as_handled()
 	elif _is_returnable_stage() and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]:
 		_finish_returnable_story()
@@ -714,8 +753,28 @@ func _input(event: InputEvent) -> void:
 
 
 func _request_developer_exit() -> void:
-	if _debug_external_session:
-		developer_session_cancelled.emit()
+	request_developer_exit("button")
+
+
+func request_developer_exit(_reason: String = "") -> void:
+	# The one universal exit used by the F10 list, the persistent button, F10
+	# and ESC. It works for ordinary, interactive and never-ending stages: it
+	# never waits for a story card or a completion signal. Main frees this node
+	# and restores the live city that is already running underneath.
+	if not _debug_external_session:
+		push_warning("StorySequence.request_developer_exit ignored outside an F10 session.")
+		return
+	if _developer_exit_requested:
+		return
+	_developer_exit_requested = true
+	if is_instance_valid(_debug_panel):
+		_debug_panel.visible = false
+	if is_instance_valid(_return_city_button):
+		_return_city_button.visible = false
+	visible = false
+	set_process(false)
+	set_process_input(false)
+	developer_session_cancelled.emit()
 
 
 func _mark_input_as_handled() -> void:
@@ -747,7 +806,9 @@ func _toggle_debug_panel() -> void:
 		_debug_current_label.text = "Текущая сцена: " + _chapter_label.text
 		queue_redraw()
 	elif was_visible and _debug_external_session and not _debug_selected_stage:
-		developer_session_cancelled.emit()
+		# Closing the untouched picker leaves the sandbox; a picked stage stays
+		# and is exited through F10/ESC or the persistent return button.
+		request_developer_exit("panel_closed")
 
 
 func _on_debug_jump_pressed() -> void:
@@ -819,7 +880,10 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 			_begin_dialogue(Stage.BLACK_SUIT_REVEAL, BLACK_SUIT_LINES, Stage.PATROL_START)
 		_:
 			_enter_stage(next_stage)
-	queue_redraw()
+	# The Venom gate stage hands control to Main's boss sandbox, which detaches
+	# this node. Never touch a redraw after that handoff.
+	if is_inside_tree():
+		queue_redraw()
 
 
 func _process(delta: float) -> void:
