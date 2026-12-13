@@ -1,8 +1,16 @@
 extends Control
 
 signal act_one_started
+signal symbiote_patrol_started
 
-enum Stage { PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB, EVENING, NIGHT_ENTRY, STEALTH, TANK_BREAK, PANIC, ESCAPE, ACT_ONE }
+enum Stage {
+	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
+	EVENING, NIGHT_ENTRY, STEALTH, TANK_BREAK, PANIC, ESCAPE, ACT_ONE,
+	NIGHT_FLIGHT_HOME, HOME_WINDOW, HOME_ROOM, BEDTIME, MORNING_FLIGHT,
+	SCHOOL_ENTRY, SCHOOL_CORRIDOR, FLASH_CONFRONTATION, FLASH_DODGE,
+	FLASH_PROMPT, FLASH_HIT, FLASH_REACTION, SCHOOL_AFTER_FLASH,
+	SCHOOL_DISMISSAL, ROOFTOP_SUIT, BLACK_SUIT_REVEAL, PATROL_START
+}
 
 const STAGE_STEALTH := Stage.STEALTH
 const STAGE_TANK_BREAK := Stage.TANK_BREAK
@@ -52,6 +60,22 @@ const PANIC_LINES := [
 	{"speaker":"НЕИЗВЕСТНЫЙ ГОЛОС","text":"..."}
 ]
 
+const HOME_LINES := [
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Так... что это было?"},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Клянусь, костюм только что двигался сам по себе. Отлично. Теперь у меня галлюцинации."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Просто устал. Завтра школа. Душ, чистая одежда — и спать. Всё."}
+]
+const FLASH_LINES := [
+	{"speaker":"ФЛЭШ ТОМПСОН","text":"О, смотрите-ка. Паркер решил вылезти из своей лабораторной норы."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Флэш, отстань. Я не в настроении."},
+	{"speaker":"ФЛЭШ ТОМПСОН","text":"А то что? Ты даже ответить нормально не можешь. Давай, покажи, на что способен."}
+]
+const BLACK_SUIT_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Что?.. Это мой костюм? Он же был красно-синим."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он будто живой... Но почему-то мне кажется, что я могу с ним гораздо больше."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Ладно. В городе полно проблем. Разберусь по дороге."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
@@ -81,6 +105,12 @@ var _office_peter_entry_progress := 0.0
 var _office_harry_exit_started := false
 var _office_harry_exit_progress := 0.0
 
+var _school_x := 145.0
+var _school_facing := 1
+var _school_moving := false
+var _school_flash_triggered := false
+var _flash_hit_landed := false
+var _patrol_started_emitted := false
 var _dialogue_panel: ColorRect
 var _speaker_label: Label
 var _dialogue_label: Label
@@ -251,8 +281,40 @@ func _process(delta: float) -> void:
 				if Input.is_action_just_pressed("confirm") and not _ending_acknowledged:
 					_ending_acknowledged = true
 					_dialogue_label.visible_characters = -1
-					_prompt_label.text = "АКТ I НАЧАЛСЯ  •  R — начать игру заново"
+					_prompt_label.text = "АКТ I НАЧАЛСЯ"
 					act_one_started.emit()
+					_enter_stage(Stage.NIGHT_FLIGHT_HOME)
+			Stage.NIGHT_FLIGHT_HOME:
+				if _stage_timer >= 4.7: _enter_stage(Stage.HOME_WINDOW)
+			Stage.HOME_WINDOW:
+				if _stage_timer >= 3.8: _enter_stage(Stage.HOME_ROOM)
+			Stage.BEDTIME:
+				if _stage_timer >= 4.0: _enter_stage(Stage.MORNING_FLIGHT)
+			Stage.MORNING_FLIGHT:
+				if _stage_timer >= 4.2: _enter_stage(Stage.SCHOOL_ENTRY)
+			Stage.SCHOOL_ENTRY:
+				if _stage_timer >= 2.8: _enter_stage(Stage.SCHOOL_CORRIDOR)
+			Stage.SCHOOL_CORRIDOR:
+				_process_school_corridor(delta, false)
+			Stage.FLASH_DODGE:
+				if _stage_timer >= 1.15: _enter_stage(Stage.FLASH_PROMPT)
+			Stage.FLASH_PROMPT:
+				if Input.is_action_just_pressed("attack"):
+					_enter_stage(Stage.FLASH_HIT)
+			Stage.FLASH_HIT:
+				if _stage_timer >= 1.55: _enter_stage(Stage.FLASH_REACTION)
+			Stage.FLASH_REACTION:
+				if _stage_timer >= 2.35: _enter_stage(Stage.SCHOOL_AFTER_FLASH)
+			Stage.SCHOOL_AFTER_FLASH:
+				_process_school_corridor(delta, true)
+			Stage.SCHOOL_DISMISSAL:
+				if _stage_timer >= 2.2: _enter_stage(Stage.ROOFTOP_SUIT)
+			Stage.ROOFTOP_SUIT:
+				if _stage_timer >= 5.0: _enter_stage(Stage.BLACK_SUIT_REVEAL)
+			Stage.PATROL_START:
+				if _stage_timer >= 3.0 and not _patrol_started_emitted:
+					_patrol_started_emitted = true
+					symbiote_patrol_started.emit()
 	queue_redraw()
 
 
@@ -411,8 +473,87 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
 			_typewriter_last_tick = 0
-			_prompt_label.text = "ENTER — завершить пролог"
+			_prompt_label.text = "ENTER — продолжить"
 			_mission_label.visible = false
+		Stage.NIGHT_FLIGHT_HOME:
+			_dialogue_panel.visible = false
+			_set_story_ambience("city")
+			_play_story_sfx("web_swing", 0.02, -7.0)
+			_play_story_sfx("web_release", 0.03, -13.0)
+			_mission_label.visible = true
+			_mission_label.text = "ПОЗДНОЙ НОЧЬЮ  |  ПИТЕР ВОЗВРАЩАЕТСЯ ДОМОЙ"
+		Stage.HOME_WINDOW:
+			_play_story_sfx("door_open", 0.04, -12.0)
+			_mission_label.text = "ТИХО... ТОЛЬКО БЫ НИКТО НЕ ПРОСНУЛСЯ"
+		Stage.HOME_ROOM:
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.HOME_ROOM, HOME_LINES, Stage.BEDTIME)
+		Stage.BEDTIME:
+			_dialogue_panel.visible = false
+			_play_story_sfx("cloth", 0.04, -15.0)
+			_play_story_sfx("door_close", 0.04, -17.0)
+			_set_story_ambience("none")
+			_mission_label.visible = true
+			_mission_label.text = "НЕСКОЛЬКО ЧАСОВ СПУСТЯ..."
+		Stage.MORNING_FLIGHT:
+			_set_story_ambience("city")
+			_play_story_sfx("web_swing", 0.03, -9.0)
+			_mission_label.text = "УТРО  |  ПИТЕР СПЕШИТ В MIDTOWN HIGH"
+		Stage.SCHOOL_ENTRY:
+			_play_story_sfx("web_release", 0.04, -15.0)
+			_mission_label.text = "MIDTOWN HIGH  |  ПИТЕР ПЕРЕОДЕЛСЯ И ИДЁТ НА УРОКИ"
+	Stage.SCHOOL_CORRIDOR:
+			_school_x = 145.0
+			_school_facing = 1
+			_school_moving = false
+			_school_flash_triggered = false
+			_footstep_cooldown = 0.0
+			_mission_label.visible = true
+			_mission_label.text = "MIDTOWN HIGH  |  ШКОЛЬНЫЙ КОРИДОР"
+			_stealth_hint_label.text = "A / D ИЛИ ← / → — ИДТИ ПО КОРИДОРУ"
+			_stealth_hint_label.visible = true
+		Stage.FLASH_CONFRONTATION:
+			_play_story_sfx("door_close", 0.04, -18.0)
+		Stage.FLASH_DODGE:
+			_play_story_sfx("sense", 0.02, -8.0)
+			_play_story_sfx("web_zip", 0.04, -15.0)
+			_mission_label.text = "ПАУЧЬЕ ЧУТЬЁ!"
+		Stage.FLASH_PROMPT:
+			_mission_label.text = "УДАРЬ ЕГО!  [J / ЛКМ]"
+			_stealth_hint_label.text = "J / ЛКМ — УДАРИТЬ ФЛЭША"
+			_stealth_hint_label.visible = true
+		Stage.FLASH_HIT:
+			_flash_hit_landed = true
+			_play_story_sfx("heavy", 0.02, -5.0)
+			_play_story_sfx("boom", 0.03, -13.0)
+			_mission_label.text = "..."
+		Stage.FLASH_REACTION:
+			_mission_label.text = "ВЕСЬ КОРИДОР ЗАМЕР..."
+		Stage.SCHOOL_AFTER_FLASH:
+			_school_x = 470.0
+			_school_moving = false
+			_stealth_hint_label.text = "A / D ИЛИ ← / → — ПРОДОЛЖИТЬ ПУТЬ"
+			_stealth_hint_label.visible = true
+			_mission_label.text = "ПОСЛЕ ПОСЛЕДНЕГО УРОКА..."
+		Stage.SCHOOL_DISMISSAL:
+			_stealth_hint_label.visible = false
+			_play_story_sfx("footstep", 0.04, -12.0)
+			_mission_label.text = "ПОЗЖЕ ВЕЧЕРОМ  |  КРЫША СОСЕДНЕГО ДОМА"
+		Stage.ROOFTOP_SUIT:
+			_set_story_ambience("city")
+			_play_story_sfx("symbiote", 0.03, -10.0)
+			_mission_label.text = "ПИТЕР ДОСТАЁТ КОСТЮМ..."
+		Stage.BLACK_SUIT_REVEAL:
+			_play_story_sfx("symbiote", 0.02, -5.0)
+			_begin_dialogue(Stage.BLACK_SUIT_REVEAL, BLACK_SUIT_LINES, Stage.PATROL_START)
+		Stage.PATROL_START:
+			_set_story_ambience("city")
+			_dialogue_panel.visible = false
+			_mission_label.visible = true
+			_mission_label.text = "АКТ I  |  НОВЫЕ ВОЗМОЖНОСТИ"
+			_stealth_hint_label.text = "V — УДАР ЩУПАЛЬЦЕМ     B (УДЕРЖ.) — СИМБИОТИЧЕСКИЙ ЩИТ"
+			_stealth_hint_label.visible = true
+			_prompt_label.text = "Чёрный костюм усиливает каждую атаку."
 
 
 func _set_chapter_title() -> void:
@@ -433,6 +574,19 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "01:43 AM  •  OSCORP / RESTRICTED LAB"
 		Stage.ACT_ONE:
 			_chapter_label.text = "ЧЕЛОВЕК-ПАУК  •  НОВАЯ ГЛАВА"
+		Stage.NIGHT_FLIGHT_HOME, Stage.HOME_WINDOW, Stage.HOME_ROOM:
+			_chapter_label.text = "ПОЗДНОЙ НОЧЬЮ  •  КВИНС / ДОРОГА ДОМОЙ"
+		Stage.BEDTIME:
+			_chapter_label.text = "НОЧЬ  •  ДОМА У ПИТЕРА"
+		Stage.MORNING_FLIGHT, Stage.SCHOOL_ENTRY:
+			_chapter_label.text = "УТРО  •  MIDTOWN HIGH"
+		Stage.SCHOOL_CORRIDOR, Stage.FLASH_CONFRONTATION, Stage.FLASH_DODGE,
+		Stage.FLASH_PROMPT, Stage.FLASH_HIT, Stage.FLASH_REACTION, Stage.SCHOOL_AFTER_FLASH:
+			_chapter_label.text = "MIDTOWN HIGH  •  ШКОЛЬНЫЙ КОРИДОР"
+		Stage.SCHOOL_DISMISSAL, Stage.ROOFTOP_SUIT:
+			_chapter_label.text = "ПОСЛЕ УРОКОВ  •  КРЫША"
+		Stage.BLACK_SUIT_REVEAL, Stage.PATROL_START:
+			_chapter_label.text = "АКТ I  •  ЧЁРНЫЙ ПРИЛИВ"
 
 
 func _process_stealth(delta: float) -> void:
@@ -479,7 +633,32 @@ func _scanner_x() -> float:
 	return 270.0 + (sin(_scanner_time * 1.22) + 1.0) * 355.0
 
 
+func _process_school_corridor(delta: float, after_flash: bool) -> void:
+	var direction := Input.get_axis("move_left", "move_right")
+	_school_moving = not is_zero_approx(direction)
+	if _school_moving:
+		_school_facing = 1 if direction > 0.0 else -1
+		_school_x += direction * 255.0 * delta
+		if _footstep_cooldown <= 0.0:
+			_play_story_sfx("footstep", 0.12, -13.0)
+			_footstep_cooldown = 0.38
+	else:
+		_school_x = move_toward(_school_x, _school_x, delta)
+
+	if after_flash:
+		_school_x = clampf(_school_x, 390.0, 1180.0)
+		if _school_x >= 1135.0 or _stage_timer >= 18.0:
+			_enter_stage(Stage.SCHOOL_DISMISSAL)
+	else:
+		_school_x = clampf(_school_x, 120.0, 735.0)
+		if _school_x >= 710.0 and not _school_flash_triggered:
+			_school_flash_triggered = true
+			_begin_dialogue(Stage.FLASH_CONFRONTATION, FLASH_LINES, Stage.FLASH_DODGE)
+
+
 func _is_speaking(speaker: String) -> bool:
+	return _dialogue_active and is_instance_valid(_speaker_label) and _speaker_label.text == speaker
+
 	return _dialogue_active and is_instance_valid(_speaker_label) and _speaker_label.text == speaker
 
 
@@ -528,6 +707,40 @@ func _draw() -> void:
 			_draw_spider_swing_pose(Vector2(840.0 + escape_t * 420.0, 530.0 - escape_t * 255.0), -0.45 + escape_t * 0.7, 1.0, escape_t)
 		Stage.ACT_ONE:
 			_draw_act_one()
+		Stage.NIGHT_FLIGHT_HOME:
+			_draw_night_flight_home()
+		Stage.HOME_WINDOW:
+			_draw_home_window()
+		Stage.HOME_ROOM:
+			_draw_home_room()
+		Stage.BEDTIME:
+			_draw_bedtime()
+		Stage.MORNING_FLIGHT:
+			_draw_morning_flight()
+		Stage.SCHOOL_ENTRY:
+			_draw_school_entry()
+		Stage.SCHOOL_CORRIDOR:
+			_draw_school_corridor(false)
+		Stage.FLASH_CONFRONTATION:
+			_draw_flash_confrontation()
+		Stage.FLASH_DODGE:
+			_draw_flash_dodge()
+		Stage.FLASH_PROMPT:
+			_draw_flash_prompt()
+		Stage.FLASH_HIT:
+			_draw_flash_hit()
+		Stage.FLASH_REACTION:
+			_draw_flash_reaction()
+		Stage.SCHOOL_AFTER_FLASH:
+			_draw_school_corridor(true)
+		Stage.SCHOOL_DISMISSAL:
+			_draw_school_dismissal()
+		Stage.ROOFTOP_SUIT:
+			_draw_rooftop_suit()
+		Stage.BLACK_SUIT_REVEAL:
+			_draw_black_suit_reveal()
+		Stage.PATROL_START:
+			_draw_patrol_start()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -865,6 +1078,544 @@ func _draw_broken_tank() -> void:
 		draw_line(Vector2(842,465),Vector2(858,448),black,7.0)
 
 
+func _draw_night_city_backdrop() -> void:
+	var top := Color(0.025,0.035,0.095)
+	var middle := Color(0.065,0.075,0.16)
+	var low := Color(0.16,0.13,0.22)
+	for i in range(9):
+		draw_rect(Rect2(0,float(i)*80.0,1280,81),top.lerp(middle,float(i)/8.0).lerp(low,float(i)/8.0))
+	for i in range(38):
+		var sx := float((i*97+41)%1260)+8.0
+		var sy := float((i*53+19)%250)+14.0
+		var twinkle := 0.42+0.38*(0.5+0.5*sin(_clock*2.0+float(i)))
+		draw_circle(Vector2(sx,sy),1.0+float(i%3)*0.35,Color(0.78,0.86,1.0,twinkle))
+	draw_circle(Vector2(1030,130),56.0,Color(0.67,0.76,0.94,0.10))
+	draw_circle(Vector2(1030,130),31.0,Color(0.86,0.9,1.0,0.82))
+	for i in range(17):
+		var x := float(i)*82.0-20.0
+		var h := 150.0+float((i*61)%235)
+		var base := 530.0
+		draw_rect(Rect2(x,base-h,68,h),Color(0.018,0.026,0.055))
+		draw_rect(Rect2(x,base-h,68,h),Color(0.006,0.01,0.025),false,3.0)
+		for row in range(5):
+			for col in range(2):
+				var lit := ((i*3+row*5+col*7)%6)<3
+				var c := Color(0.91,0.69,0.43,0.55) if lit else Color(0.12,0.17,0.27,0.42)
+				draw_rect(Rect2(x+12.0+float(col)*31.0,base-h+18.0+float(row)*34.0,11,15),c)
+	_draw_halftone(Rect2(0,65,420,360),Color(0.68,0.77,0.98,0.055),18.0,1.0)
+	draw_rect(Rect2(0,530,1280,190),Color(0.035,0.04,0.075))
+	draw_line(Vector2(0,530),Vector2(1280,530),Color(0.006,0.009,0.02),6.0)
+
+
+func _draw_dawn_city_backdrop() -> void:
+	var top := Color(0.12,0.17,0.31)
+	var mid := Color(0.39,0.33,0.43)
+	var low := Color(0.92,0.53,0.36)
+	for i in range(9):
+		var t := float(i)/8.0
+		draw_rect(Rect2(0,float(i)*80.0,1280,81),top.lerp(mid,t).lerp(low,pow(t,1.7)*0.72))
+	draw_circle(Vector2(1035,295),88.0,Color(1.0,0.68,0.43,0.24))
+	draw_circle(Vector2(1035,295),43.0,Color(1.0,0.73,0.5,0.6))
+	for i in range(17):
+		var x := float(i)*82.0-20.0
+		var h := 145.0+float((i*59)%210)
+		draw_rect(Rect2(x,530.0-h,70,h),Color(0.045,0.07,0.13))
+		draw_rect(Rect2(x,530.0-h,70,h),Color(0.012,0.022,0.05),false,3.0)
+		for row in range(4):
+			for col in range(2):
+				draw_rect(Rect2(x+13.0+float(col)*31.0,545.0-h+float(row)*36.0,11,15),Color(1.0,0.78,0.49,0.36))
+	_draw_halftone(Rect2(0,60,430,330),Color(1.0,0.9,0.83,0.08),18.0,1.0)
+	draw_rect(Rect2(0,530,1280,190),Color(0.12,0.13,0.17))
+	draw_line(Vector2(0,530),Vector2(1280,530),Color(0.006,0.012,0.025),6.0)
+
+
+func _draw_web_arc(hand: Vector2, anchor: Vector2, bend: Vector2) -> void:
+	var control := (hand+anchor)*0.5+bend
+	var rope := PackedVector2Array()
+	for i in range(19):
+		var t := float(i)/18.0
+		rope.append(hand.lerp(control,t).lerp(control.lerp(anchor,t),t))
+	draw_polyline(rope,Color(0.004,0.008,0.018),5.0)
+	draw_polyline(rope,Color(0.92,0.96,1.0,0.92),2.1)
+
+
+func _draw_night_flight_home() -> void:
+	_draw_night_city_backdrop()
+	var t := clampf(_stage_timer/4.7,0.0,1.0)
+	var pos := Vector2(-80.0+t*1450.0,425.0-sin(t*PI)*310.0)
+	var angle := lerpf(-0.52,0.36,t)
+	var hand := pos+Vector2(10,-80).rotated(angle)
+	var anchor := Vector2(250.0+sin(t*PI*1.5)*150.0,-65.0)
+	_draw_web_arc(hand,anchor,Vector2(-95.0,42.0))
+	_draw_spider_person(pos,1.08,false,false,true)
+	# A thin living strand follows him for a moment, then sinks back beneath the suit.
+	var tendril_alpha := 0.45+0.35*sin(_clock*5.0)
+	draw_polyline(PackedVector2Array([
+		pos+Vector2(-12,-63),pos+Vector2(-45,-94+sin(_clock*6.0)*9.0),
+		pos+Vector2(-75,-74),pos+Vector2(-91,-111)
+	]),Color(0.004,0.007,0.014,tendril_alpha),7.0)
+	for i in range(7):
+		var y := 360.0+float(i)*29.0
+		draw_line(Vector2(660.0+float(i)*24.0,y),Vector2(850.0+float(i)*22.0,y-24.0),Color(0.84,0.9,1.0,0.11),2.0)
+
+
+func _draw_home_window() -> void:
+	_draw_night_city_backdrop()
+	# Warm bedroom light against the cold night exterior.
+	draw_rect(Rect2(710,170,430,390),Color(0.16,0.12,0.13))
+	draw_rect(Rect2(710,170,430,390),Color(0.008,0.012,0.025),false,7.0)
+	for x in [740.0,840.0,940.0,1040.0]:
+		draw_line(Vector2(x,180),Vector2(x-8,548),Color(0.3,0.24,0.22,0.5),2.0)
+	var t := clampf(_stage_timer/3.8,0.0,1.0)
+	var pos := Vector2(80.0+t*830.0,410.0-sin(clampf(t*1.25,0.0,1.0)*PI)*185.0)
+	var angle := lerpf(-0.5,0.12,t)
+	if t < 0.75:
+		var hand := pos+Vector2(10,-80).rotated(angle)
+		_draw_web_arc(hand,Vector2(520,-24),Vector2(-70,24))
+		_draw_spider_person(pos,1.0,false,false,true)
+	else:
+		var entry := clampf((t-0.75)/0.25,0.0,1.0)
+		_draw_spider_person(Vector2(845.0+entry*115.0,445.0+entry*65.0),0.94,false,true,true)
+	# Open the two window leaves as Peter reaches the sill.
+	var open_amount := smoothstep(0.35,0.78,t)
+	draw_rect(Rect2(790,270,258,210),Color(0.015,0.024,0.045))
+	draw_rect(Rect2(790,270,258,210),Color(0.48,0.58,0.7),false,8.0)
+	draw_line(Vector2(919,276),Vector2(919,476),Color(0.42,0.53,0.65),7.0)
+	draw_line(Vector2(796,375),Vector2(1042,375),Color(0.42,0.53,0.65),7.0)
+	draw_polygon(PackedVector2Array([
+		Vector2(790,270),Vector2(919,276),Vector2(919,476),Vector2(790,480)
+	]),PackedColorArray([Color(0.16,0.26,0.39,0.7*(1.0-open_amount))]))
+	var leaf_end := Vector2(790.0-115.0*open_amount,270.0-23.0*open_amount)
+	draw_line(Vector2(790,270),leaf_end,Color(0.65,0.75,0.86),6.0)
+	draw_line(leaf_end,leaf_end+Vector2(0,210),Color(0.65,0.75,0.86),5.0)
+	draw_line(Vector2(790,480),leaf_end+Vector2(0,210),Color(0.65,0.75,0.86),5.0)
+	draw_rect(Rect2(790,480,258,15),Color(0.28,0.23,0.22))
+	draw_line(Vector2(760,500),Vector2(1080,500),Color(0.006,0.012,0.025),8.0)
+	if t > 0.58 and t < 0.82:
+		draw_circle(Vector2(920,370),50.0,Color(0.75,0.88,1.0,0.07))
+
+
+func _draw_home_room() -> void:
+	_draw_comic_interior(Color(0.045,0.055,0.11),Color(0.22,0.16,0.19))
+	# Window, desk, books and bed use the same bold ink lines as the combat backgrounds.
+	draw_rect(Rect2(80,100,290,245),Color(0.025,0.045,0.09))
+	draw_rect(Rect2(80,100,290,245),Color(0.006,0.012,0.025),false,6.0)
+	draw_line(Vector2(225,105),Vector2(225,340),Color(0.42,0.54,0.65),5.0)
+	draw_line(Vector2(85,220),Vector2(365,220),Color(0.42,0.54,0.65),5.0)
+	draw_rect(Rect2(470,420,335,28),Color(0.2,0.13,0.11))
+	draw_rect(Rect2(485,448,22,95),Color(0.13,0.08,0.075))
+	draw_rect(Rect2(770,448,22,95),Color(0.13,0.08,0.075))
+	for i in range(5):
+		draw_rect(Rect2(890.0+float(i)*40.0,385.0-float(i%2)*13.0,32,12),Color(0.32,0.22,0.15))
+	draw_rect(Rect2(420,535,520,95),Color(0.11,0.09,0.13))
+	draw_rect(Rect2(420,520,520,34),Color(0.22,0.24,0.32))
+	draw_rect(Rect2(420,520,520,34),Color(0.006,0.012,0.025),false,4.0)
+	var shake := sin(_clock*15.0)*5.0
+	_draw_spider_person(Vector2(640.0+shake,548.0),1.14,true,false,true)
+	# Black strands lash out from the shoulders, then recoil into the costume.
+	var strand := 0.5+0.5*sin(_clock*10.0)
+	for side in [-1.0,1.0]:
+		var root := Vector2(640.0+side*12.0,470.0)
+		var mid := root+Vector2(side*(38.0+strand*28.0),-35.0-strand*18.0)
+		var tip := mid+Vector2(side*(24.0+strand*16.0),-44.0+strand*18.0)
+		draw_polyline(PackedVector2Array([root,mid,tip]),Color(0.004,0.007,0.014),8.0)
+		draw_line(tip,tip+Vector2(side*14.0,-9.0),Color(0.004,0.007,0.014),4.0)
+	draw_circle(Vector2(640,365),125.0,Color(0.0,0.0,0.0,0.08))
+
+
+func _draw_bedtime() -> void:
+	_draw_comic_interior(Color(0.018,0.025,0.06),Color(0.08,0.075,0.12))
+	draw_rect(Rect2(70,120,255,190),Color(0.018,0.032,0.07))
+	draw_rect(Rect2(70,120,255,190),Color(0.006,0.012,0.025),false,5.0)
+	for x in [190.0]:
+		draw_line(Vector2(x,125),Vector2(x,305),Color(0.3,0.4,0.56),4.0)
+	draw_rect(Rect2(330,430,640,180),Color(0.15,0.12,0.17))
+	draw_rect(Rect2(330,430,640,180),Color(0.006,0.012,0.025),false,6.0)
+	draw_rect(Rect2(350,414,600,48),Color(0.32,0.31,0.4))
+	draw_rect(Rect2(350,414,600,48),Color(0.006,0.012,0.025),false,4.0)
+	var t := clampf(_stage_timer/4.0,0.0,1.0)
+	if t < 0.26:
+		_draw_peter_person(Vector2(650,548),1.0,false,true)
+		# The red-and-blue suit is folded on the chair, now looking ordinary again.
+		draw_rect(Rect2(790,390,110,24),Color(0.12,0.16,0.23))
+		draw_line(Vector2(790,390),Vector2(900,414),Color(0.006,0.012,0.025),4.0)
+	else:
+		# Peter finally falls asleep; the blanket rises to his shoulders.
+		_draw_oval(Vector2(635,458),17.0,16.0,Color(0.82,0.62,0.5),Color(0.006,0.012,0.025),3.0)
+		draw_polygon(PackedVector2Array([
+			Vector2(600,474),Vector2(665,474),Vector2(700,592),Vector2(575,592)
+		]),PackedColorArray([Color(0.17,0.23,0.34)]))
+		draw_polyline(PackedVector2Array([Vector2(600,474),Vector2(665,474),Vector2(700,592),Vector2(575,592),Vector2(600,474)]),Color(0.006,0.012,0.025),4.0)
+		draw_string(ThemeDB.fallback_font,Vector2(720,405+sin(_clock*2.0)*4.0),"Z",HORIZONTAL_ALIGNMENT_LEFT,-1.0,25,Color(0.82,0.9,1.0,0.8))
+		draw_string(ThemeDB.fallback_font,Vector2(744,382+sin(_clock*2.0+0.5)*4.0),"z",HORIZONTAL_ALIGNMENT_LEFT,-1.0,18,Color(0.82,0.9,1.0,0.65))
+
+
+func _draw_morning_flight() -> void:
+	_draw_dawn_city_backdrop()
+	var t := clampf(_stage_timer/4.2,0.0,1.0)
+	var pos := Vector2(-80.0+t*1450.0,430.0-sin(t*PI)*300.0)
+	var angle := lerpf(-0.5,0.35,t)
+	var hand := pos+Vector2(10,-80).rotated(angle)
+	_draw_web_arc(hand,Vector2(300.0+sin(t*PI)*160.0,-25.0),Vector2(-80.0,32.0))
+	_draw_spider_swing_pose(pos,angle,1.06,t)
+	for i in range(5):
+		var y := 345.0+float(i)*32.0
+		draw_line(Vector2(700.0+float(i)*24.0,y),Vector2(885.0+float(i)*20.0,y-22.0),Color(1.0,0.93,0.84,0.18),2.0)
+
+
+func _draw_school_entry() -> void:
+	_draw_dawn_city_backdrop()
+	# Midtown High entrance. The Spider-Man silhouette vanishes behind the school;
+	# Peter appears in his hoodie with his backpack before entering the corridor.
+	draw_rect(Rect2(700,145,470,390),Color(0.16,0.2,0.27))
+	draw_rect(Rect2(700,145,470,390),Color(0.006,0.012,0.025),false,7.0)
+	draw_rect(Rect2(745,185,380,72),Color(0.04,0.075,0.11))
+	draw_string(ThemeDB.fallback_font,Vector2(785,232),"MIDTOWN HIGH",HORIZONTAL_ALIGNMENT_LEFT,-1.0,35,Color(0.84,0.9,0.96))
+	for x in [765.0,900.0,1035.0]:
+		draw_rect(Rect2(x,290,95,170),Color(0.035,0.06,0.09))
+		draw_rect(Rect2(x,290,95,170),Color(0.006,0.012,0.025),false,4.0)
+	var t := clampf(_stage_timer/2.8,0.0,1.0)
+	var peter_x := lerpf(250.0,640.0,t)
+	_draw_school_peter(Vector2(peter_x,548.0),true,false)
+	if t < 0.7:
+		_draw_spider_person(Vector2(290.0-t*280.0,460.0-t*120.0),0.85,false,false,true)
+	else:
+		draw_circle(Vector2(420,425),38.0*(1.0-t)/0.3,Color(1.0,0.95,0.86,0.22))
+
+
+func _draw_school_peter(position: Vector2, moving: bool, sense: bool) -> void:
+	# Draw the backpack first so it sits behind Peter's shoulder.
+	draw_rect(Rect2(position.x-29.0,position.y-100.0,22.0,48.0),Color(0.055,0.075,0.12))
+	draw_rect(Rect2(position.x-29.0,position.y-100.0,22.0,48.0),Color(0.006,0.012,0.025),false,3.0)
+	draw_line(Vector2(position.x-27.0,position.y-93.0),Vector2(position.x-9.0,position.y-93.0),Color(0.42,0.5,0.63),2.0)
+	_draw_peter_person(position,0.96,false,moving)
+	if sense:
+		var head := position+Vector2(2.0,-123.0)
+		for side in [-1.0,1.0]:
+			var bolts := PackedVector2Array([
+				head+Vector2(side*17.0,-8.0),head+Vector2(side*28.0,-22.0),
+				head+Vector2(side*22.0,-30.0),head+Vector2(side*37.0,-43.0)
+			])
+			draw_polyline(bolts,Color(0.01,0.015,0.03),5.0)
+			draw_polyline(bolts,Color(1.0,0.88,0.16),2.5)
+
+
+func _draw_school_student(position: Vector2, scale: float, color: Color, phase: float, walking: bool = false) -> void:
+	var bob := sin(_clock*2.8+phase)*1.2
+	var sway := sin(_clock*3.1+phase)
+	var step := sin(_clock*9.0+phase)*4.0 if walking else 0.0
+	var ink := Color(0.008,0.014,0.028)
+	draw_set_transform(position+Vector2(0,bob),sway*0.025,Vector2(scale,scale))
+	var hip := Vector2(0,-39.0)
+	_draw_limb(hip+Vector2(-5,0),Vector2(-9-step,-19),Color(0.12,0.15,0.22),ink,8.5)
+	_draw_limb(Vector2(-9-step,-19),Vector2(-12-step,-1),Color(0.15,0.18,0.25),ink,7.0)
+	_draw_limb(hip+Vector2(5,0),Vector2(9+step,-19),Color(0.1,0.13,0.2),ink,8.5)
+	_draw_limb(Vector2(9+step,-19),Vector2(12+step,-1),Color(0.15,0.18,0.25),ink,7.0)
+	var torso := PackedVector2Array([
+		Vector2(-13,-83),Vector2(13,-83),Vector2(17,-48),Vector2(9,-40),
+		Vector2(-9,-40),Vector2(-17,-48)
+	])
+	draw_polygon(torso,PackedColorArray([color]))
+	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[0]]),ink,3.0)
+	var arm_a := Vector2(-13,-77)
+	var arm_b := arm_a+Vector2(-8.0,16.0+sway*3.0)
+	var arm_c := arm_b+Vector2(3.0,13.0)
+	var arm_d := Vector2(13,-77)
+	var arm_e := arm_d+Vector2(7.0,14.0-sway*4.0)
+	var arm_f := arm_e+Vector2(5.0,12.0)
+	_draw_limb(arm_a,arm_b,color.darkened(0.16),ink,7.0)
+	_draw_limb(arm_b,arm_c,color,ink,5.8)
+	_draw_limb(arm_d,arm_e,color.lightened(0.1),ink,7.0)
+	_draw_limb(arm_e,arm_f,color,ink,5.8)
+	draw_circle(arm_c,3.3,Color(0.77,0.54,0.42))
+	draw_circle(arm_f,3.3,Color(0.77,0.54,0.42))
+	_draw_oval(Vector2(1,-99),11.5,13.5,Color(0.76,0.55,0.44),ink,2.4)
+	draw_arc(Vector2(1,-101),12.0,PI,TAU,16,Color(0.15,0.1,0.08),5.0)
+	draw_line(Vector2(-5,-100),Vector2(-1,-101),ink,1.3)
+	draw_line(Vector2(3,-101),Vector2(7,-100),ink,1.3)
+	draw_line(Vector2(-2,-92),Vector2(4,-92),Color(0.3,0.11,0.1),1.3)
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+
+func _draw_school_whisper_group(center: Vector2, count: int, phase: float) -> void:
+	var colors := [Color(0.35,0.23,0.48),Color(0.12,0.36,0.42),Color(0.48,0.25,0.17)]
+	for i in range(count):
+		var offset := Vector2((float(i)-float(count-1)*0.5)*39.0,0.0)
+		_draw_school_student(center+offset,0.82,colors[(i+int(phase))%colors.size()],phase+float(i)*0.8,false)
+	var bubble := Vector2(center.x+float(count-1)*11.0,center.y-137.0+sin(_clock*2.0+phase)*2.0)
+	draw_circle(bubble,17.0,Color(0.93,0.95,1.0,0.84))
+	draw_circle(bubble+Vector2(-5,13),4.0,Color(0.93,0.95,1.0,0.84))
+	draw_circle(bubble+Vector2(-12,19),2.5,Color(0.93,0.95,1.0,0.84))
+	draw_string(ThemeDB.fallback_font,bubble+Vector2(-10,6),"...",HORIZONTAL_ALIGNMENT_LEFT,-1.0,14,Color(0.12,0.16,0.22))
+
+
+func _draw_flash(position: Vector2, scale: float, pose: int) -> void:
+	var rotation := -PI/2.0 if pose == 3 else 0.0
+	draw_set_transform(position,rotation,Vector2(scale,scale))
+	var ink := Color(0.008,0.014,0.028)
+	var jersey := Color(0.58,0.09,0.13)
+	var jersey_light := Color(0.83,0.16,0.19)
+	var pants := Color(0.12,0.16,0.23)
+	var skin := Color(0.82,0.59,0.45)
+	var hip := Vector2(0,-43)
+	var lean := 6.0 if pose == 1 or pose == 2 else 0.0
+	var knee_a := Vector2(-13,-21)
+	var foot_a := Vector2(-17,-1)
+	var knee_b := Vector2(13,-21)
+	var foot_b := Vector2(17,-1)
+	_draw_limb(hip+Vector2(-6,0),knee_a,pants,ink,12.5)
+	_draw_limb(knee_a,foot_a,pants,ink,10.0)
+	_draw_limb(hip+Vector2(6,0),knee_b,pants,ink,12.5)
+	_draw_limb(knee_b,foot_b,pants,ink,10.0)
+	var torso := PackedVector2Array([
+		Vector2(-21+lean,-94),Vector2(21+lean,-94),Vector2(25,-76),
+		Vector2(19,-44),Vector2(-19,-44),Vector2(-25,-76)
+	])
+	draw_polygon(torso,PackedColorArray([jersey]))
+	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[0]]),ink,4.0)
+	draw_polygon(PackedVector2Array([Vector2(-9+lean,-91),Vector2(9+lean,-91),Vector2(7,-49),Vector2(-7,-49)]),PackedColorArray([jersey_light]))
+	draw_string(ThemeDB.fallback_font,Vector2(-10+lean,-60),"8",HORIZONTAL_ALIGNMENT_LEFT,-1.0,20,Color(1.0,0.84,0.68))
+	var shoulder_a := Vector2(-17+lean,-86)
+	var shoulder_b := Vector2(17+lean,-86)
+	var elbow_a := shoulder_a+Vector2(-10,18)
+	var hand_a := elbow_a+Vector2(-3,15)
+	var elbow_b := shoulder_b+Vector2(11,14)
+	var hand_b := elbow_b+Vector2(6,12)
+	if pose == 1:
+		elbow_a += Vector2(-8,-5)
+		hand_a += Vector2(-13,-4)
+	elif pose == 2:
+		elbow_b = shoulder_b+Vector2(28,-13)
+		hand_b = elbow_b+Vector2(22,-6)
+	_draw_limb(shoulder_a,elbow_a,jersey_light,ink,11.0)
+	_draw_limb(elbow_a,hand_a,jersey,ink,9.0)
+	_draw_limb(shoulder_b,elbow_b,jersey,ink,11.0)
+	_draw_limb(elbow_b,hand_b,jersey_light,ink,9.0)
+	draw_circle(hand_a,5.0,skin)
+	draw_circle(hand_b,5.0,skin)
+	_draw_oval(Vector2(0,-111),14.0,16.5,skin,ink,3.0)
+	draw_polygon(PackedVector2Array([
+		Vector2(-14,-112),Vector2(-12,-125),Vector2(-5,-131),Vector2(5,-130),
+		Vector2(14,-122),Vector2(12,-113),Vector2(6,-119),Vector2(-3,-119)
+	]),PackedColorArray([Color(0.47,0.31,0.17)]))
+	draw_polyline(PackedVector2Array([
+		Vector2(-14,-112),Vector2(-12,-125),Vector2(-5,-131),Vector2(5,-130),
+		Vector2(14,-122)
+	]),ink,2.0)
+	draw_line(Vector2(-7,-110),Vector2(-2,-111),ink,1.7)
+	draw_line(Vector2(3,-111),Vector2(8,-110),ink,1.7)
+	if _is_speaking("ФЛЭШ ТОМПСОН") and sin(_clock*15.0)>0.0:
+		_draw_oval(Vector2(1,-101),3.0,2.0,Color(0.23,0.07,0.06),ink,0.8)
+	else:
+		draw_line(Vector2(-3,-101),Vector2(4,-101),Color(0.28,0.1,0.08),1.4)
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+
+func _draw_school_background() -> void:
+	_draw_comic_interior(Color(0.16,0.22,0.31),Color(0.49,0.48,0.49))
+	# School windows and corridor lights.
+	for x in [70.0,250.0,430.0,610.0,790.0,970.0,1150.0]:
+		draw_rect(Rect2(x,92,145,248),Color(0.22,0.34,0.43))
+		draw_rect(Rect2(x,92,145,248),Color(0.006,0.012,0.025),false,5.0)
+		draw_line(Vector2(x+72,97),Vector2(x+72,335),Color(0.67,0.76,0.81,0.52),3.0)
+		draw_line(Vector2(x+6,218),Vector2(x+139,218),Color(0.67,0.76,0.81,0.38),2.0)
+	for x in [150.0,475.0,800.0,1125.0]:
+		draw_rect(Rect2(x-55,48,110,13),Color(0.85,0.9,0.92))
+		draw_circle(Vector2(x,55),18.0,Color(0.9,0.95,1.0,0.09))
+	# Lockers down the far wall, alternating school colors.
+	for i in range(16):
+		var x := float(i)*81.0
+		var locker_color := Color(0.13,0.27,0.35) if i%2==0 else Color(0.18,0.23,0.32)
+		draw_rect(Rect2(x,352,76,165),locker_color)
+		draw_rect(Rect2(x,352,76,165),Color(0.006,0.012,0.025),false,3.0)
+		draw_line(Vector2(x+63,365),Vector2(x+63,500),Color(0.51,0.62,0.68),2.0)
+		draw_circle(Vector2(x+55,436),2.4,Color(0.78,0.82,0.83))
+	# Floor perspective tiles and comic halftone.
+	draw_rect(Rect2(0,520,1280,200),Color(0.16,0.17,0.2))
+	for x in range(-60,1400,130):
+		draw_line(Vector2(float(x),520),Vector2(float(x+75),720),Color(0.075,0.09,0.12),2.0)
+	for y in [575.0,635.0,695.0]:
+		draw_line(Vector2(0,y),Vector2(1280,y),Color(0.075,0.09,0.12),2.0)
+	draw_rect(Rect2(430,105,420,54),Color(0.035,0.07,0.11))
+	draw_rect(Rect2(430,105,420,54),Color(0.006,0.012,0.025),false,4.0)
+	draw_string(ThemeDB.fallback_font,Vector2(487,143),"MIDTOWN HIGH",HORIZONTAL_ALIGNMENT_LEFT,-1.0,28,Color(0.83,0.9,0.95))
+	_draw_halftone(Rect2(0,160,240,290),Color(0.88,0.92,0.96,0.08),16.0,1.0)
+
+
+func _draw_school_crowd() -> void:
+	# Two groups whisper together; additional students cross the back of the corridor.
+	_draw_school_whisper_group(Vector2(280,548),3,0.5)
+	_draw_school_whisper_group(Vector2(545,548),2,2.2)
+	_draw_school_whisper_group(Vector2(1040,548),3,4.0)
+	for i in range(4):
+		var x := fposmod(_clock*74.0+float(i)*337.0,1500.0)-100.0
+		var y := 545.0-float(i%2)*22.0
+		_draw_school_student(Vector2(x,y),0.63,Color(0.12,0.27+float(i)*0.035,0.31),float(i)*1.7,true)
+
+
+func _draw_school_corridor(after_flash: bool) -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	if after_flash:
+		_draw_flash(Vector2(880,585),0.98,3)
+		_draw_school_peter(Vector2(_school_x,548),_school_moving,false)
+		if _school_x < 760.0:
+			draw_string(ThemeDB.fallback_font,Vector2(825,350),"...",HORIZONTAL_ALIGNMENT_LEFT,-1.0,30,Color(0.94,0.95,1.0))
+	else:
+		_draw_flash(Vector2(840,548),1.12,0)
+		_draw_school_peter(Vector2(_school_x,548),_school_moving,false)
+
+
+func _draw_flash_confrontation() -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	_draw_flash(Vector2(840,548),1.12,1)
+	_draw_school_peter(Vector2(685,548),false,false)
+	if _dialogue_index == 0:
+		draw_line(Vector2(820,405),Vector2(748,350),Color(0.006,0.012,0.025),4.0)
+	elif _dialogue_index >= 2:
+		draw_circle(Vector2(840,370),56.0,Color(0.8,0.1,0.12,0.08))
+
+
+func _draw_flash_dodge() -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	var p := clampf(_stage_timer/1.15,0.0,1.0)
+	_draw_flash(Vector2(840,548),1.12,2)
+	var dodge_x := 685.0-22.0*sin(p*PI)
+	_draw_school_peter(Vector2(dodge_x,558.0),false,true)
+	for i in range(5):
+		var y := 380.0+float(i)*21.0
+		draw_line(Vector2(765,y),Vector2(700,y-12.0),Color(1.0,0.88,0.17,0.3),3.0)
+	draw_circle(Vector2(660,395),60.0+sin(_clock*14.0)*8.0,Color(1.0,0.9,0.15,0.08))
+	draw_arc(Vector2(660,395),60.0,0.0,TAU,32,Color(1.0,0.9,0.15,0.8),3.0)
+
+
+func _draw_flash_prompt() -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	_draw_flash(Vector2(840,548),1.12,1)
+	_draw_school_peter(Vector2(685,548),false,true)
+	var center := Vector2(640,285)
+	var points := PackedVector2Array()
+	for i in range(20):
+		var angle := float(i)*TAU/20.0
+		var radius := 112.0 if i%2==0 else 76.0
+		points.append(center+Vector2(cos(angle)*radius,sin(angle)*radius))
+	draw_polygon(points,PackedColorArray([Color(1.0,0.82,0.12,0.94)]))
+	var border := points.duplicate()
+	border.append(points[0])
+	draw_polyline(border,Color(0.006,0.012,0.025),6.0)
+	draw_string(ThemeDB.fallback_font,Vector2(515,296),"УДАРЬ ЕГО!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,38,Color(0.88,0.12,0.12))
+	draw_string(ThemeDB.fallback_font,Vector2(556,341),"J / ЛКМ",HORIZONTAL_ALIGNMENT_LEFT,-1.0,20,Color(0.08,0.1,0.15))
+
+
+func _draw_flash_hit() -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	var p := clampf(_stage_timer/1.55,0.0,1.0)
+	var peter_pos := Vector2(685.0+sin(clampf(p/0.55,0.0,1.0)*PI*0.5)*116.0,548.0)
+	_draw_school_peter(peter_pos,false,false)
+	if p < 0.38:
+		_draw_flash(Vector2(840,548),1.12,2)
+	else:
+		var knockback := smoothstep(0.38,1.0,p)
+		_draw_flash(Vector2(840.0+knockback*210.0,548.0+knockback*25.0),1.12,3 if p>0.72 else 1)
+	if p > 0.28 and p < 0.65:
+		var burst_center := Vector2(830,445)
+		draw_circle(burst_center,60.0*(1.0-absf(p-0.46)*4.0),Color(1.0,0.86,0.2,0.5))
+		for i in range(12):
+			var angle := float(i)*TAU/12.0
+			draw_line(burst_center,burst_center+Vector2(cos(angle),sin(angle))*88.0,Color(1.0,0.9,0.2,0.85),4.0)
+		draw_string(ThemeDB.fallback_font,Vector2(785,360),"WHAM!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,38,Color(1.0,0.2,0.16))
+
+
+func _draw_flash_reaction() -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	_draw_flash(Vector2(900,585),1.08,3)
+	_draw_school_peter(Vector2(695,548),false,false)
+	# Stunned classmates stop talking; the speech bubbles become a row of shocked marks.
+	for pos in [Vector2(280,410),Vector2(545,410),Vector2(1040,410)]:
+		draw_string(ThemeDB.fallback_font,pos,"?!",HORIZONTAL_ALIGNMENT_LEFT,-1.0,28,Color(1.0,0.86,0.2))
+	draw_circle(Vector2(900,476),45.0,Color(0.03,0.035,0.05,0.12))
+
+
+func _draw_school_dismissal() -> void:
+	_draw_school_background()
+	_draw_school_crowd()
+	var t := clampf(_stage_timer/2.2,0.0,1.0)
+	_draw_school_peter(Vector2(250.0+t*900.0,548),true,false)
+	# Hall empties and the colour temperature warms as the school day ends.
+	draw_rect(Rect2(0,0,1280,720),Color(0.95,0.47,0.25,0.13*t))
+
+
+func _draw_rooftop_suit() -> void:
+	_draw_dawn_city_backdrop()
+	var t := clampf(_stage_timer/5.0,0.0,1.0)
+	draw_rect(Rect2(0,558,1280,162),Color(0.11,0.12,0.16))
+	draw_line(Vector2(0,558),Vector2(1280,558),Color(0.006,0.012,0.025),7.0)
+	draw_rect(Rect2(100,430,175,125),Color(0.14,0.17,0.21))
+	draw_rect(Rect2(100,430,175,125),Color(0.006,0.012,0.025),false,5.0)
+	for i in range(4):
+		draw_line(Vector2(118,450+float(i)*22),Vector2(255,450+float(i)*22),Color(0.38,0.45,0.52),3.0)
+	_draw_school_peter(Vector2(620,558),false,false)
+	# The folded suit changes from familiar red/blue fabric to an organic black shell.
+	var suit_box := Rect2(790,472,190,66)
+	draw_rect(suit_box,Color(0.035,0.05,0.075))
+	draw_rect(suit_box,Color(0.006,0.012,0.025),false,4.0)
+	if t < 0.35:
+		draw_polygon(PackedVector2Array([
+			Vector2(815,490),Vector2(858,480),Vector2(900,500),Vector2(950,490),
+			Vector2(956,530),Vector2(832,530)
+		]),PackedColorArray([Color(0.08,0.29,0.48)]))
+		draw_polygon(PackedVector2Array([
+			Vector2(855,486),Vector2(886,490),Vector2(890,525),Vector2(842,527)
+		]),PackedColorArray([Color(0.84,0.11,0.16)]))
+	else:
+		var tendril_amount := clampf((t-0.25)/0.55,0.0,1.0)
+		for i in range(5):
+			var root := Vector2(870.0+float(i)*13.0,500.0)
+			var tip := Vector2(620.0+float(i)*7.0,430.0+sin(_clock*4.0+float(i))*22.0)
+			draw_polyline(PackedVector2Array([root,root.lerp(tip,0.48),tip]),Color(0.004,0.007,0.014,0.85*tendril_amount),5.0+float(i%2)*2.0)
+		# A black organic sheen spreads across the folded fabric.
+		draw_rect(Rect2(810,480,150,48),Color(0.004,0.007,0.014,0.92*tendril_amount))
+		draw_polyline(PackedVector2Array([Vector2(814,493),Vector2(850,485),Vector2(900,499),Vector2(950,488)]),Color(0.32,0.38,0.47,0.8*tendril_amount),3.0)
+	if t > 0.66:
+		var merge := clampf((t-0.66)/0.34,0.0,1.0)
+		_draw_spider_person(Vector2(620,558),1.08,false,false,false,true)
+		draw_circle(Vector2(620,440),95.0*merge,Color(0.01,0.015,0.025,0.12*merge))
+	else:
+		draw_string(ThemeDB.fallback_font,Vector2(805,455),"...",HORIZONTAL_ALIGNMENT_LEFT,-1.0,24,Color(0.9,0.94,1.0,0.8))
+
+
+func _draw_black_suit_reveal() -> void:
+	_draw_night_city_backdrop()
+	_draw_rooftop_suit()
+	_draw_spider_person(Vector2(620,558),1.12,false,false,false,true)
+	for i in range(9):
+		var angle := _clock*0.6+float(i)*TAU/9.0
+		var p := Vector2(620,440)+Vector2(cos(angle)*130.0,sin(angle)*75.0)
+		draw_circle(p,2.0+sin(_clock*4.0+float(i))*1.0,Color(0.58,0.68,0.82,0.55))
+
+
+func _draw_patrol_start() -> void:
+	_draw_night_city_backdrop()
+	var t := clampf(_stage_timer/3.0,0.0,1.0)
+	_draw_spider_person(Vector2(610,558),1.16,false,false,false,true)
+	# Black web and living shield silhouettes preview the new move set.
+	draw_polyline(PackedVector2Array([
+		Vector2(620,458),Vector2(665,410),Vector2(735,390),Vector2(800,348)
+	]),Color(0.004,0.007,0.014),12.0)
+	draw_polyline(PackedVector2Array([
+		Vector2(640,465),Vector2(685,430),Vector2(730,438),Vector2(765,485)
+	]),Color(0.004,0.007,0.014),8.0)
+	if t > 0.2:
+		draw_string(ThemeDB.fallback_font,Vector2(350,180),"СИМБИОТ АКТИВЕН",HORIZONTAL_ALIGNMENT_LEFT,-1.0,26,Color(0.9,0.95,1.0))
+		draw_string(ThemeDB.fallback_font,Vector2(350,215),"V — ЩУПАЛЬЦЕ     B — ЩИТ",HORIZONTAL_ALIGNMENT_LEFT,-1.0,18,Color(0.73,0.82,0.96))
+
+
+
 func _draw_act_one() -> void:
 	draw_rect(Rect2(0,0,1280,720),Color(0.008,0.012,0.028))
 	_draw_city_backdrop(Color(0.005,0.01,0.025),Color(0.02,0.055,0.085))
@@ -1094,7 +1845,7 @@ func _draw_human_reception(position: Vector2, scale: float = 1.0) -> void:
 	_draw_human(position,scale,3)
 
 
-func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false) -> void:
+func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false, symbiote: bool = false) -> void:
 	var y_scale := 0.72 if crouched else 1.0
 	var stride := sin(_clock*12.0) if moving else sin(_clock*3.1)*0.06
 	var bob := -absf(stride)*2.2 if moving else sin(_clock*3.6)*0.9
@@ -1105,6 +1856,11 @@ func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool =
 	var blue := Color(0.08,0.29,0.48)
 	var blue_dark := Color(0.04,0.15,0.28)
 	var black := Color(0.006,0.01,0.018)
+	if symbiote:
+		red = Color(0.012,0.018,0.03)
+		red_dark = Color(0.003,0.006,0.012)
+		blue = Color(0.045,0.058,0.078)
+		blue_dark = Color(0.008,0.014,0.024)
 	var hip := Vector2(0,-37)
 	var sy := -70.0
 	var lk := Vector2(-6.0-stride*8.5,-19)
@@ -1129,11 +1885,12 @@ func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool =
 	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[0]]),ink,2.2)
 	draw_rect(Rect2(-8,hip.y-5,16,6),red,true)
 	var emblem := Vector2(1.5,sy+12)
-	draw_circle(emblem,2.2,ink)
+	var emblem_color := Color(0.93,0.96,1.0) if symbiote else ink
+	draw_circle(emblem,3.0 if symbiote else 2.2,emblem_color)
 	for side in [-1.0,1.0]:
-		draw_line(emblem,emblem+Vector2(side*6,-4.5),ink,1.3)
-		draw_line(emblem,emblem+Vector2(side*6.4,0.5),ink,1.3)
-		draw_line(emblem,emblem+Vector2(side*5.5,5),ink,1.3)
+		draw_line(emblem,emblem+Vector2(side*7,-5.0),emblem_color,1.8 if symbiote else 1.3)
+		draw_line(emblem,emblem+Vector2(side*7.4,0.5),emblem_color,1.8 if symbiote else 1.3)
+		draw_line(emblem,emblem+Vector2(side*6.5,5.5),emblem_color,1.8 if symbiote else 1.3)
 	var bs := Vector2(-8,sy)
 	var be := bs+Vector2(-8+stride*4,12)
 	var bh := be+Vector2(-4+stride*3,10)
@@ -1164,6 +1921,12 @@ func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool =
 		draw_circle(Vector2(22,-87),7,black)
 		draw_arc(head,15,0,PI,24,black,3.5)
 		draw_line(Vector2(-18,-96),Vector2(-27,-110),black,4)
+	if symbiote:
+		var white := Color(0.9,0.94,1.0)
+		draw_line(Vector2(-10,sy-7),Vector2(-5,hip.y-3),white,1.8)
+		draw_line(Vector2(10,sy-7),Vector2(5,hip.y-3),white,1.8)
+		draw_line(Vector2(-10,-52),Vector2(-18,-34),white,1.4)
+		draw_line(Vector2(10,-52),Vector2(18,-34),white,1.4)
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
