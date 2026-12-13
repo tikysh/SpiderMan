@@ -26,9 +26,20 @@ func _run_test() -> void:
 	main._city_events.set_enabled(false)
 
 	main._on_city_event_completed("TEST: FIRST CITY RESPONSE", 350, "TEST HEADLINE")
+	if main._pending_city_story_part != "trail" or not is_equal_approx(main._pending_city_story_timer, 5.0):
+		_fail("The first city event should queue the Act III investigation for five seconds later.")
+		return
+	if is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_processing_input():
+		_fail("Peter should stay in control during the five-second city lead-in.")
+		return
+	main._process(4.9)
+	if is_instance_valid(main._street_story) or main._pending_city_story_timer <= 0.0:
+		_fail("The Act III investigation must not start before the five-second delay.")
+		return
+	main._process(0.2)
 	var story = main._street_story
 	if not is_instance_valid(story) or story._stage != story.Stage.ACT_THREE_TRAIL:
-		_fail("The first post-intro city event should start the Act III investigation segment.")
+		_fail("The Act III investigation should begin after the full five-second delay.")
 		return
 	if main.player.visible or main.player.is_processing():
 		_fail("Peter should be safely hidden and frozen while the investigation cinematic is active.")
@@ -67,13 +78,40 @@ func _run_test() -> void:
 
 	main._city_events.set_enabled(false)
 	main._on_city_event_completed("TEST: SECOND CITY RESPONSE", 500, "TEST HEADLINE")
+	if main._pending_city_story_part != "harbor_intro" or is_instance_valid(main._street_story):
+		_fail("The second city event should queue the Red Hook harbor intro for five seconds later.")
+		return
+	main._process(4.9)
+	if is_instance_valid(main._street_story) or main._pending_city_story_timer <= 0.0:
+		_fail("The harbor intro must not start before the five-second delay.")
+		return
+	main._process(0.2)
 	story = main._street_story
 	if not is_instance_valid(story) or story._stage != story.Stage.ACT_THREE_HARBOR_INTRO:
-		_fail("The next city event should lead into the Red Hook harbor encounter.")
+		_fail("The Red Hook harbor encounter should begin after the five-second delay.")
 		return
 	_advance_dialogue(story)
 	if main._act_three_segment_active or not main._venom_boss_active or not is_instance_valid(main._venom_boss):
 		_fail("The harbor intro should hand off to a live, playable Venom boss encounter.")
+		return
+	var port_background = main._venom_harbor_backdrop
+	if not is_instance_valid(port_background) or port_background._camera_ref != main.camera:
+		_fail("The Red Hook scene must use the live camera to position its background.")
+		return
+	if main.street_art.visible or main.get_node("PizzaSign").visible:
+		_fail("The daytime Manhattan artwork must be hidden behind the Red Hook fight.")
+		return
+	var saved_camera_position: Vector2 = main.camera.global_position
+	var saved_backdrop_position: Vector2 = port_background.global_position
+	main.camera.global_position += Vector2(360.0, 0.0)
+	port_background._sync_to_camera()
+	if absf(port_background.global_position.x - saved_backdrop_position.x - 360.0) > 0.1:
+		_fail("The port background must follow camera movement without sliding away from the player.")
+		return
+	main.camera.global_position = saved_camera_position
+	port_background._sync_to_camera()
+	if port_background.scale.x <= 0.0 or port_background.scale.y <= 0.0:
+		_fail("The full-screen port background must have a valid viewport scale.")
 		return
 	if not is_instance_valid(main._venom_boss_hud) or main._venom_boss_bar_fill == null:
 		_fail("The Venom fight should display its own boss health bar.")
@@ -127,6 +165,29 @@ func _run_test() -> void:
 		_fail("Completing this Act III chapter should leave free-city events available.")
 		return
 
+	# The F10 boss gate is a sandbox and must not mutate the real Act III campaign.
+	var saved_act_three_complete := main._act_three_campaign_complete
+	var saved_act_three_events := main._act_three_events_completed
+	main._open_openworld_debug_panel()
+	if not main._debug_story_preview:
+		_fail("F10 must open from a free city after the real campaign chapter.")
+		return
+	main._on_debug_preview_boss_requested()
+	if not main._debug_boss_preview or not main._venom_boss_active or not is_instance_valid(main._venom_boss):
+		_fail("The F10 boss gate must launch an isolated Venom combat preview.")
+		return
+	main._venom_boss.take_hit(10000, Vector2.ZERO, true)
+	main._venom_boss._process(1.30)
+	if main._debug_boss_preview or main._venom_boss_active or main._act_three_segment_active:
+		_fail("Defeating the F10 preview boss must return to the city instead of opening the campaign debrief.")
+		return
+	if main._act_three_campaign_complete != saved_act_three_complete or main._act_three_events_completed != saved_act_three_events:
+		_fail("The F10 boss preview must not change Act III campaign progression.")
+		return
+	if not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or not main._city_events._enabled:
+		_fail("The F10 Venom sandbox must restore the playable city, original background and city events.")
+		return
+
 	var sound = get_node_or_null("/root/SoundFX")
 	if sound == null or sound._music_streams.size() != 3:
 		_fail("The game should initialize its three original, loopable music themes.")
@@ -143,7 +204,7 @@ func _run_test() -> void:
 	if sound._current_music != "heroic_city":
 		_fail("The music should return to the heroic city theme after the debrief.")
 		return
-	print("ACT III CAMPAIGN TEST PASSED: rooftop chase, harbor handoff, Venom phases, retreat, debrief and restored city.")
+	print("ACT III CAMPAIGN TEST PASSED: five-second story lead-ins, camera-locked Red Hook backdrop, Venom phases, retreat, F10 sandbox and restored city.")
 	get_tree().quit(0)
 
 

@@ -959,7 +959,7 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return

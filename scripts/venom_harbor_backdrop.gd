@@ -37,11 +37,6 @@ func _sync_to_camera() -> void:
 	global_position = _camera_ref.global_position - visible_world_size * 0.5
 	scale = visible_world_size / DESIGN_SIZE
 
-func _process(delta: float) -> void:
-	_clock += delta
-	queue_redraw()
-
-
 func _draw() -> void:
 	# Camera-locked Red Hook play space behind the live combat actors.
 	draw_rect(Rect2(0, 0, DESIGN_SIZE.x, 475), Color(0.006, 0.012, 0.03))
@@ -123,7 +118,7 @@ func _draw() -> void:
 		var ry := fposmod(float(rain) * 61.0 + _clock * 365.0, 720.0)
 		draw_line(Vector2(rx, ry), Vector2(rx - 8.0, ry + 23.0), Color(0.61, 0.74, 0.89, 0.17), 1.0)
 	draw_rect(Rect2(10, 10, DESIGN_SIZE.x - 20.0, DESIGN_SIZE.y - 20.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
-	draw_line(Vector2(0, 118), Vector2(1280, 118), Color(0.20, 0.27, 0.38, 0.3), 2.0)
+	draw_line(Vector2(0, 118), Vector2(DESIGN_SIZE.x, 118), Color(0.20, 0.27, 0.38, 0.3), 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(35, 101), "RED HOOK  /  PIER 41", HORIZONTAL_ALIGNMENT_LEFT, 320.0, 19, Color(0.86, 0.91, 0.98, 0.82))
 
 

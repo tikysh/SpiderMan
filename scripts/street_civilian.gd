@@ -1,8 +1,11 @@
 extends Node2D
 class_name StreetCivilian
 
+const ART_STYLE_ID := "comic_chaos_cel_shaded_v2"
+
 var _clock := 0.0
 var _tremor_seed := 1.7
+
 
 func _ready() -> void:
 	z_index = 25
@@ -18,168 +21,186 @@ func is_robbery_victim() -> bool:
 	return true
 
 
+func get_visual_style_id() -> String:
+	return ART_STYLE_ID
+
+
 func _draw() -> void:
-	var tremor := sin(_clock * 19.0 + _tremor_seed) * 1.45
-	var breath := sin(_clock * 3.2) * 0.9
-	var ink := Color(0.008, 0.012, 0.022)
-	var skin := Color(0.69, 0.47, 0.37)
-	var skin_light := Color(0.86, 0.65, 0.52)
-	var skin_shadow := Color(0.40, 0.25, 0.22)
-	var jacket := Color(0.10, 0.24, 0.31)
-	var jacket_light := Color(0.19, 0.39, 0.45)
-	var jacket_shadow := Color(0.035, 0.085, 0.13)
-	var pants := Color(0.075, 0.095, 0.14)
+	var shake := sin(_clock * 18.0 + _tremor_seed) * 1.25
+	var breathing := sin(_clock * 3.0) * 1.1
+	var ink := Color(0.012, 0.015, 0.026)
+	var skin := Color(0.88, 0.59, 0.43)
+	var skin_light := Color(0.98, 0.73, 0.55)
+	var skin_shadow := Color(0.46, 0.25, 0.21)
+	var jacket := Color(0.12, 0.31, 0.42)
+	var jacket_light := Color(0.25, 0.48, 0.58)
+	var jacket_shadow := Color(0.045, 0.12, 0.19)
+	var shirt := Color(0.79, 0.75, 0.66)
+	var pants := Color(0.11, 0.14, 0.21)
+	var pants_light := Color(0.22, 0.27, 0.34)
 
-	_draw_oval(Vector2(0, -2), 47, 7, Color(0.008, 0.012, 0.02, 0.54), Color(0.008, 0.012, 0.02, 0.0), 0.0)
-	draw_set_transform(Vector2(tremor, breath), 0.0, Vector2.ONE)
+	# Shared street-NPC proportions: head around -108, shoulders around -82,
+	# and the shoes sit on the same baseline as the thugs.
+	_draw_oval(Vector2(0.0, -2.0), 35.0, 5.5, Color(0.008, 0.012, 0.02, 0.54), ink, 0.0)
+	draw_set_transform(Vector2(shake, breathing), -0.035, Vector2.ONE)
 
-	# Bent legs and heavy shoes: the pose reads as a person crouching away from danger.
-	_draw_limb(Vector2(-7, -39), Vector2(-27, -22), pants, ink, 15.0)
-	_draw_limb(Vector2(-27, -22), Vector2(-47, -8), pants.lightened(0.08), ink, 12.0)
-	_draw_limb(Vector2(8, -39), Vector2(26, -21), pants, ink, 15.0)
-	_draw_limb(Vector2(26, -21), Vector2(43, -7), pants.lightened(0.08), ink, 12.0)
-	_draw_shoe(Vector2(-49, -5), -1.0, ink)
-	_draw_shoe(Vector2(42, -4), 1.0, ink)
-	draw_line(Vector2(-31, -22), Vector2(-37, -16), Color(0.28, 0.35, 0.42), 1.6)
-	draw_line(Vector2(24, -23), Vector2(33, -16), Color(0.28, 0.35, 0.42), 1.6)
+	# A defensive crouch with one knee dropped, rather than a disconnected
+	# oversized seated silhouette.
+	var hip := Vector2(0.0, -39.0)
+	var back_knee := Vector2(-23.0, -24.0)
+	var back_foot := Vector2(-43.0, -3.0)
+	var front_knee := Vector2(25.0, -18.0)
+	var front_foot := Vector2(43.0, -2.0)
+	_draw_limb(Vector2(-7.0, -39.0), back_knee, pants, ink, 13.0)
+	_draw_limb(back_knee, back_foot, pants_light, ink, 10.0)
+	_draw_limb(Vector2(8.0, -39.0), front_knee, pants, ink, 13.0)
+	_draw_limb(front_knee, front_foot, pants_light, ink, 10.0)
+	_draw_shoe(back_foot, -1.0, ink)
+	_draw_shoe(front_foot, 1.0, ink)
+	draw_line(back_knee + Vector2(-3.0, -3.0), back_knee + Vector2(-9.0, 3.0), Color(0.37, 0.44, 0.52), 1.5)
+	draw_line(front_knee + Vector2(2.0, -3.0), front_knee + Vector2(8.0, 2.0), Color(0.37, 0.44, 0.52), 1.5)
 
-	# Jacket torso is shaped around a hunched shoulder line, not a box.
+	# Jacket silhouette and two hard-edged cel-shaded planes.
 	var torso := PackedVector2Array([
-		Vector2(-23, -83), Vector2(-8, -91), Vector2(11, -89),
-		Vector2(31, -75), Vector2(28, -53), Vector2(14, -35),
-		Vector2(-13, -34), Vector2(-31, -49), Vector2(-34, -69)
+		Vector2(-19.0, -87.0), Vector2(-8.0, -94.0), Vector2(12.0, -91.0),
+		Vector2(29.0, -78.0), Vector2(26.0, -54.0), Vector2(14.0, -39.0),
+		Vector2(-13.0, -38.0), Vector2(-29.0, -52.0), Vector2(-32.0, -72.0)
 	])
 	draw_polygon(torso, PackedColorArray([jacket]))
 	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[6], torso[7], torso[8], torso[0]]), ink, 4.0)
-	var chest_panel := PackedVector2Array([
-		Vector2(-16, -80), Vector2(-2, -84), Vector2(16, -78),
-		Vector2(20, -57), Vector2(0, -44), Vector2(-20, -57)
+	var shadow_panel := PackedVector2Array([
+		Vector2(-18.0, -81.0), Vector2(-5.0, -87.0), Vector2(-3.0, -59.0),
+		Vector2(-18.0, -48.0), Vector2(-27.0, -66.0)
 	])
-	draw_polygon(chest_panel, PackedColorArray([jacket_shadow]))
-	draw_polyline(PackedVector2Array([chest_panel[0], chest_panel[1], chest_panel[2], chest_panel[3], chest_panel[4], chest_panel[5], chest_panel[0]]), Color(0.025, 0.055, 0.085), 2.0)
-	draw_line(Vector2(0, -82), Vector2(1, -43), jacket_light, 2.0)
-	draw_line(Vector2(-17, -68), Vector2(-5, -63), Color(0.31, 0.48, 0.51), 1.5)
-	draw_line(Vector2(7, -72), Vector2(20, -66), Color(0.31, 0.48, 0.51), 1.5)
-	draw_line(Vector2(-8, -48), Vector2(-2, -42), Color(0.30, 0.43, 0.49), 1.3)
-
-	# Both arms are raised defensively; elbows, wrists and fingers remain distinct.
-	var shoulder_l := Vector2(-23, -79)
-	var elbow_l := Vector2(-42, -96 + tremor * 0.35)
-	var wrist_l := Vector2(-35, -116 + tremor * 0.45)
-	var shoulder_r := Vector2(24, -78)
-	var elbow_r := Vector2(43, -94 - tremor * 0.25)
-	var wrist_r := Vector2(33, -111 - tremor * 0.35)
-	_draw_limb(shoulder_l, elbow_l, jacket_shadow, ink, 12.0)
-	_draw_limb(elbow_l, wrist_l, jacket_light, ink, 9.0)
-	_draw_limb(shoulder_r, elbow_r, jacket, ink, 12.0)
-	_draw_limb(elbow_r, wrist_r, jacket_light, ink, 9.0)
-	_draw_palm(wrist_l + Vector2(-1, -1), skin, skin_shadow, ink, -1.0)
-	_draw_palm(wrist_r + Vector2(1, -1), skin_light, skin_shadow, ink, 1.0)
-	_draw_oval(Vector2(-42, -97), 5.2, 5.2, jacket_light, ink, 1.6)
-	_draw_oval(Vector2(43, -95), 5.2, 5.2, jacket_light, ink, 1.6)
-
-	# Neck, ears and jaw establish a readable head silhouette.
+	draw_polygon(shadow_panel, PackedColorArray([jacket_shadow]))
+	var light_panel := PackedVector2Array([
+		Vector2(4.0, -86.0), Vector2(21.0, -77.0), Vector2(18.0, -55.0),
+		Vector2(5.0, -45.0), Vector2(0.0, -61.0)
+	])
+	draw_polygon(light_panel, PackedColorArray([jacket_light]))
+	draw_polyline(PackedVector2Array([light_panel[0], light_panel[1], light_panel[2], light_panel[3], light_panel[4], light_panel[0]]), Color(0.035, 0.09, 0.13), 1.8)
 	draw_polygon(PackedVector2Array([
-		Vector2(-7, -103), Vector2(8, -103), Vector2(10, -88),
-		Vector2(2, -80), Vector2(-8, -87)
+		Vector2(-6.0, -85.0), Vector2(7.0, -85.0),
+		Vector2(5.0, -48.0), Vector2(-4.0, -47.0)
+	]), PackedColorArray([shirt]))
+	draw_line(Vector2(1.0, -82.0), Vector2(0.0, -47.0), ink, 1.8)
+	draw_line(Vector2(-18.0, -69.0), Vector2(-9.0, -62.0), jacket_light, 1.8)
+	draw_line(Vector2(11.0, -71.0), Vector2(21.0, -64.0), Color(0.38, 0.60, 0.68), 1.4)
+	draw_line(Vector2(-14.0, -48.0), Vector2(-8.0, -42.0), jacket_light.darkened(0.12), 1.4)
+
+	# The far arm shields his head; the near arm presses the ribs.
+	var far_shoulder := Vector2(-23.0, -79.0)
+	var far_elbow := Vector2(-40.0, -93.0 + shake * 0.25)
+	var far_wrist := Vector2(-34.0, -111.0 + shake * 0.35)
+	_draw_limb(far_shoulder, far_elbow, jacket_shadow, ink, 10.0)
+	_draw_limb(far_elbow, far_wrist, jacket_light, ink, 8.0)
+	_draw_palm(far_wrist, skin_light, skin_shadow, ink, -1.0)
+	_draw_oval(far_elbow, 4.6, 4.6, jacket_light, ink, 1.2)
+
+	var near_shoulder := Vector2(22.0, -78.0)
+	var near_elbow := Vector2(34.0, -62.0)
+	var near_wrist := Vector2(17.0, -55.0)
+	_draw_limb(near_shoulder, near_elbow, jacket, ink, 11.0)
+	_draw_limb(near_elbow, near_wrist, jacket_light, ink, 8.0)
+	_draw_oval(near_wrist, 6.3, 5.0, skin, ink, 1.7)
+	draw_line(near_wrist + Vector2(-4.0, -1.0), near_wrist + Vector2(3.0, 1.0), skin_shadow, 1.5)
+	draw_line(near_wrist + Vector2(-3.0, 2.0), near_wrist + Vector2(2.0, 3.0), skin_shadow, 1.2)
+
+	# Neck, jaw and ears share the head scale and outline thickness used by thugs.
+	draw_polygon(PackedVector2Array([
+		Vector2(-6.0, -105.0), Vector2(7.0, -105.0), Vector2(9.0, -89.0),
+		Vector2(1.0, -83.0), Vector2(-8.0, -90.0)
 	]), PackedColorArray([skin_shadow]))
-	_draw_oval(Vector2(0, -119), 14.0, 17.0, skin, ink, 2.6)
-	_draw_oval(Vector2(-13, -118), 3.0, 4.5, skin_shadow, ink, 1.2)
-	_draw_oval(Vector2(13, -118), 3.0, 4.5, skin_light, ink, 1.2)
+	var head := Vector2(0.0, -110.0)
+	_draw_oval(head, 14.5, 16.5, skin, ink, 2.9)
+	draw_circle(head + Vector2(-14.0, 0.0), 3.0, skin)
+	draw_circle(head + Vector2(14.0, 0.0), 3.0, skin_light)
 
-	# Short, textured hair and an anxious expression.
+	# Messy hair with angular locks and visible brow.
 	var hair := PackedVector2Array([
-		Vector2(-14, -120), Vector2(-16, -131), Vector2(-10, -138),
-		Vector2(-4, -136), Vector2(1, -140), Vector2(7, -135),
-		Vector2(14, -132), Vector2(15, -120), Vector2(8, -126),
-		Vector2(1, -124), Vector2(-6, -126)
+		head + Vector2(-14.0, -3.0), head + Vector2(-16.0, -13.0),
+		head + Vector2(-9.0, -19.0), head + Vector2(-3.0, -16.0),
+		head + Vector2(3.0, -20.0), head + Vector2(10.0, -15.0),
+		head + Vector2(15.0, -9.0), head + Vector2(13.0, -2.0),
+		head + Vector2(6.0, -8.0), head + Vector2(0.0, -7.0),
+		head + Vector2(-7.0, -8.0)
 	])
-	draw_polygon(hair, PackedColorArray([Color(0.13, 0.075, 0.045)]))
-	draw_polyline(PackedVector2Array([hair[0], hair[1], hair[2], hair[3], hair[4], hair[5], hair[6], hair[7]]), ink, 2.2)
-	for strand in range(4):
-		var sx := -9.0 + float(strand) * 5.0
-		draw_line(Vector2(sx, -133), Vector2(sx + 2.0, -137 + float(strand % 2) * 2.0), Color(0.34, 0.21, 0.12), 1.3)
-	draw_line(Vector2(-8, -119), Vector2(-2, -121), ink, 2.0)
-	draw_line(Vector2(3, -121), Vector2(9, -119), ink, 2.0)
-	draw_line(Vector2(-7, -116), Vector2(-3, -116), Color(0.025, 0.03, 0.045), 1.4)
-	draw_line(Vector2(3, -116), Vector2(7, -116), Color(0.025, 0.03, 0.045), 1.4)
-	draw_line(Vector2(0, -114), Vector2(-1, -109), skin_shadow, 1.2)
-	draw_line(Vector2(-4, -106), Vector2(4, -106), Color(0.29, 0.10, 0.10), 1.7)
-	draw_line(Vector2(-7, -128), Vector2(-2, -130), Color(0.22, 0.13, 0.10), 1.6)
-	draw_line(Vector2(3, -130), Vector2(8, -128), Color(0.22, 0.13, 0.10), 1.6)
-	draw_line(Vector2(-2, -103), Vector2(3, -102), skin_light, 1.0)
+	draw_polygon(hair, PackedColorArray([Color(0.075, 0.045, 0.04)]))
+	draw_polyline(PackedVector2Array([hair[0], hair[1], hair[2], hair[3], hair[4], hair[5], hair[6], hair[7]]), ink, 2.7)
+	draw_line(head + Vector2(-8.0, -13.0), head + Vector2(-3.0, -16.0), Color(0.30, 0.18, 0.13), 1.5)
+	draw_line(head + Vector2(1.0, -15.0), head + Vector2(7.0, -17.0), Color(0.30, 0.18, 0.13), 1.5)
 
-	# Fine stitching, folds and fabric highlights sell the comic-book finish.
-	for fold in range(4):
-		var y := -75.0 + float(fold) * 8.0
-		draw_line(Vector2(-24.0 + float(fold) * 1.5, y), Vector2(-13.0, y + 4.0), jacket_light.darkened(0.15), 1.0)
-		draw_line(Vector2(13.0, y + 2.0), Vector2(25.0 - float(fold), y + 6.0), jacket_light.darkened(0.15), 1.0)
-	draw_line(Vector2(-29, -70), Vector2(-25, -57), Color(0.30, 0.51, 0.57), 1.6)
-	draw_line(Vector2(28, -68), Vector2(23, -55), Color(0.30, 0.51, 0.57), 1.6)
+	# Wide, worried eyes and an open, non-graphic mouth.
+	draw_line(head + Vector2(-9.0, -3.0), head + Vector2(-3.0, -5.0), ink, 2.2)
+	draw_line(head + Vector2(3.0, -5.0), head + Vector2(9.0, -3.0), ink, 2.2)
+	_draw_oval(head + Vector2(-5.0, 0.0), 3.0, 2.5, Color.WHITE, ink, 0.8)
+	_draw_oval(head + Vector2(5.0, 0.0), 3.0, 2.5, Color.WHITE, ink, 0.8)
+	draw_circle(head + Vector2(-4.0, 0.5), 1.2, Color(0.045, 0.06, 0.08))
+	draw_circle(head + Vector2(6.0, 0.5), 1.2, Color(0.045, 0.06, 0.08))
+	draw_line(head + Vector2(-1.0, 2.0), head + Vector2(-2.0, 6.0), skin_shadow, 1.4)
+	_draw_oval(head + Vector2(2.0, 9.0), 3.6, 2.8, Color(0.30, 0.075, 0.085), ink, 1.1)
+	_draw_oval(head + Vector2(9.0, 4.0), 3.0, 2.0, Color(0.57, 0.22, 0.21), ink, 0.8)
+
+	# Creases and edge-lighting keep the cel-shaded surfaces readable at game scale.
+	draw_line(Vector2(-25.0, -70.0), Vector2(-21.0, -57.0), Color(0.34, 0.59, 0.65), 1.8)
+	draw_line(Vector2(27.0, -70.0), Vector2(21.0, -57.0), Color(0.34, 0.59, 0.65), 1.8)
+	draw_line(Vector2(-12.0, -35.0), Vector2(10.0, -38.0), jacket_shadow, 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_palm(center: Vector2, fill: Color, shadow: Color, ink: Color, direction: float) -> void:
 	var palm := PackedVector2Array()
 	if direction < 0.0:
-		# Mirrored vertices are reversed too, keeping a stable winding for Godot's triangulator.
 		palm = PackedVector2Array([
-			center + Vector2(-5.0, 6.0),
-			center + Vector2(-7.0, 0.0),
-			center + Vector2(-4.0, -6.0),
-			center + Vector2(2.0, -7.0),
-			center + Vector2(6.0, -2.0),
-			center + Vector2(5.0, 4.0)
+			center + Vector2(-5.0, 6.0), center + Vector2(-7.0, 0.0),
+			center + Vector2(-4.0, -6.0), center + Vector2(2.0, -7.0),
+			center + Vector2(6.0, -2.0), center + Vector2(5.0, 4.0)
 		])
 	else:
 		palm = PackedVector2Array([
-			center + Vector2(-5.0, 4.0),
-			center + Vector2(-6.0, -2.0),
-			center + Vector2(-2.0, -7.0),
-			center + Vector2(4.0, -6.0),
-			center + Vector2(7.0, 0.0),
-			center + Vector2(5.0, 6.0)
+			center + Vector2(-5.0, 4.0), center + Vector2(-6.0, -2.0),
+			center + Vector2(-2.0, -7.0), center + Vector2(4.0, -6.0),
+			center + Vector2(7.0, 0.0), center + Vector2(5.0, 6.0)
 		])
 	draw_polygon(palm, PackedColorArray([fill]))
-	draw_polyline(PackedVector2Array([palm[0], palm[1], palm[2], palm[3], palm[4], palm[5], palm[0]]), ink, 1.7)
+	draw_polyline(PackedVector2Array([palm[0], palm[1], palm[2], palm[3], palm[4], palm[5], palm[0]]), ink, 1.9)
 	for finger in range(4):
 		var x := (-4.0 + float(finger) * 3.0) * direction
 		var tip := center + Vector2(x, -12.0 - float(finger % 2) * 1.8)
-		draw_line(center + Vector2(x, -3.0), tip, ink, 2.0)
+		draw_line(center + Vector2(x, -3.0), tip, ink, 2.1)
 		draw_line(center + Vector2(x - 0.5, -4.0), tip + Vector2(-0.5, 0.0), fill.lightened(0.22), 1.0)
 	draw_line(center + Vector2(-4.0 * direction, 2.0), center + Vector2(3.0 * direction, 4.0), shadow, 1.3)
 
 
 func _draw_shoe(foot: Vector2, direction: float, ink: Color) -> void:
-	var shape := PackedVector2Array()
+	var shoe := PackedVector2Array()
 	if direction < 0.0:
-		# Reverse the mirrored path so the shoe stays a simple convex polygon.
-		shape = PackedVector2Array([
+		shoe = PackedVector2Array([
 			foot + Vector2(13.0, -1.0), foot + Vector2(11.0, 3.0),
 			foot + Vector2(-12.0, 3.0), foot + Vector2(-14.0, -2.0),
 			foot + Vector2(-7.0, -7.0), foot + Vector2(8.0, -7.0)
 		])
 	else:
-		shape = PackedVector2Array([
+		shoe = PackedVector2Array([
 			foot + Vector2(-8.0, -7.0), foot + Vector2(7.0, -7.0),
 			foot + Vector2(14.0, -2.0), foot + Vector2(12.0, 3.0),
 			foot + Vector2(-11.0, 3.0), foot + Vector2(-13.0, -1.0)
 		])
-	draw_polygon(shape, PackedColorArray([Color(0.035, 0.045, 0.065)]))
-	draw_polyline(PackedVector2Array([shape[0], shape[1], shape[2], shape[3], shape[4], shape[5], shape[0]]), ink, 2.0)
-	draw_line(foot + Vector2(-6.0, -2.0), foot + Vector2(7.0 * direction, -2.0), Color(0.28, 0.34, 0.40), 1.4)
+	draw_polygon(shoe, PackedColorArray([Color(0.035, 0.045, 0.065)]))
+	draw_polyline(PackedVector2Array([shoe[0], shoe[1], shoe[2], shoe[3], shoe[4], shoe[5], shoe[0]]), ink, 2.2)
+	draw_line(foot + Vector2(-6.0, -2.0), foot + Vector2(7.0 * direction, -2.0), Color(0.30, 0.36, 0.43), 1.5)
 
 
 func _draw_limb(a: Vector2, b: Vector2, fill: Color, ink: Color, width: float) -> void:
 	draw_line(a, b, ink, width + 4.0)
 	draw_line(a, b, fill, width)
-	draw_line(a + Vector2(-1.0, -1.5), b + Vector2(-1.0, -1.5), fill.lightened(0.18), maxf(1.0, width * 0.13))
+	draw_line(a + Vector2(-1.0, -1.5), b + Vector2(-1.0, -1.5), fill.lightened(0.18), maxf(1.0, width * 0.16))
 
 
 func _draw_oval(center: Vector2, rx: float, ry: float, fill: Color, ink: Color, outline: float) -> void:
 	var points := PackedVector2Array()
-	for i in range(28):
-		var angle := float(i) * TAU / 28.0
+	for i in range(24):
+		var angle := float(i) * TAU / 24.0
 		points.append(center + Vector2(cos(angle) * rx, sin(angle) * ry))
 	draw_polygon(points, PackedColorArray([fill]))
 	points.append(points[0])

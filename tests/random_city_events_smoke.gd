@@ -30,7 +30,13 @@ func _run_test() -> void:
 		_fail("Approaching a city-event marker should spawn a distinct street encounter.")
 		return
 	if not is_instance_valid(manager._civilian) or manager._civilian.name != "RobberyVictim" or not manager._civilian.has_method("is_robbery_victim"):
-		_fail("A robbery should spawn a reusable detailed civilian character instead of primitive drawing.")
+		_fail("A robbery should spawn a reusable comic-book civilian model.")
+		return
+	if not manager._civilian.has_method("get_visual_style_id") or manager._civilian.get_visual_style_id() != "comic_chaos_cel_shaded_v2":
+		_fail("The robbery victim must use the revised cel-shaded street-character model.")
+		return
+	if manager._civilian.z_index != 25 or not manager._civilian.has_method("_draw"):
+		_fail("The redesigned civilian must remain a visible, outlined 2D character above the street art.")
 		return
 
 	var spawned: Array = manager._event_enemies.duplicate()

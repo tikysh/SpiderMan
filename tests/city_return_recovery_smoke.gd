@@ -40,13 +40,20 @@ func _run_test() -> void:
 		_fail("The Daily Bugle handoff must re-enable random city events.")
 		return
 
-	# F10 must be an isolated preview. A delayed automatic Act II intro that
-	# was scheduled before opening the picker must not launch after the preview.
+	# F10 must be a non-destructive preview: hold both story timers and campaign state.
 	main._act_two_intro_pending = true
-	main._act_two_intro_timer = 0.2
+	main._act_two_intro_timer = 30.0
+	main._pending_city_story_part = "harry"
+	main._pending_city_story_timer = 5.0
+	main._city_events.set_enabled(false)
+	var saved_act_two_progress := main._act_two_progress
+	var saved_act_two_events := main._act_two_events_completed
 	main._open_openworld_debug_panel()
-	if main._act_two_intro_pending or main._act_two_intro_timer != 0.0:
-		_fail("Opening F10 must cancel the pending automatic Act II intro.")
+	if not main._act_two_intro_pending or main._act_two_intro_timer != 30.0:
+		_fail("Opening F10 must preserve the pending campaign intro timer.")
+		return
+	if main._pending_city_story_part != "harry" or main._pending_city_story_timer != 5.0:
+		_fail("Opening F10 must preserve a queued city story beat and its five-second delay.")
 		return
 	var debug_story = main._street_story
 	if not is_instance_valid(debug_story) or not main._debug_story_preview:
@@ -61,17 +68,22 @@ func _run_test() -> void:
 	if debug_story._stage != debug_story.Stage.ACT_TWO_CARD or not debug_story._dialogue_full_text.contains("Гарри видит"):
 		_fail("The F10 Harry preview must end on Harry's own return card, not the generic Act II finale.")
 		return
-	# Exercise the exact Button.pressed signal used by the on-screen return control.
 	debug_story._return_city_button.emit_signal("pressed")
 	await get_tree().process_frame
 	if main._debug_story_preview or is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_processing_input():
 		_fail("Any click on the F10 story return card must return to the controllable city.")
 		return
-	if main._act_two_intro_pending:
-		_fail("Returning from the F10 preview must not resume a stale automatic Act II intro.")
+	if not main._act_two_intro_pending or main._act_two_intro_timer != 30.0:
+		_fail("Returning from F10 must resume the exact pending campaign intro timer.")
 		return
-	if main._act_two_progress != 3 or main._act_two_events_completed < 2 or not main._city_events._enabled:
-		_fail("Completing Harry through F10 must advance Act II to the next city-event gate.")
+	if main._pending_city_story_part != "harry" or main._pending_city_story_timer != 5.0:
+		_fail("Returning from F10 must preserve the queued story and resume its five-second timer.")
+		return
+	if main._act_two_progress != saved_act_two_progress or main._act_two_events_completed != saved_act_two_events:
+		_fail("Completing Harry through F10 must not alter normal campaign progression.")
+		return
+	if main._city_events._enabled:
+		_fail("F10 must restore the saved city-event state while a story is queued.")
 		return
 	if not main.street_art.visible or not main.get_node("PizzaSign").visible:
 		_fail("Returning from an F10 story preview must restore the city background and street props.")
@@ -88,6 +100,13 @@ func _run_test() -> void:
 	if main.get_tree().paused or Engine.time_scale != 1.0:
 		_fail("F10 Harry return: pause/time-scale state must be reset after return.")
 		return
+
+	# Clear the deliberately queued lead-in to continue testing ordinary campaign handoffs.
+	main._pending_city_story_part = ""
+	main._pending_city_story_timer = 0.0
+	main._act_two_intro_pending = false
+	main._act_two_intro_timer = 0.0
+	main._city_events.set_enabled(true)
 
 	# F10 must be usable immediately after the return, not just once per run.
 	var reopen_f10 := InputEventKey.new()
@@ -139,6 +158,13 @@ func _run_test() -> void:
 	var harry_story = main._street_story
 	if not is_instance_valid(harry_story) or harry_story._stage != harry_story.Stage.ACT_TWO_HARRY:
 		_fail("The Peter/Harry story segment should start through the main city controller.")
+		return
+	var f10_during_campaign := InputEventKey.new()
+	f10_during_campaign.keycode = KEY_F10
+	f10_during_campaign.pressed = true
+	main._input(f10_during_campaign)
+	if main._debug_story_preview or main._street_story != harry_story or not main._act_two_segment_active:
+		_fail("F10 must not replace or detach a story already running in the real campaign.")
 		return
 	_advance_dialogue(harry_story)
 	if harry_story._stage != harry_story.Stage.ACT_TWO_CARD or not harry_story._return_city_button.visible:
@@ -215,11 +241,22 @@ func _run_test() -> void:
 	main._act_three_campaign_complete = false
 	main._act_three_events_completed = 0
 	main._on_city_event_completed("TEST: NEXT CITY CLUE", 100, "TEST HEADLINE")
+	if main._pending_city_story_part != "church" or not is_equal_approx(main._pending_city_story_timer, 5.0) or main._act_two_segment_active:
+		_fail("The church chapter must be queued five seconds after the city event, not launched instantly.")
+		return
+	if is_instance_valid(main._street_story):
+		_fail("The city must remain playable during the five-second lead-in to the church.")
+		return
+	main._process(4.9)
+	if main._act_two_segment_active or main._pending_city_story_timer <= 0.0:
+		_fail("The church chapter must not start before the five-second delay expires.")
+		return
+	main._process(0.2)
 	if not main._act_two_segment_active or main._act_two_part != "church":
-		_fail("The next city event after Harry must start the Act II church chapter.")
+		_fail("The church chapter should start once its five-second lead-in expires.")
 		return
 	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_TWO_CHURCH:
-		_fail("The next story after Harry must open on the old-church sequence, not repeat the city.")
+		_fail("The delayed post-Harry story must open on the old-church sequence.")
 		return
 	# Recovery must also recreate a missing player node instead of presenting a background-only city.
 	if is_instance_valid(main.player):
@@ -244,7 +281,7 @@ func _run_test() -> void:
 		_fail("Player recreation recovery: pause/time-scale state must be reset after return.")
 		return
 
-	print("CITY RETURN RECOVERY TEST PASSED: full scene-tree player/HUD/camera restoration, real button signal, F10 progression, Oscorp backdrop cleanup, Harry-to-church handoff and Act III watchdog.")
+	print("CITY RETURN RECOVERY TEST PASSED: city/player/HUD restoration, F10 sandbox isolation, story-input guard, delayed Harry-to-church handoff and Act III watchdog.")
 	get_tree().quit(0)
 
 

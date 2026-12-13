@@ -59,7 +59,7 @@ jobs:
       - name: Test Symbiote Rage System
         run: timeout 30s godot --headless --path . res://tests/symbiote_rage_smoke.tscn
 
-      - name: Test Random City Events
+      - name: Test Random City Events and Cel-Shaded Victim Model
         run: timeout 30s godot --headless --path . res://tests/random_city_events_smoke.tscn
 
       - name: Test Act II and Act III Story
