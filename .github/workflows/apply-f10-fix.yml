@@ -1,0 +1,34 @@
+name: Apply F10 fix
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-f10-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch patch bundle
+        uses: actions/checkout@v4
+        with:
+          ref: fix/f10-exit
+      - name: Apply patch to main and push
+        run: |
+          set -euo pipefail
+          cat _f10fix/s01.b64 _f10fix/s02.b64 _f10fix/s03.b64 _f10fix/s04.b64 _f10fix/s05.b64 _f10fix/s06.b64 _f10fix/p02.b64 _f10fix/p03.b64 _f10fix/p04.b64 _f10fix/p05.b64 _f10fix/p06.b64 _f10fix/p07.b64 _f10fix/p08.b64 _f10fix/p09.b64 _f10fix/p10.b64 _f10fix/p11.b64 _f10fix/p12.b64 | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/fix.patch.gz"
+          gunzip -f "$RUNNER_TEMP/fix.patch.gz"
+          echo "8d35d2d69125110ff8f247ec8e031124170dd575c3dd1a63f43cefe4388acc8e  $RUNNER_TEMP/fix.patch" | sha256sum -c -
+          git fetch origin main
+          git checkout -B f10-apply FETCH_HEAD
+          git apply --whitespace=nowarn -p1 "$RUNNER_TEMP/fix.patch"
+          git checkout FETCH_HEAD -- .github/workflows/build-windows.yml
+          git config user.name tikysh
+          git config user.email archmyan@gmail.com
+          git add -A
+          git commit -m "Fix F10 sandbox exit for all 58 story stages"
+          git push origin HEAD:main
