@@ -109,6 +109,10 @@ func _physics_process(delta: float) -> void:
 	_check_spider_sense()
 	if symbiote_suit:
 		var shield_wanted := Input.is_action_pressed("symbiote_shield")
+		if Input.is_action_just_pressed("symbiote_shield"):
+			SoundFX.play_sfx("symbiote",0.04)
+		if Input.is_action_just_released("symbiote_shield"):
+			SoundFX.play_sfx("web_release",0.04)
 		_symbiote_shield_extend = move_toward(_symbiote_shield_extend, 1.0 if shield_wanted else 0.0, delta * 4.8)
 		if Input.is_action_just_pressed("symbiote_tendril") and _tendril_cooldown <= 0.0:
 			_perform_symbiote_tendril()
@@ -342,6 +346,7 @@ func _resolve_symbiote_tendril_hit() -> void:
 	_tendril_hit_applied = true
 	if not is_instance_valid(_tendril_target) or _tendril_target.is_dead:
 		return
+	SoundFX.play_sfx("heavy",0.04)
 	var knockback := Vector2(facing * 540.0, -300.0)
 	_tendril_target.take_hit(38, knockback, true)
 	var impact_pos := _tendril_target.global_position + Vector2(0.0, -52.0)
@@ -717,6 +722,10 @@ func _draw() -> void:
 		else:
 			f_elbow = shoulder_f + Vector2(18.0 * f, 1.0)
 			f_hand = f_elbow + Vector2(22.0 * f, -2.0)
+	elif symbiote_suit and _symbiote_shield_extend > 0.01:
+		var shield_amount := _symbiote_shield_extend
+		f_elbow = shoulder_f + Vector2(15.0 * f, -5.0 * shield_amount)
+		f_hand = f_elbow + Vector2(25.0 * f * shield_amount, -10.0 * shield_amount)
 	elif airborne:
 		f_elbow = shoulder_f + Vector2(12.0 * f, -3.0)
 		f_hand = f_elbow + Vector2(16.0 * f, -8.0)

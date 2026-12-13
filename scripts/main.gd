@@ -95,6 +95,7 @@ func _update_hero_ui() -> void:
 		hero_label.text = "SPIDER-MAN  [Tab: Сменить]"
 		controls_hint.text = "A/D: Бег | W/Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: Паутина | Shift: Рывок/Чутьё | E: Бросок/Тяга | F: УЛЬТА"
 		if is_instance_valid(player) and player.get("symbiote_suit") == true:
+			hero_label.text = "SPIDER-MAN  •  SYMBIOTE"
 			controls_hint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ЧЁРНАЯ ПАУТИНА | V: ЩУПАЛЬЦЕ | B (удерж.): ЩИТ | L: РЫВОК | F: УЛЬТА"
 	else:
 		hero_label.text = "IRON MAN  [Tab: Сменить]"
@@ -169,7 +170,10 @@ func _spawn_street_props() -> void:
 
 
 func _spawn_wave(wave_num: int) -> void:
-	wave_label.text = "ВОЛНА %d" % wave_num
+	if _boss_completed and is_instance_valid(player) and player.get("symbiote_suit") == true:
+		wave_label.text = "ЧЁРНЫЙ ПРИЛИВ  •  ВОЛНА %d" % wave_num
+	else:
+		wave_label.text = "ВОЛНА %d" % wave_num
 	var types: Array[String] = []
 	if wave_num == 1:
 		types = ["thug", "thug", "thug"]
@@ -377,6 +381,7 @@ func _on_symbiote_patrol_started() -> void:
 		story.queue_free()
 
 	street_art.visible = true
+	street_art.time_of_day = 0.78
 	$PizzaSign.visible = true
 	$TaxiPlatform.visible = true
 	$DumpsterPlatform.visible = true
@@ -400,7 +405,6 @@ func _on_symbiote_patrol_started() -> void:
 	$HUD/ControlsHint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ЧЁРНАЯ ПАУТИНА | V: ЩУПАЛЬЦЕ | B (удерж.): СИМБИОТИЧЕСКИЙ ЩИТ | L: РЫВОК | F: УЛЬТА"
 	game_over_panel.visible = false
 	wave = 4
-	wave_label.text = "АКТ I: ЧЁРНЫЙ ПРИЛИВ"
 	_update_hero_ui()
 	_spawn_street_props()
 	_spawn_wave(wave)

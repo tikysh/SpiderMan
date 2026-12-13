@@ -1549,8 +1549,30 @@ func _draw_school_dismissal() -> void:
 	draw_rect(Rect2(0,0,1280,720),Color(0.95,0.47,0.25,0.13*t))
 
 
-func _draw_rooftop_suit() -> void:
-	_draw_dawn_city_backdrop()
+func _draw_evening_rooftop_backdrop() -> void:
+	var top := Color(0.10,0.07,0.17)
+	var mid := Color(0.34,0.15,0.25)
+	var low := Color(0.78,0.34,0.26)
+	for i in range(9):
+		var t := float(i)/8.0
+		draw_rect(Rect2(0,float(i)*80.0,1280,81),top.lerp(mid,t).lerp(low,pow(t,1.65)*0.82))
+	draw_circle(Vector2(1020,255),92.0,Color(1.0,0.49,0.30,0.22))
+	draw_circle(Vector2(1020,255),48.0,Color(1.0,0.62,0.39,0.58))
+	for i in range(17):
+		var x := float(i)*82.0-20.0
+		var h := 145.0+float((i*59)%210)
+		draw_rect(Rect2(x,530.0-h,70,h),Color(0.035,0.045,0.09))
+		draw_rect(Rect2(x,530.0-h,70,h),Color(0.008,0.012,0.03),false,3.0)
+		for row in range(4):
+			for col in range(2):
+				draw_rect(Rect2(x+13.0+float(col)*31.0,545.0-h+float(row)*36.0,11,15),Color(1.0,0.66,0.4,0.28))
+	_draw_halftone(Rect2(0,60,430,330),Color(1.0,0.84,0.77,0.07),18.0,1.0)
+	draw_rect(Rect2(0,530,1280,190),Color(0.11,0.10,0.15))
+	draw_line(Vector2(0,530),Vector2(1280,530),Color(0.006,0.012,0.025),6.0)
+
+
+func _draw_rooftop_suit(show_peter: bool = true) -> void:
+	_draw_evening_rooftop_backdrop()
 	var t := clampf(_stage_timer/5.0,0.0,1.0)
 	draw_rect(Rect2(0,558,1280,162),Color(0.11,0.12,0.16))
 	draw_line(Vector2(0,558),Vector2(1280,558),Color(0.006,0.012,0.025),7.0)
@@ -1558,7 +1580,8 @@ func _draw_rooftop_suit() -> void:
 	draw_rect(Rect2(100,430,175,125),Color(0.006,0.012,0.025),false,5.0)
 	for i in range(4):
 		draw_line(Vector2(118,450+float(i)*22),Vector2(255,450+float(i)*22),Color(0.38,0.45,0.52),3.0)
-	_draw_school_peter(Vector2(620,558),false,false)
+	if show_peter and t <= 0.66:
+		_draw_school_peter(Vector2(620,558),false,false)
 	# The folded suit changes from familiar red/blue fabric to an organic black shell.
 	var suit_box := Rect2(790,472,190,66)
 	draw_rect(suit_box,Color(0.035,0.05,0.075))
@@ -1580,7 +1603,7 @@ func _draw_rooftop_suit() -> void:
 		# A black organic sheen spreads across the folded fabric.
 		draw_rect(Rect2(810,480,150,48),Color(0.004,0.007,0.014,0.92*tendril_amount))
 		draw_polyline(PackedVector2Array([Vector2(814,493),Vector2(850,485),Vector2(900,499),Vector2(950,488)]),Color(0.32,0.38,0.47,0.8*tendril_amount),3.0)
-	if t > 0.66:
+	if t > 0.66 and show_peter:
 		var merge := clampf((t-0.66)/0.34,0.0,1.0)
 		_draw_spider_person(Vector2(620,558),1.08,false,false,false,true)
 		draw_circle(Vector2(620,440),95.0*merge,Color(0.01,0.015,0.025,0.12*merge))
@@ -1589,8 +1612,7 @@ func _draw_rooftop_suit() -> void:
 
 
 func _draw_black_suit_reveal() -> void:
-	_draw_night_city_backdrop()
-	_draw_rooftop_suit()
+	_draw_rooftop_suit(false)
 	_draw_spider_person(Vector2(620,558),1.12,false,false,false,true)
 	for i in range(9):
 		var angle := _clock*0.6+float(i)*TAU/9.0

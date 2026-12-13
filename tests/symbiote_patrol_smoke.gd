@@ -20,6 +20,12 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	main._alive_enemies = 0
 	main._boss_completed = true
+	main.street_art.visible = false
+	main.get_node("TaxiPlatform").visible = false
+	main.player.visible = false
+	main.player.set_process(false)
+	main.player.set_physics_process(false)
+	main.player.set_process_input(false)
 	main._on_symbiote_patrol_started()
 	await get_tree().process_frame
 
