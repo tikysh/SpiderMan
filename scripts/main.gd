@@ -244,6 +244,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.symbiote_patrol_started.connect(_on_debug_preview_finished)
 	_street_story.venom_bugle_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_two_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_three_story_finished.connect(_on_debug_preview_finished)
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()

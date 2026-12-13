@@ -645,117 +645,125 @@ func _process(delta: float) -> void:
 
 	if _dialogue_active:
 		_update_typewriter(delta)
-		if Input.is_action_just_pressed("confirm"):
-			if _dialogue_label.visible_characters < _dialogue_full_text.length():
-				_dialogue_label.visible_characters = -1
+		if _is_story_confirm_just_pressed():
+			if _dialogue_label.visible_characters != -1 and _dialogue_label.visible_characters < _dialogue_full_text.length():
+				_dialogue_label.visible_characters = _dialogue_full_text.length()
 				_typewriter_last_tick = _dialogue_full_text.length()
 			else:
 				_advance_dialogue()
 	else:
 		match _stage:
 			Stage.SWING_AWAY:
-				if _stage_timer >= 3.25: _enter_stage(Stage.PETER_ROOFTOP)
+				if _stage_timer >= 3.25 or _is_story_confirm_just_pressed(): _enter_stage(Stage.PETER_ROOFTOP)
 			Stage.PETER_ROOFTOP:
-				if _stage_timer >= 4.7: _enter_stage(Stage.RETURN_TO_OSCORP)
+				if _stage_timer >= 4.7 or _is_story_confirm_just_pressed(): _enter_stage(Stage.RETURN_TO_OSCORP)
 			Stage.RETURN_TO_OSCORP:
-				if _stage_timer >= 2.9: _enter_stage(Stage.LOBBY)
+				if _stage_timer >= 2.9 or _is_story_confirm_just_pressed(): _enter_stage(Stage.LOBBY)
 			Stage.EVENING:
-				if _stage_timer >= 2.9: _enter_stage(Stage.NIGHT_ENTRY)
+				if _stage_timer >= 2.9 or _is_story_confirm_just_pressed(): _enter_stage(Stage.NIGHT_ENTRY)
 			Stage.STEALTH:
 				_process_stealth(delta)
 			Stage.TANK_BREAK:
-				if _stage_timer >= 3.8:
+				if _stage_timer >= 3.8 or _is_story_confirm_just_pressed():
 					_symbiote_attached = true
 					_enter_stage(Stage.PANIC)
 			Stage.ESCAPE:
-				if _stage_timer >= 2.9: _enter_stage(Stage.ACT_ONE)
+				if _stage_timer >= 2.9 or _is_story_confirm_just_pressed(): _enter_stage(Stage.ACT_ONE)
 			Stage.ACT_ONE:
 				_update_title_typewriter(delta)
-				if Input.is_action_just_pressed("confirm") and not _ending_acknowledged:
+				if _is_story_confirm_just_pressed() and not _ending_acknowledged:
 					_ending_acknowledged = true
-					_dialogue_label.visible_characters = -1
+					_dialogue_label.visible_characters = _dialogue_full_text.length()
 					_prompt_label.text = "АКТ I НАЧАЛСЯ"
 					act_one_started.emit()
 					_enter_stage(Stage.NIGHT_FLIGHT_HOME)
 			Stage.NIGHT_FLIGHT_HOME:
-				if _stage_timer >= 4.7: _enter_stage(Stage.HOME_WINDOW)
+				if _stage_timer >= 4.7 or _is_story_confirm_just_pressed(): _enter_stage(Stage.HOME_WINDOW)
 			Stage.HOME_WINDOW:
-				if _stage_timer >= 3.8: _enter_stage(Stage.HOME_ROOM)
+				if _stage_timer >= 3.8 or _is_story_confirm_just_pressed(): _enter_stage(Stage.HOME_ROOM)
 			Stage.BEDTIME:
-				if _stage_timer >= 4.0: _enter_stage(Stage.MORNING_FLIGHT)
+				if _stage_timer >= 4.0 or _is_story_confirm_just_pressed(): _enter_stage(Stage.MORNING_FLIGHT)
 			Stage.MORNING_FLIGHT:
-				if _stage_timer >= 4.2: _enter_stage(Stage.SCHOOL_ENTRY)
+				if _stage_timer >= 4.2 or _is_story_confirm_just_pressed(): _enter_stage(Stage.SCHOOL_ENTRY)
 			Stage.SCHOOL_ENTRY:
-				if _stage_timer >= 2.8: _enter_stage(Stage.SCHOOL_CORRIDOR)
+				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed(): _enter_stage(Stage.SCHOOL_CORRIDOR)
 			Stage.SCHOOL_CORRIDOR:
 				_process_school_corridor(delta, false)
 			Stage.FLASH_DODGE:
-				if _stage_timer >= 1.15: _enter_stage(Stage.FLASH_PROMPT)
+				if _stage_timer >= 1.15 or _is_story_confirm_just_pressed(): _enter_stage(Stage.FLASH_PROMPT)
 			Stage.FLASH_PROMPT:
-				if Input.is_action_just_pressed("attack"):
+				if _is_story_confirm_just_pressed():
 					_enter_stage(Stage.FLASH_HIT)
 			Stage.FLASH_HIT:
-				if _stage_timer >= 1.55: _enter_stage(Stage.FLASH_REACTION)
+				if _stage_timer >= 1.55 or _is_story_confirm_just_pressed(): _enter_stage(Stage.FLASH_REACTION)
 			Stage.FLASH_REACTION:
-				if _stage_timer >= 2.35: _enter_stage(Stage.SCHOOL_AFTER_FLASH)
+				if _stage_timer >= 2.35 or _is_story_confirm_just_pressed(): _enter_stage(Stage.SCHOOL_AFTER_FLASH)
 			Stage.SCHOOL_AFTER_FLASH:
 				_process_school_corridor(delta, true)
 			Stage.SCHOOL_DISMISSAL:
-				if _stage_timer >= 2.2: _enter_stage(Stage.ROOFTOP_SUIT)
+				if _stage_timer >= 2.2 or _is_story_confirm_just_pressed(): _enter_stage(Stage.ROOFTOP_SUIT)
 			Stage.ROOFTOP_SUIT:
-				if _stage_timer >= 5.0: _enter_stage(Stage.BLACK_SUIT_REVEAL)
+				if _stage_timer >= 5.0 or _is_story_confirm_just_pressed(): _enter_stage(Stage.BLACK_SUIT_REVEAL)
 			Stage.PATROL_START:
 				if _stage_timer >= 3.0 and not _patrol_started_emitted:
 					_patrol_started_emitted = true
 					symbiote_patrol_started.emit()
 			Stage.VENOM_PROMPT:
-				if Input.is_action_just_pressed("attack"):
+				if _is_story_confirm_just_pressed():
 					_enter_stage(Stage.VENOM_KILL)
 			Stage.VENOM_KILL:
-				if _stage_timer >= 1.65:
+				if _stage_timer >= 1.65 or _is_story_confirm_just_pressed():
 					_enter_stage(Stage.VENOM_REALIZATION)
 			Stage.BUGLE_ENTRY:
-				if _stage_timer >= 2.8:
+				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed():
 					_enter_stage(Stage.BUGLE_SCENE)
 			Stage.BUGLE_EXIT:
-				if _stage_timer >= 3.2 and not _venom_bugle_finished_emitted:
+				if (_stage_timer >= 3.2 or _is_story_confirm_just_pressed()) and not _venom_bugle_finished_emitted:
 					_venom_bugle_finished_emitted = true
 					venom_bugle_story_finished.emit()
 			Stage.ACT_TWO_BELL_PROMPT:
-				if Input.is_action_just_pressed("attack"):
+				if _is_story_confirm_just_pressed():
 					_enter_stage(Stage.ACT_TWO_BELL_RING)
 			Stage.ACT_TWO_BELL_RING:
-				if _stage_timer >= 3.4:
+				if _stage_timer >= 3.4 or _is_story_confirm_just_pressed():
 					_enter_stage(Stage.ACT_TWO_SYMBIOTE_ESCAPE)
 			Stage.ACT_TWO_SYMBIOTE_ESCAPE:
-				if _stage_timer >= 3.2:
+				if _stage_timer >= 3.2 or _is_story_confirm_just_pressed():
 					_enter_stage(Stage.ACT_TWO_VENOM_BIRTH)
 			Stage.ACT_TWO_VENOM_BIRTH:
-				if _stage_timer >= 7.8 and not _dialogue_active:
+				if (_stage_timer >= 7.8 or _is_story_confirm_just_pressed()) and not _dialogue_active:
 					_venom_birth_revealed = true
 					_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
 			Stage.ACT_TWO_CARD:
 				_update_title_typewriter(delta)
-				if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("jump"):
+				if _is_story_confirm_just_pressed() or _is_story_confirm_just_pressed() or Input.is_action_just_pressed("jump"):
 					_finish_act_two_segment()
 			Stage.ACT_THREE_HUNT:
-				if _stage_timer >= 2.8:
+				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed():
 					_begin_dialogue(Stage.ACT_THREE_HUNT, ACT_THREE_HUNT_LINES, Stage.ACT_THREE_AMBUSH)
 			Stage.ACT_THREE_AMBUSH:
 				if Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("jump"):
 					_ambush_dodged = true
 					_enter_stage(Stage.ACT_THREE_STANDOFF)
-				elif _stage_timer >= 2.35:
+				elif _stage_timer >= 2.35 or _is_story_confirm_just_pressed():
 					_ambush_dodged = false
 					_enter_stage(Stage.ACT_THREE_STANDOFF)
 			Stage.ACT_THREE_STANDOFF:
-				if _stage_timer >= 3.15:
+				if _stage_timer >= 3.15 or _is_story_confirm_just_pressed():
 					_begin_dialogue(Stage.ACT_THREE_STANDOFF, ACT_THREE_STANDOFF_LINES, Stage.ACT_THREE_CARD)
 			Stage.ACT_THREE_CARD:
 				_update_title_typewriter(delta)
-				if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("jump"):
+				if _is_story_confirm_just_pressed() or _is_story_confirm_just_pressed() or Input.is_action_just_pressed("jump"):
 					_finish_act_three_segment()
 	queue_redraw()
+
+
+func _is_story_confirm_just_pressed() -> bool:
+	return (
+		Input.is_action_just_pressed("confirm")
+		or Input.is_action_just_pressed("attack")
+		or Input.is_action_just_pressed("jump")
+	)
 
 
 func _update_typewriter(delta: float) -> void:
@@ -834,7 +842,7 @@ func _finish_act_two_segment() -> void:
 	if _act_two_finished_emitted:
 		return
 	_act_two_finished_emitted = true
-	_dialogue_label.visible_characters = -1
+	_dialogue_label.visible_characters = _dialogue_full_text.length()
 	_prompt_label.text = "ВОЗВРАТ В ГОРОД"
 	act_two_story_finished.emit()
 
@@ -843,7 +851,7 @@ func _finish_act_three_segment() -> void:
 	if _act_three_finished_emitted:
 		return
 	_act_three_finished_emitted = true
-	_dialogue_label.visible_characters = -1
+	_dialogue_label.visible_characters = _dialogue_full_text.length()
 	_prompt_label.text = "ВЕНОМ ИСЧЕЗ В ТЕМНОТЕ"
 	act_three_story_finished.emit()
 
@@ -1211,7 +1219,7 @@ func _process_stealth(delta: float) -> void:
 	if _peter_x >= 1030.0:
 		_tank_near = true
 		_stealth_hint_label.text = "E / Q — ОСМОТРЕТЬ РЕЗЕРВУАР     ENTER — ТОЖЕ ПОДОЙДЁТ"
-		if Input.is_action_just_pressed("web_pull") or Input.is_action_just_pressed("confirm"):
+		if Input.is_action_just_pressed("web_pull") or _is_story_confirm_just_pressed():
 			_enter_stage(Stage.TANK_BREAK)
 	else:
 		_tank_near = false

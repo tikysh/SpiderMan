@@ -3,6 +3,7 @@ extends Node
 const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 
 var _act_two_finish_count := 0
+var _bugle_finish_count := 0
 
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _run_test() -> void:
 	add_child(story)
 	await get_tree().process_frame
 	story.act_two_story_finished.connect(_on_act_two_story_finished)
+	story.venom_bugle_story_finished.connect(_on_bugle_story_finished)
 
 	if story.DEBUG_STAGE_LABELS.size() != 51:
 		_fail("The developer picker should list all 51 story stages.")
@@ -27,7 +29,19 @@ func _run_test() -> void:
 		_fail("The apartment scene should contain the full Peter/Venom exchange.")
 		return
 	var home_line_count: int = story._dialogue_lines.size()
-	for i in range(home_line_count):
+	Input.action_press("confirm")
+	story._process(0.016)
+	Input.action_release("confirm")
+	if story._dialogue_label.visible_characters != story._dialogue_full_text.length():
+		_fail("The first Enter press should reveal the whole dialogue line.")
+		return
+	Input.action_press("confirm")
+	story._process(0.016)
+	Input.action_release("confirm")
+	if story._dialogue_index != 1:
+		_fail("A second Enter press should advance after instant text reveal.")
+		return
+	for i in range(home_line_count - 1):
 		story._advance_dialogue()
 	if _act_two_finish_count != 1 or story._stage == story.Stage.ACT_TWO_CARD:
 		_fail("Peter's home scene should return directly to the city without an Act II card.")
@@ -126,12 +140,24 @@ func _run_test() -> void:
 		_fail("The cinematic should lead into the Act III: Hunt title card.")
 		return
 
-	print("ACT II / III STORY TEST PASSED: Eddie's trail to the church, staged Venom birth, first hunt, dodge and standoff.")
+	story._enter_stage(story.Stage.BUGLE_EXIT)
+	Input.action_press("attack")
+	story._process(0.016)
+	Input.action_release("attack")
+	if _bugle_finish_count != 1:
+		_fail("The Daily Bugle exit should be skippable with J / left click.")
+		return
+
+	print("ACT II / III STORY TEST PASSED: dialogue input, skippable Bugle exit, Eddie's trail, staged Venom birth and first hunt.")
 	get_tree().quit(0)
 
 
 func _on_act_two_story_finished() -> void:
 	_act_two_finish_count += 1
+
+
+func _on_bugle_story_finished() -> void:
+	_bugle_finish_count += 1
 
 
 func _fail(message: String) -> void:
