@@ -120,14 +120,26 @@ func _draw() -> void:
 
 
 func _draw_palm(center: Vector2, fill: Color, shadow: Color, ink: Color, direction: float) -> void:
-	var palm := PackedVector2Array([
-		center + Vector2(-5.0 * direction, 4.0),
-		center + Vector2(-6.0 * direction, -2.0),
-		center + Vector2(-2.0 * direction, -7.0),
-		center + Vector2(4.0 * direction, -6.0),
-		center + Vector2(7.0 * direction, 0.0),
-		center + Vector2(5.0 * direction, 6.0)
-	])
+	var palm := PackedVector2Array()
+	if direction < 0.0:
+		# Mirrored vertices are reversed too, keeping a stable winding for Godot's triangulator.
+		palm = PackedVector2Array([
+			center + Vector2(-5.0, 6.0),
+			center + Vector2(-7.0, 0.0),
+			center + Vector2(-4.0, -6.0),
+			center + Vector2(2.0, -7.0),
+			center + Vector2(6.0, -2.0),
+			center + Vector2(5.0, 4.0)
+		])
+	else:
+		palm = PackedVector2Array([
+			center + Vector2(-5.0, 4.0),
+			center + Vector2(-6.0, -2.0),
+			center + Vector2(-2.0, -7.0),
+			center + Vector2(4.0, -6.0),
+			center + Vector2(7.0, 0.0),
+			center + Vector2(5.0, 6.0)
+		])
 	draw_polygon(palm, PackedColorArray([fill]))
 	draw_polyline(PackedVector2Array([palm[0], palm[1], palm[2], palm[3], palm[4], palm[5], palm[0]]), ink, 1.7)
 	for finger in range(4):
@@ -139,11 +151,20 @@ func _draw_palm(center: Vector2, fill: Color, shadow: Color, ink: Color, directi
 
 
 func _draw_shoe(foot: Vector2, direction: float, ink: Color) -> void:
-	var shape := PackedVector2Array([
-		foot + Vector2(-8.0, -7.0), foot + Vector2(7.0, -7.0),
-		foot + Vector2(14.0 * direction, -2.0), foot + Vector2(12.0 * direction, 3.0),
-		foot + Vector2(-11.0 * direction, 3.0), foot + Vector2(-13.0 * direction, -1.0)
-	])
+	var shape := PackedVector2Array()
+	if direction < 0.0:
+		# Reverse the mirrored path so the shoe stays a simple convex polygon.
+		shape = PackedVector2Array([
+			foot + Vector2(13.0, -1.0), foot + Vector2(11.0, 3.0),
+			foot + Vector2(-12.0, 3.0), foot + Vector2(-14.0, -2.0),
+			foot + Vector2(-7.0, -7.0), foot + Vector2(8.0, -7.0)
+		])
+	else:
+		shape = PackedVector2Array([
+			foot + Vector2(-8.0, -7.0), foot + Vector2(7.0, -7.0),
+			foot + Vector2(14.0, -2.0), foot + Vector2(12.0, 3.0),
+			foot + Vector2(-11.0, 3.0), foot + Vector2(-13.0, -1.0)
+		])
 	draw_polygon(shape, PackedColorArray([Color(0.035, 0.045, 0.065)]))
 	draw_polyline(PackedVector2Array([shape[0], shape[1], shape[2], shape[3], shape[4], shape[5], shape[0]]), ink, 2.0)
 	draw_line(foot + Vector2(-6.0, -2.0), foot + Vector2(7.0 * direction, -2.0), Color(0.28, 0.34, 0.40), 1.4)
