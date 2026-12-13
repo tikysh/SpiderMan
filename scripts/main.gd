@@ -5,6 +5,8 @@ const IronManScene := preload("res://scenes/iron_man.tscn")
 const ThugScene := preload("res://scenes/thug.tscn")
 const BruiserScene := preload("res://scenes/bruiser.tscn")
 const StreetShooterScene := preload("res://scenes/street_shooter.tscn")
+const DoctorOctopusScene := preload("res://scenes/doc_ock.tscn")
+const BossArenaScene := preload("res://scenes/boss_arena.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
@@ -24,6 +26,7 @@ const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 @onready var game_over_panel: Control = $HUD/GameOverPanel
 @onready var btn_spider: Button = $HUD/HeroSelectPanel/CardBox/SpiderCard/PickSpiderBtn
 @onready var btn_iron: Button = $HUD/HeroSelectPanel/CardBox/IronCard/PickIronBtn
+@onready var hud_layer: CanvasLayer = $HUD
 
 var player: CharacterBody2D = null
 var current_hero_id: String = "spider_man"
@@ -34,6 +37,12 @@ var _game_started: bool = false
 var _alive_enemies: int = 0
 var _shake_amount: float = 0.0
 var _hit_stop_until_ms: int = 0
+var _boss_active: bool = false
+var _boss_completed: bool = false
+var _boss: CharacterBody2D = null
+var _boss_hud: Control = null
+var _boss_bar_fill: ColorRect = null
+var _boss_title_label: Label = null
 
 
 func _ready() -> void:
@@ -75,6 +84,8 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	player.died.connect(_on_player_died)
 	add_child(player)
 	player.set_initial_state(hp_ratio, start_hype)
+	if _boss_active and is_instance_valid(_boss):
+		_boss.target_player = player
 	_update_hero_ui()
 
 
@@ -99,7 +110,12 @@ func _process(delta: float) -> void:
 		return
 
 	if is_instance_valid(player):
-		var target_cam := Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
+		var target_cam: Vector2
+		if _boss_active and is_instance_valid(_boss):
+			var center_x := (player.global_position.x + _boss.global_position.x) * 0.5
+			target_cam = Vector2(clampf(center_x, 640.0, 1760.0), clampf(player.global_position.y - 110.0, 260.0, 470.0))
+		else:
+			target_cam = Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
 		camera.global_position = camera.global_position.lerp(target_cam, clampf(8.0 * delta, 0.0, 1.0))
 
 	if _shake_amount > 0.0:
@@ -108,7 +124,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
@@ -197,15 +213,140 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 		add_child(pizza)
 
 	if _alive_enemies <= 0:
-		wave += 1
+		var cleared_wave := wave
 		var p_pos := player.global_position if is_instance_valid(player) else Vector2(500, 580)
 		var popup := ComicPopupScript.new()
 		popup.setup(p_pos + Vector2(0, -135), "WAVE CLEAR!", Color(0.3, 1.0, 0.45), false, 1.1)
 		add_child(popup)
 		await get_tree().create_timer(1.25).timeout
-		if is_instance_valid(self) and is_instance_valid(player) and not player.is_dead:
+		if not is_instance_valid(self) or not is_instance_valid(player) or player.is_dead:
+			return
+		if cleared_wave >= 3:
+			_start_boss_encounter()
+		else:
+			wave = cleared_wave + 1
 			_spawn_street_props()
 			_spawn_wave(wave)
+
+
+
+
+func _start_boss_encounter() -> void:
+	if _boss_active or _boss_completed or not is_instance_valid(player):
+		return
+	_boss_active = true
+	wave_label.text = "БОСС 1: ДОКТОР ОСЬМИНОГ"
+
+	street_art.visible = false
+	$PizzaSign.visible = false
+	$TaxiPlatform.visible = false
+	$DumpsterPlatform.visible = false
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", true)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", true)
+
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop):
+			prop.queue_free()
+
+	player.global_position = Vector2(720.0, 580.0)
+	player.velocity = Vector2.ZERO
+	player.facing = 1
+
+	var arena := BossArenaScene.instantiate()
+	add_child(arena)
+
+	_boss = DoctorOctopusScene.instantiate()
+	_boss.global_position = Vector2(1480.0, 580.0)
+	_boss.target_player = player
+	_boss.main_scene = self
+	_boss.health_changed.connect(_on_boss_health_changed)
+	_boss.defeated.connect(_on_boss_defeated)
+	add_child(_boss)
+
+	_create_boss_hud()
+	_on_boss_health_changed(_boss.hp, _boss.max_hp)
+
+	var intro := ComicPopupScript.new()
+	intro.setup(Vector2(1480.0, 340.0), "ОКТАВИУС: ТЫ ПРЕРЫВАЕШЬ МОЙ ЭКСПЕРИМЕНТ!", Color(1.0, 0.83, 0.2), true, 2.1)
+	add_child(intro)
+	var hero_intro := ComicPopupScript.new()
+	hero_intro.setup(player.global_position + Vector2(0, -145), "ТВОИ ЩУПАЛЬЦА СЕГОДНЯ НЕ В ТЕМЕ!", Color.WHITE, true, 1.8)
+	add_child(hero_intro)
+
+
+func _create_boss_hud() -> void:
+	_boss_hud = Control.new()
+	_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_hud.offset_left = -280.0
+	_boss_hud.offset_top = 72.0
+	_boss_hud.offset_right = 280.0
+	_boss_hud.offset_bottom = 124.0
+	_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_boss_hud)
+
+	_boss_title_label = Label.new()
+	_boss_title_label.position = Vector2(0.0, 0.0)
+	_boss_title_label.size = Vector2(560.0, 23.0)
+	_boss_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_title_label.text = "DOCTOR OCTOPUS  •  ФАЗА 1"
+	_boss_title_label.add_theme_font_size_override("font_size", 18)
+	_boss_title_label.add_theme_color_override("font_color", Color(0.9, 0.96, 1.0))
+	_boss_title_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_boss_title_label.add_theme_constant_override("outline_size", 5)
+	_boss_hud.add_child(_boss_title_label)
+
+	var bar_back := ColorRect.new()
+	bar_back.position = Vector2(0.0, 27.0)
+	bar_back.size = Vector2(560.0, 22.0)
+	bar_back.color = Color(0.035, 0.045, 0.065, 0.94)
+	_boss_hud.add_child(bar_back)
+
+	_boss_bar_fill = ColorRect.new()
+	_boss_bar_fill.position = Vector2(4.0, 31.0)
+	_boss_bar_fill.size = Vector2(552.0, 14.0)
+	_boss_bar_fill.color = Color(0.24, 0.76, 0.38)
+	_boss_hud.add_child(_boss_bar_fill)
+
+
+func _on_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_boss_bar_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_boss_bar_fill.size.x = 552.0 * ratio
+	if is_instance_valid(_boss_title_label):
+		_boss_title_label.text = "DOCTOR OCTOPUS  •  ФАЗА 2" if ratio <= 0.5 else "DOCTOR OCTOPUS  •  ФАЗА 1"
+		_boss_bar_fill.color = Color(0.9, 0.25, 0.19) if ratio <= 0.5 else Color(0.24, 0.76, 0.38)
+
+
+func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
+	_boss_active = false
+	_boss_completed = true
+	score += 1500
+	score_label.text = "ОЧКИ: %d" % score
+	wave_label.text = "ЭТАП 4 ЗАВЕРШЁН!"
+	if is_instance_valid(_boss_hud):
+		_boss_hud.visible = false
+
+	var victory_overlay := ColorRect.new()
+	victory_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	victory_overlay.color = Color(0.015, 0.025, 0.05, 0.78)
+	victory_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(victory_overlay)
+
+	var label := Label.new()
+	label.set_anchors_preset(Control.PRESET_CENTER)
+	label.offset_left = -390.0
+	label.offset_top = -100.0
+	label.offset_right = 390.0
+	label.offset_bottom = 100.0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text = "DOCTOR OCTOPUS DEFEATED!\\nЭТАП 4 ПРОЙДЕН!\\n\\nНажми R, чтобы сыграть снова"
+	label.add_theme_font_size_override("font_size", 34)
+	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.25))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 8)
+	victory_overlay.add_child(label)
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:
