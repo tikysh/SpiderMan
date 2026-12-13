@@ -65,6 +65,9 @@ jobs:
       - name: Test Act II and Act III Story
         run: timeout 30s godot --headless --path . res://tests/act_two_story_smoke.tscn
 
+      - name: Test Daily Bugle Return Flow
+        run: timeout 30s godot --headless --path . res://tests/venom_bugle_return_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 

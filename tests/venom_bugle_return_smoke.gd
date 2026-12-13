@@ -1,0 +1,95 @@
+extends Node
+
+const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
+
+var _finish_count := 0
+
+
+func _ready() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var story = StorySequenceScene.instantiate()
+	add_child(story)
+	await get_tree().process_frame
+	story.venom_bugle_story_finished.connect(_on_bugle_finished)
+
+	story.start_venom_bugle_story()
+	if story._stage != story.Stage.VENOM_LAST_STAND or not story._dialogue_active:
+		_fail("The pre-Bugle Venom scene did not start.")
+		return
+	for i in range(story._dialogue_lines.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.VENOM_PROMPT:
+		_fail("The Venom moral choice should lead into the kill prompt.")
+		return
+
+	story._enter_stage(story.Stage.VENOM_KILL)
+	story._process(1.7)
+	if story._stage != story.Stage.VENOM_REALIZATION or not story._dialogue_active:
+		_fail("The Venom aftermath should lead into Peter's realization.")
+		return
+	for i in range(story._dialogue_lines.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.BUGLE_ENTRY:
+		_fail("Peter should enter the Daily Bugle after his realization.")
+		return
+
+	story._process(2.9)
+	if story._stage != story.Stage.BUGLE_SCENE or not story._dialogue_active:
+		_fail("The Bugle conversation should begin after the entrance beat.")
+		return
+	for i in range(story._dialogue_lines.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.BUGLE_EXIT:
+		_fail("Finishing Jameson's conversation should advance to the exit scene.")
+		return
+	if story._prompt_label.text.find("ВЕРНУТЬСЯ В ГОРОД") < 0 or not story._dialogue_panel.visible or not story._return_city_button.visible:
+		_fail("The Bugle exit should show a visible return prompt and a working return button.")
+		return
+
+	story._process(3.21)
+	if _finish_count != 1:
+		_fail("The Bugle exit must reliably emit the city-return signal.")
+		return
+	story._process(5.0)
+	if _finish_count != 1:
+		_fail("The Bugle exit signal must be one-shot.")
+		return
+
+	story._venom_bugle_finished_emitted = false
+	story._return_city_button.emit_signal("pressed")
+	if _finish_count != 2:
+		_fail("The visible return button should immediately leave the Bugle.")
+		return
+
+	story._venom_bugle_finished_emitted = false
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	story._input(enter)
+	if _finish_count != 3:
+		_fail("Enter should immediately return to the city.")
+		return
+
+	story._venom_bugle_finished_emitted = false
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	story._input(mouse)
+	if _finish_count != 4:
+		_fail("Left click should immediately return to the city.")
+		return
+
+	print("VENOM / DAILY BUGLE RETURN TEST PASSED: full story route, timed handoff, Enter and mouse fallback.")
+	get_tree().quit(0)
+
+
+func _on_bugle_finished() -> void:
+	_finish_count += 1
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	get_tree().quit(1)

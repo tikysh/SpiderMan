@@ -54,6 +54,8 @@ var _first_venom_scene_done: bool = false
 var _first_venom_scene_started: bool = false
 var _street_story: Control = null
 var _last_gang_enemy: CharacterBody2D = null
+var _first_venom_frozen_enemies: Array[Node2D] = []
+var _bugle_exit_watchdog := 0.0
 var _debug_story_preview: bool = false
 var _debug_frozen_enemies: Array[Node2D] = []
 var _city_events = null
@@ -298,6 +300,14 @@ func _process(delta: float) -> void:
 		_world_event_timer = maxf(0.0, _world_event_timer - delta)
 		if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
 			_world_event_label.visible = false
+	if _first_venom_scene_started and is_instance_valid(_street_story):
+		if _street_story._stage == _street_story.Stage.BUGLE_EXIT:
+			_bugle_exit_watchdog += delta
+			if _bugle_exit_watchdog >= 4.5:
+				# Hard fallback: never leave Peter frozen if the story signal is missed.
+				_on_venom_bugle_story_finished()
+		else:
+			_bugle_exit_watchdog = 0.0
 	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview:
 		_act_two_intro_timer -= delta
 		if _act_two_intro_timer <= 0.0:
@@ -892,10 +902,13 @@ func _start_first_venom_scene() -> void:
 	if _first_venom_scene_started or not is_instance_valid(player):
 		return
 	_first_venom_scene_started = true
+	_bugle_exit_watchdog = 0.0
+	_first_venom_frozen_enemies.clear()
 	_last_gang_enemy = null
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			_last_gang_enemy = enemy
+			_first_venom_frozen_enemies.append(enemy)
 			enemy.set_physics_process(false)
 			enemy.set_process(false)
 	if not is_instance_valid(_last_gang_enemy):
@@ -917,18 +930,32 @@ func _start_first_venom_scene() -> void:
 
 
 func _on_venom_bugle_story_finished() -> void:
+	if _first_venom_scene_done or not _first_venom_scene_started:
+		return
 	if is_instance_valid(_street_story):
+		_street_story.visible = false
+		_street_story.set_process(false)
+		_street_story.set_process_input(false)
 		_street_story.queue_free()
 	_street_story = null
 	if is_instance_valid(_last_gang_enemy):
 		_last_gang_enemy.queue_free()
 	_last_gang_enemy = null
+	for enemy in _first_venom_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_first_venom_frozen_enemies.clear()
+	_bugle_exit_watchdog = 0.0
 	_first_venom_scene_started = false
 	_first_venom_scene_done = true
+	_open_world_active = true
 	_gang_encounter_active = false
 	_alive_enemies = 0
 	_act_two_intro_pending = true
-	_act_two_intro_timer = 8.0
+	# Leave enough uninterrupted free-roam time to verify that city control has returned.
+	_act_two_intro_timer = 24.0
 	_act_two_progress = 0
 	_act_two_events_completed = 0
 	if is_instance_valid(player):
@@ -946,6 +973,9 @@ func _on_venom_bugle_story_finished() -> void:
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+		var return_popup := ComicPopupScript.new()
+		return_popup.setup(player.global_position + Vector2(0.0, -145.0), "ГОРОД СНОВА ОТКРЫТ", Color(0.36, 0.94, 1.0), false, 1.2)
+		add_child(return_popup)
 
 
 func _on_symbiote_patrol_started() -> void:

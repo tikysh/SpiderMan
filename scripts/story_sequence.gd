@@ -271,6 +271,7 @@ var _debug_current_label: Label
 var _dialogue_panel: ColorRect
 var _speaker_label: Label
 var _dialogue_label: Label
+var _return_city_button: Button
 var _prompt_label: Label
 var _chapter_label: Label
 var _mission_label: Label
@@ -403,6 +404,16 @@ func _build_ui() -> void:
 	_prompt_label.add_theme_color_override("font_color", Color(0.64, 0.75, 0.88))
 	_dialogue_panel.add_child(_prompt_label)
 
+	_return_city_button = Button.new()
+	_return_city_button.name = "ReturnToCityButton"
+	_return_city_button.text = "ВЕРНУТЬСЯ В ГОРОД"
+	_return_city_button.position = Vector2(824.0, 116.0)
+	_return_city_button.size = Vector2(352.0, 34.0)
+	_return_city_button.visible = false
+	_return_city_button.focus_mode = Control.FOCUS_ALL
+	_return_city_button.pressed.connect(_finish_venom_bugle_story)
+	_dialogue_panel.add_child(_return_city_button)
+
 	_alert_back = ColorRect.new()
 	_alert_back.position = Vector2(34.0, 108.0)
 	_alert_back.size = Vector2(180.0, 9.0)
@@ -509,6 +520,12 @@ func _build_debug_panel() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT and _stage == Stage.BUGLE_EXIT:
+			_finish_venom_bugle_story()
+			get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
@@ -519,6 +536,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_ESCAPE and is_instance_valid(_debug_panel) and _debug_panel.visible:
 		_toggle_debug_panel()
+		get_viewport().set_input_as_handled()
+	elif _stage == Stage.BUGLE_EXIT and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]:
+		_finish_venom_bugle_story()
 		get_viewport().set_input_as_handled()
 
 
@@ -718,9 +738,8 @@ func _process(delta: float) -> void:
 				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed():
 					_enter_stage(Stage.BUGLE_SCENE)
 			Stage.BUGLE_EXIT:
-				if (_stage_timer >= 3.2 or _is_story_confirm_just_pressed()) and not _venom_bugle_finished_emitted:
-					_venom_bugle_finished_emitted = true
-					venom_bugle_story_finished.emit()
+				if _stage_timer >= 3.2 or _is_story_confirm_just_pressed():
+					_finish_venom_bugle_story()
 			Stage.ACT_TWO_BELL_PROMPT:
 				if _is_story_confirm_just_pressed():
 					_enter_stage(Stage.ACT_TWO_BELL_RING)
@@ -736,7 +755,7 @@ func _process(delta: float) -> void:
 					_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
 			Stage.ACT_TWO_CARD:
 				_update_title_typewriter(delta)
-				if _is_story_confirm_just_pressed() or _is_story_confirm_just_pressed() or Input.is_action_just_pressed("jump"):
+				if _is_story_confirm_just_pressed():
 					_finish_act_two_segment()
 			Stage.ACT_THREE_HUNT:
 				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed():
@@ -753,7 +772,7 @@ func _process(delta: float) -> void:
 					_begin_dialogue(Stage.ACT_THREE_STANDOFF, ACT_THREE_STANDOFF_LINES, Stage.ACT_THREE_CARD)
 			Stage.ACT_THREE_CARD:
 				_update_title_typewriter(delta)
-				if _is_story_confirm_just_pressed() or _is_story_confirm_just_pressed() or Input.is_action_just_pressed("jump"):
+				if _is_story_confirm_just_pressed():
 					_finish_act_three_segment()
 	queue_redraw()
 
@@ -838,6 +857,17 @@ func _advance_dialogue() -> void:
 		_enter_stage(_dialogue_after)
 
 
+func _finish_venom_bugle_story() -> void:
+	if _venom_bugle_finished_emitted:
+		return
+	_venom_bugle_finished_emitted = true
+	_dialogue_active = false
+	_dialogue_panel.visible = false
+	_mission_label.visible = false
+	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
+	venom_bugle_story_finished.emit()
+
+
 func _finish_act_two_segment() -> void:
 	if _act_two_finished_emitted:
 		return
@@ -860,6 +890,8 @@ func _enter_stage(next_stage: Stage) -> void:
 	_stage = next_stage
 	_stage_timer = 0.0
 	_dialogue_active = false
+	if is_instance_valid(_return_city_button):
+		_return_city_button.visible = false
 	_dialogue_panel.visible = false
 	_stealth_hint_label.visible = false
 	_notice_label.visible = false
@@ -1051,10 +1083,18 @@ func _enter_stage(next_stage: Stage) -> void:
 		Stage.BUGLE_SCENE:
 			_begin_dialogue(Stage.BUGLE_SCENE, BUGLE_LINES, Stage.BUGLE_EXIT)
 		Stage.BUGLE_EXIT:
-			_dialogue_panel.visible = false
-			_mission_label.visible = true
-			_mission_label.text = "DAILY BUGLE  |  ПИТЕР ТЕРЯЕТ СВОЮ ГЛАВНУЮ ТЕМУ"
+			_dialogue_panel.visible = true
+			_speaker_label.text = "DAILY BUGLE  •  ПОСЛЕДНИЙ КАДР"
+			_dialogue_full_text = "Питер покидает редакцию. Впереди — открытый Нью-Йорк."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = _dialogue_full_text.length()
+			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — ВЕРНУТЬСЯ В ГОРОД"
+			_return_city_button.visible = true
 		Stage.ACT_TWO_HOME:
 			_set_story_ambience("none")
 			_begin_dialogue(Stage.ACT_TWO_HOME, ACT_TWO_HOME_LINES, Stage.ACT_TWO_CARD)
