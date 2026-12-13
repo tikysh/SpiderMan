@@ -92,7 +92,7 @@ SpiderMan/
 - **`scripts/main.gd`** — composition root уровня: создаёт выбранного героя, запускает волны, спавнит противников и предметы, обновляет HUD, переключает героя и инициирует встречу с боссом. Это координатор, а не место для реализации всей боевой логики.
 - **Скрипты героев и врагов** владеют собственным движением, состояниями, атаками, получением урона и отрисовкой персонажа. Уличные враги используют толстый тёмный ink-контур, контрастные cel-shading-плоскости и компактный единый масштаб.
 - **`scripts/enemy_vault.gd`** содержит общую логику выбора препятствия и расчёта прыжка, чтобы три типа уличных врагов использовали одинаковые правила.
-- **`scripts/street_art.gd`, `scripts/boss_arena.gd` и `scripts/story_sequence.gd`** отвечают за процедурную графику/постановку; сюжетный модуль также управляет диалогами, typewriter-эффектом, сценическими переходами и ночной stealth-секцией.
+- **`scripts/street_art.gd`, `scripts/boss_arena.gd` и `scripts/story_sequence.gd`** отвечают за процедурную графику/постановку; сюжетный модуль управляет диалогами, ночным возвращением домой, интерактивной школой, QTE с Флэшем, чёрным костюмом и передачей управления patrol-сцене.
 - **Боевые объекты и эффекты** вынесены в отдельные скрипты, которые создаются игровым кодом по мере необходимости.
 - **`tests/`** содержит небольшие запускаемые сцены-обёртки и проверки, которые выполняются без графического интерфейса.
 
@@ -168,6 +168,8 @@ godot --headless --path . res://tests/enemy_vault_smoke.tscn
 godot --headless --path . res://tests/doc_ock_smoke.tscn
 godot --headless --path . res://tests/boss_flow_smoke.tscn
 godot --headless --path . res://tests/story_sequence_smoke.tscn
+godot --headless --path . res://tests/symbiote_combat_smoke.tscn
+godot --headless --path . res://tests/symbiote_patrol_smoke.tscn
 godot --headless --path . res://tests/story_sequence_smoke.tscn
 godot --headless --path . res://tests/story_sequence_smoke.tscn
 ```

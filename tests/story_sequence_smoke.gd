@@ -107,7 +107,84 @@ func _run_test() -> void:
 		_fail("Act I title card did not initialize.")
 		return
 
-	print("STORY TEST PASSED: Oscorp plaza thanks, animated roof change, office invite, lab characters, quick scanner, tank break and Act I.")
+	story._enter_stage(story.Stage.NIGHT_FLIGHT_HOME)
+	if story._stage != story.Stage.NIGHT_FLIGHT_HOME:
+		_fail("Night-time flight after the symbiote escape did not initialize.")
+		return
+	story._enter_stage(story.Stage.HOME_WINDOW)
+	story._process(3.9)
+	if story._stage != story.Stage.HOME_WINDOW:
+		_fail("Apartment window entry scene did not initialize.")
+		return
+	story._enter_stage(story.Stage.HOME_ROOM)
+	if not story._dialogue_active or story._dialogue_lines.size() != story.HOME_LINES.size():
+		_fail("Peter's home reaction and attempt to shake off the symbiote did not initialize.")
+		return
+	story._enter_stage(story.Stage.BEDTIME)
+	story._process(4.1)
+	if story._stage != story.Stage.MORNING_FLIGHT:
+		_fail("Sleep-to-morning transition did not initialize.")
+		return
+	story._enter_stage(story.Stage.SCHOOL_ENTRY)
+	story._enter_stage(story.Stage.SCHOOL_CORRIDOR)
+	if not story._stealth_hint_label.visible:
+		_fail("Interactive school corridor controls were not shown.")
+		return
+	var school_start: float = story._school_x
+	Input.action_press("move_right")
+	story._process_school_corridor(0.35, false)
+	Input.action_release("move_right")
+	if story._school_x <= school_start:
+		_fail("Peter must be directly controllable in the school corridor.")
+		return
+	story._school_x = 720.0
+	story._process_school_corridor(0.016, false)
+	if not story._dialogue_active or story._stage != story.Stage.FLASH_CONFRONTATION:
+		_fail("Flash should confront Peter when he reaches him.")
+		return
+	for i in range(story.FLASH_LINES.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.FLASH_DODGE:
+		_fail("Peter's Spider-Sense dodge beat did not initialize.")
+		return
+	story._enter_stage(story.Stage.FLASH_DODGE)
+	story._process(1.2)
+	if story._stage != story.Stage.FLASH_PROMPT:
+		_fail("The player punch prompt did not appear after the dodge.")
+		return
+	Input.action_press("attack")
+	story._process(0.016)
+	Input.action_release("attack")
+	if story._stage != story.Stage.FLASH_HIT or not story._flash_hit_landed:
+		_fail("Player attack input did not trigger the Flash knockback scene.")
+		return
+	story._enter_stage(story.Stage.FLASH_HIT)
+	story._process(1.6)
+	if story._stage != story.Stage.FLASH_REACTION:
+		_fail("School corridor reaction beat did not initialize.")
+		return
+	story._enter_stage(story.Stage.SCHOOL_AFTER_FLASH)
+	story._school_x = 1140.0
+	story._process_school_corridor(0.016, true)
+	if story._stage != story.Stage.SCHOOL_DISMISSAL:
+		_fail("The post-Flash school exit did not initialize.")
+		return
+	story._enter_stage(story.Stage.ROOFTOP_SUIT)
+	story._process(5.1)
+	if story._stage != story.Stage.BLACK_SUIT_REVEAL or not story._dialogue_active:
+		_fail("Black symbiote suit reveal scene did not initialize.")
+		return
+	for i in range(story.BLACK_SUIT_LINES.size()):
+		story._advance_dialogue()
+	if story._stage != story.Stage.PATROL_START:
+		_fail("Black suit ability introduction did not initialize.")
+		return
+	story._process(3.1)
+	if not story._patrol_started_emitted:
+		_fail("Story did not hand off to playable symbiote patrol.")
+		return
+
+	print("STORY TEST PASSED: Oscorp prologue, night return home, morning swing, interactive school, Flash dodge + player punch, black suit reveal and playable patrol handoff.")
 	get_tree().quit(0)
 
 
