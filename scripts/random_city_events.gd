@@ -162,7 +162,10 @@ func _start_encounter(event_type_override: int = -1) -> void:
 		_event_enemies.append(enemy)
 
 	event_started.emit(_event_title, _event_x)
-	status_changed.emit("ПОГОНЯ  •  ПЕРЕХВАТИ ГРАБИТЕЛЯ" if event_type == 3 else "СОБЫТИЕ  •  %s  •  ОСТАНОВИТЬ НАПАДАВШИХ" % _event_title)
+	if event_type == 3:
+		status_changed.emit("ПОГОНЯ  •  ПЕРЕХВАТИ ГРАБИТЕЛЯ")
+	else:
+		status_changed.emit("СОБЫТИЕ  •  %s  •  ОСТАНОВИТЬ НАПАДАВШИХ" % _event_title)
 	queue_redraw()
 
 

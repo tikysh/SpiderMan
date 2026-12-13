@@ -44,7 +44,7 @@ func _run_test() -> void:
 
 	manager._event_x = main.player.global_position.x
 	manager._start_encounter(3)
-	var fleeing_thug: Node2D = null
+	var fleeing_thug: CharacterBody2D = null
 	for enemy in manager._event_enemies:
 		if bool(enemy.get("is_fleeing")):
 			fleeing_thug = enemy
@@ -52,7 +52,7 @@ func _run_test() -> void:
 	if not is_instance_valid(fleeing_thug):
 		_fail("The chase event should create a fleeing suspect.")
 		return
-	fleeing_thug._flee_logic(0.1)
+	fleeing_thug.call("_flee_logic", 0.25)
 	if absf(fleeing_thug.velocity.x) < 200.0:
 		_fail("The chase suspect should actively run away from Spider-Man.")
 		return
