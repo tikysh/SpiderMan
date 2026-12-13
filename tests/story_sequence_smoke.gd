@@ -25,6 +25,11 @@ func _run_test() -> void:
 		_fail("Spider-Man must not be invited to Norman's private sample.")
 		return
 
+	var sound_fx := get_node_or_null("/root/SoundFX")
+	if sound_fx == null or sound_fx._kenney_loaded_assets < 7:
+		_fail("Kenney CC0 story audio files did not all decode.")
+		return
+
 	story._enter_stage(story.Stage.PETER_ROOFTOP)
 	if story._dialogue_active or story._stage != story.Stage.PETER_ROOFTOP:
 		_fail("Peter's rooftop costume change should be an animated scene.")
@@ -43,9 +48,10 @@ func _run_test() -> void:
 	if not story._mission_label.visible or not story._alert_back.visible:
 		_fail("Stealth objective or security alert meter is missing.")
 		return
-	story._scanner_time = 0.34
-	story._peter_x = 270.0 + (sin(story._scanner_time * 1.22) + 1.0) * 355.0
-	story._process_stealth(0.34)
+	story._scanner_time = 0.0
+	var next_scanner_time := 0.34
+	story._peter_x = 270.0 + (sin(next_scanner_time * 1.22) + 1.0) * 355.0
+	story._process_stealth(next_scanner_time)
 	if story._scanner_alert < 0.95:
 		_fail("Security scanner should detect an exposed player quickly.")
 		return

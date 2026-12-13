@@ -10,6 +10,7 @@ var _next_idx: int = 0
 var _ambience_player: AudioStreamPlayer
 var _ambience_streams: Dictionary = {}
 var _current_ambience: String = ""
+var _kenney_loaded_assets: int = 0
 
 
 func _ready() -> void:
@@ -173,6 +174,7 @@ func _load_kenney_wav(path: String, fallback: AudioStream) -> AudioStream:
 	if stream == null:
 		push_warning("Could not decode Kenney WAV, using generated fallback: " + path)
 		return fallback
+	_kenney_loaded_assets += 1
 	return stream
 
 
@@ -185,5 +187,6 @@ func _load_kenney_ogg(path: String, fallback: AudioStream) -> AudioStream:
 	if stream == null:
 		push_warning("Could not decode Kenney OGG, using generated fallback: " + path)
 		return fallback
+	_kenney_loaded_assets += 1
 	return stream
 
