@@ -2,6 +2,8 @@ extends Node
 
 const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 
+var _act_two_finish_count := 0
+
 
 func _ready() -> void:
 	call_deferred("_run_test")
@@ -11,6 +13,7 @@ func _run_test() -> void:
 	var story := StorySequenceScene.instantiate()
 	add_child(story)
 	await get_tree().process_frame
+	story.act_two_story_finished.connect(_on_act_two_story_finished)
 
 	if story.DEBUG_STAGE_LABELS.size() != 51:
 		_fail("The developer picker should list all 51 story stages.")
@@ -23,15 +26,33 @@ func _run_test() -> void:
 	if story._dialogue_lines.size() < 5:
 		_fail("The apartment scene should contain the full Peter/Venom exchange.")
 		return
+	var home_line_count := story._dialogue_lines.size()
+	for i in range(home_line_count):
+		story._advance_dialogue()
+	if _act_two_finish_count != 1 or story._stage == story.Stage.ACT_TWO_CARD:
+		_fail("Peter's home scene should return directly to the city without an Act II card.")
+		return
 
 	story.start_act_two_story("eddie")
 	if story._stage != story.Stage.ACT_TWO_EDDIE or not story._dialogue_active:
 		_fail("Eddie's investigation should be a playable story-sequence segment.")
 		return
+	var eddie_line_count := story._dialogue_lines.size()
+	for i in range(eddie_line_count):
+		story._advance_dialogue()
+	if _act_two_finish_count != 2 or story._stage == story.Stage.ACT_TWO_CARD:
+		_fail("Eddie's investigation should return directly to the city without an Act II card.")
+		return
 
 	story.start_act_two_story("harry")
 	if story._stage != story.Stage.ACT_TWO_HARRY or not story._dialogue_active:
 		_fail("Harry's confrontation should be a playable story-sequence segment.")
+		return
+	var harry_line_count := story._dialogue_lines.size()
+	for i in range(harry_line_count):
+		story._advance_dialogue()
+	if _act_two_finish_count != 3 or story._stage == story.Stage.ACT_TWO_CARD:
+		_fail("Harry's confrontation should return directly to the city without an Act II card.")
 		return
 
 	story.start_act_two_story("church")
@@ -64,9 +85,20 @@ func _run_test() -> void:
 	if not story._dialogue_active or story._dialogue_lines.size() < 6 or not story._venom_birth_revealed:
 		_fail("The full Venom form should be revealed before the dialogue starts.")
 		return
-	story._enter_stage(story.Stage.ACT_TWO_CARD)
+	var birth_line_count := story._dialogue_lines.size()
+	for i in range(birth_line_count):
+		story._advance_dialogue()
+	if story._stage != story.Stage.ACT_TWO_CARD or _act_two_finish_count != 3:
+		_fail("The Act II finale card should appear once, only after Venom's birth.")
+		return
 	if not story._dialogue_full_text.contains("РОЖДЕНИЕ ВЕНОМА"):
 		_fail("The Act II finale card should reveal Venom's birth.")
+		return
+	Input.action_press("attack")
+	story._process(0.016)
+	Input.action_release("attack")
+	if _act_two_finish_count != 4:
+		_fail("The final Act II card should be skippable with the attack input / left mouse click.")
 		return
 
 	story.start_act_three_story()
@@ -96,6 +128,10 @@ func _run_test() -> void:
 
 	print("ACT II / III STORY TEST PASSED: Eddie's trail to the church, staged Venom birth, first hunt, dodge and standoff.")
 	get_tree().quit(0)
+
+
+func _on_act_two_story_finished() -> void:
+	_act_two_finish_count += 1
 
 
 func _fail(message: String) -> void:

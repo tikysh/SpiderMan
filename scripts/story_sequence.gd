@@ -736,11 +736,8 @@ func _process(delta: float) -> void:
 					_begin_dialogue(Stage.ACT_TWO_VENOM_BIRTH, ACT_TWO_VENOM_BIRTH_LINES, Stage.ACT_TWO_CARD)
 			Stage.ACT_TWO_CARD:
 				_update_title_typewriter(delta)
-				if Input.is_action_just_pressed("confirm") and not _act_two_finished_emitted:
-					_act_two_finished_emitted = true
-					_dialogue_label.visible_characters = -1
-					_prompt_label.text = "ВОЗВРАТ В ГОРОД"
-					act_two_story_finished.emit()
+				if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("jump"):
+					_finish_act_two_segment()
 			Stage.ACT_THREE_HUNT:
 				if _stage_timer >= 2.8:
 					_begin_dialogue(Stage.ACT_THREE_HUNT, ACT_THREE_HUNT_LINES, Stage.ACT_THREE_AMBUSH)
@@ -756,11 +753,8 @@ func _process(delta: float) -> void:
 					_begin_dialogue(Stage.ACT_THREE_STANDOFF, ACT_THREE_STANDOFF_LINES, Stage.ACT_THREE_CARD)
 			Stage.ACT_THREE_CARD:
 				_update_title_typewriter(delta)
-				if Input.is_action_just_pressed("confirm") and not _act_three_finished_emitted:
-					_act_three_finished_emitted = true
-					_dialogue_label.visible_characters = -1
-					_prompt_label.text = "ВЕНОМ ИСЧЕЗ В ТЕМНОТЕ"
-					act_three_story_finished.emit()
+				if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("jump"):
+					_finish_act_three_segment()
 	queue_redraw()
 
 
@@ -830,7 +824,28 @@ func _advance_dialogue() -> void:
 		_show_dialogue_line()
 	else:
 		_dialogue_active = false
+		if _stage == Stage.ACT_TWO_HOME or _stage == Stage.ACT_TWO_EDDIE or _stage == Stage.ACT_TWO_HARRY:
+			_finish_act_two_segment()
+			return
 		_enter_stage(_dialogue_after)
+
+
+func _finish_act_two_segment() -> void:
+	if _act_two_finished_emitted:
+		return
+	_act_two_finished_emitted = true
+	_dialogue_label.visible_characters = -1
+	_prompt_label.text = "ВОЗВРАТ В ГОРОД"
+	act_two_story_finished.emit()
+
+
+func _finish_act_three_segment() -> void:
+	if _act_three_finished_emitted:
+		return
+	_act_three_finished_emitted = true
+	_dialogue_label.visible_characters = -1
+	_prompt_label.text = "ВЕНОМ ИСЧЕЗ В ТЕМНОТЕ"
+	act_three_story_finished.emit()
 
 
 func _enter_stage(next_stage: Stage) -> void:
@@ -1090,7 +1105,7 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
 			_typewriter_last_tick = 0
-			_prompt_label.text = "ENTER — продолжить"
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — продолжить"
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
@@ -1110,7 +1125,7 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
 			_typewriter_last_tick = 0
-			_prompt_label.text = "ENTER — вернуться в город"
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — вернуться в город"
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
 
