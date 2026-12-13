@@ -91,6 +91,67 @@ const DEBUG_STAGE_LABELS := [
 	"58 · Возвращение в город"
 ]
 
+const DEBUG_STAGE_ORDER := [
+	Stage.PLAZA,
+	Stage.SWING_AWAY,
+	Stage.PETER_ROOFTOP,
+	Stage.RETURN_TO_OSCORP,
+	Stage.LOBBY,
+	Stage.OFFICE,
+	Stage.LAB,
+	Stage.EVENING,
+	Stage.NIGHT_ENTRY,
+	Stage.STEALTH,
+	Stage.TANK_BREAK,
+	Stage.PANIC,
+	Stage.ESCAPE,
+	Stage.ACT_ONE,
+	Stage.NIGHT_FLIGHT_HOME,
+	Stage.HOME_WINDOW,
+	Stage.HOME_ROOM,
+	Stage.BEDTIME,
+	Stage.MORNING_FLIGHT,
+	Stage.SCHOOL_ENTRY,
+	Stage.SCHOOL_CORRIDOR,
+	Stage.FLASH_CONFRONTATION,
+	Stage.FLASH_DODGE,
+	Stage.FLASH_PROMPT,
+	Stage.FLASH_HIT,
+	Stage.FLASH_REACTION,
+	Stage.SCHOOL_AFTER_FLASH,
+	Stage.SCHOOL_DISMISSAL,
+	Stage.ROOFTOP_SUIT,
+	Stage.BLACK_SUIT_REVEAL,
+	Stage.PATROL_START,
+	Stage.VENOM_LAST_STAND,
+	Stage.VENOM_PROMPT,
+	Stage.VENOM_KILL,
+	Stage.VENOM_REALIZATION,
+	Stage.BUGLE_ENTRY,
+	Stage.BUGLE_SCENE,
+	Stage.BUGLE_EXIT,
+	Stage.ACT_TWO_HOME,
+	Stage.ACT_TWO_EDDIE,
+	Stage.ACT_TWO_HARRY,
+	Stage.ACT_TWO_CHURCH,
+	Stage.ACT_TWO_BELL_PROMPT,
+	Stage.ACT_TWO_BELL_RING,
+	Stage.ACT_TWO_SYMBIOTE_ESCAPE,
+	Stage.ACT_TWO_VENOM_BIRTH,
+	Stage.ACT_TWO_CARD,
+	Stage.ACT_THREE_HUNT,
+	Stage.ACT_THREE_AMBUSH,
+	Stage.ACT_THREE_STANDOFF,
+	Stage.ACT_THREE_CARD,
+	Stage.ACT_THREE_TRAIL,
+	Stage.ACT_THREE_CHASE,
+	Stage.ACT_THREE_TRAIL_END,
+	Stage.ACT_THREE_HARBOR_INTRO,
+	Stage.ACT_THREE_BOSS_GATE,
+	Stage.ACT_THREE_AFTER_HARBOR,
+	Stage.ACT_THREE_SEGMENT_DONE
+]
+
 const PLAZA_LINES := [
 	{"speaker":"НОРМАН ОСБОРН","text":"Человек-паук. От имени Oscorp — спасибо. Октавиус угрожал моим сотрудникам и всему зданию. Вы остановили его."},
 	{"speaker":"ГАРРИ ОСБОРН","text":"И, если честно, спасли нам всем очень длинную ночь. Служба безопасности уже проверяет крышу."},
@@ -339,11 +400,15 @@ func _ready() -> void:
 
 
 func start_venom_bugle_story() -> void:
+	visible = true
+	_prompt_label.visible = true
 	_venom_bugle_finished_emitted = false
 	_enter_stage(Stage.VENOM_LAST_STAND)
 
 
 func start_act_two_story(part: String) -> void:
+	visible = true
+	_prompt_label.visible = true
 	_act_two_part = part
 	_act_two_finished_emitted = false
 	match part:
@@ -360,6 +425,8 @@ func start_act_two_story(part: String) -> void:
 
 
 func start_act_three_story(part: String = "hunt") -> void:
+	visible = true
+	_prompt_label.visible = true
 	_act_three_finished_emitted = false
 	_ambush_dodged = false
 	_act_three_part = part
@@ -635,66 +702,14 @@ func _toggle_debug_panel() -> void:
 func _on_debug_jump_pressed() -> void:
 	if not is_instance_valid(_debug_stage_picker):
 		return
+	var selected_index := _debug_stage_picker.selected
+	if selected_index < 0 or selected_index >= DEBUG_STAGE_ORDER.size():
+		return
+	if DEBUG_STAGE_LABELS.size() != DEBUG_STAGE_ORDER.size():
+		push_error("Developer stage labels and stage order are out of sync.")
+		return
 	_debug_selected_stage = true
-	match _debug_stage_picker.selected:
-		0: _debug_jump_to_stage(Stage.PLAZA)
-		1: _debug_jump_to_stage(Stage.SWING_AWAY)
-		2: _debug_jump_to_stage(Stage.PETER_ROOFTOP)
-		3: _debug_jump_to_stage(Stage.RETURN_TO_OSCORP)
-		4: _debug_jump_to_stage(Stage.LOBBY)
-		5: _debug_jump_to_stage(Stage.OFFICE)
-		6: _debug_jump_to_stage(Stage.LAB)
-		7: _debug_jump_to_stage(Stage.EVENING)
-		8: _debug_jump_to_stage(Stage.NIGHT_ENTRY)
-		9: _debug_jump_to_stage(Stage.STEALTH)
-		10: _debug_jump_to_stage(Stage.TANK_BREAK)
-		11: _debug_jump_to_stage(Stage.PANIC)
-		12: _debug_jump_to_stage(Stage.ESCAPE)
-		13: _debug_jump_to_stage(Stage.ACT_ONE)
-		14: _debug_jump_to_stage(Stage.NIGHT_FLIGHT_HOME)
-		15: _debug_jump_to_stage(Stage.HOME_WINDOW)
-		16: _debug_jump_to_stage(Stage.HOME_ROOM)
-		17: _debug_jump_to_stage(Stage.BEDTIME)
-		18: _debug_jump_to_stage(Stage.MORNING_FLIGHT)
-		19: _debug_jump_to_stage(Stage.SCHOOL_ENTRY)
-		20: _debug_jump_to_stage(Stage.SCHOOL_CORRIDOR)
-		21: _debug_jump_to_stage(Stage.FLASH_CONFRONTATION)
-		22: _debug_jump_to_stage(Stage.FLASH_DODGE)
-		23: _debug_jump_to_stage(Stage.FLASH_PROMPT)
-		24: _debug_jump_to_stage(Stage.FLASH_HIT)
-		25: _debug_jump_to_stage(Stage.FLASH_REACTION)
-		26: _debug_jump_to_stage(Stage.SCHOOL_AFTER_FLASH)
-		27: _debug_jump_to_stage(Stage.SCHOOL_DISMISSAL)
-		28: _debug_jump_to_stage(Stage.ROOFTOP_SUIT)
-		29: _debug_jump_to_stage(Stage.BLACK_SUIT_REVEAL)
-		30: _debug_jump_to_stage(Stage.PATROL_START)
-		31: _debug_jump_to_stage(Stage.VENOM_LAST_STAND)
-		32: _debug_jump_to_stage(Stage.VENOM_PROMPT)
-		33: _debug_jump_to_stage(Stage.VENOM_KILL)
-		34: _debug_jump_to_stage(Stage.VENOM_REALIZATION)
-		35: _debug_jump_to_stage(Stage.BUGLE_ENTRY)
-		36: _debug_jump_to_stage(Stage.BUGLE_SCENE)
-		37: _debug_jump_to_stage(Stage.BUGLE_EXIT)
-		38: _debug_jump_to_stage(Stage.ACT_TWO_HOME)
-		39: _debug_jump_to_stage(Stage.ACT_TWO_EDDIE)
-		40: _debug_jump_to_stage(Stage.ACT_TWO_HARRY)
-		41: _debug_jump_to_stage(Stage.ACT_TWO_CHURCH)
-		42: _debug_jump_to_stage(Stage.ACT_TWO_BELL_PROMPT)
-		43: _debug_jump_to_stage(Stage.ACT_TWO_BELL_RING)
-		44: _debug_jump_to_stage(Stage.ACT_TWO_SYMBIOTE_ESCAPE)
-		45: _debug_jump_to_stage(Stage.ACT_TWO_VENOM_BIRTH)
-		46: _debug_jump_to_stage(Stage.ACT_TWO_CARD)
-		47: _debug_jump_to_stage(Stage.ACT_THREE_HUNT)
-		48: _debug_jump_to_stage(Stage.ACT_THREE_AMBUSH)
-		49: _debug_jump_to_stage(Stage.ACT_THREE_STANDOFF)
-		50: _debug_jump_to_stage(Stage.ACT_THREE_CARD)
-		51: _debug_jump_to_stage(Stage.ACT_THREE_TRAIL)
-		52: _debug_jump_to_stage(Stage.ACT_THREE_CHASE)
-		53: _debug_jump_to_stage(Stage.ACT_THREE_TRAIL_END)
-		54: _debug_jump_to_stage(Stage.ACT_THREE_HARBOR_INTRO)
-		55: _debug_jump_to_stage(Stage.ACT_THREE_BOSS_GATE)
-		56: _debug_jump_to_stage(Stage.ACT_THREE_AFTER_HARBOR)
-		57: _debug_jump_to_stage(Stage.ACT_THREE_SEGMENT_DONE)
+	_debug_jump_to_stage(DEBUG_STAGE_ORDER[selected_index])
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
@@ -715,6 +730,28 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_act_three_finished_emitted = false
 	_ambush_dodged = false
 	_venom_birth_revealed = false
+	match next_stage:
+		Stage.ACT_TWO_HOME:
+			_act_two_part = "home"
+		Stage.ACT_TWO_EDDIE:
+			_act_two_part = "eddie"
+		Stage.ACT_TWO_HARRY:
+			_act_two_part = "harry"
+		Stage.ACT_TWO_CHURCH, Stage.ACT_TWO_BELL_PROMPT, Stage.ACT_TWO_BELL_RING, Stage.ACT_TWO_SYMBIOTE_ESCAPE, Stage.ACT_TWO_VENOM_BIRTH:
+			_act_two_part = "church"
+		Stage.ACT_TWO_CARD:
+			_act_two_part = ""
+	match next_stage:
+		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD:
+			_act_three_part = "hunt"
+		Stage.ACT_THREE_TRAIL, Stage.ACT_THREE_CHASE, Stage.ACT_THREE_TRAIL_END:
+			_act_three_part = "trail"
+		Stage.ACT_THREE_HARBOR_INTRO, Stage.ACT_THREE_BOSS_GATE:
+			_act_three_part = "harbor_intro"
+		Stage.ACT_THREE_AFTER_HARBOR, Stage.ACT_THREE_SEGMENT_DONE:
+			_act_three_part = "after_harbor"
+	visible = true
+	_prompt_label.visible = true
 	_symbiote_attached = next_stage >= Stage.PANIC
 	_debug_panel.visible = false
 
@@ -944,15 +981,23 @@ func _advance_dialogue() -> void:
 		_enter_stage(_dialogue_after)
 
 
+func _hide_finished_story() -> void:
+	# Hide the transition immediately. The main controller restores gameplay;
+	# its watchdog is a fallback if a signal connection is ever lost.
+	_return_city_button.visible = false
+	_dialogue_active = false
+	_dialogue_panel.visible = false
+	_mission_label.visible = false
+	_stealth_hint_label.visible = false
+	_prompt_label.visible = false
+	visible = false
+
+
 func _finish_venom_bugle_story() -> void:
 	if _venom_bugle_finished_emitted:
 		return
 	_venom_bugle_finished_emitted = true
-	_dialogue_active = false
-	_return_city_button.visible = false
-	_dialogue_panel.visible = false
-	_mission_label.visible = false
-	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
+	_hide_finished_story()
 	venom_bugle_story_finished.emit()
 
 
@@ -960,9 +1005,8 @@ func _finish_act_two_segment() -> void:
 	if _act_two_finished_emitted:
 		return
 	_act_two_finished_emitted = true
-	_return_city_button.visible = false
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
-	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
+	_hide_finished_story()
 	act_two_story_finished.emit()
 
 
@@ -970,10 +1014,8 @@ func _finish_act_three_segment() -> void:
 	if _act_three_finished_emitted:
 		return
 	_act_three_finished_emitted = true
-	_return_city_button.visible = false
-	_dialogue_active = false
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
-	_prompt_label.text = "ВОЗВРАТ В ГОРОД..."
+	_hide_finished_story()
 	act_three_story_finished.emit()
 
 

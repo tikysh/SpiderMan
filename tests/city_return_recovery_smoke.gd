@@ -39,6 +39,53 @@ func _run_test() -> void:
 		_fail("The Daily Bugle handoff must re-enable random city events.")
 		return
 
+	# F10 must be an isolated preview. A delayed automatic Act II intro that
+	# was scheduled before opening the picker must not launch after the preview.
+	main._act_two_intro_pending = true
+	main._act_two_intro_timer = 0.2
+	main._open_openworld_debug_panel()
+	if main._act_two_intro_pending or main._act_two_intro_timer != 0.0:
+		_fail("Opening F10 must cancel the pending automatic Act II intro.")
+		return
+	var debug_story = main._street_story
+	if not is_instance_valid(debug_story) or not main._debug_story_preview:
+		_fail("F10 should start an independent developer story preview.")
+		return
+	debug_story._debug_stage_picker.select(40)
+	debug_story._on_debug_jump_pressed()
+	if debug_story._stage != debug_story.Stage.ACT_TWO_HARRY or debug_story._act_two_part != "harry":
+		_fail("The F10 Harry entry must launch Harry's scene with Harry's story context.")
+		return
+	_advance_dialogue(debug_story)
+	if debug_story._stage != debug_story.Stage.ACT_TWO_CARD or not debug_story._dialogue_full_text.contains("Гарри видит"):
+		_fail("The F10 Harry preview must end on Harry's own return card, not the generic Act II finale.")
+		return
+	var debug_return_click := InputEventMouseButton.new()
+	debug_return_click.button_index = MOUSE_BUTTON_LEFT
+	debug_return_click.pressed = true
+	main._input(debug_return_click)
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_processing_input():
+		_fail("Any click on the F10 story return card must return to the controllable city.")
+		return
+	if main._act_two_intro_pending:
+		_fail("Returning from the F10 preview must not resume a stale automatic Act II intro.")
+		return
+
+	# The F10 preview also needs a watchdog if a completion signal is lost.
+	main._open_openworld_debug_panel()
+	debug_story = main._street_story
+	debug_story._debug_stage_picker.select(40)
+	debug_story._on_debug_jump_pressed()
+	_advance_dialogue(debug_story)
+	debug_story.act_two_story_finished.disconnect(Callable(main, "_on_debug_preview_finished"))
+	debug_story._finish_act_two_segment()
+	main._process(0.5)
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story) or not main.player.visible:
+		_fail("The F10 watchdog must close a hidden story screen when its finish signal is missed.")
+		return
+
 	# Peter and Harry's conversation must end at an explicit return card.
 	main._act_two_intro_pending = false
 	main._city_events.set_enabled(false)
@@ -86,8 +133,10 @@ func _run_test() -> void:
 		return
 	story._enter_stage(story.Stage.ACT_THREE_SEGMENT_DONE)
 	story.set_process(false)
+	story.act_three_story_finished.disconnect(Callable(main, "_on_act_three_hunt_finished"))
+	story._finish_act_three_segment()
 	main._act_three_return_watchdog = 0.0
-	main._process(5.6)
+	main._process(0.5)
 	await get_tree().process_frame
 	if main._act_three_segment_active or not main._act_three_campaign_complete:
 		_fail("The main-scene watchdog must recover a missed Act III return signal.")

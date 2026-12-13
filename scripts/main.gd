@@ -59,6 +59,7 @@ var _last_gang_enemy: CharacterBody2D = null
 var _first_venom_frozen_enemies: Array[Node2D] = []
 var _bugle_exit_watchdog := 0.0
 var _debug_story_preview: bool = false
+var _debug_return_watchdog := 0.0
 var _debug_frozen_enemies: Array[Node2D] = []
 var _city_events = null
 var _world_event_label: Label
@@ -235,6 +236,10 @@ func _input(event: InputEvent) -> void:
 		wants_return = return_key.pressed and not return_key.echo and return_key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]
 	if wants_return and is_instance_valid(_street_story):
 		var story_stage = _street_story.get("_stage")
+		if _debug_story_preview and story_stage in [_street_story.Stage.BUGLE_EXIT, _street_story.Stage.ACT_TWO_CARD, _street_story.Stage.ACT_THREE_CARD, _street_story.Stage.ACT_THREE_SEGMENT_DONE]:
+			_on_debug_preview_finished()
+			get_viewport().set_input_as_handled()
+			return
 		if _first_venom_scene_started and story_stage == _street_story.Stage.BUGLE_EXIT:
 			_on_venom_bugle_story_finished()
 			get_viewport().set_input_as_handled()
@@ -259,6 +264,11 @@ func _input(event: InputEvent) -> void:
 func _open_openworld_debug_panel() -> void:
 	if not is_instance_valid(player):
 		return
+	# Developer previews are isolated: never let the delayed campaign intro
+	# resume after leaving F10 and launch a different Act II scene.
+	_act_two_intro_pending = false
+	_act_two_intro_timer = 0.0
+	_debug_return_watchdog = 0.0
 	_debug_story_preview = true
 	_debug_frozen_enemies.clear()
 	player.visible = false
@@ -293,6 +303,9 @@ func _on_debug_preview_finished() -> void:
 	if not _debug_story_preview:
 		return
 	_debug_story_preview = false
+	_debug_return_watchdog = 0.0
+	_act_two_intro_pending = false
+	_act_two_intro_timer = 0.0
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 	_street_story = null
@@ -337,6 +350,18 @@ func _process(delta: float) -> void:
 		_world_event_timer = maxf(0.0, _world_event_timer - delta)
 		if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
 			_world_event_label.visible = false
+	if _debug_story_preview:
+		var preview_handoff_started := not is_instance_valid(_street_story)
+		if is_instance_valid(_street_story):
+			preview_handoff_started = not _street_story.visible or bool(_street_story.get("_venom_bugle_finished_emitted")) or bool(_street_story.get("_act_two_finished_emitted")) or bool(_street_story.get("_act_three_finished_emitted"))
+		if preview_handoff_started:
+			_debug_return_watchdog += delta
+			if _debug_return_watchdog >= 0.45:
+				_on_debug_preview_finished()
+		else:
+			_debug_return_watchdog = 0.0
+	else:
+		_debug_return_watchdog = 0.0
 	if _first_venom_scene_started and is_instance_valid(_street_story):
 		if _street_story._stage == _street_story.Stage.BUGLE_EXIT:
 			_bugle_exit_watchdog += delta
@@ -351,9 +376,9 @@ func _process(delta: float) -> void:
 			if _act_two_return_watchdog >= 1.0:
 				# Recover if the Harry/Eddie/Peter story node is unexpectedly removed.
 				_on_act_two_segment_finished()
-		elif bool(_street_story.get("_act_two_finished_emitted")):
+		elif bool(_street_story.get("_act_two_finished_emitted")) or not _street_story.visible:
 			_act_two_return_watchdog += delta
-			if _act_two_return_watchdog >= 1.0:
+			if _act_two_return_watchdog >= 0.45:
 				# The scene tried to return, but its handoff signal was missed.
 				_on_act_two_segment_finished()
 		else:
@@ -362,7 +387,12 @@ func _process(delta: float) -> void:
 		_act_two_return_watchdog = 0.0
 	if _act_three_segment_active:
 		if is_instance_valid(_street_story):
-			if _street_story._stage == _street_story.Stage.ACT_THREE_SEGMENT_DONE:
+			if bool(_street_story.get("_act_three_finished_emitted")) or not _street_story.visible:
+				_act_three_return_watchdog += delta
+				if _act_three_return_watchdog >= 0.45:
+					# Recover even when the signal was emitted but the receiver missed it.
+					_on_act_three_hunt_finished()
+			elif _street_story._stage == _street_story.Stage.ACT_THREE_SEGMENT_DONE:
 				_act_three_return_watchdog += delta
 				if _act_three_return_watchdog >= 5.5:
 					# Last-resort recovery if the story node stops processing before emitting.
