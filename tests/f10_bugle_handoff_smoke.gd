@@ -45,6 +45,7 @@ func _run_test() -> void:
 	main._start_with_hero("spider_man")
 	await get_tree().process_frame
 	main._activate_open_world()
+	var saved_city_events_enabled: bool = bool(main._city_events._enabled)
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
 	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 58:
@@ -61,8 +62,8 @@ func _run_test() -> void:
 		_fail("The F10 Daily Bugle departure must close the preview instead of leaving the player inside Bugle.")
 		return
 	_assert_city_restored(main, "F10 Daily Bugle exit")
-	if not main._city_events._enabled:
-		_fail("F10 Daily Bugle exit must restore city events.")
+	if bool(main._city_events._enabled) != saved_city_events_enabled:
+		_fail("F10 Daily Bugle preview must restore the exact saved city-event state.")
 		return
 
 	# Reopen F10 and verify the first chapter after Bugle remains directly playable.
