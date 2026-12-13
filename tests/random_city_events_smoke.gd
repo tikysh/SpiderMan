@@ -42,7 +42,29 @@ func _run_test() -> void:
 		_fail("A completed city event should reward score and increase city reputation.")
 		return
 
-	print("RANDOM CITY EVENTS TEST PASSED: event marker, enemy encounter, completion reward and city reputation.")
+	manager._event_x = main.player.global_position.x
+	manager._start_encounter(3)
+	var fleeing_thug: Node2D = null
+	for enemy in manager._event_enemies:
+		if bool(enemy.get("is_fleeing")):
+			fleeing_thug = enemy
+			break
+	if not is_instance_valid(fleeing_thug):
+		_fail("The chase event should create a fleeing suspect.")
+		return
+	fleeing_thug._flee_logic(0.1)
+	if absf(fleeing_thug.velocity.x) < 200.0:
+		_fail("The chase suspect should actively run away from Spider-Man.")
+		return
+	var chase_enemies: Array = manager._event_enemies.duplicate()
+	for enemy in chase_enemies:
+		if is_instance_valid(enemy):
+			enemy.take_hit(9999, Vector2.ZERO, true)
+	if manager._event_active or main.city_reputation != 2:
+		_fail("Capturing the fleeing suspect should finish the chase and reward another reputation point.")
+		return
+
+	print("RANDOM CITY EVENTS TEST PASSED: crime calls, chase AI, encounter completion, score and city reputation.")
 	get_tree().quit(0)
 
 

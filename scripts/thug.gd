@@ -32,6 +32,8 @@ var _vault_end: Vector2 = Vector2.ZERO
 var _vault_height: float = 120.0
 
 var target_player: Node2D = null
+var is_fleeing: bool = false
+var _flee_direction: int = 1
 
 const HIT_QUIPS := [
 	"Ой, мамочки!",
@@ -52,6 +54,15 @@ func _ready() -> void:
 	]
 	_variant = randi_range(0, palette.size() - 1)
 	_jacket_color = palette[_variant]
+	queue_redraw()
+
+
+func start_fleeing_from(target: Node2D, escape_direction: int) -> void:
+	target_player = target
+	is_fleeing = true
+	_flee_direction = 1 if escape_direction >= 0 else -1
+	_state = State.CHASE
+	_state_timer = 0.0
 	queue_redraw()
 
 
@@ -153,6 +164,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _chase_logic(delta: float) -> void:
+	if is_fleeing:
+		_flee_logic(delta)
+		return
 	if not is_instance_valid(target_player) or target_player.is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 		return
@@ -173,6 +187,17 @@ func _chase_logic(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 
+
+
+func _flee_logic(delta: float) -> void:
+	if not is_instance_valid(target_player) or target_player.is_dead:
+		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
+		return
+	var distance_from_player := global_position.x - target_player.global_position.x
+	if absf(distance_from_player) > 10.0:
+		_flee_direction = 1 if distance_from_player > 0.0 else -1
+	facing = _flee_direction
+	velocity.x = move_toward(velocity.x, float(_flee_direction) * MOVE_SPEED * 1.65, 1400.0 * delta)
 
 
 func _try_start_vault() -> bool:

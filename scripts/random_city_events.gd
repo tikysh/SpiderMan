@@ -109,14 +109,17 @@ func _offer_event() -> void:
 	queue_redraw()
 
 
-func _start_encounter() -> void:
+func _start_encounter(event_type_override: int = -1) -> void:
 	if _event_active:
 		return
 	_offer_active = false
 	_event_active = true
 	_event_timer = 48.0
 	var enemy_types: Array[String] = []
-	match _rng.randi_range(0, 2):
+	var event_type := event_type_override
+	if event_type < 0:
+		event_type = _rng.randi_range(0, 3)
+	match event_type:
 		0:
 			_event_title = "ОГРАБЛЕНИЕ НА УЛИЦЕ"
 			_event_headline = "DAILY BUGLE: «ЧЕЛОВЕК-ПАУК СОРВАЛ УЛИЧНОЕ ОГРАБЛЕНИЕ»"
@@ -127,11 +130,17 @@ func _start_encounter() -> void:
 			_event_headline = "ПОЛИЦИЯ: «НЕЗАКОННАЯ ПАРТИЯ ОРУЖИЯ ИЗЪЯТА»"
 			_event_reward = 500
 			enemy_types = ["shooter", "thug", "shooter", "thug"]
-		_:
+		2:
 			_event_title = "ГРОМИЛА У МЕТРО"
 			_event_headline = "DAILY BUGLE: «ГЕРОЙ В ЧЁРНОМ СПАС НЕСКОЛЬКО ЖИТЕЛЕЙ»"
 			_event_reward = 450
 			enemy_types = ["bruiser", "thug", "thug"]
+		_:
+			_event_title = "ПОГОНЯ ЗА ГРАБИТЕЛЕМ"
+			_event_headline = "ПОЛИЦИЯ: «ПОДОЗРЕВАЕМЫЙ ЗАДЕРЖАН ПОСЛЕ ПОГОНИ ЧЕЛОВЕКА-ПАУКА»"
+			_event_reward = 600
+			_event_timer = 56.0
+			enemy_types = ["runner", "shooter"]
 
 	_event_enemies.clear()
 	for i in range(enemy_types.size()):
@@ -146,10 +155,14 @@ func _start_encounter() -> void:
 		enemy.target_player = player
 		enemy.defeated.connect(_on_event_enemy_defeated)
 		add_child(enemy)
+		if kind == "runner":
+			var escape_direction := 1 if player.global_position.x <= _event_x else -1
+			enemy.global_position = Vector2(_event_x + float(escape_direction) * 92.0, 580.0)
+			enemy.call("start_fleeing_from", player, escape_direction)
 		_event_enemies.append(enemy)
 
 	event_started.emit(_event_title, _event_x)
-	status_changed.emit("СОБЫТИЕ  •  %s  •  ОСТАНОВИТЬ НАПАДАВШИХ" % _event_title)
+	status_changed.emit("ПОГОНЯ  •  ПЕРЕХВАТИ ГРАБИТЕЛЯ" if event_type == 3 else "СОБЫТИЕ  •  %s  •  ОСТАНОВИТЬ НАПАДАВШИХ" % _event_title)
 	queue_redraw()
 
 
