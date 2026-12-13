@@ -38,8 +38,11 @@ func _run_test() -> void:
 	if not main.player.symbiote_suit:
 		_fail("Patrol handoff should equip the black symbiote suit.")
 		return
-	if main.wave != 4 or main._alive_enemies != 8:
-		_fail("Patrol handoff should start the first post-boss street wave.")
+	if not main._open_world_active:
+		_fail("Patrol handoff should unlock the open city instead of spawning wave 4.")
+		return
+	if main._alive_enemies != 0:
+		_fail("Patrol handoff must not spawn the post-boss wave anymore.")
 		return
 	if not main.street_art.visible or not main.get_node("TaxiPlatform").visible:
 		_fail("Street arena and obstacles should return after the cinematic.")
@@ -85,7 +88,7 @@ func _run_test() -> void:
 			_fail("Active street enemies should resume after closing the preview.")
 			return
 
-	print("SYMBIOTE PATROL TEST PASSED: playable handoff, black suit, wave spawn, F10 free-city preview pause and full restore.")
+	print("SYMBIOTE PATROL TEST PASSED: playable handoff, black suit, open city unlock, F10 free-city preview pause and full restore.")
 	get_tree().quit(0)
 
 

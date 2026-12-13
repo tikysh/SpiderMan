@@ -1800,10 +1800,14 @@ func _on_symbiote_patrol_started() -> void:
 	$HUD/ControlsHint.visible = true
 	$HUD/ControlsHint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ЧЁРНАЯ ПАУТИНА | V: ЩУПАЛЬЦЕ | B (удерж.): СИМБИОТИЧЕСКИЙ ЩИТ | L: РЫВОК | F: УЛЬТА"
 	game_over_panel.visible = false
-	wave = 4
 	_update_hero_ui()
 	_spawn_street_props()
-	_spawn_wave(wave)
+	# The open city now begins right after the Oscorp boss and the Act I scene
+	# with the black suit: three waves -> Doctor Octopus -> free roam. The extra
+	# waves 4-6 are no longer required before the city opens; the symbiote still
+	# comes from the story, not from the city itself.
+	_activate_open_world()
+	_update_hero_ui()
 	camera.global_position = player.global_position + Vector2(0.0, -110.0)
 
 
