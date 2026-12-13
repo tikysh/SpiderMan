@@ -580,8 +580,7 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "НОЧЬ  •  ДОМА У ПИТЕРА"
 		Stage.MORNING_FLIGHT, Stage.SCHOOL_ENTRY:
 			_chapter_label.text = "УТРО  •  MIDTOWN HIGH"
-		Stage.SCHOOL_CORRIDOR, Stage.FLASH_CONFRONTATION, Stage.FLASH_DODGE,
-		Stage.FLASH_PROMPT, Stage.FLASH_HIT, Stage.FLASH_REACTION, Stage.SCHOOL_AFTER_FLASH:
+		Stage.SCHOOL_CORRIDOR, Stage.FLASH_CONFRONTATION, Stage.FLASH_DODGE, Stage.FLASH_PROMPT, Stage.FLASH_HIT, Stage.FLASH_REACTION, Stage.SCHOOL_AFTER_FLASH:
 			_chapter_label.text = "MIDTOWN HIGH  •  ШКОЛЬНЫЙ КОРИДОР"
 		Stage.SCHOOL_DISMISSAL, Stage.ROOFTOP_SUIT:
 			_chapter_label.text = "ПОСЛЕ УРОКОВ  •  КРЫША"
