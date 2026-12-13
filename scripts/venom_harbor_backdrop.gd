@@ -1,125 +1,163 @@
 extends Node2D
 
-const DESIGN_SIZE := Vector2(1280.0, 720.0)
+const ARENA_SIZE := Vector2(2400.0, 720.0)
 
 var _clock := 0.0
-var _camera_ref: Camera2D = null
 
 const INK := Color(0.002, 0.006, 0.016)
-const STEEL_LIT := Color(0.15, 0.20, 0.28)
-const TEAL := Color(0.22, 0.76, 0.82)
+const STEEL := Color(0.16, 0.22, 0.30)
+const STEEL_LIT := Color(0.30, 0.42, 0.53)
+const TEAL := Color(0.20, 0.76, 0.82)
 const AMBER := Color(1.0, 0.48, 0.18)
 
 
 func _ready() -> void:
-	z_index = -4
+	z_index = -8
+	_create_arena_boundary("LeftArenaBoundary", 42.0)
+	_create_arena_boundary("RightArenaBoundary", ARENA_SIZE.x - 42.0)
 	queue_redraw()
 
 
-func follow_camera(camera: Camera2D) -> void:
-	_camera_ref = camera
-	_sync_to_camera()
+func _create_arena_boundary(boundary_name: String, local_x: float) -> void:
+	var boundary := StaticBody2D.new()
+	boundary.name = boundary_name
+	boundary.position = Vector2(local_x, ARENA_SIZE.y * 0.5)
+	boundary.collision_layer = 1
+	boundary.collision_mask = 0
+
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(84.0, 820.0)
+	collision.shape = shape
+	boundary.add_child(collision)
+	add_child(boundary)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_sync_to_camera()
 	queue_redraw()
 
 
-func _sync_to_camera() -> void:
-	if not is_instance_valid(_camera_ref):
-		return
-	var viewport_size := get_viewport_rect().size
-	var zoom := _camera_ref.zoom
-	var safe_zoom := Vector2(maxf(zoom.x, 0.001), maxf(zoom.y, 0.001))
-	var visible_world_size := viewport_size / safe_zoom
-	global_position = _camera_ref.global_position - visible_world_size * 0.5
-	scale = visible_world_size / DESIGN_SIZE
-
 func _draw() -> void:
-	# Camera-locked Red Hook play space behind the live combat actors.
-	draw_rect(Rect2(0, 0, DESIGN_SIZE.x, 475), Color(0.006, 0.012, 0.03))
-	draw_rect(Rect2(0, 0, DESIGN_SIZE.x, 172), Color(0.012, 0.023, 0.055))
-	draw_rect(Rect2(0, 172, DESIGN_SIZE.x, 190), Color(0.018, 0.028, 0.052))
-	draw_rect(Rect2(0, 362, DESIGN_SIZE.x, 113), Color(0.028, 0.035, 0.05))
+	# Fixed world-space set: the camera pans through the dock, never moves it.
+	draw_rect(Rect2(Vector2.ZERO, ARENA_SIZE), INK)
+	draw_rect(Rect2(0.0, 0.0, ARENA_SIZE.x, 220.0), Color(0.012, 0.025, 0.055))
+	draw_rect(Rect2(0.0, 220.0, ARENA_SIZE.x, 220.0), Color(0.018, 0.033, 0.061))
+	draw_rect(Rect2(0.0, 440.0, ARENA_SIZE.x, 126.0), Color(0.035, 0.046, 0.065))
 
-	# Distant Brooklyn skyline and dock lights.
-	for i in range(13):
-		var x := float(i) * 112.0 - 20.0
-		var h := 92.0 + float((i * 47) % 115)
-		var w := 72.0 + float((i * 19) % 32)
-		var building := Rect2(x, 355.0 - h, w, h)
-		draw_rect(building, Color(0.014, 0.025, 0.05))
-		draw_rect(building, INK, false, 3.0)
+	# Harbor skyline and shipyard silhouettes.
+	for i in range(19):
+		var x := float(i) * 132.0 - 20.0
+		var width := 78.0 + float((i * 17) % 38)
+		var height := 108.0 + float((i * 53) % 128)
+		draw_rect(Rect2(x, 355.0 - height, width, height), Color(0.018, 0.033, 0.06))
+		draw_rect(Rect2(x, 355.0 - height, width, height), INK, false, 3.0)
 		for row in range(4):
 			for col in range(2):
-				var light := Color(0.68, 0.75, 0.82, 0.22 + float((row + col + i) % 3) * 0.08)
-				draw_rect(Rect2(x + 13.0 + float(col) * 27.0, 369.0 - h + float(row) * 24.0, 7.0, 11.0), light)
-	draw_polyline(PackedVector2Array([Vector2(0, 276), Vector2(165, 244), Vector2(325, 280), Vector2(490, 247), Vector2(650, 276)]), Color(0.15, 0.22, 0.31, 0.85), 3.0)
-	for x in [164.0, 488.0]:
-		draw_line(Vector2(x, 244), Vector2(x, 357), Color(0.12, 0.18, 0.27), 8.0)
-		draw_line(Vector2(x - 9.0, 250), Vector2(x + 9.0, 250), Color(0.34, 0.42, 0.52), 2.0)
+				var window := Rect2(x + 13.0 + float(col) * 31.0, 371.0 - height + float(row) * 25.0, 9.0, 13.0)
+				draw_rect(window, Color(0.76, 0.70, 0.51, 0.15 + float((row + col + i) % 3) * 0.08))
 
-	# Huge dock crane, diagonal trusses and hanging hook.
-	var crane := PackedVector2Array([
-		Vector2(34, 390), Vector2(62, 390), Vector2(116, 72), Vector2(139, 72),
-		Vector2(184, 390), Vector2(211, 390), Vector2(159, 42), Vector2(96, 42)
-	])
-	draw_polygon(crane, PackedColorArray([Color(0.07, 0.10, 0.15)]))
-	draw_polyline(PackedVector2Array([Vector2(34, 390), Vector2(116, 72), Vector2(139, 72), Vector2(211, 390)]), INK, 8.0)
-	draw_line(Vector2(105, 80), Vector2(520, 80), STEEL_LIT, 13.0)
-	draw_line(Vector2(105, 80), Vector2(520, 80), INK, 4.0)
-	draw_line(Vector2(490, 80), Vector2(490, 263), Color(0.09, 0.13, 0.19), 5.0)
-	draw_line(Vector2(480, 263), Vector2(500, 263), AMBER, 6.0)
-	for brace in range(5):
-		var bx := 162.0 + float(brace) * 68.0
-		draw_line(Vector2(bx, 82), Vector2(120.0 + float(brace) * 64.0, 275.0), Color(0.11, 0.15, 0.22), 3.0)
-	draw_circle(Vector2(490, 80), 12.0, AMBER)
-	draw_circle(Vector2(490, 80), 5.0, Color(1.0, 0.92, 0.72))
+	draw_line(Vector2(0.0, 382.0), Vector2(ARENA_SIZE.x, 382.0), Color(0.15, 0.25, 0.35), 4.0)
+	for wave in range(20):
+		var x := float(wave) * 126.0 + sin(_clock * 0.8 + float(wave)) * 14.0
+		draw_line(Vector2(x, 398.0), Vector2(x + 76.0, 398.0), Color(0.20, 0.42, 0.53, 0.28), 2.0)
 
-	# Containers at three depth planes.
-	_draw_container(Rect2(-54, 300, 360, 178), Color(0.075, 0.13, 0.20), "PIER 41", TEAL)
-	_draw_container(Rect2(890, 270, 438, 208), Color(0.16, 0.055, 0.075), "OSCORP CARGO", AMBER)
-	_draw_container(Rect2(480, 368, 330, 110), Color(0.09, 0.095, 0.13), "RED HOOK", Color(0.72, 0.82, 0.91))
+	# Wide industrial warehouse across the back plane.
+	draw_rect(Rect2(390.0, 158.0, 1620.0, 344.0), Color(0.045, 0.073, 0.105))
+	draw_rect(Rect2(390.0, 158.0, 1620.0, 344.0), INK, false, 8.0)
+	draw_rect(Rect2(410.0, 177.0, 1580.0, 17.0), STEEL, true)
+	draw_rect(Rect2(410.0, 478.0, 1580.0, 17.0), STEEL, true)
+	draw_rect(Rect2(452.0, 208.0, 1496.0, 8.0), Color(0.13, 0.27, 0.35), true)
+	for col in range(20):
+		var wx := 455.0 + float(col) * 74.0
+		draw_rect(Rect2(wx, 238.0, 50.0, 173.0), Color(0.025, 0.051, 0.079))
+		draw_rect(Rect2(wx + 4.0, 243.0, 42.0, 164.0), Color(0.10, 0.22, 0.30, 0.48))
+		draw_line(Vector2(wx + 4.0, 325.0), Vector2(wx + 46.0, 325.0), Color(0.37, 0.63, 0.68, 0.42), 2.0)
+	for pillar_x in [430.0, 820.0, 1210.0, 1600.0, 1970.0]:
+		draw_rect(Rect2(pillar_x, 220.0, 13.0, 272.0), Color(0.18, 0.25, 0.33))
+		draw_circle(Vector2(pillar_x + 6.5, 226.0), 8.0, Color(0.92, 0.59, 0.29, 0.8 + 0.15 * sin(_clock * 2.0 + pillar_x)))
 
-	# Floodlights carve graphic cones through the rain.
-	for lamp in [Vector2(292.0, 154.0), Vector2(1072.0, 138.0)]:
-		var pulse := 0.85 + 0.15 * sin(_clock * 2.2 + lamp.x)
+	draw_rect(Rect2(955.0, 115.0, 490.0, 42.0), Color(0.018, 0.034, 0.057))
+	draw_rect(Rect2(955.0, 115.0, 490.0, 42.0), STEEL_LIT, false, 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(1085.0, 145.0), "RED HOOK  /  PIER 41", HORIZONTAL_ALIGNMENT_LEFT, 400.0, 24, Color(0.77, 0.88, 0.93))
+
+	# Cranes frame the view but leave the centre unobstructed.
+	_draw_crane(150.0, 0.92)
+	_draw_crane(2070.0, -0.92)
+
+	_draw_container(Rect2(28.0, 390.0, 390.0, 176.0), Color(0.065, 0.12, 0.18), "PIER 41", TEAL)
+	_draw_container(Rect2(1980.0, 382.0, 390.0, 184.0), Color(0.16, 0.055, 0.075), "OSCORP CARGO", AMBER)
+	_draw_container(Rect2(1810.0, 468.0, 230.0, 98.0), Color(0.085, 0.10, 0.14), "HARBOR", Color(0.75, 0.82, 0.9))
+
+	# Searchlights cross the open concrete combat lane.
+	for lamp in [Vector2(520.0, 142.0), Vector2(1860.0, 138.0)]:
+		var pulse := 0.86 + 0.14 * sin(_clock * 2.1 + lamp.x)
 		draw_polygon(PackedVector2Array([
-			lamp + Vector2(-9.0, 5.0), lamp + Vector2(9.0, 5.0),
-			lamp + Vector2(185.0, 338.0), lamp + Vector2(-175.0, 338.0)
-		]), PackedColorArray([Color(0.78, 0.83, 0.9, 0.025 * pulse)]))
-		draw_circle(lamp, 13.0, Color(1.0, 0.72, 0.42, 0.18))
-		draw_circle(lamp, 6.0, Color(1.0, 0.82, 0.56, pulse))
+			lamp + Vector2(-9.0, 6.0),
+			lamp + Vector2(9.0, 6.0),
+			lamp + Vector2(255.0, 408.0),
+			lamp + Vector2(-220.0, 408.0)
+		]), PackedColorArray([Color(0.80, 0.86, 0.95, 0.035 * pulse)]))
+		draw_circle(lamp, 14.0, Color(1.0, 0.70, 0.39, 0.2))
+		draw_circle(lamp, 6.0, Color(1.0, 0.84, 0.62, pulse))
 
-	# Wet dock floor, painted safety stripes and water reflections.
-	draw_rect(Rect2(0, 475, DESIGN_SIZE.x, 245), Color(0.015, 0.022, 0.036))
-	draw_line(Vector2(0, 475), Vector2(DESIGN_SIZE.x, 475), INK, 8.0)
-	draw_line(Vector2(0, 480), Vector2(DESIGN_SIZE.x, 480), Color(0.20, 0.25, 0.33), 2.0)
-	for x in range(-60, 1370, 150):
-		draw_polygon(PackedVector2Array([
-			Vector2(float(x), 482), Vector2(float(x + 57), 482),
-			Vector2(float(x + 26), 496), Vector2(float(x - 32), 496)
-		]), PackedColorArray([Color(0.95, 0.48, 0.17, 0.56)]))
-	for i in range(24):
-		var x := fposmod(float(i) * 79.0 + _clock * (38.0 + float(i % 3) * 9.0), DESIGN_SIZE.x + 40.0) - 20.0
-		var y := 514.0 + float(i % 5) * 34.0
-		var width := 28.0 + float(i % 4) * 18.0
-		draw_line(Vector2(x, y), Vector2(x + width, y + sin(_clock * 2.0 + float(i)) * 2.0), Color(0.23, 0.46, 0.62, 0.20), 2.0)
+	# Wide open deck and wet reflections.
+	draw_rect(Rect2(0.0, 566.0, ARENA_SIZE.x, 154.0), Color(0.10, 0.125, 0.16))
+	draw_line(Vector2(0.0, 566.0), Vector2(ARENA_SIZE.x, 566.0), Color(0.55, 0.62, 0.68), 5.0)
+	draw_line(Vector2(0.0, 575.0), Vector2(ARENA_SIZE.x, 575.0), INK, 4.0)
+	for x in range(0, 2400, 120):
+		draw_line(Vector2(float(x), 612.0), Vector2(float(x + 55), 612.0), Color(0.39, 0.46, 0.52, 0.55), 3.0)
+		draw_line(Vector2(float(x), 694.0), Vector2(float(x + 55), 694.0), Color(0.39, 0.46, 0.52, 0.32), 2.0)
+	for x in [450.0, 1910.0]:
+		draw_rect(Rect2(x, 548.0, 140.0, 18.0), AMBER)
+		for stripe in range(5):
+			var stripe_x := x + float(stripe) * 30.0
+			draw_line(Vector2(stripe_x, 548.0), Vector2(stripe_x + 18.0, 566.0), INK, 5.0)
+	for puddle in range(32):
+		var px := fposmod(float(puddle) * 77.0 + _clock * (22.0 + float(puddle % 3) * 7.0), ARENA_SIZE.x)
+		var py := 590.0 + float(puddle % 5) * 25.0
+		var length := 26.0 + float(puddle % 4) * 17.0
+		draw_line(Vector2(px, py), Vector2(px + length, py + sin(_clock * 1.8 + float(puddle)) * 1.6), Color(0.23, 0.50, 0.64, 0.24), 2.0)
 
-	# Comic halftone, animated rain and panel framing.
+	# Rain and comic-print texture.
 	for row in range(14):
-		for col in range(19):
-			var dot_alpha := 0.035 + float((row + col) % 3) * 0.012
-			draw_circle(Vector2(920.0 + float(col) * 18.0, 35.0 + float(row) * 18.0), 1.6, Color(0.66, 0.78, 0.93, dot_alpha))
-	for rain in range(42):
-		var rx := fposmod(float(rain) * 47.0 + _clock * 280.0, DESIGN_SIZE.x + 40.0) - 20.0
-		var ry := fposmod(float(rain) * 61.0 + _clock * 365.0, 720.0)
-		draw_line(Vector2(rx, ry), Vector2(rx - 8.0, ry + 23.0), Color(0.61, 0.74, 0.89, 0.17), 1.0)
-	draw_rect(Rect2(10, 10, DESIGN_SIZE.x - 20.0, DESIGN_SIZE.y - 20.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
-	draw_line(Vector2(0, 118), Vector2(DESIGN_SIZE.x, 118), Color(0.20, 0.27, 0.38, 0.3), 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(35, 101), "RED HOOK  /  PIER 41", HORIZONTAL_ALIGNMENT_LEFT, 320.0, 19, Color(0.86, 0.91, 0.98, 0.82))
+		for col in range(28):
+			var alpha := 0.025 + float((row + col) % 3) * 0.012
+			draw_circle(Vector2(830.0 + float(col) * 18.0, 18.0 + float(row) * 18.0), 1.5, Color(0.70, 0.82, 0.95, alpha))
+	for rain in range(56):
+		var rx := fposmod(float(rain) * 43.0 + _clock * 286.0, ARENA_SIZE.x)
+		var ry := fposmod(float(rain) * 61.0 + _clock * 360.0, ARENA_SIZE.y)
+		draw_line(Vector2(rx, ry), Vector2(rx - 8.0, ry + 23.0), Color(0.64, 0.77, 0.92, 0.16), 1.2)
+	draw_rect(Rect2(10.0, 10.0, ARENA_SIZE.x - 20.0, ARENA_SIZE.y - 20.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
+	draw_line(Vector2(0.0, 118.0), Vector2(ARENA_SIZE.x, 118.0), Color(0.20, 0.31, 0.42, 0.28), 2.0)
+
+
+func _draw_crane(base_x: float, lean: float) -> void:
+	var mast_top := Vector2(base_x + 75.0 * lean, 42.0)
+	var mast_bottom := Vector2(base_x, 390.0)
+	var crane_leg := PackedVector2Array([
+		mast_bottom + Vector2(-24.0, 0.0),
+		mast_bottom + Vector2(4.0, 0.0),
+		mast_top + Vector2(16.0, 0.0),
+		mast_top + Vector2(-8.0, 0.0)
+	])
+	draw_polygon(crane_leg, PackedColorArray([Color(0.07, 0.11, 0.16)]))
+	draw_polyline(PackedVector2Array([
+		mast_bottom + Vector2(-24.0, 0.0),
+		mast_top + Vector2(-8.0, 0.0),
+		mast_top + Vector2(16.0, 0.0),
+		mast_bottom + Vector2(4.0, 0.0)
+	]), INK, 7.0)
+	var boom_end := Vector2(base_x + 420.0 * lean, 66.0)
+	draw_line(mast_top + Vector2(0.0, 4.0), boom_end, STEEL_LIT, 13.0)
+	draw_line(mast_top + Vector2(0.0, 4.0), boom_end, INK, 4.0)
+	draw_line(boom_end, boom_end + Vector2(0.0, 178.0), Color(0.11, 0.16, 0.23), 5.0)
+	draw_line(boom_end + Vector2(-12.0, 178.0), boom_end + Vector2(12.0, 178.0), AMBER, 6.0)
+	for brace in range(4):
+		var bx := base_x + float(brace) * 66.0 * lean
+		draw_line(Vector2(bx, 86.0), Vector2(base_x + float(brace) * 72.0 * lean, 300.0), Color(0.14, 0.20, 0.28), 3.0)
+	draw_circle(mast_top, 11.0, AMBER)
+	draw_circle(mast_top, 4.0, Color(1.0, 0.94, 0.78))
 
 
 func _draw_container(rect: Rect2, fill: Color, stencil: String, accent: Color) -> void:
@@ -129,6 +167,6 @@ func _draw_container(rect: Rect2, fill: Color, stencil: String, accent: Color) -
 	draw_line(Vector2(rect.position.x + 7.0, rect.end.y - 12.0), Vector2(rect.end.x - 7.0, rect.end.y - 12.0), INK, 3.0)
 	for rib in range(1, 10):
 		var x := rect.position.x + float(rib) * rect.size.x / 10.0
-		draw_line(Vector2(x, rect.position.y + 9.0), Vector2(x - 3.0, rect.end.y - 9.0), Color(0.29, 0.36, 0.45, 0.32), 2.0)
+		draw_line(Vector2(x, rect.position.y + 9.0), Vector2(x - 3.0, rect.end.y - 9.0), Color(0.29, 0.36, 0.45, 0.34), 2.0)
 	draw_rect(Rect2(rect.position.x + 22.0, rect.position.y + 33.0, 4.0, rect.size.y - 54.0), accent.darkened(0.12))
 	draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 42.0, rect.position.y + 77.0), stencil, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 60.0, 18, accent.darkened(0.08))

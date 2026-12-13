@@ -100,6 +100,13 @@ var _venom_harbor_backdrop: Node2D = null
 var _venom_frozen_enemies: Array[Node2D] = []
 var _venom_saved_street_art_visible := true
 var _venom_saved_pizza_sign_visible := true
+var _venom_saved_taxi_visible := true
+var _venom_saved_dumpster_visible := true
+var _venom_saved_taxi_collision_disabled := false
+var _venom_saved_dumpster_collision_disabled := false
+var _venom_saved_player_position := Vector2(720.0, 580.0)
+var _venom_arena_origin_x := 0.0
+var _venom_frozen_props: Array[Node2D] = []
 var _act_two_progress := 0
 var _act_two_events_completed := 0
 var _act_two_frozen_enemies: Array[Node2D] = []
@@ -639,6 +646,12 @@ func _process(delta: float) -> void:
 		if _boss_active and is_instance_valid(_boss):
 			var center_x := (player.global_position.x + _boss.global_position.x) * 0.5
 			target_cam = Vector2(clampf(center_x, 640.0, 1760.0), clampf(player.global_position.y - 110.0, 260.0, 470.0))
+		elif _venom_boss_active and is_instance_valid(_venom_boss):
+			var venom_center_x := (player.global_position.x + _venom_boss.global_position.x) * 0.5
+			target_cam = Vector2(
+				clampf(venom_center_x, _venom_arena_origin_x + 640.0, _venom_arena_origin_x + 1760.0),
+				360.0
+			)
 		else:
 			target_cam = Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
 		camera.global_position = camera.global_position.lerp(target_cam, clampf(8.0 * delta, 0.0, 1.0))
@@ -1168,6 +1181,13 @@ func _restore_venom_frozen_enemies() -> void:
 	_venom_frozen_enemies.clear()
 
 
+func _restore_venom_frozen_props() -> void:
+	for prop in _venom_frozen_props:
+		if is_instance_valid(prop) and not prop.is_queued_for_deletion():
+			prop.visible = true
+			prop.set_process(true)
+	_venom_frozen_props.clear()
+
 func _on_act_three_hunt_finished() -> void:
 	if not _act_three_segment_active:
 		return
@@ -1195,14 +1215,36 @@ func _start_venom_boss_encounter() -> void:
 		return
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
-	_street_story = null
+		_street_story = null
 	_act_three_segment_active = false
 	_restore_act_three_enemies()
 	_venom_boss_active = true
+
+	# Save the live city and build a separate world-space arena beside it.
+	_venom_saved_player_position = player.global_position
+	_venom_arena_origin_x = clampf(player.global_position.x - 720.0, 0.0, 4600.0)
 	_venom_saved_street_art_visible = street_art.visible
 	_venom_saved_pizza_sign_visible = $PizzaSign.visible
+	_venom_saved_taxi_visible = $TaxiPlatform.visible
+	_venom_saved_dumpster_visible = $DumpsterPlatform.visible
+	_venom_saved_taxi_collision_disabled = $TaxiPlatform/TaxiShape.disabled
+	_venom_saved_dumpster_collision_disabled = $DumpsterPlatform/DumpsterShape.disabled
 	street_art.visible = false
 	$PizzaSign.visible = false
+	$TaxiPlatform.visible = false
+	$DumpsterPlatform.visible = false
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", true)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", true)
+
+	# Hide, but preserve, city props so they can be restored after the fight.
+	_venom_frozen_props.clear()
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is Node2D:
+			var city_prop := prop as Node2D
+			_venom_frozen_props.append(city_prop)
+			city_prop.visible = false
+			city_prop.set_process(false)
+
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
 		_city_events.set_enabled(false)
 	_venom_frozen_enemies.clear()
@@ -1211,29 +1253,38 @@ func _start_venom_boss_encounter() -> void:
 			_venom_frozen_enemies.append(enemy)
 			enemy.set_process(false)
 			enemy.set_physics_process(false)
+
 	player.visible = true
 	player.set_process(true)
 	player.set_physics_process(true)
 	player.set_process_input(true)
 	player.velocity = Vector2.ZERO
-	player.global_position.x = clampf(player.global_position.x, 700.0, 6200.0)
-	player.global_position.y = 580.0
+	player.global_position = Vector2(_venom_saved_player_position.x, 580.0)
 	if player.has_method("set_symbiote_mode"):
 		player.set_symbiote_mode(false)
+
 	$HUD/TopLeft.visible = true
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
 	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  J — КОМБО  |  K / ПКМ — ПАУТИНА (ОТКРЫВАЕТ ВЕНОМА)  |  C / SHIFT — РЫВОК"
-	var direction := 1.0 if player.global_position.x < 5700.0 else -1.0
+
+	var arena_left := _venom_arena_origin_x + 120.0
+	var arena_right := _venom_arena_origin_x + 2280.0
+	var direction := 1.0 if player.global_position.x < _venom_arena_origin_x + 1440.0 else -1.0
 	var boss := VenomBossScene.instantiate() as CharacterBody2D
-	boss.global_position = Vector2(clampf(player.global_position.x + direction * 480.0, 180.0, 6840.0), 580.0)
+	boss.global_position = Vector2(
+		clampf(player.global_position.x + direction * 520.0, arena_left + 120.0, arena_right - 120.0),
+		580.0
+	)
+	boss.set_arena_bounds(arena_left, arena_right)
 	boss.target_player = player
 	boss.main_scene = self
 	boss.health_changed.connect(_on_venom_boss_health_changed)
 	boss.escaped.connect(_on_venom_boss_escaped)
 	_venom_boss = boss
 	add_child(_venom_boss)
+
 	_create_venom_boss_hud()
 	_on_venom_boss_health_changed(boss.hp, boss.max_hp)
 	wave_label.text = "АКТ III  •  ПОРТ РЕД-ХУК"
@@ -1241,14 +1292,15 @@ func _start_venom_boss_encounter() -> void:
 	if is_instance_valid(_world_event_label):
 		_world_event_label.visible = false
 	SoundFX.set_music_theme("venom_battle")
+
 	var intro := ComicPopupScript.new()
 	intro.setup(boss.global_position + Vector2(0.0, -250.0), "PIER 41  •  BOSS ENCOUNTER", Color(1.0, 0.34, 0.25), true, 1.2)
 	add_child(intro)
-	camera.global_position = player.global_position + Vector2(0.0, -110.0)
-	_venom_harbor_backdrop = VenomHarborBackdropScene.instantiate() as Node2D
-	add_child(_venom_harbor_backdrop)
-	_venom_harbor_backdrop.follow_camera(camera)
 
+	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
+	_venom_harbor_backdrop = VenomHarborBackdropScene.instantiate() as Node2D
+	_venom_harbor_backdrop.position = Vector2(_venom_arena_origin_x, 0.0)
+	add_child(_venom_harbor_backdrop)
 
 func _create_venom_boss_hud() -> void:
 	if is_instance_valid(_venom_boss_hud):
@@ -1325,7 +1377,13 @@ func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
 	$PizzaSign.visible = _venom_saved_pizza_sign_visible
 	_venom_boss = null
 	_restore_venom_frozen_enemies()
+	_restore_venom_frozen_props()
+	$TaxiPlatform.visible = _venom_saved_taxi_visible
+	$DumpsterPlatform.visible = _venom_saved_dumpster_visible
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", _venom_saved_taxi_collision_disabled)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _venom_saved_dumpster_collision_disabled)
 	if is_instance_valid(player):
+		player.global_position = _venom_saved_player_position
 		player.heal(14)
 		player.velocity = Vector2.ZERO
 	var popup := ComicPopupScript.new()

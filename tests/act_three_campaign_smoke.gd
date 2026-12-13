@@ -95,23 +95,36 @@ func _run_test() -> void:
 		_fail("The harbor intro should hand off to a live, playable Venom boss encounter.")
 		return
 	var port_background = main._venom_harbor_backdrop
-	if not is_instance_valid(port_background) or port_background._camera_ref != main.camera:
-		_fail("The Red Hook scene must use the live camera to position its background.")
+	if not is_instance_valid(port_background) or not is_equal_approx(port_background.global_position.x, main._venom_arena_origin_x):
+		_fail("The Red Hook arena must be anchored at a fixed world-space origin.")
 		return
-	if main.street_art.visible or main.get_node("PizzaSign").visible:
-		_fail("The daytime Manhattan artwork must be hidden behind the Red Hook fight.")
+	if port_background.ARENA_SIZE != Vector2(2400.0, 720.0):
+		_fail("The Venom fight must use a broad 2400-unit open arena like the Doctor Octopus encounter.")
+		return
+	if main.street_art.visible or main.get_node("PizzaSign").visible or main.get_node("TaxiPlatform").visible or main.get_node("DumpsterPlatform").visible:
+		_fail("Manhattan street art, signs and city platforms must be hidden during the Red Hook fight.")
+		return
+	if not main.get_node("TaxiPlatform/TaxiShape").disabled or not main.get_node("DumpsterPlatform/DumpsterShape").disabled:
+		_fail("City platform collision must be disabled while the dedicated harbor arena is active.")
+		return
+	if port_background.get_node_or_null("LeftArenaBoundary") == null or port_background.get_node_or_null("RightArenaBoundary") == null:
+		_fail("The open harbor arena must have physical left and right boundaries.")
 		return
 	var saved_camera_position: Vector2 = main.camera.global_position
 	var saved_backdrop_position: Vector2 = port_background.global_position
 	main.camera.global_position += Vector2(360.0, 0.0)
-	port_background._sync_to_camera()
-	if absf(port_background.global_position.x - saved_backdrop_position.x - 360.0) > 0.1:
-		_fail("The port background must follow camera movement without sliding away from the player.")
+	port_background._process(0.016)
+	if port_background.global_position != saved_backdrop_position:
+		_fail("The large Red Hook battlefield must stay fixed when the camera moves.")
 		return
 	main.camera.global_position = saved_camera_position
-	port_background._sync_to_camera()
-	if port_background.scale.x <= 0.0 or port_background.scale.y <= 0.0:
-		_fail("The full-screen port background must have a valid viewport scale.")
+	if not is_equal_approx(main._venom_boss._arena_left_x, main._venom_arena_origin_x + 120.0) or not is_equal_approx(main._venom_boss._arena_right_x, main._venom_arena_origin_x + 2280.0):
+		_fail("Venom must stay inside the same open battlefield as Spider-Man.")
+		return
+	var target_camera_x := (main.player.global_position.x + main._venom_boss.global_position.x) * 0.5
+	main._process(0.8)
+	if absf(main.camera.global_position.x - target_camera_x) > 20.0:
+		_fail("The battle camera should keep both fighters in frame, like the Doctor Octopus arena.")
 		return
 	if not is_instance_valid(main._venom_boss_hud) or main._venom_boss_bar_fill == null:
 		_fail("The Venom fight should display its own boss health bar.")
@@ -187,6 +200,13 @@ func _run_test() -> void:
 	if not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or not main._city_events._enabled:
 		_fail("The F10 Venom sandbox must restore the playable city, original background and city events.")
 		return
+	if not main.get_node("TaxiPlatform").visible or not main.get_node("DumpsterPlatform").visible:
+		_fail("The F10 Venom preview must restore the hidden city platforms after the arena closes.")
+		return
+	for city_prop in main.get_tree().get_nodes_in_group("props"):
+		if not city_prop.visible or not city_prop.is_processing():
+			_fail("The F10 Venom preview must restore frozen city props after the arena closes.")
+			return
 
 	var sound = get_node_or_null("/root/SoundFX")
 	if sound == null or sound._music_streams.size() != 3:
@@ -204,7 +224,7 @@ func _run_test() -> void:
 	if sound._current_music != "heroic_city":
 		_fail("The music should return to the heroic city theme after the debrief.")
 		return
-	print("ACT III CAMPAIGN TEST PASSED: five-second story lead-ins, camera-locked Red Hook backdrop, Venom phases, retreat, F10 sandbox and restored city.")
+	print("ACT III CAMPAIGN TEST PASSED: five-second story lead-ins, fixed open Red Hook arena, fighter camera, Venom phases, retreat, F10 sandbox and restored city.")
 	get_tree().quit(0)
 
 

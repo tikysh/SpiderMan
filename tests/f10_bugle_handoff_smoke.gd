@@ -85,6 +85,35 @@ func _run_test() -> void:
 		return
 	_assert_city_restored(main, "F10 post-Bugle chapter")
 
+	# Arbitrary F10 scenes that have no natural story card must still be escapable.
+	main._open_openworld_debug_panel()
+	preview = main._street_story
+	preview._debug_stage_picker.select(9) # STEALTH has no normal return card.
+	preview._on_debug_jump_pressed()
+	if preview._stage != preview.Stage.STEALTH or not preview._debug_exit_button.visible:
+		_fail("Every F10-selected scene must expose a persistent return-to-city button.")
+		return
+	preview._debug_exit_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story):
+		_fail("The persistent F10 exit button must close any selected story scene.")
+		return
+	_assert_city_restored(main, "F10 arbitrary scene exit")
+
+	main._open_openworld_debug_panel()
+	preview = main._street_story
+	preview._debug_stage_picker.select(9)
+	preview._on_debug_jump_pressed()
+	var f10_exit := InputEventKey.new()
+	f10_exit.keycode = KEY_F10
+	f10_exit.pressed = true
+	main._input(f10_exit)
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(main._street_story):
+		_fail("F10 must return directly to the playable city from any selected scene.")
+		return
+	_assert_city_restored(main, "F10 keyboard scene exit")
+
 	# Run the actual game callback and entire Daily Bugle route, not a fake story node.
 	var thug = main.ThugScene.instantiate()
 	thug.target_player = main.player

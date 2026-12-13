@@ -48,6 +48,14 @@ var _phase_two := false
 var _retreat_timer := 0.0
 var _escape_emitted := false
 var _tendril_wave := 0.0
+var _arena_left_x := 130.0
+var _arena_right_x := 6950.0
+
+
+func set_arena_bounds(left_x: float, right_x: float) -> void:
+	_arena_left_x = minf(left_x, right_x)
+	_arena_right_x = maxf(left_x, right_x)
+	global_position.x = clampf(global_position.x, _arena_left_x, _arena_right_x)
 
 
 func _ready() -> void:
@@ -126,7 +134,7 @@ func _physics_process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				state = State.APPROACH
 	move_and_slide()
-	global_position.x = clampf(global_position.x, 130.0, 6950.0)
+	global_position.x = clampf(global_position.x, _arena_left_x, _arena_right_x)
 
 
 func _begin_next_attack() -> void:

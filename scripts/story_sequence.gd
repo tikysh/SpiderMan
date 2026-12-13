@@ -381,6 +381,7 @@ var _dialogue_panel: ColorRect
 var _speaker_label: Label
 var _dialogue_label: Label
 var _return_city_button: Button
+var _debug_exit_button: Button
 var _prompt_label: Label
 var _chapter_label: Label
 var _mission_label: Label
@@ -454,6 +455,7 @@ func open_developer_panel() -> void:
 	_patrol_started_emitted = true
 	_enter_stage(Stage.PATROL_START)
 	_debug_panel.visible = true
+	_debug_exit_button.visible = true
 	_debug_current_label.text = "Текущий этап: СВОБОДНЫЙ ГОРОД / DEV MODE"
 
 
@@ -548,6 +550,27 @@ func _build_ui() -> void:
 	_return_city_button.focus_mode = Control.FOCUS_ALL
 	_return_city_button.pressed.connect(_finish_returnable_story)
 	add_child(_return_city_button)
+
+	_debug_exit_button = Button.new()
+	_debug_exit_button.name = "DebugReturnToCityButton"
+	_debug_exit_button.text = "ВЕРНУТЬСЯ В ГОРОД  •  F10 / ESC"
+	_debug_exit_button.position = Vector2(954.0, 20.0)
+	_debug_exit_button.size = Vector2(300.0, 40.0)
+	_debug_exit_button.z_index = 140
+	_debug_exit_button.visible = false
+	_debug_exit_button.focus_mode = Control.FOCUS_ALL
+	_debug_exit_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_debug_exit_button.add_theme_font_size_override("font_size", 15)
+	var debug_exit_style := StyleBoxFlat.new()
+	debug_exit_style.bg_color = Color(0.32, 0.055, 0.085, 0.96)
+	debug_exit_style.border_color = Color(1.0, 0.42, 0.34, 0.96)
+	debug_exit_style.set_border_width_all(2)
+	debug_exit_style.set_corner_radius_all(5)
+	_debug_exit_button.add_theme_stylebox_override("normal", debug_exit_style)
+	_debug_exit_button.add_theme_stylebox_override("hover", debug_exit_style)
+	_debug_exit_button.add_theme_color_override("font_color", Color(1.0, 0.95, 0.9))
+	_debug_exit_button.pressed.connect(_request_developer_exit)
+	add_child(_debug_exit_button)
 
 	_alert_back = ColorRect.new()
 	_alert_back.position = Vector2(34.0, 108.0)
@@ -679,12 +702,20 @@ func _input(event: InputEvent) -> void:
 	if key_event.keycode == KEY_F10:
 		_toggle_debug_panel()
 		_mark_input_as_handled()
-	elif key_event.keycode == KEY_ESCAPE and is_instance_valid(_debug_panel) and _debug_panel.visible:
-		_toggle_debug_panel()
+	elif key_event.keycode == KEY_ESCAPE:
+		if is_instance_valid(_debug_panel) and _debug_panel.visible:
+			_toggle_debug_panel()
+		elif _debug_external_session:
+			developer_session_cancelled.emit()
 		_mark_input_as_handled()
 	elif _is_returnable_stage() and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]:
 		_finish_returnable_story()
 		_mark_input_as_handled()
+
+
+func _request_developer_exit() -> void:
+	if _debug_external_session:
+		developer_session_cancelled.emit()
 
 
 func _mark_input_as_handled() -> void:
