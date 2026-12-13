@@ -1213,7 +1213,7 @@ func _draw_home_room() -> void:
 	_draw_spider_person(Vector2(640.0+shake,548.0),1.14,false,false,true)
 	# Only short comic motion marks remain as Peter shakes out his arms; no detached tendrils.
 	for side in [-1.0,1.0]:
-		var x := 640.0 + side * 72.0
+		var x: float = 640.0 + float(side) * 72.0
 		draw_line(Vector2(x,442.0),Vector2(x+side*13.0,426.0),Color(0.58,0.65,0.75,0.42),2.0)
 		draw_line(Vector2(x+side*4.0,466.0),Vector2(x+side*17.0,452.0),Color(0.58,0.65,0.75,0.28),1.5)
 	draw_circle(Vector2(640,365),125.0,Color(0.0,0.0,0.0,0.08))
