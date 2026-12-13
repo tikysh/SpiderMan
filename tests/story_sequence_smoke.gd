@@ -52,7 +52,7 @@ func _run_test() -> void:
 	var next_scanner_time := 0.34
 	story._peter_x = 270.0 + (sin(next_scanner_time * 1.22) + 1.0) * 355.0
 	story._process_stealth(next_scanner_time)
-	if story._scanner_alert < 0.95:
+	if story._scanner_cooldown <= 0.0 or not story._notice_label.visible:
 		_fail("Security scanner should detect an exposed player quickly.")
 		return
 	story._peter_x = 1080.0

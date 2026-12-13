@@ -389,14 +389,22 @@ func _enter_stage(next_stage: Stage) -> void:
 
 func _set_chapter_title() -> void:
 	match _stage:
-		Stage.PLAZA, Stage.SWING_AWAY: _chapter_label.text = "ПОСЛЕ БИТВЫ  •  ПЛОЩАДЬ OSCORP"
-		Stage.PETER_ROOFTOP: _chapter_label.text = "НЕМНОГО СПУСТЯ  •  КРЫША СОСЕДНЕГО ДОМА"
-		Stage.LOBBY: _chapter_label.text = "OSCORP TOWER  •  ГЛАВНЫЙ ХОЛЛ"
-		Stage.OFFICE: _chapter_label.text = "OSCORP TOWER  •  КАБИНЕТ НОРМАНА ОСБОРНА"
-		Stage.LAB: _chapter_label.text = "OSCORP  •  ЛАБОРАТОРИЯ ИССЛЕДОВАНИЙ"
-		Stage.EVENING: _chapter_label.text = "ПОЗЖЕ ВЕЧЕРОМ  •  МАНХЭТТЕН"
-		Stage.NIGHT_ENTRY, Stage.STEALTH, Stage.TANK_BREAK, Stage.PANIC, Stage.ESCAPE: _chapter_label.text = "01:43 AM  •  OSCORP / RESTRICTED LAB"
-		Stage.ACT_ONE: _chapter_label.text = "ЧЕЛОВЕК-ПАУК  •  НОВАЯ ГЛАВА"
+		Stage.PLAZA, Stage.SWING_AWAY:
+			_chapter_label.text = "ПОСЛЕ БИТВЫ  •  ПЛОЩАДЬ OSCORP"
+		Stage.PETER_ROOFTOP:
+			_chapter_label.text = "НЕМНОГО СПУСТЯ  •  КРЫША СОСЕДНЕГО ДОМА"
+		Stage.LOBBY:
+			_chapter_label.text = "OSCORP TOWER  •  ГЛАВНЫЙ ХОЛЛ"
+		Stage.OFFICE:
+			_chapter_label.text = "OSCORP TOWER  •  КАБИНЕТ НОРМАНА ОСБОРНА"
+		Stage.LAB:
+			_chapter_label.text = "OSCORP  •  ЛАБОРАТОРИЯ ИССЛЕДОВАНИЙ"
+		Stage.EVENING:
+			_chapter_label.text = "ПОЗЖЕ ВЕЧЕРОМ  •  МАНХЭТТЕН"
+		Stage.NIGHT_ENTRY, Stage.STEALTH, Stage.TANK_BREAK, Stage.PANIC, Stage.ESCAPE:
+			_chapter_label.text = "01:43 AM  •  OSCORP / RESTRICTED LAB"
+		Stage.ACT_ONE:
+			_chapter_label.text = "ЧЕЛОВЕК-ПАУК  •  НОВАЯ ГЛАВА"
 
 
 func _process_stealth(delta: float) -> void:
@@ -461,12 +469,18 @@ func _set_story_ambience(ambience_name: String) -> void:
 
 func _draw() -> void:
 	match _stage:
-		Stage.PLAZA, Stage.SWING_AWAY: _draw_plaza()
-		Stage.PETER_ROOFTOP: _draw_neighbor_roof()
-		Stage.LOBBY: _draw_lobby()
-		Stage.OFFICE: _draw_office()
-		Stage.LAB: _draw_lab(false)
-		Stage.EVENING: _draw_evening()
+		Stage.PLAZA, Stage.SWING_AWAY:
+			_draw_plaza()
+		Stage.PETER_ROOFTOP:
+			_draw_neighbor_roof()
+		Stage.LOBBY:
+			_draw_lobby()
+		Stage.OFFICE:
+			_draw_office()
+		Stage.LAB:
+			_draw_lab(false)
+		Stage.EVENING:
+			_draw_evening()
 		Stage.NIGHT_ENTRY:
 			_draw_night_lab()
 			_draw_spider_person(Vector2(160.0, 548.0), 1.0, false, false, true)
@@ -484,7 +498,8 @@ func _draw() -> void:
 			_draw_broken_tank()
 			var escape_t := clampf(_stage_timer / 2.9, 0.0, 1.0)
 			_draw_spider_swing_pose(Vector2(840.0 + escape_t * 420.0, 530.0 - escape_t * 255.0), -0.45 + escape_t * 0.7, 1.0, escape_t)
-		Stage.ACT_ONE: _draw_act_one()
+		Stage.ACT_ONE:
+			_draw_act_one()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -613,10 +628,10 @@ func _draw_office() -> void:
 	if _dialogue_index < 2:
 		_draw_harry(Vector2(1050,548),0.98)
 	elif _dialogue_index < 5:
-		var exit_t := clampf((_clock-float(_dialogue_index)*0.1)*2.2,0.0,1.0)
+		var exit_t := clampf(_typewriter_progress/22.0,0.0,1.0)
 		_draw_harry(Vector2(1050+exit_t*250.0,548),0.98)
 	if _dialogue_index >= 2:
-		_draw_peter_person(Vector2(-90.0+clampf(_clock*1.2,0.0,1.0)*420.0,548),1.02,false,true)
+		_draw_peter_person(Vector2(-90.0+clampf(_typewriter_progress/24.0,0.0,1.0)*420.0,548),1.02,false,true)
 
 
 func _draw_lab(night: bool) -> void:
@@ -799,16 +814,29 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	var shirt := Color(0.84,0.88,0.91)
 	var tie := Color(0.02,0.08,0.045)
 	if kind == 1:
-		suit=Color(0.065,0.075,0.14); suit_light=Color(0.17,0.18,0.29); suit_shadow=Color(0.025,0.03,0.075)
-		shirt=Color(0.76,0.79,0.88); tie=Color(0.48,0.34,0.67); hair=Color(0.13,0.065,0.045)
-		skin=Color(0.83,0.62,0.49); skin_shadow=Color(0.57,0.36,0.28)
+		suit=Color(0.065,0.075,0.14)
+		suit_light=Color(0.17,0.18,0.29)
+		suit_shadow=Color(0.025,0.03,0.075)
+		shirt=Color(0.76,0.79,0.88)
+		tie=Color(0.48,0.34,0.67)
+		hair=Color(0.13,0.065,0.045)
+		skin=Color(0.83,0.62,0.49)
+		skin_shadow=Color(0.57,0.36,0.28)
 	elif kind == 2:
-		suit=Color(0.12,0.17,0.23); suit_light=Color(0.23,0.30,0.38); suit_shadow=Color(0.045,0.075,0.12)
-		shirt=Color(0.58,0.64,0.68); hair=Color(0.16,0.085,0.045)
-		skin=Color(0.85,0.64,0.51); skin_shadow=Color(0.59,0.38,0.29)
+		suit=Color(0.12,0.17,0.23)
+		suit_light=Color(0.23,0.30,0.38)
+		suit_shadow=Color(0.045,0.075,0.12)
+		shirt=Color(0.58,0.64,0.68)
+		hair=Color(0.16,0.085,0.045)
+		skin=Color(0.85,0.64,0.51)
+		skin_shadow=Color(0.59,0.38,0.29)
 	elif kind == 3:
-		suit=Color(0.11,0.19,0.23); suit_light=Color(0.2,0.33,0.38); suit_shadow=Color(0.04,0.085,0.12)
-		shirt=Color(0.88,0.89,0.85); hair=Color(0.28,0.17,0.12); skin=Color(0.85,0.66,0.54)
+		suit=Color(0.11,0.19,0.23)
+		suit_light=Color(0.2,0.33,0.38)
+		suit_shadow=Color(0.04,0.085,0.12)
+		shirt=Color(0.88,0.89,0.85)
+		hair=Color(0.28,0.17,0.12)
+		skin=Color(0.85,0.66,0.54)
 
 	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
 	var hip := Vector2(0,-43)
@@ -820,7 +848,8 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	_draw_limb(lk,lf,suit,ink,9)
 	_draw_limb(hip+Vector2(6,0),rk,suit,ink,11)
 	_draw_limb(rk,rf,suit_light,ink,9)
-	_draw_boot(lf,ink); _draw_boot(rf,ink)
+	_draw_boot(lf,ink)
+	_draw_boot(rf,ink)
 
 	var sy := -88.0
 	var sl := Vector2(-15,sy)
@@ -853,10 +882,14 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 		fe += Vector2(gesture*4.0,-gesture*4.0)
 		fh += Vector2(gesture*11.0,-9.0-absf(gesture)*5.0)
 	if kind==2 and holding_mask:
-		fe=sr+Vector2(9,13); fh=Vector2(34,-66)
-	_draw_limb(sl,be,suit_shadow,ink,9); _draw_limb(be,bh,suit,ink,7)
-	_draw_limb(sr,fe,suit_light,ink,9); _draw_limb(fe,fh,suit,ink,7)
-	draw_circle(bh,4.0,skin_shadow); draw_circle(fh,4.3,skin)
+		fe=sr+Vector2(9,13)
+		fh=Vector2(34,-66)
+	_draw_limb(sl,be,suit_shadow,ink,9)
+	_draw_limb(be,bh,suit,ink,7)
+	_draw_limb(sr,fe,suit_light,ink,9)
+	_draw_limb(fe,fh,suit,ink,7)
+	draw_circle(bh,4.0,skin_shadow)
+	draw_circle(fh,4.3,skin)
 	if kind==0:
 		draw_rect(Rect2(-18,-46,36,5),suit_shadow,true)
 		draw_rect(Rect2(-4,-47,8,7),Color(0.75,0.59,0.28),true)
@@ -876,7 +909,8 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 		hair_pts=PackedVector2Array([Vector2(-13,-2),Vector2(-14,-13),Vector2(-8,-18),Vector2(-3,-15),Vector2(2,-20),Vector2(8,-16),Vector2(13,-10),Vector2(13,-2),Vector2(7,-7),Vector2(0,-9),Vector2(-8,-6)])
 	else:
 		hair_pts=PackedVector2Array([Vector2(-13,-2),Vector2(-13,-14),Vector2(-7,-19),Vector2(-1,-16),Vector2(4,-20),Vector2(10,-16),Vector2(13,-7),Vector2(8,-11),Vector2(2,-9),Vector2(-4,-6)])
-	draw_polygon(hair_pts,PackedColorArray([hair])); draw_polyline(hair_pts,ink,2.5)
+	draw_polygon(hair_pts,PackedColorArray([hair]))
+	draw_polyline(hair_pts,ink,2.5)
 	if kind==1:
 		for curl in [Vector2(-9,-15),Vector2(-2,-17),Vector2(5,-16),Vector2(11,-10)]:
 			draw_arc(curl,3.5,PI,TAU,10,hair.lightened(0.18),1.8)
@@ -938,11 +972,16 @@ func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool =
 	var rk := Vector2(7.0+stride*9.0,-19)
 	var rf := Vector2(10.0+stride*15.0,-1)
 	if crouched:
-		lk=Vector2(-14,-14); lf=Vector2(-22,-1); rk=Vector2(14,-16); rf=Vector2(24,-1)
+		lk=Vector2(-14,-14)
+		lf=Vector2(-22,-1)
+		rk=Vector2(14,-16)
+		rf=Vector2(24,-1)
 	_draw_limb(hip+Vector2(-4,0),lk,blue_dark,ink,10)
-	_draw_limb(lk,lf,red_dark,ink,8.2); _draw_spider_boot(lf,red_dark,ink)
+	_draw_limb(lk,lf,red_dark,ink,8.2)
+	_draw_spider_boot(lf,red_dark,ink)
 	_draw_limb(hip+Vector2(4,0),rk,blue,ink,10.5)
-	_draw_limb(rk,rf,red,ink,8.5); _draw_spider_boot(rf,red,ink)
+	_draw_limb(rk,rf,red,ink,8.5)
+	_draw_spider_boot(rf,red,ink)
 	var torso := PackedVector2Array([Vector2(-13,sy-3),Vector2(13,sy-3),Vector2(8,hip.y+2),Vector2(-8,hip.y+2)])
 	draw_polygon(torso,PackedColorArray([blue]))
 	draw_polygon(PackedVector2Array([Vector2(-7.5,sy-3),Vector2(8.5,sy-3),Vector2(5.5,hip.y-4),Vector2(-5.5,hip.y-4)]),PackedColorArray([red]))
@@ -958,18 +997,26 @@ func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool =
 	var bs := Vector2(-8,sy)
 	var be := bs+Vector2(-8+stride*4,12)
 	var bh := be+Vector2(-4+stride*3,10)
-	_draw_limb(bs,be,blue_dark,ink,7.5); _draw_limb(be,bh,red_dark,ink,6.8); draw_circle(bh,4,red_dark)
+	_draw_limb(bs,be,blue_dark,ink,7.5)
+	_draw_limb(be,bh,red_dark,ink,6.8)
+	draw_circle(bh,4,red_dark)
 	var fs := Vector2(8,sy)
 	var fe := fs+Vector2(9-stride*3,11)
 	var fh := fe+Vector2(10-stride*3,4)
-	if crouched: fe=fs+Vector2(14,2); fh=fe+Vector2(10,8)
-	_draw_limb(fs,fe,blue,ink,8); _draw_limb(fe,fh,red,ink,7); draw_circle(fh,4.5,ink); draw_circle(fh,3.3,red)
+	if crouched: fe=fs+Vector2(14,2)
+	fh=fe+Vector2(10,8)
+	_draw_limb(fs,fe,blue,ink,8)
+	_draw_limb(fe,fh,red,ink,7)
+	draw_circle(fh,4.5,ink)
+	draw_circle(fh,3.3,red)
 	var head := Vector2(2,sy-16)
 	_draw_oval(head,12.5,15,red,ink,2.2)
 	var e1 := PackedVector2Array([head+Vector2(-1,-3),head+Vector2(-10,-8),head+Vector2(-9,2),head+Vector2(-2,3)])
 	var e2 := PackedVector2Array([head+Vector2(2,-3),head+Vector2(11,-8),head+Vector2(10,2),head+Vector2(3,3)])
-	draw_polygon(e1,PackedColorArray([Color(0.96,0.98,1.0)])); draw_polyline(PackedVector2Array([e1[0],e1[1],e1[2],e1[3],e1[0]]),ink,1.7)
-	draw_polygon(e2,PackedColorArray([Color(0.96,0.98,1.0)])); draw_polyline(PackedVector2Array([e2[0],e2[1],e2[2],e2[3],e2[0]]),ink,1.7)
+	draw_polygon(e1,PackedColorArray([Color(0.96,0.98,1.0)]))
+	draw_polyline(PackedVector2Array([e1[0],e1[1],e1[2],e1[3],e1[0]]),ink,1.7)
+	draw_polygon(e2,PackedColorArray([Color(0.96,0.98,1.0)]))
+	draw_polyline(PackedVector2Array([e2[0],e2[1],e2[2],e2[3],e2[0]]),ink,1.7)
 	if infected:
 		draw_line(Vector2(-25,-72),Vector2(-6,-50),black,9)
 		draw_line(Vector2(-6,-50),Vector2(18,-62),black,7)
@@ -991,8 +1038,12 @@ func _draw_spider_swing_pose(position: Vector2, angle: float, scale: float, prog
 	var f1 := Vector2(-31,-18)
 	var k2 := Vector2(17,-33.0+sin(progress*PI)*5)
 	var f2 := Vector2(29,-23)
-	_draw_limb(hip+Vector2(-4,0),k1,blue,ink,10); _draw_limb(k1,f1,red,ink,8); _draw_spider_boot(f1,red,ink)
-	_draw_limb(hip+Vector2(4,0),k2,blue,ink,10); _draw_limb(k2,f2,red,ink,8); _draw_spider_boot(f2,red,ink)
+	_draw_limb(hip+Vector2(-4,0),k1,blue,ink,10)
+	_draw_limb(k1,f1,red,ink,8)
+	_draw_spider_boot(f1,red,ink)
+	_draw_limb(hip+Vector2(4,0),k2,blue,ink,10)
+	_draw_limb(k2,f2,red,ink,8)
+	_draw_spider_boot(f2,red,ink)
 	var torso := PackedVector2Array([Vector2(-13,sy-3),Vector2(13,sy-3),Vector2(8,hip.y+2),Vector2(-8,hip.y+2)])
 	draw_polygon(torso,PackedColorArray([blue]))
 	draw_polygon(PackedVector2Array([Vector2(-7,sy-3),Vector2(8,sy-3),Vector2(5,hip.y-4),Vector2(-5,hip.y-4)]),PackedColorArray([red]))
@@ -1000,29 +1051,38 @@ func _draw_spider_swing_pose(position: Vector2, angle: float, scale: float, prog
 	var ls := Vector2(-8,sy)
 	var le := ls+Vector2(-13,-2)
 	var lh := le+Vector2(-11,-11)
-	_draw_limb(ls,le,blue,ink,8); _draw_limb(le,lh,red,ink,7); draw_circle(lh,4,red)
+	_draw_limb(ls,le,blue,ink,8)
+	_draw_limb(le,lh,red,ink,7)
+	draw_circle(lh,4,red)
 	var rs := Vector2(8,sy)
 	var re := rs+Vector2(12,-17)
 	var rh := re+Vector2(9,-22)
-	_draw_limb(rs,re,blue,ink,8); _draw_limb(re,rh,red,ink,7); draw_circle(rh,4.5,ink); draw_circle(rh,3.4,red)
+	_draw_limb(rs,re,blue,ink,8)
+	_draw_limb(re,rh,red,ink,7)
+	draw_circle(rh,4.5,ink)
+	draw_circle(rh,3.4,red)
 	var head := Vector2(3,sy-16)
 	_draw_oval(head,12.5,15,red,ink,2.2)
 	var eye1 := PackedVector2Array([head+Vector2(-1,-3),head+Vector2(-10,-8),head+Vector2(-9,2),head+Vector2(-2,3)])
 	var eye2 := PackedVector2Array([head+Vector2(2,-3),head+Vector2(11,-8),head+Vector2(10,2),head+Vector2(3,3)])
-	draw_polygon(eye1,PackedColorArray([Color.WHITE])); draw_polyline(PackedVector2Array([eye1[0],eye1[1],eye1[2],eye1[3],eye1[0]]),ink,1.7)
-	draw_polygon(eye2,PackedColorArray([Color.WHITE])); draw_polyline(PackedVector2Array([eye2[0],eye2[1],eye2[2],eye2[3],eye2[0]]),ink,1.7)
+	draw_polygon(eye1,PackedColorArray([Color.WHITE]))
+	draw_polyline(PackedVector2Array([eye1[0],eye1[1],eye1[2],eye1[3],eye1[0]]),ink,1.7)
+	draw_polygon(eye2,PackedColorArray([Color.WHITE]))
+	draw_polyline(PackedVector2Array([eye2[0],eye2[1],eye2[2],eye2[3],eye2[0]]),ink,1.7)
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
 func _draw_spider_boot(foot: Vector2, color: Color, ink: Color) -> void:
 	var boot := PackedVector2Array([foot+Vector2(-6,-4),foot+Vector2(7,-4),foot+Vector2(11,2),foot+Vector2(-8,3)])
-	draw_polygon(boot,PackedColorArray([color])); draw_polyline(PackedVector2Array([boot[0],boot[1],boot[2],boot[3],boot[0]]),ink,1.8)
+	draw_polygon(boot,PackedColorArray([color]))
+	draw_polyline(PackedVector2Array([boot[0],boot[1],boot[2],boot[3],boot[0]]),ink,1.8)
 
 
 func _draw_spider_mask(position: Vector2, scale: float) -> void:
 	draw_set_transform(position,-0.18,Vector2(scale,scale))
 	var ink := Color(0.012,0.016,0.028)
-	draw_circle(Vector2.ZERO,10,Color(0.68,0.06,0.1)); draw_circle(Vector2.ZERO,10,ink)
+	draw_circle(Vector2.ZERO,10,Color(0.68,0.06,0.1))
+	draw_circle(Vector2.ZERO,10,ink)
 	draw_polygon(PackedVector2Array([Vector2(-8,-2),Vector2(-2,-7),Vector2(-2,0),Vector2(-7,3)]),PackedColorArray([Color.WHITE]))
 	draw_polygon(PackedVector2Array([Vector2(8,-2),Vector2(2,-7),Vector2(2,0),Vector2(7,3)]),PackedColorArray([Color.WHITE]))
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
