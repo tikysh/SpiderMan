@@ -166,27 +166,18 @@ func _build_wav(pcm: PackedByteArray) -> AudioStreamWAV:
 
 
 func _load_kenney_wav(path: String, fallback: AudioStream) -> AudioStream:
-	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.is_empty():
-		push_warning("Kenney WAV not found, using generated fallback: " + path)
-		return fallback
-	var stream := AudioStreamWAV.load_from_buffer(bytes)
+	var stream := ResourceLoader.load(path) as AudioStream
 	if stream == null:
-		push_warning("Could not decode Kenney WAV, using generated fallback: " + path)
+		push_warning("Kenney WAV not found or could not be imported, using generated fallback: " + path)
 		return fallback
 	_kenney_loaded_assets += 1
 	return stream
 
 
 func _load_kenney_ogg(path: String, fallback: AudioStream) -> AudioStream:
-	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.is_empty():
-		push_warning("Kenney OGG not found, using generated fallback: " + path)
-		return fallback
-	var stream := AudioStreamOggVorbis.load_from_buffer(bytes)
+	var stream := ResourceLoader.load(path) as AudioStream
 	if stream == null:
-		push_warning("Could not decode Kenney OGG, using generated fallback: " + path)
+		push_warning("Kenney OGG not found or could not be imported, using generated fallback: " + path)
 		return fallback
 	_kenney_loaded_assets += 1
 	return stream
-

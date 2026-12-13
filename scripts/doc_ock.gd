@@ -557,6 +557,7 @@ func _draw_tentacle(
 	ink: Color,
 	blade_amount: float
 ) -> void:
+	var steel_light := Color(0.82, 0.88, 0.92)
 	_draw_metal_segment(root, elbow_a, metal, highlight, ink, 17.0)
 	_draw_ribbing(root, elbow_a, 17.0, ink, highlight)
 	_draw_joint(elbow_a, metal_dark, metal, highlight, ink, 10.5)
