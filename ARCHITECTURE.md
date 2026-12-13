@@ -59,6 +59,7 @@ SpiderMan/
 │   ├── doc_ock.gd               # логика и атаки босса
 │   ├── boss_arena.gd            # процедурная отрисовка арены
 │   └── story_sequence.gd        # кат-сцены, модели актёров, диалоги и ночной stealth
+│   └── story_sequence.gd        # кат-сцены, модели актёров, диалоги и ночной stealth
 │   ├── story_sequence.gd        # диалоги, кат-сцены и ночная stealth-секция
 │   ├── street_art.gd            # процедурный город и цикл времени суток
 │   ├── web_projectile.gd        # снаряд паутины
@@ -153,6 +154,7 @@ Workflow **`.github/workflows/build-windows.yml`** запускается при
    - `tests/enemy_vault_smoke.tscn` — проверка такси/контейнера и исключения урны/коробки;
    - `tests/doc_ock_smoke.tscn` — загрузка босса, интерфейс боя, урон и эффект паутины;
    - `tests/boss_flow_smoke.tscn` — подключение босса, активного героя и HUD из основной сцены;
+   - `tests/story_sequence_smoke.tscn` — сюжетная последовательность: площадь Oscorp, крыша, кабинет, лаборатория, стелс и акт I;
    - `tests/story_sequence_smoke.tscn` — сюжетная последовательность, площадка Oscorp, переход на крышу, lab, стелс и акт I;
    - `tests/story_sequence_smoke.tscn` — начальные диалоги, переход к ночному проникновению, доступность резервуара и финальный титр Акта I;
 5. экспортирует Windows Desktop в `build/windows/` и загружает артефакт `SpiderMan-Win64`.
@@ -165,6 +167,7 @@ godot --headless --quit-after 3
 godot --headless --path . res://tests/enemy_vault_smoke.tscn
 godot --headless --path . res://tests/doc_ock_smoke.tscn
 godot --headless --path . res://tests/boss_flow_smoke.tscn
+godot --headless --path . res://tests/story_sequence_smoke.tscn
 godot --headless --path . res://tests/story_sequence_smoke.tscn
 godot --headless --path . res://tests/story_sequence_smoke.tscn
 ```
