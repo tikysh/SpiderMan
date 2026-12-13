@@ -76,7 +76,7 @@ func _run_test() -> void:
 	if not main.street_art.visible or not main.get_node("PizzaSign").visible:
 		_fail("Returning from an F10 story preview must restore the city background and street props.")
 		return
-	if not main.is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+	if not is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
 		_fail("F10 Harry return: Spider-Man must exist under Main and be visible in the scene tree.")
 		return
 	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
@@ -155,7 +155,7 @@ func _run_test() -> void:
 	if not main._city_events._enabled or main._act_two_progress != 3:
 		_fail("The Peter/Harry return must resume city events and preserve Act II progression.")
 		return
-	if not main.is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+	if not is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
 		_fail("Normal Harry return: Spider-Man must exist under Main and be visible in the scene tree.")
 		return
 	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
@@ -231,7 +231,7 @@ func _run_test() -> void:
 	if not is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
 		_fail("City recovery must recreate Spider-Man if a previous story handoff dropped the player node.")
 		return
-	if not main.is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
+	if not is_instance_valid(main.player) or main.player.get_parent() != main or not main.player.is_visible_in_tree():
 		_fail("Player recreation recovery: Spider-Man must exist under Main and be visible in the scene tree.")
 		return
 	if not main.hud_layer.visible or not main.get_node("HUD/TopLeft").is_visible_in_tree() or not main.get_node("HUD/TopRight").is_visible_in_tree() or not main.get_node("HUD/TopCenter").is_visible_in_tree() or not main.get_node("HUD/ControlsHint").is_visible_in_tree():
