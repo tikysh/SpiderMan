@@ -101,6 +101,7 @@ var _mission_label: Label
 var _notice_label: Label
 var _alert_back: ColorRect
 var _alert_fill: ColorRect
+var _stealth_hint_label: Label
 
 
 func _ready() -> void:
@@ -132,7 +133,7 @@ func _build_ui() -> void:
 	add_child(_mission_label)
 
 	_notice_label = Label.new()
-	_notice_label.position = Vector2(300.0, 95.0)
+	_notice_label.position = Vector2(300.0, 138.0)
 	_notice_label.size = Vector2(680.0, 38.0)
 	_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notice_label.add_theme_font_size_override("font_size", 19)
@@ -198,6 +199,17 @@ func _build_ui() -> void:
 	_alert_fill.visible = false
 	add_child(_alert_fill)
 
+	_stealth_hint_label = Label.new()
+	_stealth_hint_label.position = Vector2(30.0, 657.0)
+	_stealth_hint_label.size = Vector2(1220.0, 34.0)
+	_stealth_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stealth_hint_label.add_theme_font_size_override("font_size", 17)
+	_stealth_hint_label.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0))
+	_stealth_hint_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_stealth_hint_label.add_theme_constant_override("outline_size", 5)
+	_stealth_hint_label.visible = false
+	add_child(_stealth_hint_label)
+
 
 func _process(delta: float) -> void:
 	_clock += delta
@@ -244,6 +256,7 @@ func _begin_dialogue(visual_stage: Stage, lines: Array, after_stage: Stage) -> v
 	_dialogue_after = after_stage
 	_dialogue_active = true
 	_dialogue_panel.visible = true
+	_stealth_hint_label.visible = false
 	_mission_label.visible = false
 	_alert_back.visible = false
 	_alert_fill.visible = false
@@ -276,6 +289,7 @@ func _enter_stage(next_stage: Stage) -> void:
 	_stage_timer = 0.0
 	_dialogue_active = false
 	_dialogue_panel.visible = false
+	_stealth_hint_label.visible = false
 	_notice_label.visible = false
 	_notice_timer = 0.0
 	_set_chapter_title()
@@ -307,12 +321,14 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_panel.visible = false
 			_mission_label.visible = true
 			_mission_label.text = "ЦЕЛЬ: добраться до резервуара, не попав в луч сканера"
-			_prompt_label.text = "A/D — движение  •  S / ↓ — пригнуться  •  E — осмотреть резервуар"
+			_prompt_label.text = ""
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ     S / ↓ — ПРИГНУТЬСЯ     E — ОСМОТРЕТЬ РЕЗЕРВУАР"
+			_stealth_hint_label.visible = true
 			_alert_back.visible = true
 			_alert_fill.visible = true
 		Stage.TANK_BREAK:
 			_mission_label.visible = true
-			_mission_label.text = "OSCОRP • ИЗОЛИРОВАННАЯ ЛАБОРАТОРИЯ"
+			_mission_label.text = "ОШИБКА: РЕЗЕРВУАР ПОВРЕЖДЁН"
 			_prompt_label.text = ""
 		Stage.PANIC:
 			_begin_dialogue(Stage.PANIC, PANIC_LINES, Stage.ESCAPE)
@@ -376,12 +392,12 @@ func _process_stealth(delta: float) -> void:
 	_alert_fill.size.x = 176.0 * _scanner_alert
 	if _peter_x >= 1030.0:
 		_tank_near = true
-		_prompt_label.text = "E / Q — осмотреть резервуар  •  ENTER — тоже подойдёт"
+		_stealth_hint_label.text = "E / Q — ОСМОТРЕТЬ РЕЗЕРВУАР     ENTER — ТОЖЕ ПОДОЙДЁТ"
 		if Input.is_action_just_pressed("web_pull") or Input.is_action_just_pressed("confirm"):
 			_enter_stage(Stage.TANK_BREAK)
 	else:
 		_tank_near = false
-		_prompt_label.text = "A/D — движение  •  S / ↓ — пригнуться  •  спрячься от красного луча"
+		_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ     S / ↓ — ПРИГНУТЬСЯ     ПРЯЧЬСЯ ОТ КРАСНОГО ЛУЧА"
 
 
 func _scanner_x() -> float:
@@ -447,12 +463,14 @@ func _draw_rooftop() -> void:
 	else:
 		_draw_norman(Vector2(390.0, 565.0), 0.98)
 		_draw_harry(Vector2(690.0, 565.0), 0.98)
-		_draw_spider_person(Vector2(1010.0, 565.0), 0.98, false)
+		var spider_position := Vector2(1010.0, 565.0)
 		if _stage == Stage.SWING_AWAY:
 			var swing := clampf(_stage_timer / 2.8, 0.0, 1.0)
-			var web_end := Vector2(1190.0 - swing * 140.0, 80.0 + swing * 120.0)
+			spider_position = Vector2(1010.0 + swing * 330.0, 565.0 - swing * 300.0)
+			var web_end := spider_position + Vector2(145.0, -180.0)
 			draw_line(Vector2(1010.0, 390.0), web_end, Color(0.88, 0.94, 1.0), 2.0)
 			draw_circle(web_end, 5.0, Color.WHITE)
+		_draw_spider_person(spider_position, 0.98, false)
 
 
 func _draw_lobby() -> void:
@@ -486,7 +504,10 @@ func _draw_office() -> void:
 	draw_rect(Rect2(1050.0, 468.0, 20.0, 85.0), Color(0.13, 0.075, 0.04))
 	_draw_peter_person(Vector2(270.0, 540.0), 0.94, false)
 	_draw_norman(Vector2(800.0, 540.0), 0.98)
-	_draw_harry(Vector2(1045.0, 540.0), 0.96)
+	if _dialogue_index < 5:
+		_draw_harry(Vector2(1045.0, 540.0), 0.96)
+	elif _dialogue_index == 5:
+		_draw_harry(Vector2(1195.0, 540.0), 0.96)
 
 
 func _draw_lab(night: bool) -> void:
@@ -578,6 +599,14 @@ func _draw_broken_tank() -> void:
 	_draw_reservoir(true, true)
 	var progress := clampf(_stage_timer / 3.6, 0.0, 1.0)
 	var black := Color(0.01, 0.014, 0.025)
+	# Peter accidentally bumps the rolling sample trolley into the glass tank.
+	var cart_x := 850.0 + progress * 145.0
+	draw_rect(Rect2(cart_x, 500.0, 88.0, 54.0), Color(0.12, 0.16, 0.2))
+	draw_rect(Rect2(cart_x, 500.0, 88.0, 54.0), Color(0.02, 0.03, 0.045), false, 3.0)
+	draw_rect(Rect2(cart_x + 12.0, 488.0, 65.0, 12.0), Color(0.36, 0.42, 0.47))
+	draw_circle(Vector2(cart_x + 17.0, 558.0), 9.0, Color(0.025, 0.03, 0.04))
+	draw_circle(Vector2(cart_x + 71.0, 558.0), 9.0, Color(0.025, 0.03, 0.04))
+	draw_line(Vector2(cart_x + 88.0, 510.0), Vector2(cart_x + 122.0, 494.0), Color(0.38, 0.45, 0.5), 4.0)
 	var tendril_end := Vector2(1010.0 - progress * 230.0, 420.0 + sin(_clock * 7.0) * 22.0)
 	draw_line(Vector2(1090.0, 450.0), Vector2(1050.0, 462.0), black, 19.0)
 	draw_line(Vector2(1050.0, 462.0), Vector2(1010.0, 447.0), black, 14.0)
