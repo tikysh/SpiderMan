@@ -1,6 +1,9 @@
 extends Node2D
 
+const DESIGN_SIZE := Vector2(1280.0, 720.0)
+
 var _clock := 0.0
+var _camera_ref: Camera2D = null
 
 const INK := Color(0.002, 0.006, 0.016)
 const STEEL_LIT := Color(0.15, 0.20, 0.28)
@@ -13,6 +16,27 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func follow_camera(camera: Camera2D) -> void:
+	_camera_ref = camera
+	_sync_to_camera()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	_sync_to_camera()
+	queue_redraw()
+
+
+func _sync_to_camera() -> void:
+	if not is_instance_valid(_camera_ref):
+		return
+	var viewport_size := get_viewport_rect().size
+	var zoom := _camera_ref.zoom
+	var safe_zoom := Vector2(maxf(zoom.x, 0.001), maxf(zoom.y, 0.001))
+	var visible_world_size := viewport_size / safe_zoom
+	global_position = _camera_ref.global_position - visible_world_size * 0.5
+	scale = visible_world_size / DESIGN_SIZE
+
 func _process(delta: float) -> void:
 	_clock += delta
 	queue_redraw()
@@ -20,10 +44,10 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	# Camera-locked Red Hook play space behind the live combat actors.
-	draw_rect(Rect2(0, 0, 1280, 475), Color(0.006, 0.012, 0.03))
-	draw_rect(Rect2(0, 0, 1280, 172), Color(0.012, 0.023, 0.055))
-	draw_rect(Rect2(0, 172, 1280, 190), Color(0.018, 0.028, 0.052))
-	draw_rect(Rect2(0, 362, 1280, 113), Color(0.028, 0.035, 0.05))
+	draw_rect(Rect2(0, 0, DESIGN_SIZE.x, 475), Color(0.006, 0.012, 0.03))
+	draw_rect(Rect2(0, 0, DESIGN_SIZE.x, 172), Color(0.012, 0.023, 0.055))
+	draw_rect(Rect2(0, 172, DESIGN_SIZE.x, 190), Color(0.018, 0.028, 0.052))
+	draw_rect(Rect2(0, 362, DESIGN_SIZE.x, 113), Color(0.028, 0.035, 0.05))
 
 	# Distant Brooklyn skyline and dock lights.
 	for i in range(13):
@@ -75,16 +99,16 @@ func _draw() -> void:
 		draw_circle(lamp, 6.0, Color(1.0, 0.82, 0.56, pulse))
 
 	# Wet dock floor, painted safety stripes and water reflections.
-	draw_rect(Rect2(0, 475, 1280, 245), Color(0.015, 0.022, 0.036))
-	draw_line(Vector2(0, 475), Vector2(1280, 475), INK, 8.0)
-	draw_line(Vector2(0, 480), Vector2(1280, 480), Color(0.20, 0.25, 0.33), 2.0)
+	draw_rect(Rect2(0, 475, DESIGN_SIZE.x, 245), Color(0.015, 0.022, 0.036))
+	draw_line(Vector2(0, 475), Vector2(DESIGN_SIZE.x, 475), INK, 8.0)
+	draw_line(Vector2(0, 480), Vector2(DESIGN_SIZE.x, 480), Color(0.20, 0.25, 0.33), 2.0)
 	for x in range(-60, 1370, 150):
 		draw_polygon(PackedVector2Array([
 			Vector2(float(x), 482), Vector2(float(x + 57), 482),
 			Vector2(float(x + 26), 496), Vector2(float(x - 32), 496)
 		]), PackedColorArray([Color(0.95, 0.48, 0.17, 0.56)]))
 	for i in range(24):
-		var x := fposmod(float(i) * 79.0 + _clock * (38.0 + float(i % 3) * 9.0), 1320.0) - 20.0
+		var x := fposmod(float(i) * 79.0 + _clock * (38.0 + float(i % 3) * 9.0), DESIGN_SIZE.x + 40.0) - 20.0
 		var y := 514.0 + float(i % 5) * 34.0
 		var width := 28.0 + float(i % 4) * 18.0
 		draw_line(Vector2(x, y), Vector2(x + width, y + sin(_clock * 2.0 + float(i)) * 2.0), Color(0.23, 0.46, 0.62, 0.20), 2.0)
@@ -95,10 +119,10 @@ func _draw() -> void:
 			var dot_alpha := 0.035 + float((row + col) % 3) * 0.012
 			draw_circle(Vector2(920.0 + float(col) * 18.0, 35.0 + float(row) * 18.0), 1.6, Color(0.66, 0.78, 0.93, dot_alpha))
 	for rain in range(42):
-		var rx := fposmod(float(rain) * 47.0 + _clock * 280.0, 1320.0) - 20.0
+		var rx := fposmod(float(rain) * 47.0 + _clock * 280.0, DESIGN_SIZE.x + 40.0) - 20.0
 		var ry := fposmod(float(rain) * 61.0 + _clock * 365.0, 720.0)
 		draw_line(Vector2(rx, ry), Vector2(rx - 8.0, ry + 23.0), Color(0.61, 0.74, 0.89, 0.17), 1.0)
-	draw_rect(Rect2(10, 10, 1260, 700), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
+	draw_rect(Rect2(10, 10, DESIGN_SIZE.x - 20.0, DESIGN_SIZE.y - 20.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
 	draw_line(Vector2(0, 118), Vector2(1280, 118), Color(0.20, 0.27, 0.38, 0.3), 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(35, 101), "RED HOOK  /  PIER 41", HORIZONTAL_ALIGNMENT_LEFT, 320.0, 19, Color(0.86, 0.91, 0.98, 0.82))
 

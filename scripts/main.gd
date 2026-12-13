@@ -62,6 +62,11 @@ var _bugle_exit_watchdog := 0.0
 var _debug_story_preview: bool = false
 var _debug_return_watchdog := 0.0
 var _debug_frozen_enemies: Array[Node2D] = []
+var _debug_saved_city_events_enabled: bool = false
+var _debug_saved_music_theme := "heroic_city"
+var _debug_boss_preview: bool = false
+var _debug_boss_saved_city_events_enabled: bool = true
+var _debug_boss_saved_symbiote_mode: bool = false
 var _city_events = null
 var _world_event_label: Label
 var _news_headline_label: Label
@@ -73,6 +78,9 @@ var _world_event_timer := 0.0
 var city_reputation := 0
 var _act_two_intro_pending := false
 var _act_two_intro_timer := 0.0
+var _pending_city_story_part := ""
+var _pending_city_story_timer := 0.0
+const CITY_STORY_DELAY_SECONDS := 5.0
 var _act_two_segment_active := false
 var _act_two_return_watchdog := 0.0
 var _act_two_part := ""
@@ -90,6 +98,8 @@ var _venom_boss_bar_fill: ColorRect = null
 var _venom_boss_title_label: Label = null
 var _venom_harbor_backdrop: Node2D = null
 var _venom_frozen_enemies: Array[Node2D] = []
+var _venom_saved_street_art_visible := true
+var _venom_saved_pizza_sign_visible := true
 var _act_two_progress := 0
 var _act_two_events_completed := 0
 var _act_two_frozen_enemies: Array[Node2D] = []
@@ -266,12 +276,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_openworld_debug_panel() -> void:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or _debug_story_preview or _venom_boss_active:
 		return
-	# Developer previews are isolated: never let the delayed campaign intro
-	# resume after leaving F10 and launch a different Act II scene.
-	_act_two_intro_pending = false
-	_act_two_intro_timer = 0.0
+	# F10 is a sandbox overlay. Preserve every pending campaign beat and the
+	# current city-event/music state; Main's timers are paused while previewing.
+	_debug_saved_city_events_enabled = is_instance_valid(_city_events) and bool(_city_events.get("_enabled"))
+	_debug_saved_music_theme = "heroic_city"
+	var sound_node := get_node_or_null("/root/SoundFX")
+	if sound_node != null:
+		var active_theme: Variant = sound_node.get("_current_music")
+		if active_theme is String and not active_theme.is_empty():
+			_debug_saved_music_theme = active_theme
 	_debug_return_watchdog = 0.0
 	_debug_story_preview = true
 	_debug_frozen_enemies.clear()
@@ -302,7 +317,6 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
-
 
 func _clear_boss_arena_backdrops() -> void:
 	# Remove every lingering copy, including nodes left behind by an earlier
@@ -408,7 +422,7 @@ func _restore_interactive_city_state() -> void:
 	if is_instance_valid(_city_events):
 		_city_events.player = player
 		if _open_world_active:
-			_city_events.set_enabled(true)
+			_city_events.set_enabled(_pending_city_story_part.is_empty() and not _debug_story_preview)
 	if is_instance_valid(player):
 		camera.enabled = true
 		camera.make_current()
@@ -472,28 +486,22 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 func _on_debug_preview_boss_requested() -> void:
 	if not _debug_story_preview:
 		return
-	# Stage 56 in the F10 list is the actual Venom boss gate, not a static
-	# backdrop. Close the preview cleanly, restore the city, then start the
-	# same boss encounter used by the campaign.
-	_act_three_started = true
-	_act_three_campaign_complete = false
-	_act_three_events_completed = 0
+	# F10 boss access is a combat sandbox, not an Act III campaign milestone.
+	_debug_boss_preview = true
+	_debug_boss_saved_city_events_enabled = _debug_saved_city_events_enabled
+	_debug_boss_saved_symbiote_mode = is_instance_valid(player) and current_hero_id == "spider_man" and bool(player.get("symbiote_suit"))
 	_on_debug_preview_finished()
 	_start_venom_boss_encounter()
-
 
 func _on_debug_preview_finished() -> void:
 	if not _debug_story_preview:
 		return
 	_debug_story_preview = false
 	_debug_return_watchdog = 0.0
-	_act_two_intro_pending = false
-	_act_two_intro_timer = 0.0
 	var finished_story := _street_story
-	var completed_part := _apply_debug_preview_campaign_progress(finished_story)
 	_street_story = null
 	if is_instance_valid(finished_story):
-		# Detach immediately so it cannot keep drawing or receiving input.
+		# Detach immediately so the preview cannot draw over the city or receive input.
 		finished_story.visible = false
 		finished_story.set_process(false)
 		finished_story.set_process_input(false)
@@ -512,15 +520,15 @@ func _on_debug_preview_finished() -> void:
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
 	if is_instance_valid(_world_event_label):
-		_world_event_label.visible = false
+		_world_event_label.visible = not _pending_city_story_part.is_empty()
 	if is_instance_valid(_news_headline_label):
-		_news_headline_label.visible = false
+		_news_headline_label.visible = _news_headline_timer > 0.0
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	_update_hero_ui()
-	_show_act_two_city_followup(completed_part)
-	SoundFX.set_music_theme("heroic_city")
-
+	if is_instance_valid(_city_events):
+		_city_events.set_enabled(_debug_saved_city_events_enabled and _pending_city_story_part.is_empty())
+	SoundFX.set_music_theme(_debug_saved_music_theme if not _debug_saved_music_theme.is_empty() else "heroic_city")
 
 func _process(delta: float) -> void:
 	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
@@ -533,14 +541,15 @@ func _process(delta: float) -> void:
 			_start_with_hero("iron_man")
 		return
 
-	if _news_headline_timer > 0.0:
-		_news_headline_timer = maxf(0.0, _news_headline_timer - delta)
-		if _news_headline_timer <= 0.0 and is_instance_valid(_news_headline_label):
-			_news_headline_label.visible = false
-	if _world_event_timer > 0.0:
-		_world_event_timer = maxf(0.0, _world_event_timer - delta)
-		if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
-			_world_event_label.visible = false
+	if not _debug_story_preview:
+		if _news_headline_timer > 0.0:
+			_news_headline_timer = maxf(0.0, _news_headline_timer - delta)
+			if _news_headline_timer <= 0.0 and is_instance_valid(_news_headline_label):
+				_news_headline_label.visible = false
+		if _world_event_timer > 0.0:
+			_world_event_timer = maxf(0.0, _world_event_timer - delta)
+			if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
+				_world_event_label.visible = false
 	if _debug_story_preview:
 		var preview_handoff_started := not is_instance_valid(_street_story)
 		if is_instance_valid(_street_story):
@@ -613,6 +622,12 @@ func _process(delta: float) -> void:
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
 			_start_act_two_segment("home")
+	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
+		_pending_city_story_timer = maxf(0.0, _pending_city_story_timer - delta)
+		if _pending_city_story_timer <= 0.0:
+			var queued_part := _pending_city_story_part
+			_pending_city_story_part = ""
+			_start_scheduled_city_story(queued_part)
 	if _act_two_segment_active or _act_three_segment_active:
 		return
 
@@ -627,8 +642,6 @@ func _process(delta: float) -> void:
 		else:
 			target_cam = Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
 		camera.global_position = camera.global_position.lerp(target_cam, clampf(8.0 * delta, 0.0, 1.0))
-		if _venom_boss_active and is_instance_valid(_venom_harbor_backdrop):
-			_venom_harbor_backdrop.global_position = camera.global_position - Vector2(640.0, 360.0)
 
 	if _shake_amount > 0.0:
 		_shake_amount = maxf(0.0, _shake_amount - 38.0 * delta)
@@ -1006,7 +1019,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
+	if _act_two_segment_active or _act_three_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -1037,29 +1050,58 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 		_world_event_label.visible = true
 		_world_event_timer = 7.0
 	wave_label.text = "СВОБОДНЫЙ ГОРОД  •  ДОВЕРИЕ: %d" % city_reputation
-	if _city_events and _city_events.has_method("set_enabled"):
-		if _act_two_progress >= 1:
-			_city_events.set_enabled(true)
+	if not _pending_city_story_part.is_empty():
+		return
 	if _act_two_progress == 1 and _act_two_events_completed + 1 >= 1:
 		_act_two_events_completed += 1
-		_start_act_two_segment("eddie")
+		_queue_city_story_after_delay("eddie")
 	elif _act_two_progress == 2 and _act_two_events_completed + 1 >= 2:
 		_act_two_events_completed += 1
-		_start_act_two_segment("harry")
+		_queue_city_story_after_delay("harry")
 	elif _act_two_progress == 3 and _act_two_events_completed + 1 >= 3:
 		_act_two_events_completed += 1
-		_start_act_two_segment("church")
+		_queue_city_story_after_delay("church")
 	elif _act_two_progress >= 4 and not _act_three_started:
 		_act_two_events_completed += 1
-		_start_act_three_hunt()
+		_queue_city_story_after_delay("act_three_hunt")
 	elif _act_three_started and not _act_three_campaign_complete and not _act_three_segment_active and not _venom_boss_active:
 		_act_three_events_completed += 1
 		if _act_three_events_completed == 1:
-			_start_act_three_segment("trail")
+			_queue_city_story_after_delay("trail")
 		elif _act_three_events_completed == 2:
-			_start_act_three_segment("harbor_intro")
+			_queue_city_story_after_delay("harbor_intro")
 	elif not _act_three_started:
 		_act_two_events_completed += 1
+
+func _queue_city_story_after_delay(part: String) -> void:
+	if part.is_empty() or not _pending_city_story_part.is_empty():
+		return
+	_pending_city_story_part = part
+	_pending_city_story_timer = CITY_STORY_DELAY_SECONDS
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = "ГОРОДСКОЕ СОБЫТИЕ ЗАВЕРШЕНО  •  СЮЖЕТ ЧЕРЕЗ 5 СЕКУНД"
+		_world_event_label.visible = true
+		_world_event_timer = CITY_STORY_DELAY_SECONDS
+
+
+func _start_scheduled_city_story(part: String) -> void:
+	match part:
+		"eddie":
+			_start_act_two_segment("eddie")
+		"harry":
+			_start_act_two_segment("harry")
+		"church":
+			_start_act_two_segment("church")
+		"act_three_hunt":
+			_start_act_three_hunt()
+		"trail":
+			_start_act_three_segment("trail")
+		"harbor_intro":
+			_start_act_three_segment("harbor_intro")
+		_:
+			push_warning("Unknown delayed city story part: %s" % part)
 
 
 func _on_city_event_failed(_title: String) -> void:
@@ -1157,6 +1199,10 @@ func _start_venom_boss_encounter() -> void:
 	_act_three_segment_active = false
 	_restore_act_three_enemies()
 	_venom_boss_active = true
+	_venom_saved_street_art_visible = street_art.visible
+	_venom_saved_pizza_sign_visible = $PizzaSign.visible
+	street_art.visible = false
+	$PizzaSign.visible = false
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
 		_city_events.set_enabled(false)
 	_venom_frozen_enemies.clear()
@@ -1201,7 +1247,7 @@ func _start_venom_boss_encounter() -> void:
 	camera.global_position = player.global_position + Vector2(0.0, -110.0)
 	_venom_harbor_backdrop = VenomHarborBackdropScene.instantiate() as Node2D
 	add_child(_venom_harbor_backdrop)
-	_venom_harbor_backdrop.global_position = camera.global_position - Vector2(640.0, 360.0)
+	_venom_harbor_backdrop.follow_camera(camera)
 
 
 func _create_venom_boss_hud() -> void:
@@ -1272,8 +1318,11 @@ func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
 	_venom_boss_bar_fill = null
 	_venom_boss_title_label = null
 	if is_instance_valid(_venom_harbor_backdrop):
+		_venom_harbor_backdrop.visible = false
 		_venom_harbor_backdrop.queue_free()
 	_venom_harbor_backdrop = null
+	street_art.visible = _venom_saved_street_art_visible
+	$PizzaSign.visible = _venom_saved_pizza_sign_visible
 	_venom_boss = null
 	_restore_venom_frozen_enemies()
 	if is_instance_valid(player):
@@ -1282,10 +1331,17 @@ func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -170.0), "VENOM RETREATED!  +1100", Color(0.42, 0.91, 1.0), false, 1.1)
 	add_child(popup)
+	if _debug_boss_preview:
+		_debug_boss_preview = false
+		if is_instance_valid(player) and current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
+		_restore_interactive_city_state()
+		if is_instance_valid(_city_events):
+			_city_events.set_enabled(_debug_boss_saved_city_events_enabled and _pending_city_story_part.is_empty())
+		SoundFX.set_music_theme(_debug_saved_music_theme if not _debug_saved_music_theme.is_empty() else "heroic_city")
+		return
 	SoundFX.set_music_theme("venom_hunt")
 	_start_act_three_segment("after_harbor")
-
-
 
 func _start_act_two_segment(part: String) -> void:
 	if _act_two_segment_active or not is_instance_valid(player):
