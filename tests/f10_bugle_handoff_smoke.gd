@@ -9,7 +9,7 @@ func _ready() -> void:
 
 
 func _run_test() -> void:
-	# The F10 control must expose and map every entry after "Peter leaves Bugle".
+	# The F10 control must expose and map every entry in the complete story catalogue.
 	var picker_story = StorySequenceScene.instantiate()
 	add_child(picker_story)
 	await get_tree().process_frame
@@ -25,7 +25,7 @@ func _run_test() -> void:
 	if picker_story._debug_stage_picker.get_item_text(38) != "39 · После Bugle / квартира Питера":
 		_fail("The first stage after the Bugle must be present directly below it.")
 		return
-	for index in range(38, 58):
+	for index in range(0, 58):
 		picker_story.open_developer_panel()
 		picker_story._debug_stage_picker.select(index)
 		picker_story._on_debug_jump_pressed()
@@ -146,7 +146,9 @@ func _run_test() -> void:
 		_fail("The scheduled post-Bugle story must open the correct home scene.")
 		return
 
-	print("F10 / BUGLE HANDOFF TEST PASSED: all 58 picker entries, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
+	main.queue_free()
+	await get_tree().process_frame
+	print("F10 / BUGLE HANDOFF TEST PASSED: all 58 picker entries individually selected, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
 	get_tree().quit(0)
 
 
