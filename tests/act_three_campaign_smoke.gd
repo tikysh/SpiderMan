@@ -59,7 +59,7 @@ func _run_test() -> void:
 	var return_click_rooftop := InputEventMouseButton.new()
 	return_click_rooftop.button_index = MOUSE_BUTTON_LEFT
 	return_click_rooftop.pressed = true
-	main._input(return_click_rooftop)
+	main._unhandled_input(return_click_rooftop)
 	await get_tree().process_frame
 	if main._act_three_segment_active or not main.player.visible or not main.player.is_processing():
 		_fail("Finishing the chase chapter should reliably restore Peter and city control.")
@@ -124,7 +124,7 @@ func _run_test() -> void:
 	var return_click_harbor := InputEventMouseButton.new()
 	return_click_harbor.button_index = MOUSE_BUTTON_LEFT
 	return_click_harbor.pressed = true
-	main._input(return_click_harbor)
+	main._unhandled_input(return_click_harbor)
 	await get_tree().process_frame
 	if main._act_three_segment_active or not main.player.visible or main.player.is_dead:
 		_fail("The final debrief should return a live, controllable Peter to the city.")

@@ -226,33 +226,8 @@ func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# Return routing lives in the main controller as a second independent path.
-	# This prevents a broken/covered story GUI button from freezing the open city.
-	var wants_return := false
-	if event is InputEventMouseButton:
-		var mouse_event := event as InputEventMouseButton
-		wants_return = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
-	elif event is InputEventKey:
-		var return_key := event as InputEventKey
-		wants_return = return_key.pressed and not return_key.echo and return_key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]
-	if wants_return and is_instance_valid(_street_story):
-		var story_stage = _street_story.get("_stage")
-		if _debug_story_preview and story_stage in [_street_story.Stage.BUGLE_EXIT, _street_story.Stage.ACT_TWO_CARD, _street_story.Stage.ACT_THREE_CARD, _street_story.Stage.ACT_THREE_SEGMENT_DONE]:
-			_on_debug_preview_finished()
-			get_viewport().set_input_as_handled()
-			return
-		if _first_venom_scene_started and story_stage == _street_story.Stage.BUGLE_EXIT:
-			_on_venom_bugle_story_finished()
-			get_viewport().set_input_as_handled()
-			return
-		elif _act_two_segment_active and story_stage == _street_story.Stage.ACT_TWO_CARD:
-			_on_act_two_segment_finished()
-			get_viewport().set_input_as_handled()
-			return
-		elif _act_three_segment_active and story_stage in [_street_story.Stage.ACT_THREE_CARD, _street_story.Stage.ACT_THREE_SEGMENT_DONE]:
-			_on_act_three_hunt_finished()
-			get_viewport().set_input_as_handled()
-			return
+	# F10 is handled here. Story return input is deliberately left to the
+	# StorySequence Control so its real GUI button and keyboard handler run first.
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
@@ -265,6 +240,24 @@ func _input(event: InputEvent) -> void:
 		elif _open_world_active and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
 			_open_openworld_debug_panel()
 			get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Fallback only after Controls had a chance to process the actual button.
+	# This preserves the Button.pressed signal and prevents _input from eating
+	# the mouse click before Godot's GUI phase.
+	var wants_return := false
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		wants_return = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventKey:
+		var return_key := event as InputEventKey
+		wants_return = return_key.pressed and not return_key.echo and return_key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z, KEY_SPACE]
+	if not wants_return or not is_instance_valid(_street_story):
+		return
+	if _street_story.has_method("_is_returnable_stage") and bool(_street_story.call("_is_returnable_stage")):
+		_street_story.call("_finish_returnable_story")
+		get_viewport().set_input_as_handled()
 
 
 func _open_openworld_debug_panel() -> void:
@@ -305,15 +298,37 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.open_developer_panel()
 
 
-func _restore_city_after_debug_preview() -> void:
-	# Explicitly restore every world-space visual that can be hidden by a boss
-	# arena or story transition. This is safe to call more than once.
+func _clear_boss_arena_backdrops() -> void:
+	# Remove every lingering copy, including nodes left behind by an earlier
+	# interrupted boss handoff. Hide and detach immediately; queue_free alone
+	# leaves the Oscorp drawing visible until the end of the frame.
+	var arenas: Array[Node] = []
 	if is_instance_valid(_boss_arena):
-		_boss_arena.queue_free()
+		arenas.append(_boss_arena)
+	for arena in get_tree().get_nodes_in_group("boss_arena_backdrop"):
+		if is_instance_valid(arena) and not arenas.has(arena):
+			arenas.append(arena)
+	for arena in find_children("BossArena*", "Node2D", true, false):
+		if is_instance_valid(arena) and not arenas.has(arena):
+			arenas.append(arena)
+	for arena in arenas:
+		if not is_instance_valid(arena):
+			continue
+		if arena is CanvasItem:
+			(arena as CanvasItem).visible = false
+		arena.set_process(false)
+		arena.set_physics_process(false)
+		var parent := arena.get_parent()
+		if parent != null:
+			parent.remove_child(arena)
+		arena.queue_free()
 	_boss_arena = null
-	var stale_arena := get_node_or_null("BossArena")
-	if is_instance_valid(stale_arena):
-		stale_arena.queue_free()
+
+
+func _restore_city_after_debug_preview() -> void:
+	# Restore the complete open-world presentation and remove any temporary
+	# Oscorp boss backdrop before player control is returned.
+	_clear_boss_arena_backdrops()
 	if _open_world_active or _boss_completed:
 		street_art.visible = true
 		$PizzaSign.visible = true
@@ -330,8 +345,56 @@ func _restore_city_after_debug_preview() -> void:
 		player.velocity = Vector2.ZERO
 	if is_instance_valid(_city_events):
 		_city_events.player = player
+		if _open_world_active:
+			_city_events.set_enabled(true)
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+
+
+func _apply_debug_preview_campaign_progress(finished_story: Control) -> String:
+	# A completed Act II preview selected through F10 is also a completed
+	# campaign beat. Preserve the same next-event progression as a normal run.
+	if not is_instance_valid(finished_story):
+		return ""
+	if not bool(finished_story.get("_act_two_finished_emitted")):
+		return ""
+	if finished_story.get("_stage") != finished_story.Stage.ACT_TWO_CARD:
+		return ""
+	var completed_part := str(finished_story.get("_act_two_part"))
+	match completed_part:
+		"home":
+			_act_two_progress = maxi(_act_two_progress, 1)
+			if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(true)
+		"eddie":
+			_act_two_progress = maxi(_act_two_progress, 2)
+			_act_two_events_completed = maxi(_act_two_events_completed, 1)
+			if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(true)
+		"harry":
+			_act_two_progress = maxi(_act_two_progress, 3)
+			_act_two_events_completed = maxi(_act_two_events_completed, 2)
+			if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(true)
+		"church", "":
+			_act_two_progress = maxi(_act_two_progress, 4)
+			_act_two_events_completed = maxi(_act_two_events_completed, 3)
+			if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(false)
+	return completed_part
+
+
+func _show_act_two_city_followup(completed_part: String) -> void:
+	if not is_instance_valid(_world_event_label):
+		return
+	if completed_part == "harry":
+		_world_event_label.text = "СЛЕДУЮЩАЯ СЮЖЕТНАЯ ГЛАВА — СТАРАЯ ЦЕРКОВЬ. ЗАВЕРШИ ГОРОДСКОЕ СОБЫТИЕ."
+	elif completed_part == "church":
+		_world_event_label.text = "ПИТЕР ОСВОБОДИЛСЯ ОТ СИМБИОТА. СЛЕДУЮЩИЙ СЮЖЕТНЫЙ СЛЕД ЖДЁТ В ГОРОДЕ."
+	else:
+		return
+	_world_event_label.visible = true
+	_world_event_timer = 8.0
 
 
 func _on_debug_preview_finished() -> void:
@@ -342,9 +405,13 @@ func _on_debug_preview_finished() -> void:
 	_act_two_intro_pending = false
 	_act_two_intro_timer = 0.0
 	var finished_story := _street_story
+	var completed_part := _apply_debug_preview_campaign_progress(finished_story)
 	_street_story = null
 	if is_instance_valid(finished_story):
-		# Detach immediately so it cannot keep drawing or receiving F10 after return.
+		# Detach immediately so it cannot keep drawing or receiving input.
+		finished_story.visible = false
+		finished_story.set_process(false)
+		finished_story.set_process_input(false)
 		if finished_story.get_parent():
 			finished_story.get_parent().remove_child(finished_story)
 		finished_story.queue_free()
@@ -366,7 +433,7 @@ func _on_debug_preview_finished() -> void:
 	wave_label.text = "NEW YORK  •  СВОБОДНЫЙ ГОРОД"
 	controls_hint.text = "A/D: Бег | Space: Прыжок | K/ПКМ (удерж.): КАЧАТЬСЯ НА ПАУТИНЕ | Отпустить: ОТЦЕПИТЬСЯ | C: РЫВОК | J: УДАР | V: ЩУПАЛЬЦЕ | B: ЩИТ"
 	_update_hero_ui()
-	# Restore the normal city soundtrack after the story-only F10 preview.
+	_show_act_two_city_followup(completed_part)
 	SoundFX.set_music_theme("heroic_city")
 
 
@@ -620,10 +687,10 @@ func _start_boss_encounter() -> void:
 	player.velocity = Vector2.ZERO
 	player.facing = 1
 
-	if is_instance_valid(_boss_arena):
-		_boss_arena.queue_free()
+	_clear_boss_arena_backdrops()
 	_boss_arena = BossArenaScene.instantiate() as Node2D
 	_boss_arena.name = "BossArena"
+	_boss_arena.add_to_group("boss_arena_backdrop")
 	add_child(_boss_arena)
 
 	_boss = DoctorOctopusScene.instantiate()
@@ -692,11 +759,8 @@ func _on_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
 func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	_boss_active = false
 	_boss_completed = true
-	if is_instance_valid(_boss_arena):
-		_boss_arena.queue_free()
-	_boss_arena = null
-	# The Oscorp arena is a separate world-space backdrop. It must not remain
-	# above the city after the boss encounter, including during later F10 tests.
+	_clear_boss_arena_backdrops()
+	# Restore the regular city layer immediately after the Oscorp encounter.
 	street_art.visible = true
 	$PizzaSign.visible = true
 	$TaxiPlatform.visible = true
@@ -1178,8 +1242,12 @@ func _start_act_two_segment(part: String) -> void:
 func _on_act_two_segment_finished() -> void:
 	if not _act_two_segment_active:
 		return
+	var completed_part := _act_two_part
 	_act_two_return_watchdog = 0.0
 	if is_instance_valid(_street_story):
+		_street_story.visible = false
+		_street_story.set_process(false)
+		_street_story.set_process_input(false)
 		_street_story.queue_free()
 	_street_story = null
 	for enemy in _act_two_frozen_enemies:
@@ -1218,6 +1286,7 @@ func _on_act_two_segment_finished() -> void:
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 	_update_hero_ui()
+	_show_act_two_city_followup(completed_part)
 
 
 func _finish_gang_encounter() -> void:

@@ -23,12 +23,13 @@ func _run_test() -> void:
 	var bugle_story = StorySequenceScene.instantiate()
 	main.hud_layer.add_child(bugle_story)
 	main._street_story = bugle_story
+	bugle_story.venom_bugle_story_finished.connect(main._on_venom_bugle_story_finished)
 	bugle_story.start_venom_bugle_story()
 	bugle_story._enter_stage(bugle_story.Stage.BUGLE_EXIT)
 	var bugle_click := InputEventMouseButton.new()
 	bugle_click.button_index = MOUSE_BUTTON_LEFT
 	bugle_click.pressed = true
-	main._input(bugle_click)
+	main._unhandled_input(bugle_click)
 	if main._first_venom_scene_started or not main._first_venom_scene_done:
 		_fail("The Daily Bugle handoff should close the story session exactly once.")
 		return
@@ -63,13 +64,16 @@ func _run_test() -> void:
 	var debug_return_click := InputEventMouseButton.new()
 	debug_return_click.button_index = MOUSE_BUTTON_LEFT
 	debug_return_click.pressed = true
-	main._input(debug_return_click)
+	main._unhandled_input(debug_return_click)
 	await get_tree().process_frame
 	if main._debug_story_preview or is_instance_valid(main._street_story) or not main.player.visible or not main.player.is_processing_input():
 		_fail("Any click on the F10 story return card must return to the controllable city.")
 		return
 	if main._act_two_intro_pending:
 		_fail("Returning from the F10 preview must not resume a stale automatic Act II intro.")
+		return
+	if main._act_two_progress != 3 or main._act_two_events_completed < 2 or not main._city_events._enabled:
+		_fail("Completing Harry through F10 must advance Act II to the next city-event gate.")
 		return
 	if not main.street_art.visible or not main.get_node("PizzaSign").visible:
 		_fail("Returning from an F10 story preview must restore the city background and street props.")
@@ -95,6 +99,9 @@ func _run_test() -> void:
 	main.get_node("PizzaSign").visible = false
 	main._open_openworld_debug_panel()
 	main._on_debug_preview_finished()
+	if arena_instance.get_parent() != null or arena_instance.visible:
+		_fail("The Oscorp arena must be hidden and detached immediately, not one frame later.")
+		return
 	await get_tree().process_frame
 	if is_instance_valid(main._boss_arena) or is_instance_valid(main.get_node_or_null("BossArena")) or not main.street_art.visible:
 		_fail("Returning from the story preview must remove the Oscorp backdrop and reveal the city.")
@@ -129,7 +136,7 @@ func _run_test() -> void:
 	var harry_click := InputEventMouseButton.new()
 	harry_click.button_index = MOUSE_BUTTON_LEFT
 	harry_click.pressed = true
-	main._input(harry_click)
+	main._unhandled_input(harry_click)
 	await get_tree().process_frame
 	if main._act_two_segment_active or not main.player.visible or not main.player.is_processing_input():
 		_fail("The Peter/Harry return action must restore controllable Peter.")
@@ -175,7 +182,22 @@ func _run_test() -> void:
 	if not main._city_events._enabled:
 		_fail("The Act III watchdog must restore free-city events.")
 		return
-	print("CITY RETURN RECOVERY TEST PASSED: Daily Bugle city-event reactivation and Act III missed-signal watchdog.")
+
+	# A completed Harry chapter should not strand the campaign in an empty city:
+	# the next completed city event must launch the old-church chapter.
+	main._act_two_progress = 3
+	main._act_two_events_completed = 2
+	main._act_three_started = false
+	main._act_three_campaign_complete = false
+	main._act_three_events_completed = 0
+	main._on_city_event_completed("TEST: NEXT CITY CLUE", 100, "TEST HEADLINE")
+	if not main._act_two_segment_active or main._act_two_part != "church":
+		_fail("The next city event after Harry must start the Act II church chapter.")
+		return
+	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_TWO_CHURCH:
+		_fail("The next story after Harry must open on the old-church sequence, not repeat the city.")
+		return
+	print("CITY RETURN RECOVERY TEST PASSED: clickable return routing, F10 campaign progress, Oscorp backdrop cleanup, Harry-to-church handoff and Act III watchdog.")
 	get_tree().quit(0)
 
 
