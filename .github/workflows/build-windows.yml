@@ -89,6 +89,9 @@ jobs:
       - name: Test Act V Shocker Campaign
         run: timeout 60s godot --headless --path . res://tests/act_five_campaign_smoke.tscn
 
+      - name: Test Act VI First Story Part
+        run: timeout 60s godot --headless --path . res://tests/act_six_part_one_smoke.tscn
+
       - name: Test F10 Overlay Over Live Campaign
         run: timeout 60s godot --headless --path . res://tests/f10_campaign_overlay_smoke.tscn
 

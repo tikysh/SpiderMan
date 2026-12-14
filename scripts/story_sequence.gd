@@ -13,6 +13,7 @@ signal act_five_story_finished
 signal act_five_boss_requested
 signal act_five_choice_recorded(choice: String)
 signal vibro_emitter_collected
+signal act_six_story_finished
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,

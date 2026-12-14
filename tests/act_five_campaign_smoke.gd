@@ -263,8 +263,8 @@ func _run_test() -> void:
 	var saved_complete: bool = main._act_five_campaign_complete
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 78:
-		_fail("The live-city F10 panel should expose all 78 stages after Act V.")
+	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 86:
+		_fail("The live-city F10 panel should expose all 86 story stages after Act V.")
 		return
 	preview._debug_stage_picker.select(preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_FIVE_SHOCKER_GATE))
 	preview._on_debug_jump_pressed()
@@ -309,9 +309,36 @@ func _run_test() -> void:
 		_fail("Leaving an Act V stage must restore the live city and the hero.")
 		return
 
+	# Start Act VI, then verify F10 can leave its live story without losing the city.
+	main._act_six_intro_pending = true
+	main._act_six_intro_timer = 0.01
+	main._process(0.02)
+	await get_tree().process_frame
+	if not main._act_six_segment_active or main._street_story._stage != main._street_story.Stage.ACT_SIX_ROOFTOP:
+		_fail("Act V's completed campaign should open the new Act VI rooftop story.")
+		return
+	main._open_openworld_debug_panel()
+	if main._debug_paused_kind != "act_six":
+		_fail("F10 should recognize and pause the live Act VI campaign owner.")
+		return
+	preview = main._street_story
+	preview._debug_stage_picker.select(preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SIX_ARCHIVE))
+	preview._on_debug_jump_pressed()
+	await get_tree().process_frame
+	if not main._debug_story_preview:
+		_fail("F10 should allow isolated Act VI stage preview while the live city is paused.")
+		return
+	main._input(f10_exit)
+	await get_tree().process_frame
+	if main._act_six_segment_active or not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or not main._city_events._enabled:
+		_fail("F10 must restore the same live city after an Act VI interruption.")
+		return
+	if main._act_five_choice != "help" or not main._vibro_emitter_collected:
+		_fail("F10 must preserve the Act V branch choice and the collected vibro-emitter.")
+		return
 	main.queue_free()
 	await get_tree().process_frame
-	print("ACT V CAMPAIGN TEST PASSED: city-event trigger, vibration raids with webbed emitter pickup, persistent Act V route choice, clue investigation, Shocker encounter, consequences/epilogue, city restoration and F10 sandboxes.")
+	print("ACT V CAMPAIGN TEST PASSED: branch choice, webbed emitter pickup, Shocker encounter, Act VI handoff and F10 live-city recovery.")
 	get_tree().quit(0)
 
 
