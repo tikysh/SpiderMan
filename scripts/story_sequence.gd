@@ -432,7 +432,7 @@ const ACT_FIVE_RAIDS_LINES := [
 	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Слышу. Уши режет."},
 	{"speaker":"БАНДИТ","text":"Он сказал... он сказал, что этого хватит даже на тебя."},
 	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Кто сказал?"},
-	{"speaker":"БАНДИТ","text":"Шульц. Герман Шульц. Он собирает перчатки из старых вибраторов."},
+	{"speaker":"БАНДИТ","text":"Шульц. Герман Шульц. Он собирает перчатки из старых военных виброизлучателей."},
 	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Шульц... Надо проверить, где он берёт детали."}
 ]
 
@@ -4929,11 +4929,120 @@ func _draw_act_five_frame(caption: String) -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(890.0, 83.0), caption, HORIZONTAL_ALIGNMENT_RIGHT, 350.0, 14, Color(0.96, 0.88, 0.66))
 
 
-func _draw_act_five_city_night(warm: float = 0.0) -> void:
-	var top := Color(0.05, 0.07, 0.16).lerp(Color(0.16, 0.18, 0.36), warm)
-	var bottom := Color(0.16, 0.12, 0.24).lerp(Color(0.72, 0.42, 0.30), warm)
-	_draw_city_backdrop(top, bottom)
+func _draw_act_five_city_night(time_phase: float = 0.55) -> void:
+	var phase := clampf(time_phase, 0.0, 1.0)
+	var night_in := clampf(phase / 0.42, 0.0, 1.0)
+	var dawn := clampf((phase - 0.78) / 0.22, 0.0, 1.0)
+	var night := night_in * (1.0 - dawn)
+	var sky_top := Color(0.20, 0.29, 0.46).lerp(Color(0.012, 0.020, 0.052), night_in).lerp(Color(0.18, 0.20, 0.33), dawn)
+	var sky_bottom := Color(0.88, 0.48, 0.30).lerp(Color(0.075, 0.095, 0.18), night_in).lerp(Color(0.78, 0.43, 0.35), dawn)
+	_draw_city_backdrop(sky_top, sky_bottom)
+	var cloud_alpha := 0.14 * (1.0 - night_in) + 0.10 * night + 0.13 * dawn
+	var cloud_color := Color(0.70, 0.79, 0.91, cloud_alpha)
+	for cloud in range(5):
+		var cx := fposmod(float(cloud) * 292.0 + _clock * (4.0 + float(cloud % 2)), 1500.0) - 100.0
+		var cy := 106.0 + float((cloud * 31) % 98)
+		draw_circle(Vector2(cx, cy), 31.0, cloud_color)
+		draw_circle(Vector2(cx + 31.0, cy - 7.0), 26.0, cloud_color)
+		draw_circle(Vector2(cx + 59.0, cy + 2.0), 28.0, cloud_color)
+	var stars_alpha := clampf((night_in - 0.35) / 0.55, 0.0, 1.0) * (1.0 - dawn * 0.90)
+	for star in range(34):
+		var sx := fposmod(float(star) * 197.0 + 29.0, 1270.0)
+		var sy := 32.0 + fposmod(float(star) * 59.0, 240.0)
+		var flicker := 0.6 + 0.4 * sin(_clock * 1.5 + float(star))
+		draw_circle(Vector2(sx, sy), 1.0 + flicker * 0.6, Color(0.86, 0.93, 1.0, stars_alpha * flicker))
+	if night_in > 0.28 and dawn < 0.95:
+		var moon := Vector2(1050.0 - phase * 260.0, 150.0)
+		draw_circle(moon, 48.0, Color(0.72, 0.82, 1.0, 0.045 * night))
+		draw_circle(moon, 23.0, Color(0.86, 0.90, 0.98, 0.88 * night))
+		draw_circle(moon + Vector2(9.0, -5.0), 20.0, sky_top)
+	var lamp_power := clampf(night * 1.35, 0.0, 1.0)
+	for lamp_x in [145.0, 640.0, 1115.0]:
+		draw_line(Vector2(lamp_x, 560.0), Vector2(lamp_x, 338.0), Color(0.035, 0.045, 0.065), 7.0)
+		draw_line(Vector2(lamp_x, 338.0), Vector2(lamp_x + 25.0, 333.0), Color(0.035, 0.045, 0.065), 5.0)
+		draw_circle(Vector2(lamp_x + 25.0, 333.0), 6.0, Color(1.0, 0.84, 0.49, 0.88 * lamp_power))
+		var pool := PackedVector2Array([Vector2(lamp_x + 25.0, 338.0), Vector2(lamp_x - 75.0, 580.0), Vector2(lamp_x + 120.0, 580.0)])
+		draw_polygon(pool, PackedColorArray([Color(1.0, 0.82, 0.42, 0.12 * lamp_power), Color(1.0, 0.82, 0.42, 0.01 * lamp_power), Color(1.0, 0.82, 0.42, 0.01 * lamp_power)]))
+	var sidewalk := Color(0.34, 0.36, 0.41).lerp(Color(0.10, 0.12, 0.16), night)
+	var asphalt := Color(0.19, 0.21, 0.25).lerp(Color(0.045, 0.057, 0.08), night)
+	draw_rect(Rect2(0.0, 540.0, 1280.0, 32.0), sidewalk)
+	for seam in range(14):
+		var seam_x := float(seam) * 102.0 + 22.0
+		draw_line(Vector2(seam_x, 542.0), Vector2(seam_x + 4.0, 569.0), Color(0.04, 0.05, 0.07, 0.52), 2.0)
+		if seam % 3 == 1:
+			draw_line(Vector2(seam_x + 7.0, 560.0), Vector2(seam_x + 36.0, 560.0), Color(0.56, 0.59, 0.64, 0.22), 1.5)
+	draw_rect(Rect2(0.0, 571.0, 1280.0, 8.0), Color(0.44, 0.47, 0.53).lerp(Color(0.17, 0.19, 0.24), night))
+	draw_line(Vector2(0.0, 571.0), Vector2(1280.0, 571.0), Color(0.02, 0.025, 0.04), 3.0)
+	draw_line(Vector2(0.0, 579.0), Vector2(1280.0, 579.0), Color(0.015, 0.02, 0.032), 2.0)
+	draw_rect(Rect2(0.0, 579.0, 1280.0, 141.0), asphalt)
+	for road_band in range(5):
+		var road_y := 594.0 + float(road_band) * 27.0
+		draw_line(Vector2(0.0, road_y), Vector2(1280.0, road_y + 2.0), Color(0.33, 0.40, 0.50, 0.045), 2.0)
+	for crack in range(12):
+		var crack_x := float((crack * 113 + 37) % 1240)
+		var crack_y := 599.0 + float((crack * 29) % 94)
+		draw_polyline(PackedVector2Array([Vector2(crack_x, crack_y), Vector2(crack_x + 11.0, crack_y - 3.0), Vector2(crack_x + 20.0, crack_y + 2.0), Vector2(crack_x + 30.0, crack_y - 1.0)]), Color(0.012, 0.018, 0.028, 0.70), 2.0)
+	for drain_x in [350.0, 1000.0]:
+		draw_arc(Vector2(drain_x, 632.0), 19.0, 0.0, TAU, 28, Color(0.025, 0.035, 0.05), 5.0)
+		draw_arc(Vector2(drain_x, 632.0), 14.0, 0.0, TAU, 24, Color(0.40, 0.45, 0.52, 0.38), 2.0)
+	for puddle_x in [205.0, 742.0, 1160.0]:
+		draw_line(Vector2(puddle_x - 30.0, 651.0), Vector2(puddle_x + 30.0, 651.0), Color(0.56, 0.78, 0.96, 0.13 + lamp_power * 0.20), 3.0)
+		draw_line(Vector2(puddle_x - 18.0, 655.0), Vector2(puddle_x + 18.0, 655.0), Color(0.50, 0.72, 0.95, 0.08 + lamp_power * 0.12), 2.0)
+	for stripe in range(8):
+		var stripe_x := float(stripe) * 170.0 + 28.0
+		draw_rect(Rect2(stripe_x, 688.0, 78.0, 7.0), Color(0.78, 0.64, 0.28, 0.54).lerp(Color(0.28, 0.30, 0.34, 0.44), night))
 
+
+func _draw_act_five_bandit(position: Vector2, scale: float = 1.0, variant: int = 0, armed: bool = false) -> void:
+	var ink := Color(0.004, 0.007, 0.014)
+	var jacket := Color(0.12, 0.17, 0.19) if variant == 0 else Color(0.24, 0.105, 0.11)
+	var trousers := Color(0.055, 0.075, 0.105) if variant == 0 else Color(0.16, 0.14, 0.12)
+	draw_set_transform(position, 0.0, Vector2(scale, scale))
+	draw_line(Vector2(-9.0, -43.0), Vector2(-14.0, -22.0), trousers, 12.0)
+	draw_line(Vector2(-14.0, -22.0), Vector2(-17.0, -2.0), trousers, 9.0)
+	draw_line(Vector2(9.0, -43.0), Vector2(14.0, -22.0), trousers, 12.0)
+	draw_line(Vector2(14.0, -22.0), Vector2(17.0, -2.0), trousers, 9.0)
+	draw_rect(Rect2(-23.0, -5.0, 18.0, 7.0), ink)
+	draw_rect(Rect2(7.0, -5.0, 18.0, 7.0), ink)
+	var body := PackedVector2Array([Vector2(-24.0, -103.0), Vector2(24.0, -103.0), Vector2(30.0, -78.0), Vector2(23.0, -43.0), Vector2(-23.0, -43.0), Vector2(-30.0, -78.0)])
+	draw_polygon(body, PackedColorArray([jacket]))
+	draw_polyline(PackedVector2Array([body[0], body[1], body[2], body[3], body[4], body[5], body[0]]), ink, 3.0)
+	draw_line(Vector2(-22.0, -93.0), Vector2(-41.0, -71.0), jacket, 13.0)
+	draw_line(Vector2(-41.0, -71.0), Vector2(-34.0, -58.0), Color(0.42, 0.30, 0.24), 9.0)
+	draw_line(Vector2(22.0, -93.0), Vector2(40.0, -78.0), jacket.lightened(0.2), 13.0)
+	draw_line(Vector2(40.0, -78.0), Vector2(47.0, -64.0), Color(0.42, 0.30, 0.24), 9.0)
+	draw_circle(Vector2(0.0, -116.0), 21.0, jacket.darkened(0.35))
+	draw_circle(Vector2(0.0, -115.0), 13.0, Color(0.40, 0.29, 0.23))
+	draw_rect(Rect2(-14.0, -119.0, 28.0, 12.0), Color(0.07, 0.08, 0.09))
+	draw_line(Vector2(-8.0, -121.0), Vector2(-2.0, -121.0), Color(0.88, 0.92, 0.95), 2.0)
+	draw_line(Vector2(3.0, -121.0), Vector2(9.0, -121.0), Color(0.88, 0.92, 0.95), 2.0)
+	if armed:
+		draw_rect(Rect2(28.0, -81.0, 32.0, 21.0), Color(0.28, 0.31, 0.36))
+		draw_rect(Rect2(28.0, -81.0, 32.0, 21.0), ink, false, 2.4)
+		for coil in range(3):
+			draw_line(Vector2(31.0, -77.0 + float(coil) * 6.0), Vector2(56.0, -77.0 + float(coil) * 6.0), Color(0.72, 0.46, 0.18), 2.0)
+		var glow := 0.55 + 0.35 * sin(_clock * 9.0)
+		draw_circle(Vector2(58.0, -70.0), 9.0, Color(0.08, 0.18, 0.24))
+		draw_arc(Vector2(58.0, -70.0), 18.0 + glow * 2.0, 0.0, TAU, 22, Color(0.60, 0.95, 1.0, 0.75), 2.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_act_five_clue(position: Vector2, index: int, found: bool) -> void:
+	var center := position + Vector2(0.0, -14.0)
+	var glow := Color(0.38, 0.94, 1.0) if found else Color(1.0, 0.68, 0.24)
+	draw_circle(center, 37.0 + sin(_clock * 5.0 + float(index)) * 3.0, Color(glow.r, glow.g, glow.b, 0.06))
+	if index == 0:
+		draw_polygon(PackedVector2Array([center + Vector2(-24.0, 10.0), center + Vector2(-18.0, -12.0), center + Vector2(14.0, -18.0), center + Vector2(25.0, 5.0), center + Vector2(14.0, 18.0)]), PackedColorArray([Color(0.12, 0.15, 0.19)]))
+		draw_line(center + Vector2(-12.0, -5.0), center + Vector2(15.0, 4.0), glow, 3.0)
+	elif index == 1:
+		draw_circle(center, 17.0, Color(0.10, 0.13, 0.17))
+		draw_circle(center, 9.0, Color(0.03, 0.05, 0.08))
+		draw_arc(center, 25.0, 0.0, TAU, 28, glow, 4.0)
+	else:
+		draw_rect(Rect2(center + Vector2(-27.0, -13.0), Vector2(54.0, 28.0)), Color(0.23, 0.25, 0.25))
+		draw_rect(Rect2(center + Vector2(-27.0, -13.0), Vector2(54.0, 28.0)), Color(0.02, 0.03, 0.04), false, 2.0)
+		draw_string(ThemeDB.fallback_font, center + Vector2(-12.0, 5.0), "K-7", HORIZONTAL_ALIGNMENT_LEFT, 26.0, 11, Color(0.85, 0.91, 0.94))
+	draw_arc(center, 32.0, 0.0, TAU, 24, glow, 2.5 if not found else 4.0)
 
 func _draw_shocker_person(position: Vector2, scale: float = 1.0, charging: bool = false, fallen: bool = false) -> void:
 	# Compact story version of Herman Schultz: same look as the boss, own proportions.
@@ -4984,7 +5093,7 @@ func _draw_shocker_person(position: Vector2, scale: float = 1.0, charging: bool 
 
 
 func _draw_act_five_patrol() -> void:
-	_draw_act_five_city_night(0.15)
+	_draw_act_five_city_night(0.18)
 	_draw_spider_person(Vector2(470.0, 578.0), 1.0, false, false, false, false)
 	_draw_harry(Vector2(770.0, 578.0), 1.0)
 	draw_rect(Rect2(392.0, 104.0, 496.0, 58.0), Color(0.012, 0.026, 0.050, 0.84))
@@ -4994,23 +5103,16 @@ func _draw_act_five_patrol() -> void:
 
 
 func _draw_act_five_raids() -> void:
-	_draw_act_five_city_night(0.1)
-	for side in [0.0, 1.0]:
-		var gx: float = 1000.0 + float(side) * 82.0
-		draw_line(Vector2(gx - 14.0, 700.0), Vector2(gx - 8.0, 604.0), Color(0.10, 0.12, 0.16), 20.0)
-		draw_line(Vector2(gx + 14.0, 700.0), Vector2(gx + 8.0, 604.0), Color(0.10, 0.12, 0.16), 20.0)
-		draw_circle(Vector2(gx, 580.0), 22.0, Color(0.12, 0.14, 0.19))
-		draw_circle(Vector2(gx, 566.0), 14.0, Color(0.16, 0.18, 0.24))
-		draw_rect(Rect2(gx - 18.0, 618.0, 36.0, 12.0), Color(0.74, 0.43, 0.16))
-		draw_circle(Vector2(gx - 22.0, 624.0), 8.0, Color(0.5, 0.94, 1.0, 0.28 + 0.2 * sin(_clock * 9.0 + side)))
+	_draw_act_five_city_night(0.28)
+	_draw_act_five_bandit(Vector2(1000.0, 578.0), 1.04, 0, true)
+	_draw_act_five_bandit(Vector2(1124.0, 578.0), 0.92, 1, false)
 	_draw_spider_person(Vector2(_vibe_player_x, 578.0), 1.0, false, false, false, false)
 	if _vibe_pulse_timer > 0.0:
 		var travel := 1.0 - clampf(_vibe_pulse_timer / 0.75, 0.0, 1.0)
-		var bx := lerpf(1000.0, _vibe_player_x, travel)
-		draw_line(Vector2(bx + 60.0, 560.0), Vector2(bx, 560.0), Color(0.5, 0.94, 1.0, 0.5), 8.0)
-		draw_circle(Vector2(bx, 560.0), 20.0, Color(0.5, 0.94, 1.0, 0.32))
-		draw_arc(Vector2(bx, 560.0), 32.0 + sin(_clock * 30.0) * 4.0, 0.0, TAU, 28, Color(0.86, 0.99, 1.0, 0.9), 4.0)
-		draw_arc(Vector2(_vibe_player_x, 578.0), 52.0, 0.0, TAU, 30, Color(1.0, 0.34, 0.24, 0.5), 3.0)
+		var pulse_x := lerpf(1000.0, _vibe_player_x, travel)
+		draw_line(Vector2(pulse_x + 60.0, 560.0), Vector2(pulse_x, 560.0), Color(0.5, 0.94, 1.0, 0.55), 8.0)
+		draw_circle(Vector2(pulse_x, 560.0), 20.0, Color(0.5, 0.94, 1.0, 0.32))
+		draw_arc(Vector2(pulse_x, 560.0), 32.0 + sin(_clock * 30.0) * 4.0, 0.0, TAU, 28, Color(0.86, 0.99, 1.0, 0.9), 4.0)
 	for i in range(3):
 		draw_circle(Vector2(1130.0 - float(i) * 34.0, 150.0), 10.0, Color(0.5, 0.94, 1.0, 0.85) if i < _vibe_dodges else Color(0.24, 0.36, 0.42, 0.9))
 	if _vibe_feedback_timer > 0.0:
@@ -5019,18 +5121,10 @@ func _draw_act_five_raids() -> void:
 
 
 func _draw_act_five_investigation() -> void:
-	_draw_act_five_city_night(0.08)
-	var spots := [280.0, 640.0, 1000.0]
+	_draw_act_five_city_night(0.40)
+	var clue_spots := [280.0, 640.0, 1000.0]
 	for i in range(3):
-		var x: float = spots[i]
-		var found := i < _clue_found
-		var col := Color(0.32, 0.92, 1.0) if found else Color(1.0, 0.72, 0.24)
-		draw_rect(Rect2(x - 26.0, 548.0, 52.0, 32.0), Color(col.r, col.g, col.b, 0.18))
-		draw_arc(Vector2(x, 564.0), 22.0 + (0.0 if found else sin(_clock * 5.0 + float(i)) * 3.0), 0.0, TAU, 26, Color(col.r, col.g, col.b, 0.85), 3.0)
-		draw_line(Vector2(x, 520.0), Vector2(x, 548.0), Color(col.r, col.g, col.b, 0.65), 3.0)
-		if found:
-			draw_line(Vector2(x - 8.0, 564.0), Vector2(x - 1.0, 570.0), Color(0.9, 1.0, 1.0), 4.0)
-			draw_line(Vector2(x - 1.0, 570.0), Vector2(x + 10.0, 556.0), Color(0.9, 1.0, 1.0), 4.0)
+		_draw_act_five_clue(Vector2(clue_spots[i], 578.0), i, i < _clue_found)
 	_draw_spider_person(Vector2(_clue_player_x, 578.0), 1.0, false, false, false, false)
 	if _clue_feedback_timer > 0.0:
 		draw_string(ThemeDB.fallback_font, Vector2(330.0, 186.0), _clue_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 18, Color(0.94, 0.97, 1.0))
@@ -5038,7 +5132,7 @@ func _draw_act_five_investigation() -> void:
 
 
 func _draw_act_five_meeting() -> void:
-	_draw_act_five_city_night(0.05)
+	_draw_act_five_city_night(0.55)
 	_draw_shocker_person(Vector2(940.0, 578.0), 1.0, true, false)
 	_draw_spider_person(Vector2(_shock_player_x, 578.0), 1.0, false, false, false, false)
 	for i in range(3):
@@ -5049,7 +5143,7 @@ func _draw_act_five_meeting() -> void:
 
 
 func _draw_act_five_mistake() -> void:
-	_draw_act_five_city_night(0.05)
+	_draw_act_five_city_night(0.55)
 	for beam in range(4):
 		var bx := 90.0 + float(beam) * 92.0
 		draw_line(Vector2(bx, 576.0), Vector2(bx + 54.0 + float(beam) * 12.0, 486.0), Color(0.34, 0.26, 0.18), 9.0)
@@ -5074,8 +5168,14 @@ func _draw_act_five_mistake() -> void:
 
 
 func _draw_act_five_preparation() -> void:
-	_draw_act_three_hunt_backdrop()
-	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.006, 0.010, 0.026, 0.30))
+	_draw_act_five_city_night(0.72)
+	for tower in range(5):
+		var tx := 180.0 + float(tower) * 240.0
+		draw_line(Vector2(tx, 230.0), Vector2(tx - 40.0, 536.0), Color(0.12, 0.16, 0.22), 6.0)
+		draw_line(Vector2(tx, 230.0), Vector2(tx + 40.0, 536.0), Color(0.12, 0.16, 0.22), 6.0)
+		draw_line(Vector2(tx - 40.0, 330.0), Vector2(tx + 40.0, 330.0), Color(0.20, 0.24, 0.30), 4.0)
+		if tower < 4:
+			draw_line(Vector2(tx + 40.0, 330.0), Vector2(tx + 200.0, 334.0), Color(0.12, 0.18, 0.25), 2.0)
 	_draw_spider_person(Vector2(360.0, 578.0), 1.0, false, false, false, false)
 	_draw_harry(Vector2(660.0, 578.0), 1.0)
 	draw_rect(Rect2(300.0, 120.0, 500.0, 66.0), Color(0.012, 0.024, 0.048, 0.88))
@@ -5088,16 +5188,16 @@ func _draw_act_five_preparation() -> void:
 
 
 func _draw_act_five_gate() -> void:
-	_draw_city_backdrop(Color(0.03, 0.04, 0.10), Color(0.20, 0.12, 0.20))
+	_draw_act_five_city_night(0.78)
 	for tower in range(5):
 		var tx := 180.0 + float(tower) * 240.0
 		draw_line(Vector2(tx, 200.0), Vector2(tx - 40.0, 578.0), Color(0.16, 0.18, 0.24), 6.0)
 		draw_line(Vector2(tx, 200.0), Vector2(tx + 40.0, 578.0), Color(0.16, 0.18, 0.24), 6.0)
 		draw_line(Vector2(tx - 40.0, 330.0), Vector2(tx + 40.0, 330.0), Color(0.20, 0.22, 0.28), 4.0)
 		for arc in range(2):
-			var phase := fposmod(_clock * 2.2 + float(tower) * 0.7 + float(arc) * 0.4, 3.0)
-			if phase < 0.4:
-				draw_polyline(PackedVector2Array([Vector2(tx - 30.0, 240.0), Vector2(tx - 6.0, 262.0), Vector2(tx + 8.0, 246.0), Vector2(tx + 30.0, 272.0)]), Color(0.82, 0.99, 1.0, 0.8 * (1.0 - phase / 0.4)), 3.0)
+			var pulse_phase := fposmod(_clock * 2.2 + float(tower) * 0.7 + float(arc) * 0.4, 3.0)
+			if pulse_phase < 0.4:
+				draw_polyline(PackedVector2Array([Vector2(tx - 30.0, 240.0), Vector2(tx - 6.0, 262.0), Vector2(tx + 8.0, 246.0), Vector2(tx + 30.0, 272.0)]), Color(0.82, 0.99, 1.0, 0.8 * (1.0 - pulse_phase / 0.4)), 3.0)
 	_draw_shocker_person(Vector2(860.0, 578.0), 1.0, true, false)
 	_draw_spider_person(Vector2(420.0, 578.0), 1.0, false, false, false, false)
 	draw_rect(Rect2(390.0, 104.0, 500.0, 54.0), Color(0.06, 0.03, 0.02, 0.9))
@@ -5107,11 +5207,11 @@ func _draw_act_five_gate() -> void:
 
 
 func _draw_act_five_after_boss() -> void:
-	_draw_city_backdrop(Color(0.02, 0.03, 0.07), Color(0.14, 0.10, 0.16))
+	_draw_act_five_city_night(0.91)
 	for tower in range(5):
 		var tx := 180.0 + float(tower) * 240.0
-		draw_line(Vector2(tx, 200.0), Vector2(tx - 40.0, 578.0), Color(0.12, 0.14, 0.19), 6.0)
-		draw_line(Vector2(tx, 200.0), Vector2(tx + 40.0, 578.0), Color(0.12, 0.14, 0.19), 6.0)
+		draw_line(Vector2(tx, 200.0), Vector2(tx - 40.0, 538.0), Color(0.12, 0.14, 0.19), 6.0)
+		draw_line(Vector2(tx, 200.0), Vector2(tx + 40.0, 538.0), Color(0.12, 0.14, 0.19), 6.0)
 	_draw_shocker_person(Vector2(820.0, 578.0), 1.0, false, true)
 	_draw_spider_person(Vector2(440.0, 578.0), 1.0, false, false, false, false)
 	for spark in range(6):
@@ -5123,10 +5223,9 @@ func _draw_act_five_after_boss() -> void:
 
 
 func _draw_act_five_epilogue() -> void:
-	_draw_act_five_city_night(0.85)
+	_draw_act_five_city_night(0.98)
 	_draw_spider_person(Vector2(420.0, 578.0), 1.0, false, false, false, false)
 	_draw_harry(Vector2(700.0, 578.0), 1.0)
-	# Daily Bugle front page.
 	draw_rect(Rect2(860.0, 150.0, 330.0, 300.0), Color(0.90, 0.88, 0.80))
 	draw_rect(Rect2(860.0, 150.0, 330.0, 300.0), Color(0.08, 0.07, 0.06), false, 4.0)
 	draw_rect(Rect2(872.0, 162.0, 306.0, 34.0), Color(0.72, 0.12, 0.12))
