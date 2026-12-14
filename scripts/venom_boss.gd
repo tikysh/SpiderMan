@@ -8,9 +8,11 @@ enum State {
 	TELEGRAPH_SWIPE,
 	TELEGRAPH_TENDRIL,
 	TELEGRAPH_SLAM,
+	TELEGRAPH_ECHO,
 	SWIPE,
 	TENDRIL,
 	SLAM,
+	ECHO,
 	RECOVERY,
 	RETREAT
 }
@@ -45,6 +47,7 @@ var _exposed_timer := 0.0
 var _anim_time := 0.0
 var _hit_flash := 0.0
 var _phase_two := false
+var _echo_variant := false
 var _retreat_timer := 0.0
 var _escape_emitted := false
 var _tendril_wave := 0.0
@@ -56,6 +59,13 @@ func set_arena_bounds(left_x: float, right_x: float) -> void:
 	_arena_left_x = minf(left_x, right_x)
 	_arena_right_x = maxf(left_x, right_x)
 	global_position.x = clampf(global_position.x, _arena_left_x, _arena_right_x)
+
+
+func configure_echo_variant() -> void:
+	_echo_variant = true
+	max_hp = 520
+	hp = max_hp
+	_attack_index = 3
 
 
 func _ready() -> void:
@@ -118,12 +128,12 @@ func _physics_process(delta: float) -> void:
 			else:
 				velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
 				_begin_next_attack()
-		State.TELEGRAPH_SWIPE, State.TELEGRAPH_TENDRIL, State.TELEGRAPH_SLAM:
+		State.TELEGRAPH_SWIPE, State.TELEGRAPH_TENDRIL, State.TELEGRAPH_SLAM, State.TELEGRAPH_ECHO:
 			velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_resolve_attack()
-		State.SWIPE, State.TENDRIL, State.SLAM:
+		State.SWIPE, State.TENDRIL, State.SLAM, State.ECHO:
 			velocity.x = move_toward(velocity.x, 0.0, 1400.0 * delta)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
@@ -140,7 +150,8 @@ func _physics_process(delta: float) -> void:
 func _begin_next_attack() -> void:
 	_attack_target_x = target_player.global_position.x
 	_attack_facing = facing
-	var pattern := _attack_index % 3
+	var pattern_count := 4 if _echo_variant else 3
+	var pattern := _attack_index % pattern_count
 	_attack_index += 1
 	if pattern == 0:
 		state = State.TELEGRAPH_SWIPE
@@ -148,14 +159,19 @@ func _begin_next_attack() -> void:
 	elif pattern == 1:
 		state = State.TELEGRAPH_TENDRIL
 		_state_timer = 1.02 if not _phase_two else 0.78
-	else:
+	elif pattern == 2:
 		state = State.TELEGRAPH_SLAM
 		_state_timer = 1.12 if not _phase_two else 0.82
+	else:
+		state = State.TELEGRAPH_ECHO
+		_state_timer = 1.08 if not _phase_two else 0.84
 	SoundFX.play_story_sfx("sense", 0.03, -12.0)
 	if state == State.TELEGRAPH_TENDRIL:
 		SoundFX.play_story_sfx("symbiote", 0.02, -10.0)
 	elif state == State.TELEGRAPH_SLAM:
 		SoundFX.play_story_sfx("metal_crash", 0.03, -16.0)
+	elif state == State.TELEGRAPH_ECHO:
+		SoundFX.play_story_sfx("resonance", 0.03, -4.0)
 
 
 func _resolve_attack() -> void:
@@ -183,6 +199,11 @@ func _resolve_attack() -> void:
 				if is_zero_approx(push):
 					push = float(_attack_facing)
 				_damage_player(23 if not _phase_two else 27, Vector2(push * 390.0, -420.0))
+		State.TELEGRAPH_ECHO:
+			state = State.ECHO
+			_state_timer = 0.48
+			if absf(dx) <= 650.0 and dy <= 145.0:
+				_damage_player(18 if not _phase_two else 23, Vector2(float(_attack_facing) * 520.0, -320.0))
 	SoundFX.play_story_sfx("comic_impact", 0.03, -6.0)
 
 
@@ -221,7 +242,7 @@ func is_webbed() -> bool:
 
 
 func is_winding_up() -> bool:
-	return state in [State.TELEGRAPH_SWIPE, State.TELEGRAPH_TENDRIL, State.TELEGRAPH_SLAM]
+	return state in [State.TELEGRAPH_SWIPE, State.TELEGRAPH_TENDRIL, State.TELEGRAPH_SLAM, State.TELEGRAPH_ECHO]
 
 
 func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
@@ -283,6 +304,11 @@ func _draw() -> void:
 		var marker_x := (_attack_target_x - global_position.x) * float(facing)
 		draw_circle(Vector2(marker_x, -4.0), 152.0, Color(1.0, 0.13, 0.11, 0.16))
 		draw_arc(Vector2(marker_x, -4.0), 152.0, 0.0, TAU, 48, Color(1.0, 0.3, 0.2, 0.92), 4.0)
+	elif state == State.TELEGRAPH_ECHO:
+		var pulse_alpha := 0.18 + 0.10 * sin(_anim_time * 15.0)
+		draw_rect(Rect2(-660.0, -12.0, 1320.0, 18.0), Color(0.10, 0.84, 0.98, pulse_alpha))
+		draw_line(Vector2(-660.0, -5.0), Vector2(660.0, -5.0), Color(0.26, 0.91, 1.0, 0.82), 4.0)
+		draw_arc(Vector2(0.0, -8.0), 190.0, PI, TAU, 48, Color(0.55, 0.94, 1.0, 0.6), 4.0)
 	elif state == State.SWIPE:
 		var slash := PackedVector2Array([Vector2(18.0, -158.0), Vector2(102.0, -136.0), Vector2(248.0, -96.0), Vector2(310.0, -28.0)])
 		draw_polyline(slash, INK, 24.0)
@@ -303,6 +329,11 @@ func _draw() -> void:
 			var start := Vector2(slam_x + float(crack - 2) * 17.0, -10.0)
 			var end := start + Vector2(float(crack - 2) * 31.0, 22.0 + float(crack % 2) * 12.0)
 			draw_line(start, end, Color(0.93, 0.45, 0.28, 0.78), 3.0)
+	elif state == State.ECHO:
+		for ring in range(4):
+			var radius := 125.0 + float(ring) * 84.0 + fposmod(_anim_time * 540.0, 84.0)
+			draw_arc(Vector2(0.0, -8.0), radius, PI, TAU, 52, Color(0.28, 0.89, 1.0, 0.24 - float(ring) * 0.035), 5.0)
+		draw_line(Vector2(-620.0, -6.0), Vector2(620.0, -6.0), Color(0.39, 0.94, 1.0, 0.55), 3.0)
 
 	# Two hooked back tendrils move independently and remain attached to the shoulders.
 	for side in [-1.0, 1.0]:
