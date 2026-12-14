@@ -125,6 +125,8 @@ var _act_six_segment_active := false
 var _act_six_campaign_started := false
 var _act_six_campaign_complete := false
 var _act_six_part_one_complete := false
+var _act_six_resume_part_two := false
+var _act_six_part_two_complete := false
 var _act_six_active_part := ""
 var _act_six_return_watchdog := 0.0
 var _act_six_frozen_enemies: Array[Node2D] = []
@@ -403,6 +405,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_four_boss_requested.connect(_on_debug_preview_boss_requested.bind(true))
 	_street_story.act_five_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_six_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_six_part_two_finished.connect(_on_debug_preview_finished)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
@@ -813,6 +816,9 @@ func _cancel_paused_campaign_content() -> void:
 			_act_five_return_watchdog = 0.0
 			_act_five_frozen_enemies.clear()
 		"act_six":
+			# F10 destroys the isolated preview node, but the live campaign resumes at
+			# the exact Act VI part that was active when the overlay was opened.
+			_act_six_resume_part_two = bool(paused_story.get("_act_six_part_two_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_two"
 			_act_six_segment_active = false
 			_act_six_active_part = ""
 			_act_six_return_watchdog = 0.0
@@ -2234,8 +2240,10 @@ func _start_act_five_segment(part: String = "full") -> void:
 func _start_act_six_segment() -> void:
 	if _act_six_segment_active or not _act_five_campaign_complete or not is_instance_valid(player):
 		return
+	var resume_part_two := _act_six_resume_part_two
+	_act_six_resume_part_two = false
 	_act_six_intro_pending = false
-	_act_six_active_part = "opening"
+	_act_six_active_part = "part_two" if resume_part_two else "opening"
 	_act_six_return_watchdog = 0.0
 	_act_six_segment_active = true
 	_act_six_campaign_started = true
@@ -2260,11 +2268,43 @@ func _start_act_six_segment() -> void:
 	if is_instance_valid(_news_headline_label):
 		_news_headline_label.visible = false
 	_street_story = StorySequenceScene.instantiate() as Control
-	_street_story.name = "ActSix_opening"
+	_street_story.name = "ActSix_part_two" if resume_part_two else "ActSix_opening"
 	_street_story.act_six_story_finished.connect(_on_act_six_story_finished)
+	_street_story.act_six_part_two_started.connect(_on_act_six_part_two_started)
+	_street_story.act_six_part_two_finished.connect(_on_act_six_part_two_finished)
 	hud_layer.add_child(_street_story)
-	_street_story.start_act_six_story(_act_five_choice, _vibro_emitter_collected)
+	if resume_part_two:
+		_street_story.start_act_six_part_two(_act_five_choice, _vibro_emitter_collected)
+	else:
+		_street_story.start_act_six_story(_act_five_choice, _vibro_emitter_collected)
 	SoundFX.set_music_theme("echo")
+
+
+func _on_act_six_part_two_started() -> void:
+	if _act_six_segment_active:
+		_act_six_part_one_complete = true
+		_act_six_active_part = "part_two"
+		_act_six_resume_part_two = false
+
+
+func _on_act_six_part_two_finished() -> void:
+	if not _act_six_segment_active:
+		return
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_act_six_active_part = ""
+	_act_six_return_watchdog = 0.0
+	_restore_act_six_enemies()
+	_act_six_segment_active = false
+	_act_six_part_two_complete = true
+	_act_six_campaign_started = false
+	_act_six_intro_pending = false
+	wave_label.text = "АКТ VI  •  ВЕНОМ БОЛЬШЕ НЕ ОТСТУПИТ"
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+
+
 
 
 func _restore_act_six_enemies() -> void:
@@ -2296,6 +2336,7 @@ func _on_act_six_story_finished() -> void:
 func _on_act_six_story_node_lost() -> void:
 	if not _act_six_segment_active:
 		return
+	_act_six_resume_part_two = _act_six_active_part == "part_two"
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null

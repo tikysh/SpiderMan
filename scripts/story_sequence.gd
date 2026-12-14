@@ -818,6 +818,7 @@ var _act_six_chase_dash_timer := 0.0
 var _act_six_chase_event_timer := 1.2
 var _act_six_chase_event_warning := 0.0
 var _act_six_chase_event_index := 0
+var _act_six_chase_hazard_x := 520.0
 var _act_six_chase_event_resolved := false
 var _act_six_chase_barriers_closed := 0
 var _act_six_chase_feedback := ""
@@ -1011,6 +1012,7 @@ func start_act_six_part_two(choice: String = "chase", emitter_collected: bool = 
 	_act_six_part_two_finished_emitted = false
 	_act_six_player_trapped = false
 	_final_venom_boss = null
+	act_six_part_two_started.emit()
 	_enter_stage(Stage.ACT_SIX_RESPONSE)
 
 
@@ -1985,6 +1987,249 @@ func _process_act_six_calibration(delta: float) -> void:
 			_act_six_calibration_feedback = "ПЕРЕМЕСТИ ПИТЕРА К СЛЕДУЮЩЕМУ УЗЛУ И ЗАКРЕПИ ЕГО ПАУТИНОЙ"
 			_act_six_calibration_feedback_timer = 1.0
 	queue_redraw()
+
+
+
+func _begin_act_six_part_two() -> void:
+	if _act_six_part_two_mode:
+		return
+	_act_six_part_two_mode = true
+	_act_six_part_two_finished_emitted = false
+	_act_six_player_trapped = false
+	_final_venom_boss = null
+	act_six_part_two_started.emit()
+	_enter_stage(Stage.ACT_SIX_RESPONSE)
+
+
+func _process_act_six_chase(delta: float) -> void:
+	_act_six_chase_feedback_timer = maxf(0.0, _act_six_chase_feedback_timer - delta)
+	_act_six_chase_jump_timer = maxf(0.0, _act_six_chase_jump_timer - delta)
+	_act_six_chase_dash_timer = maxf(0.0, _act_six_chase_dash_timer - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	var speed := 330.0
+	if _act_six_chase_dash_timer > 0.0:
+		speed = 485.0
+	_act_six_chase_x = clampf(_act_six_chase_x + direction * speed * delta, 90.0, 1190.0)
+	_act_five_hero_moving = absf(direction) > 0.08
+	if _act_five_hero_moving:
+		_act_five_hero_facing = 1 if direction > 0.0 else -1
+	if Input.is_action_just_pressed("jump"):
+		_act_six_chase_jump_timer = 0.72
+		_play_story_sfx("wind_rush", 0.025, -8.0)
+	if Input.is_action_just_pressed("web_zip"):
+		_act_six_chase_dash_timer = 0.38
+		_act_six_chase_x = clampf(_act_six_chase_x + float(_act_five_hero_facing) * 124.0, 90.0, 1190.0)
+		_play_story_sfx("web_swing", 0.025, -7.0)
+		_play_story_sfx("web_release", 0.025, -12.0)
+
+	# Closing each damaged blast door slows Venom and protects the upper archive.
+	var barrier_x: Array[float] = [390.0, 690.0, 990.0]
+	if _act_six_chase_barriers_closed < barrier_x.size() and (Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack")):
+		var target_barrier: float = barrier_x[_act_six_chase_barriers_closed]
+		if absf(_act_six_chase_x - target_barrier) <= 118.0:
+			_act_six_chase_barriers_closed += 1
+			_act_six_chase_feedback = "ПРОХОД ЗАКРЫТ ПАУТИНОЙ  •  %d / 3" % _act_six_chase_barriers_closed
+			_act_six_chase_feedback_timer = 1.25
+			_play_story_sfx("web_snap", 0.03, -5.0)
+			_play_story_sfx("metal_clang", 0.025, -10.0)
+		else:
+			_act_six_chase_feedback = "ПОДОЙДИ К ПОВРЕЖДЁННОЙ ДВЕРИ, ЧТОБЫ ЗАКРЫТЬ ЕЁ ПАУТИНОЙ"
+			_act_six_chase_feedback_timer = 1.0
+
+	if _act_six_chase_event_warning > 0.0:
+		_act_six_chase_event_warning = maxf(0.0, _act_six_chase_event_warning - delta)
+		if _act_six_chase_event_warning <= 0.0 and not _act_six_chase_event_resolved:
+			_resolve_act_six_chase_hazard()
+	else:
+		_act_six_chase_event_timer -= delta
+		if _act_six_chase_event_timer <= 0.0:
+			_act_six_chase_hazard_x = clampf(_act_six_chase_x + (140.0 if _act_six_chase_event_index % 2 == 0 else -110.0), 150.0, 1120.0)
+			_act_six_chase_event_warning = 0.82
+			_act_six_chase_event_resolved = false
+			_act_six_chase_feedback = [
+				"ПАУТИННОЕ ЩУПАЛЬЦЕ — СМЕСТИСЬ!",
+				"ПОЛ РАЗРУШАЕТСЯ — ПРЫГАЙ!",
+				"СВЕРХУ ПАДАЮТ ОБЛОМКИ — УХОДИ С ЛИНИИ!"
+			][_act_six_chase_event_index % 3]
+			_act_six_chase_feedback_timer = 0.82
+
+	if _act_six_chase_x >= 1125.0:
+		if _act_six_chase_barriers_closed >= 3:
+			_act_five_hero_moving = false
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
+			_begin_dialogue(Stage.ACT_SIX_CHASE, ACT_SIX_CHASE_RADIO_LINES, Stage.ACT_SIX_BOSS_INTRO)
+		else:
+			_act_six_chase_feedback = "ЗАКРОЙ ВСЕ ТРИ ПРОХОДА ЗА СОБОЙ"
+			_act_six_chase_feedback_timer = 1.2
+	queue_redraw()
+
+
+func _resolve_act_six_chase_hazard() -> void:
+	_act_six_chase_event_resolved = true
+	var avoided := _act_six_chase_dash_timer > 0.0
+	match _act_six_chase_event_index % 3:
+		0:
+			avoided = avoided or (_act_six_chase_x < _act_six_chase_hazard_x - 76.0 or _act_six_chase_x > _act_six_chase_hazard_x + 76.0)
+		1:
+			avoided = avoided or _act_six_chase_jump_timer > 0.12
+		2:
+			avoided = avoided or absf(_act_six_chase_x - _act_six_chase_hazard_x) > 94.0
+	if not avoided:
+		_act_six_chase_health = maxi(0, _act_six_chase_health - 24)
+		_act_six_chase_x = maxf(100.0, _act_six_chase_x - 52.0)
+		_act_six_chase_feedback = "УДАР! НЕ ОСТАНАВЛИВАЙСЯ!"
+		_act_six_chase_feedback_timer = 1.1
+		_play_story_sfx("heavy", 0.035, -4.0)
+	else:
+		_act_six_chase_feedback = "УКЛОНЕНИЕ УДАЛОСЬ"
+		_act_six_chase_feedback_timer = 0.85
+		_play_story_sfx("wind_rush", 0.025, -10.0)
+	if _act_six_chase_health <= 0:
+		_act_six_chase_health = 60
+		_act_six_chase_x = maxf(130.0, _act_six_chase_x - 110.0)
+		_act_six_chase_feedback = "ПИТЕР ПОДНЯЛСЯ И ПРОДОЛЖАЕТ ПОГОНЮ"
+		_act_six_chase_feedback_timer = 1.5
+	_act_six_chase_event_index += 1
+	_act_six_chase_event_timer = 1.35
+
+
+func _process_act_six_boss_fight(delta: float) -> void:
+	_act_six_boss_feedback_timer = maxf(0.0, _act_six_boss_feedback_timer - delta)
+	_act_six_boss_player_jump_timer = maxf(0.0, _act_six_boss_player_jump_timer - delta)
+	_act_six_boss_player_dodge_timer = maxf(0.0, _act_six_boss_player_dodge_timer - delta)
+	_act_six_boss_player_invulnerability = maxf(0.0, _act_six_boss_player_invulnerability - delta)
+	_act_six_boss_attack_timer = maxf(0.0, _act_six_boss_attack_timer - delta)
+	_act_six_boss_web_timer = maxf(0.0, _act_six_boss_web_timer - delta)
+	_act_six_boss_hit_timer = maxf(0.0, _act_six_boss_hit_timer - delta)
+
+	var direction := Input.get_axis("move_left", "move_right")
+	_act_six_boss_player_vx = move_toward(_act_six_boss_player_vx, direction * 355.0, 1700.0 * delta)
+	_act_six_boss_player_x = clampf(_act_six_boss_player_x + _act_six_boss_player_vx * delta, 145.0, 1135.0)
+	if absf(direction) > 0.08:
+		_act_six_boss_player_facing = 1 if direction > 0.0 else -1
+	if Input.is_action_just_pressed("jump") and _act_six_boss_player_jump_timer <= 0.0:
+		_act_six_boss_player_jump_timer = 0.66
+		_play_story_sfx("wind_rush", 0.025, -8.0)
+	if Input.is_action_just_pressed("web_zip"):
+		_act_six_boss_player_dodge_timer = 0.36
+		_act_six_boss_player_invulnerability = maxf(_act_six_boss_player_invulnerability, 0.48)
+		_act_six_boss_player_x = clampf(_act_six_boss_player_x + float(_act_six_boss_player_facing) * 162.0, 145.0, 1135.0)
+		_play_story_sfx("web_swing", 0.025, -7.0)
+		_play_story_sfx("web_release", 0.025, -12.0)
+
+	if Input.is_action_just_pressed("web_shot") and _act_six_boss_web_timer <= 0.0:
+		if _final_venom_boss != null and absf(_act_six_boss_player_x - float(_final_venom_boss.get("_boss_x"))) <= 610.0:
+			_final_venom_boss.call("apply_web", 1.12)
+			_act_six_boss_web_timer = 0.34
+			_act_six_boss_feedback = "ПАУТИНА СДЕРЖИВАЕТ СИМБИОТА — АТАКУЙ!"
+			_act_six_boss_feedback_timer = 1.05
+		else:
+			_act_six_boss_feedback = "ПОДОЙДИ БЛИЖЕ, ЧТОБЫ ЗАЦЕПИТЬ ЕГО ПАУТИНОЙ"
+			_act_six_boss_feedback_timer = 0.9
+
+	if Input.is_action_just_pressed("attack") and _act_six_boss_attack_timer <= 0.0:
+		_act_six_boss_attack_timer = 0.34
+		if _final_venom_boss != null and absf(_act_six_boss_player_x - float(_final_venom_boss.get("_boss_x"))) <= 202.0:
+			var heavy := _act_six_boss_web_timer > 0.10
+			var landed: bool = bool(_final_venom_boss.call("take_player_hit", 34 if not heavy else 43, heavy))
+			_act_six_boss_feedback = "ПОПАДАНИЕ!" if landed else "ВЕНОМ НЕ ОТКРЫЛСЯ — ЛОВИ ОКНО ПОСЛЕ АТАКИ"
+			_act_six_boss_feedback_timer = 0.75
+			if landed:
+				_play_story_sfx("comic_impact", 0.03, -2.0)
+		else:
+			_act_six_boss_feedback = "СЛИШКОМ ДАЛЕКО"
+			_act_six_boss_feedback_timer = 0.65
+
+	_act_six_boss_player_y = 560.0 - (118.0 * sin(PI * (1.0 - _act_six_boss_player_jump_timer / 0.66)) if _act_six_boss_player_jump_timer > 0.0 else 0.0)
+	if _final_venom_boss != null:
+		_final_venom_boss.call("set_player_context", _act_six_boss_player_x, _act_six_boss_player_y, _act_six_boss_player_dodge_timer > 0.0 or _act_six_boss_player_invulnerability > 0.0, _act_six_boss_player_jump_timer > 0.10)
+		_final_venom_boss.call("update", delta)
+	queue_redraw()
+
+
+func _process_act_six_nightmare(delta: float) -> void:
+	_act_six_nightmare_timer += delta
+	_act_six_boss_player_jump_timer = maxf(0.0, _act_six_boss_player_jump_timer - delta)
+	_act_six_boss_player_dodge_timer = maxf(0.0, _act_six_boss_player_dodge_timer - delta)
+	_act_six_boss_player_invulnerability = maxf(0.0, _act_six_boss_player_invulnerability - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	_act_six_boss_player_vx = move_toward(_act_six_boss_player_vx, direction * 230.0, 1000.0 * delta)
+	var retreat_space := lerpf(500.0, 88.0, clampf(_act_six_nightmare_timer / 6.8, 0.0, 1.0))
+	_act_six_boss_player_x = clampf(_act_six_boss_player_x + _act_six_boss_player_vx * delta, 640.0 - retreat_space, 640.0 + retreat_space)
+	if absf(direction) > 0.08:
+		_act_six_boss_player_facing = 1 if direction > 0.0 else -1
+	if Input.is_action_just_pressed("jump"):
+		_act_six_boss_player_jump_timer = 0.52
+	if Input.is_action_just_pressed("web_zip"):
+		_act_six_boss_player_dodge_timer = 0.30
+		_act_six_boss_player_invulnerability = 0.38
+		_act_six_boss_player_x = clampf(_act_six_boss_player_x + float(_act_six_boss_player_facing) * 104.0, 140.0, 1140.0)
+	_act_six_boss_player_y = 560.0 - (82.0 * sin(PI * (1.0 - _act_six_boss_player_jump_timer / 0.52)) if _act_six_boss_player_jump_timer > 0.0 else 0.0)
+	_act_six_nightmare_wave_timer -= delta
+	if _act_six_nightmare_wave_timer <= 0.0:
+		_act_six_nightmare_wave_timer = 1.18
+		_act_six_nightmare_waves += 1
+		if _act_six_boss_player_dodge_timer <= 0.0 and _act_six_boss_player_invulnerability <= 0.0 and _act_six_boss_player_jump_timer <= 0.10:
+			_act_six_boss_player_hp = maxi(1, _act_six_boss_player_hp - 12)
+			_act_six_boss_feedback = "ЩУПАЛЬЦА ПЕРЕКРЫВАЮТ ПУТИ!"
+			_act_six_boss_feedback_timer = 0.9
+	if _final_venom_boss != null:
+		_final_venom_boss.call("set_player_context", _act_six_boss_player_x, _act_six_boss_player_y, true, _act_six_boss_player_jump_timer > 0.10)
+		_final_venom_boss.call("update", delta)
+	if _act_six_nightmare_timer >= 7.15:
+		_act_six_player_trapped = true
+		_act_six_boss_player_x = 640.0
+		_act_six_boss_player_y = 560.0
+		_act_six_boss_player_vx = 0.0
+		_enter_stage(Stage.ACT_SIX_TRAPPED)
+	queue_redraw()
+
+
+func _on_final_venom_health_changed(current_hp: int, maximum_hp: int) -> void:
+	_act_six_boss_health = current_hp
+	_act_six_boss_feedback = "ЗДОРОВЬЕ ВЕНОМА  •  %d / %d" % [current_hp, maximum_hp]
+	_act_six_boss_feedback_timer = 0.65
+	queue_redraw()
+
+
+func _on_final_venom_phase_changed(next_phase: int) -> void:
+	_act_six_boss_phase = next_phase
+	if next_phase == 2:
+		_act_six_boss_feedback = "ВЕНОМ ТЕРЯЕТ КОНТРОЛЬ!"
+		_act_six_boss_feedback_timer = 1.8
+		_play_story_sfx("venom_roar", 0.04, -1.0)
+	elif next_phase == 3:
+		_act_six_boss_feedback = "СИМБИОТ БОЛЬШЕ НЕ СДЕРЖИВАЕТСЯ"
+		_act_six_boss_feedback_timer = 1.8
+	queue_redraw()
+
+
+func _on_final_venom_transformation_finished() -> void:
+	_enter_stage(Stage.ACT_SIX_NIGHTMARE)
+
+
+func _on_final_venom_player_hit(damage: int, knockback: Vector2) -> void:
+	if _act_six_boss_player_invulnerability > 0.0:
+		return
+	_act_six_boss_player_hp = maxi(0, _act_six_boss_player_hp - damage)
+	_act_six_boss_player_vx = knockback.x
+	_act_six_boss_player_y = 560.0
+	_act_six_boss_player_invulnerability = 0.92
+	_act_six_boss_feedback = "УДАР ВЕНОМА  •  -%d" % damage
+	_act_six_boss_feedback_timer = 0.9
+	_play_story_sfx("heavy", 0.035, -3.0)
+	if _act_six_boss_player_hp <= 0:
+		_act_six_boss_player_hp = 68
+		_act_six_boss_player_x = 250.0 if _act_six_boss_player_x > 640.0 else 1030.0
+		_act_six_boss_player_feedback_reset()
+
+
+func _act_six_boss_player_feedback_reset() -> void:
+	_act_six_boss_feedback = "ПИТЕР ПОДНИМАЕТСЯ. БОЙ ПРОДОЛЖАЕТСЯ."
+	_act_six_boss_feedback_timer = 1.5
+	_act_six_boss_player_invulnerability = 1.35
+	_play_story_sfx("wind_rush", 0.03, -10.0)
 
 
 func _update_act_five_hero_motion(direction: float) -> void:
@@ -3253,7 +3498,7 @@ func _draw_act_six_rooftop() -> void:
 		var x := 110.0 + float(i) * 180.0
 		draw_rect(Rect2(x, 468.0, 78.0, 52.0), Color(0.035, 0.055, 0.075))
 		draw_rect(Rect2(x + 10.0, 478.0, 58.0, 9.0), Color(0.18, 0.26, 0.32))
-	_draw_spider_person(Vector2(620.0, 580.0), 1.0, false, false, false, false, 1)
+	_draw_spider_person(Vector2(620.0, 580.0), 1.35, false, false, false, false, 1)
 	if _act_six_emitter_collected:
 		_draw_vibro_emitter(Vector2(651.0, 518.0), -0.3, 0.25)
 	draw_string(ThemeDB.fallback_font, Vector2(45.0, 112.0), "MANHATTAN  /  DUSK", HORIZONTAL_ALIGNMENT_LEFT, 320.0, 16, Color(0.74, 0.83, 0.88))
@@ -3269,7 +3514,7 @@ func _draw_act_six_travel() -> void:
 		var hand := Vector2(x + float(_act_five_hero_facing) * 26.0, height - 90.0)
 		draw_line(hand, anchor, Color(0.80, 0.91, 1.0, 0.9), 2.5)
 		draw_circle(anchor, 5.0, Color(0.88, 0.96, 1.0, 0.8))
-	_draw_spider_person(Vector2(x, height), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+	_draw_spider_person(Vector2(x, height), 1.35, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	draw_rect(Rect2(1040.0, 250.0, 168.0, 310.0), Color(0.028, 0.045, 0.061))
 	draw_rect(Rect2(1054.0, 268.0, 138.0, 270.0), Color(0.055, 0.084, 0.098))
 	draw_line(Vector2(1054.0, 268.0), Vector2(1192.0, 268.0), Color(0.38, 0.48, 0.50), 3.0)
@@ -3292,7 +3537,7 @@ func _draw_act_six_archive() -> void:
 	if not _act_six_archive_blocked_crossed:
 		draw_polygon(PackedVector2Array([Vector2(485.0, 618.0), Vector2(525.0, 546.0), Vector2(564.0, 618.0), Vector2(550.0, 630.0), Vector2(500.0, 630.0)]), PackedColorArray([Color(0.13, 0.15, 0.16)]))
 		draw_line(Vector2(500.0, 571.0), Vector2(548.0, 606.0), Color(0.45, 0.36, 0.25), 3.0)
-	_draw_spider_person(Vector2(_act_six_archive_x, 578.0 - (24.0 if _act_six_archive_jump_timer > 0.0 else 0.0)), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+	_draw_spider_person(Vector2(_act_six_archive_x, 578.0 - (24.0 if _act_six_archive_jump_timer > 0.0 else 0.0)), 1.35, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	draw_string(ThemeDB.fallback_font, Vector2(80.0, 166.0), "AUXILIARY ARCHIVE POWER  %d / 3" % _act_six_archive_power_steps, HORIZONTAL_ALIGNMENT_LEFT, 440.0, 19, Color(0.68, 0.91, 0.94))
 	if _act_six_archive_feedback_timer > 0.0:
 		draw_string(ThemeDB.fallback_font, Vector2(250.0, 206.0), _act_six_archive_feedback, HORIZONTAL_ALIGNMENT_CENTER, 780.0, 17, Color(0.93, 0.96, 0.89))
@@ -3303,9 +3548,9 @@ func _draw_act_six_norman() -> void:
 	draw_rect(Rect2(260.0, 182.0, 760.0, 270.0), Color(0.025, 0.045, 0.062, 0.94))
 	draw_rect(Rect2(278.0, 198.0, 724.0, 238.0), Color(0.055, 0.083, 0.10, 0.88))
 	draw_rect(Rect2(302.0, 222.0, 676.0, 6.0), Color(0.34, 0.55, 0.58, 0.6))
-	_draw_norman(Vector2(940.0, 576.0), 1.05)
-	_draw_harry(Vector2(715.0, 578.0), 1.02)
-	_draw_spider_person(Vector2(440.0, 578.0), 1.0, false, false, false, false, 1)
+	_draw_norman(Vector2(940.0, 576.0), 1.35)
+	_draw_harry(Vector2(715.0, 578.0), 1.35)
+	_draw_spider_person(Vector2(440.0, 578.0), 1.35, false, false, false, false, 1)
 	draw_string(ThemeDB.fallback_font, Vector2(350.0, 265.0), "K-7  /  ARCHIVE ROOM", HORIZONTAL_ALIGNMENT_LEFT, 580.0, 21, Color(0.77, 0.87, 0.9))
 
 
@@ -3323,9 +3568,9 @@ func _draw_act_six_echo() -> void:
 		var px := 350.0 + float(i) * 58.0
 		var wave := sin(_clock * 3.2 + float(i) * 0.72)
 		draw_line(Vector2(px, 272.0 - wave * 52.0), Vector2(px + 38.0, 272.0 + sin(_clock * 3.2 + float(i + 1) * 0.72) * 52.0), Color(0.58, 0.92, 0.96, 0.82), 3.0)
-	_draw_norman(Vector2(970.0, 576.0), 0.96)
-	_draw_harry(Vector2(760.0, 578.0), 0.98)
-	_draw_spider_person(Vector2(490.0, 578.0), 1.0, false, false, false, false, 1)
+	_draw_norman(Vector2(970.0, 576.0), 1.35)
+	_draw_harry(Vector2(760.0, 578.0), 1.35)
+	_draw_spider_person(Vector2(490.0, 578.0), 1.35, false, false, false, false, 1)
 	draw_string(ThemeDB.fallback_font, Vector2(232.0, 178.0), "ORIGINAL ECHO TRACE  /  PRE-OSCORP DIAGNOSTIC", HORIZONTAL_ALIGNMENT_LEFT, 780.0, 18, Color(0.65, 0.9, 0.95))
 
 
@@ -3344,8 +3589,8 @@ func _draw_act_six_calibration() -> void:
 			draw_circle(Vector2(station_x - 27.0 + float(led) * 18.0, 350.0), 4.0, Color(0.40, 0.92, 0.82) if active else Color(0.28, 0.37, 0.40))
 		draw_arc(Vector2(station_x, 273.0), 21.0 + (3.0 * sin(_clock * 5.0) if active else 0.0), 0.0, TAU, 28, Color(0.42, 0.88, 0.95, 0.8) if active else Color(0.3, 0.4, 0.44), 2.5)
 	_draw_vibro_emitter(Vector2(565.0, 470.0), -0.2, 0.55 + _act_six_calibration_pulse * 0.4)
-	_draw_harry(Vector2(805.0, 578.0), 1.0)
-	_draw_spider_person(Vector2(_act_six_calibration_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+	_draw_harry(Vector2(805.0, 578.0), 1.35)
+	_draw_spider_person(Vector2(_act_six_calibration_x, 578.0), 1.35, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	draw_string(ThemeDB.fallback_font, Vector2(190.0, 180.0), "ECHO FREQUENCY CALIBRATION  %d / 3" % _act_six_calibration_step, HORIZONTAL_ALIGNMENT_LEFT, 680.0, 20, Color(0.68, 0.91, 0.95))
 	if _act_six_calibration_feedback_timer > 0.0:
 		draw_string(ThemeDB.fallback_font, Vector2(270.0, 226.0), _act_six_calibration_feedback, HORIZONTAL_ALIGNMENT_CENTER, 740.0, 17, Color(0.95, 0.96, 0.84))
@@ -3357,9 +3602,282 @@ func _draw_act_six_ready() -> void:
 	draw_rect(Rect2(330.0, 205.0, 620.0, 245.0), Color(0.055, 0.09, 0.11))
 	for ring in range(4):
 		draw_arc(Vector2(640.0, 320.0), 38.0 + float(ring) * 28.0 + sin(_clock * 2.0) * 2.0, 0.0, TAU, 40, Color(0.44, 0.85, 0.92, 0.65 - float(ring) * 0.11), 2.4)
-	_draw_harry(Vector2(800.0, 578.0), 0.95)
-	_draw_spider_person(Vector2(480.0, 578.0), 1.0, false, false, false, false, 1)
+	_draw_harry(Vector2(800.0, 578.0), 1.35)
+	_draw_spider_person(Vector2(480.0, 578.0), 1.35, false, false, false, false, 1)
 	draw_string(ThemeDB.fallback_font, Vector2(392.0, 248.0), "FREQUENCY LOCKED", HORIZONTAL_ALIGNMENT_CENTER, 496.0, 24, Color(0.73, 0.94, 0.97))
+
+
+
+func _draw_act_six_response() -> void:
+	_draw_k7_backdrop(true)
+	# The safe calibration pulse now makes the archive's old acoustic frame ring.
+	draw_rect(Rect2(210.0, 126.0, 860.0, 332.0), Color(0.008, 0.021, 0.036, 0.92))
+	for ring in range(7):
+		var radius := 42.0 + float(ring) * 47.0 + sin(_clock * 8.0 - float(ring) * 0.45) * 5.0
+		draw_arc(Vector2(640.0, 286.0), radius, 0.0, TAU, 76, Color(0.40, 0.89, 0.97, 0.58 - float(ring) * 0.055), 2.8)
+	for i in range(9):
+		var x := 310.0 + float(i) * 82.0
+		var y := 286.0 + sin(_clock * 10.0 + float(i) * 0.62) * 66.0
+		draw_line(Vector2(x, 286.0), Vector2(x, y), Color(0.49, 0.90, 0.96, 0.58), 2.2)
+	_draw_harry(Vector2(870.0, 580.0), 1.35)
+	_draw_spider_person(Vector2(450.0, 580.0), 1.35, false, false, false, false, 1)
+	_draw_vibro_emitter(Vector2(640.0, 512.0), -0.2, 0.5 + 0.3 * sin(_clock * 7.0))
+
+
+func _draw_venom_emergence(position: Vector2) -> void:
+	# A full, muscular silhouette emerges through the torn blast door.
+	draw_set_transform(position, -0.08 + sin(_clock * 1.7) * 0.025, Vector2(1.28, 1.28))
+	var ink := Color(0.001, 0.003, 0.008)
+	var body := Color(0.006, 0.012, 0.022)
+	var mid := Color(0.055, 0.074, 0.10)
+	for side in [-1.0, 1.0]:
+		var root := Vector2(side * 40.0, -150.0)
+		var sway := sin(_clock * (2.1 + side * 0.2) + side) * 27.0
+		var tendril := PackedVector2Array([root, root + Vector2(side * 54.0, -48.0), root + Vector2(side * 116.0, -92.0 + sway), root + Vector2(side * 205.0, -48.0 - sway)])
+		draw_polyline(tendril, ink, 27.0)
+		draw_polyline(tendril, mid, 9.0)
+	var torso := PackedVector2Array([Vector2(-58,-144),Vector2(-42,-177),Vector2(-18,-191),Vector2(18,-191),Vector2(42,-177),Vector2(58,-144),Vector2(68,-103),Vector2(43,-66),Vector2(-43,-66),Vector2(-68,-103)])
+	for p in torso:
+		p += Vector2.ZERO
+	draw_polygon(torso, PackedColorArray([body]))
+	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[6],torso[7],torso[8],torso[9],torso[0]]), ink, 5.0)
+	draw_polygon(PackedVector2Array([Vector2(-42,-148),Vector2(-12,-166),Vector2(-3,-129),Vector2(-32,-115),Vector2(-60,-131)]), PackedColorArray([mid]))
+	draw_polygon(PackedVector2Array([Vector2(42,-148),Vector2(12,-166),Vector2(3,-129),Vector2(32,-115),Vector2(60,-131)]), PackedColorArray([mid]))
+	for side in [-1.0,1.0]:
+		var shoulder := Vector2(side*56.0,-144.0)
+		var elbow := Vector2(side*84.0,-105.0)
+		var wrist := Vector2(side*95.0,-61.0)
+		draw_line(shoulder,elbow,ink,39.0)
+		draw_line(shoulder,elbow,mid,29.0)
+		draw_line(elbow,wrist,ink,31.0)
+		draw_line(elbow,wrist,body,23.0)
+		for claw in range(4):
+			var root := wrist + Vector2((float(claw)-1.5)*7.0,0.0)
+			draw_line(root,root+Vector2(side*4.0,20.0+float(claw%2)*5.0),ink,7.0)
+	draw_circle(Vector2(0,-205),32.0,ink)
+	draw_polygon(PackedVector2Array([Vector2(-29,-210),Vector2(-14,-228),Vector2(-2,-218),Vector2(-8,-197),Vector2(-25,-196)]),PackedColorArray([Color(0.95,0.97,1.0)]))
+	draw_polygon(PackedVector2Array([Vector2(29,-210),Vector2(14,-228),Vector2(2,-218),Vector2(8,-197),Vector2(25,-196)]),PackedColorArray([Color(0.95,0.97,1.0)]))
+	draw_polygon(PackedVector2Array([Vector2(-22,-189),Vector2(-13,-181),Vector2(0,-183),Vector2(13,-181),Vector2(22,-189),Vector2(17,-163),Vector2(-16,-163)]),PackedColorArray([Color(0.001,0.002,0.006)]))
+	for tooth in range(7):
+		var tx := -16.0 + float(tooth)*5.0
+		draw_polygon(PackedVector2Array([Vector2(tx,-186),Vector2(tx+3.0,-185),Vector2(tx+1.5,-176)]),PackedColorArray([Color(0.94,0.96,0.92)]))
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+
+func _draw_act_six_venom_entry() -> void:
+	_draw_k7_backdrop(true)
+	# Torn blast door and fractured acoustic conduit.
+	draw_rect(Rect2(830.0, 132.0, 276.0, 412.0), Color(0.012,0.022,0.032))
+	draw_polygon(PackedVector2Array([Vector2(838,136),Vector2(1089,153),Vector2(1072,527),Vector2(846,508)]),PackedColorArray([Color(0.05,0.08,0.10)]))
+	draw_line(Vector2(844,150),Vector2(1054,250),Color(0.35,0.41,0.43),7.0)
+	draw_line(Vector2(1054,250),Vector2(867,530),Color(0.31,0.38,0.41),5.0)
+	for i in range(7):
+		var spark_x := 848.0 + float(i)*32.0
+		draw_circle(Vector2(spark_x,310.0+sin(_clock*9.0+float(i))*28.0),2.0,Color(1.0,0.48,0.22,0.82))
+	_draw_spider_person(Vector2(490.0,580.0),1.35,false,false,false,false,1)
+	_draw_venom_emergence(Vector2(1002.0,580.0))
+	for i in range(4):
+		var root := Vector2(842.0+float(i)*28.0,410.0+float(i%2)*36.0)
+		var curve := PackedVector2Array([root,root+Vector2(-70.0,-60.0),root+Vector2(-130.0,18.0),root+Vector2(-208.0,-24.0+sin(_clock*3.0+float(i))*22.0)])
+		draw_polyline(curve,Color(0.001,0.003,0.008),21.0)
+		draw_polyline(curve,Color(0.055,0.075,0.10),6.0)
+
+
+func _draw_act_six_corridor(offset_x: float) -> void:
+	_draw_k7_backdrop(true)
+	# Receding service corridor, broken bulkheads and red emergency strips.
+	for depth in range(4):
+		var scale := 1.0 - float(depth)*0.16
+		var width := 940.0*scale
+		var left := 640.0-width*0.5
+		var y := 128.0+float(depth)*64.0
+		draw_rect(Rect2(left,y,width,8.0),Color(0.16,0.25,0.30,0.55-float(depth)*0.08))
+		draw_line(Vector2(left,y+12.0),Vector2(left+width,y+12.0),Color(0.004,0.009,0.016),4.0)
+		for side in [-1.0,1.0]:
+			var px := 640.0+side*width*0.5
+			draw_rect(Rect2(px-18.0,y,36.0,420.0*scale),Color(0.025,0.048,0.065))
+			draw_line(Vector2(px,y),Vector2(px+side*8.0,y+390.0*scale),Color(0.28,0.36,0.39,0.58),3.0)
+	for i in range(10):
+		var x := fposmod(float(i)*151.0-offset_x*0.55,1540.0)-130.0
+		var y := 180.0+float((i*57)%230)
+		draw_rect(Rect2(x,y,54.0,11.0),Color(0.34,0.045,0.035,0.58))
+		draw_rect(Rect2(x+4.0,y+3.0,46.0,4.0),Color(1.0,0.19,0.10,0.4+0.18*sin(_clock*5.0+float(i))))
+	for i in range(7):
+		var cable_x := fposmod(float(i)*205.0-offset_x,1450.0)-80.0
+		var sag := 28.0+float(i%3)*16.0
+		var cable := PackedVector2Array([Vector2(cable_x,85.0),Vector2(cable_x+48.0,85.0+sag),Vector2(cable_x+102.0,89.0+sag),Vector2(cable_x+168.0,84.0)])
+		draw_polyline(cable,Color(0.003,0.008,0.014),8.0)
+		draw_polyline(cable,Color(0.22,0.30,0.34,0.58),2.0)
+	# Foreground debris has a clear silhouette and changing hazard highlights.
+	draw_polygon(PackedVector2Array([Vector2(0,625),Vector2(115,602),Vector2(174,620),Vector2(260,607),Vector2(305,720),Vector2(0,720)]),PackedColorArray([Color(0.035,0.049,0.059)]))
+	draw_polygon(PackedVector2Array([Vector2(980,720),Vector2(1045,614),Vector2(1148,631),Vector2(1280,590),Vector2(1280,720)]),PackedColorArray([Color(0.032,0.046,0.056)]))
+	for shard in range(14):
+		var sx := fposmod(float(shard)*97.0+offset_x*0.75,1320.0)-20.0
+		var sy := 606.0+float((shard*19)%72)
+		draw_line(Vector2(sx,sy),Vector2(sx+22.0,sy-7.0),Color(0.32,0.39,0.41,0.58),2.2)
+
+
+func _draw_act_six_chase() -> void:
+	_draw_act_six_corridor(_act_six_chase_x)
+	var barrier_positions: Array[float] = [390.0,690.0,990.0]
+	for i in range(barrier_positions.size()):
+		var x := barrier_positions[i] - _act_six_chase_x + 640.0
+		if x < -140.0 or x > 1420.0:
+			continue
+		var closed := i < _act_six_chase_barriers_closed
+		draw_rect(Rect2(x-30.0,190.0,60.0,366.0),Color(0.025,0.045,0.058,0.95))
+		draw_rect(Rect2(x-24.0,198.0,48.0,350.0),Color(0.08,0.12,0.14,0.95))
+		for rib in range(6):
+			draw_line(Vector2(x-18.0+float(rib)*7.0,205.0),Vector2(x-18.0+float(rib)*7.0,540.0),Color(0.26,0.34,0.38),2.0)
+		if closed:
+			draw_line(Vector2(x-28.0,225.0),Vector2(x+28.0,520.0),Color(0.76,0.88,0.92,0.65),3.0)
+			draw_line(Vector2(x+28.0,225.0),Vector2(x-28.0,520.0),Color(0.76,0.88,0.92,0.65),3.0)
+	if _act_six_chase_event_warning > 0.0:
+		var hz := _act_six_chase_hazard_x-_act_six_chase_x+640.0
+		var pulse := 0.45+0.35*sin(_clock*18.0)
+		match _act_six_chase_event_index % 3:
+			0:
+				draw_arc(Vector2(hz,490.0),66.0,PI,TAU,32,Color(1.0,0.17,0.13,pulse),7.0)
+			1:
+				draw_rect(Rect2(hz-84.0,594.0,168.0,14.0),Color(1.0,0.15,0.12,pulse*0.45))
+				draw_line(Vector2(hz-84.0,594.0),Vector2(hz+84.0,594.0),Color(1.0,0.35,0.25,pulse),3.0)
+			2:
+				draw_circle(Vector2(hz,470.0),52.0,Color(1.0,0.15,0.11,pulse*0.18))
+				draw_arc(Vector2(hz,470.0),52.0,0.0,TAU,28,Color(1.0,0.31,0.18,pulse),3.0)
+	var peter_y := 572.0-(26.0 if _act_six_chase_jump_timer>0.0 else 0.0)
+	if _act_six_chase_dash_timer>0.0:
+		for i in range(4):
+			draw_line(Vector2(640.0-float(_act_five_hero_facing)*float(i)*17.0,530.0+float(i)*12.0),Vector2(602.0-float(_act_five_hero_facing)*float(i)*17.0,530.0+float(i)*12.0),Color(0.74,0.89,1.0,0.48-float(i)*0.08),2.0)
+	_draw_spider_person(Vector2(640.0,peter_y),1.35,false,false,_act_five_hero_moving,false,_act_five_hero_facing)
+	# Venom's pursuit stays in the background until the lower chamber.
+	for i in range(4):
+		var root := Vector2(1020.0+float(i)*30.0,390.0+float(i%2)*54.0)
+		var curve := PackedVector2Array([root,root+Vector2(-72.0,-48.0),root+Vector2(-148.0,14.0),root+Vector2(-234.0,-18.0+sin(_clock*4.0+float(i))*23.0)])
+		draw_polyline(curve,Color(0.001,0.003,0.009,0.98),22.0)
+		draw_polyline(curve,Color(0.07,0.09,0.12,0.84),6.0)
+	if _act_six_chase_feedback_timer>0.0:
+		draw_string(ThemeDB.fallback_font,Vector2(235.0,172.0),_act_six_chase_feedback,HORIZONTAL_ALIGNMENT_CENTER,810.0,20,Color(1.0,0.84,0.75))
+	draw_string(ThemeDB.fallback_font,Vector2(46.0,128.0),"БАРЬЕРЫ  %d / 3     ЗАПАС  %d%%" % [_act_six_chase_barriers_closed,_act_six_chase_health],HORIZONTAL_ALIGNMENT_LEFT,510.0,17,Color(0.77,0.89,0.94))
+
+
+func _draw_act_six_resonance_arena() -> void:
+	# Deep industrial chamber with distinct foreground, midground and distant layers.
+	draw_rect(Rect2(0.0,0.0,1280.0,720.0),Color(0.008,0.016,0.028))
+	draw_polygon(PackedVector2Array([Vector2(0,0),Vector2(1280,0),Vector2(1120,220),Vector2(160,220)]),PackedColorArray([Color(0.018,0.035,0.052)]))
+	for bay in range(8):
+		var x := float(bay)*178.0-40.0
+		var h := 270.0+float((bay*43)%110)
+		draw_rect(Rect2(x,130.0,108.0,h),Color(0.025,0.047,0.065))
+		draw_rect(Rect2(x+10.0,142.0,88.0,h-24.0),Color(0.042,0.068,0.086))
+		draw_line(Vector2(x+9.0,145.0),Vector2(x+99.0,145.0),Color(0.32,0.42,0.46,0.58),3.0)
+		for rivet in range(5):
+			draw_circle(Vector2(x+16.0+float(rivet)*18.0,158.0),2.0,Color(0.42,0.50,0.51,0.55))
+		if bay%2==0:
+			draw_rect(Rect2(x+17.0,205.0,8.0,112.0),Color(0.13,0.23,0.27))
+			draw_line(Vector2(x+32.0,205.0),Vector2(x+84.0,205.0),Color(0.36,0.48,0.52,0.52),2.0)
+	# Massive broken resonator frame.
+	for ring in range(4):
+		var radius := 210.0+float(ring)*46.0
+		draw_arc(Vector2(640.0,270.0),radius,PI*0.08,PI*0.88,56,Color(0.23,0.40,0.47,0.48-float(ring)*0.07),8.0-float(ring)*1.1)
+		draw_arc(Vector2(640.0,270.0),radius,PI*1.08,PI*1.94,56,Color(0.23,0.40,0.47,0.48-float(ring)*0.07),8.0-float(ring)*1.1)
+	for side in [-1.0,1.0]:
+		var sx := 640.0+side*420.0
+		draw_polygon(PackedVector2Array([Vector2(sx-44.0,152.0),Vector2(sx+30.0,165.0),Vector2(sx+76.0,612.0),Vector2(sx-18.0,606.0)]),PackedColorArray([Color(0.028,0.05,0.065)]))
+		draw_line(Vector2(sx-34.0,170.0),Vector2(sx+48.0,600.0),Color(0.39,0.48,0.52,0.55),4.0)
+		for bolt in range(7):
+			draw_circle(Vector2(sx+float(bolt%2)*24.0,212.0+float(bolt)*48.0),3.0,Color(0.46,0.52,0.54,0.55))
+	# Overhead catwalks and torn cable bundles.
+	for i in range(5):
+		var y := 66.0+float(i)*22.0
+		draw_line(Vector2(0.0,y),Vector2(1280.0,y+8.0*sin(_clock*0.5+float(i))),Color(0.004,0.009,0.015),9.0)
+		draw_line(Vector2(0.0,y-1.0),Vector2(1280.0,y+5.0),Color(0.30,0.39,0.42,0.42),2.0)
+	for i in range(8):
+		var x := 88.0+float(i)*165.0
+		var sway := sin(_clock*1.8+float(i))*18.0
+		var cable := PackedVector2Array([Vector2(x,74.0),Vector2(x+12.0,152.0),Vector2(x-14.0+sway,209.0),Vector2(x+32.0+sway,264.0)])
+		draw_polyline(cable,Color(0.002,0.006,0.012),8.0)
+		draw_polyline(cable,Color(0.24,0.33,0.37,0.58),2.0)
+	# Floor, broken plating, oil sheen and scattered equipment.
+	draw_polygon(PackedVector2Array([Vector2(0,566),Vector2(1280,566),Vector2(1280,720),Vector2(0,720)]),PackedColorArray([Color(0.015,0.025,0.035)]))
+	for i in range(18):
+		var x := float(i)*82.0
+		draw_line(Vector2(x,572.0),Vector2(x+52.0,720.0),Color(0.19,0.27,0.31,0.42),1.5)
+	for i in range(24):
+		var x := fposmod(float(i)*101.0+_clock*3.0,1280.0)
+		var width := 34.0+float(i%4)*19.0
+		draw_line(Vector2(x,604.0+float(i%3)*27.0),Vector2(x+width,600.0+float(i%3)*29.0),Color(0.31,0.49,0.57,0.16),2.0+float(i%2))
+	for i in range(7):
+		var x := 50.0+float(i)*188.0
+		draw_polygon(PackedVector2Array([Vector2(x,590),Vector2(x+38,573),Vector2(x+74,602),Vector2(x+52,626),Vector2(x+9,620)]),PackedColorArray([Color(0.035,0.055,0.068)]))
+		draw_line(Vector2(x+10,600),Vector2(x+52,611),Color(0.43,0.49,0.5,0.45),2.0)
+	# Emergency beacons and drifting dust animate independently.
+	for side in [-1.0,1.0]:
+		var light_x := 70.0 if side < 0.0 else 1210.0
+		draw_circle(Vector2(light_x,126.0),14.0,Color(0.82,0.08,0.055,0.16+0.10*sin(_clock*8.0)))
+		draw_circle(Vector2(light_x,126.0),5.0,Color(1.0,0.22,0.12,0.8))
+	for i in range(24):
+		var dx := fposmod(float(i)*143.0+_clock*(4.0+float(i%4)),1280.0)
+		var dy := 115.0+fposmod(float(i)*57.0,470.0)
+		draw_circle(Vector2(dx,dy),1.0+float(i%2),Color(0.74,0.83,0.88,0.14))
+
+
+func _draw_act_six_boss_fight() -> void:
+	_draw_act_six_resonance_arena()
+	if _final_venom_boss != null:
+		_final_venom_boss.call("draw_into", self)
+	var player_y := _act_six_boss_player_y
+	var moving := absf(_act_six_boss_player_vx)>24.0
+	if _act_six_boss_player_dodge_timer>0.0:
+		for i in range(5):
+			draw_line(Vector2(_act_six_boss_player_x-float(_act_six_boss_player_facing)*float(i)*13.0,player_y-58.0+float(i)*9.0),Vector2(_act_six_boss_player_x-float(_act_six_boss_player_facing)*(42.0+float(i)*13.0),player_y-58.0+float(i)*9.0),Color(0.65,0.85,1.0,0.5-float(i)*0.07),2.0)
+	_draw_spider_person(Vector2(_act_six_boss_player_x,player_y),1.35,false,_act_six_boss_player_dodge_timer>0.0,moving,false,_act_six_boss_player_facing)
+	if _act_six_boss_attack_timer>0.12:
+		var fist := Vector2(_act_six_boss_player_x+float(_act_six_boss_player_facing)*55.0,player_y-75.0)
+		draw_arc(fist,27.0,PI*0.1,PI*0.9,22,Color(0.8,0.93,1.0,0.8),3.0)
+	if _act_six_boss_web_timer>0.0 and _final_venom_boss!=null:
+		var boss_x := float(_final_venom_boss.get("_boss_x"))
+		draw_line(Vector2(_act_six_boss_player_x+float(_act_six_boss_player_facing)*25.0,player_y-80.0),Vector2(boss_x,390.0),Color(0.80,0.93,1.0,0.88),3.0)
+		draw_line(Vector2(_act_six_boss_player_x+float(_act_six_boss_player_facing)*25.0,player_y-80.0),Vector2(boss_x,390.0),Color(0.35,0.65,0.9,0.44),7.0)
+	# Boss and player status remain readable over the detailed machinery.
+	draw_rect(Rect2(236.0,44.0,808.0,20.0),Color(0.004,0.008,0.014,0.88))
+	draw_rect(Rect2(240.0,48.0,800.0,12.0),Color(0.10,0.12,0.15))
+	var ratio := clampf(float(_act_six_boss_health)/900.0,0.0,1.0)
+	draw_rect(Rect2(240.0,48.0,800.0*ratio,12.0),Color(0.52,0.055,0.075))
+	draw_rect(Rect2(240.0,48.0,800.0*ratio,3.0),Color(0.92,0.36,0.35,0.65))
+	draw_string(ThemeDB.fallback_font,Vector2(244.0,36.0),"ВЕНОМ  •  ФАЗА %d" % _act_six_boss_phase,HORIZONTAL_ALIGNMENT_LEFT,260.0,18,Color(0.93,0.95,0.98))
+	draw_rect(Rect2(42.0,636.0,218.0,14.0),Color(0.004,0.008,0.014,0.88))
+	draw_rect(Rect2(46.0,640.0,210.0,6.0),Color(0.14,0.14,0.17))
+	draw_rect(Rect2(46.0,640.0,210.0*float(_act_six_boss_player_hp)/160.0,6.0),Color(0.16,0.66,0.84))
+	draw_string(ThemeDB.fallback_font,Vector2(46.0,628.0),"ПИТЕР  %d / 160" % _act_six_boss_player_hp,HORIZONTAL_ALIGNMENT_LEFT,210.0,15,Color(0.76,0.90,0.96))
+	if _act_six_boss_feedback_timer>0.0:
+		draw_string(ThemeDB.fallback_font,Vector2(280.0,104.0),_act_six_boss_feedback,HORIZONTAL_ALIGNMENT_CENTER,720.0,18,Color(1.0,0.86,0.78))
+
+
+func _draw_act_six_nightmare() -> void:
+	_draw_act_six_resonance_arena()
+	if _final_venom_boss != null:
+		_final_venom_boss.call("draw_into", self)
+	if _stage == Stage.ACT_SIX_TRAPPED or _stage == Stage.ACT_SIX_PART_TWO_CARD:
+		_draw_spider_person(Vector2(620.0,580.0),1.35,false,true,false,false,-1)
+		for side in [-1.0,1.0]:
+			for i in range(3):
+				var root := Vector2(620.0+side*(24.0+float(i)*5.0),520.0-float(i)*12.0)
+				var tip := root+Vector2(side*(110.0+float(i)*22.0),-58.0+float(i)*15.0)
+				var curve := PackedVector2Array([root,root+Vector2(side*35.0,-24.0),tip+Vector2(-side*18.0,-16.0),tip])
+				draw_polyline(curve,Color(0.001,0.003,0.008),18.0)
+				draw_polyline(curve,Color(0.08,0.11,0.14),5.0)
+	else:
+		_draw_spider_person(Vector2(_act_six_boss_player_x,_act_six_boss_player_y),1.35,false,false,absf(_act_six_boss_player_vx)>20.0,false,_act_six_boss_player_facing)
+	for i in range(4):
+		var side := -1.0 if i%2==0 else 1.0
+		var root := Vector2(640.0+side*(220.0+float(i)*45.0),560.0)
+		var height := 140.0+float(i%3)*45.0+sin(_clock*4.0+float(i))*15.0
+		var tip := Vector2(root.x+side*80.0,root.y-height)
+		var curve := PackedVector2Array([root,root+Vector2(side*28.0,-height*0.38),tip+Vector2(-side*42.0,-20.0),tip])
+		draw_polyline(curve,Color(0.001,0.003,0.009),22.0)
+		draw_polyline(curve,Color(0.075,0.10,0.13),6.0)
+	draw_rect(Rect2(40.0,45.0,1200.0,4.0),Color(0.29,0.39,0.45,0.32))
+	draw_string(ThemeDB.fallback_font,Vector2(48.0,34.0),"РЕЗОНАНСНЫЙ ЗАЛ  /  СИМБИОТ ПОГЛОТИЛ АРЕНУ",HORIZONTAL_ALIGNMENT_LEFT,950.0,17,Color(0.80,0.88,0.92))
 
 
 func _draw_plaza() -> void:
