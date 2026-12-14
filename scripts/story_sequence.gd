@@ -35,7 +35,9 @@ enum Stage {
 	ACT_FOUR_AFTER_BOSS, ACT_FOUR_CARD,
 	ACT_FIVE_PATROL, ACT_FIVE_RAIDS, ACT_FIVE_INVESTIGATION, ACT_FIVE_MEETING,
 	ACT_FIVE_MISTAKE, ACT_FIVE_PREPARATION, ACT_FIVE_SHOCKER_GATE,
-	ACT_FIVE_AFTER_BOSS, ACT_FIVE_EPILOGUE, ACT_FIVE_CARD
+	ACT_FIVE_AFTER_BOSS, ACT_FIVE_EPILOGUE, ACT_FIVE_CARD,
+	ACT_SIX_ROOFTOP, ACT_SIX_TRAVEL, ACT_SIX_ARCHIVE, ACT_SIX_NORMAN,
+	ACT_SIX_ECHO, ACT_SIX_CALIBRATION_INTRO, ACT_SIX_CALIBRATION, ACT_SIX_READY
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -121,7 +123,15 @@ const DEBUG_STAGE_LABELS := [
 	"75 · Подстанция 9 / Шокер",
 	"76 · После схватки с Шокером",
 	"77 · Эпилог / заголовок Bugle",
-	"78 · Карточка Акта V"
+	"78 · Карточка Акта V",
+	"79 · После цены геройства / крыша",
+	"80 · Дорога в прошлое / путь к K-7",
+	"81 · Старый архив / резервное питание",
+	"82 · Обещанная встреча / Норман",
+	"83 · Расшифровка ECHO",
+	"84 · Частота / подготовка резонатора",
+	"85 · Частота / калибровка оборудования",
+	"86 · Частота зафиксирована / контрольная точка"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -202,7 +212,15 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_FIVE_SHOCKER_GATE,
 	Stage.ACT_FIVE_AFTER_BOSS,
 	Stage.ACT_FIVE_EPILOGUE,
-	Stage.ACT_FIVE_CARD
+	Stage.ACT_FIVE_CARD,
+	Stage.ACT_SIX_ROOFTOP,
+	Stage.ACT_SIX_TRAVEL,
+	Stage.ACT_SIX_ARCHIVE,
+	Stage.ACT_SIX_NORMAN,
+	Stage.ACT_SIX_ECHO,
+	Stage.ACT_SIX_CALIBRATION_INTRO,
+	Stage.ACT_SIX_CALIBRATION,
+	Stage.ACT_SIX_READY
 ]
 
 const PLAZA_LINES := [
@@ -561,6 +579,102 @@ const ACT_FIVE_EPILOGUE_LINES := [
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Нет. Просто понял: герой — это не тот, кто побеждает. Это тот, кто остаётся рядом, когда страшно."}
 ]
 
+
+const ACT_SIX_ROOFTOP_HELP_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я проверил информацию о тех троих. С ними всё в порядке. Они уже дали показания."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Хорошо."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Шокер тогда успел уйти."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Знаю. Но я не мог оставить их под завалами."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я бы, наверное, поступил так же."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, я изучил тот излучатель, который ты принёс. И нашёл кое-что ещё."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Что именно?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я восстановил часть старых архивов Oscorp. Там есть оригинальная запись ECHO. Та самая, о которой мы говорили после K-7."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Ты нашёл её источник?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не совсем. Но отец знает больше, чем рассказал нам тогда."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда пора поговорить."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Он согласился встретиться. В старом корпусе K-7."}
+]
+const ACT_SIX_ROOFTOP_CHASE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Спасатели подтвердили: все трое в безопасности. Их вывели после того, как ты задержал нападавших."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Они слишком долго ждали помощи."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты не мог быть в двух местах одновременно."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я всё равно думаю об этом."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Главное, что они живы."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, я изучил тот излучатель, который ты принёс. И нашёл кое-что ещё."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Что именно?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я восстановил часть старых архивов Oscorp. Там есть оригинальная запись ECHO. Та самая, о которой мы говорили после K-7."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Ты нашёл её источник?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не совсем. Но отец знает больше, чем рассказал нам тогда."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда пора поговорить."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Он согласился встретиться. В старом корпусе K-7."}
+]
+const ACT_SIX_TRAVEL_ARRIVAL_LINES := [
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"K-7. Снаружи всё выглядит ещё хуже, чем на старых снимках."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я на связи. Внутренние датчики давно отключены. Остались только автономные архивные цепи."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Тогда посмотрим, что они сохранили."}
+]
+const ACT_SIX_NORMAN_LINES := [
+	{"speaker":"НОРМАН ОСБОРН","text":"Питер. Гарри. Рад, что вы пришли."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не начинай с любезностей. Ты обещал объяснить, что произошло."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Вы заслуживаете правды."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Вы знали, что симбиот реагирует на звук."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Да."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И знали, что его реакция зависит от эмоционального состояния носителя."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Мы обнаружили эту закономерность во время экспериментов."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"И всё равно продолжали исследования?"},
+	{"speaker":"НОРМАН ОСБОРН","text":"Я считал, что смогу контролировать ситуацию."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Вы понимали, насколько это опасно?"},
+	{"speaker":"НОРМАН ОСБОРН","text":"Достаточно, чтобы остановиться. Но я не остановился."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты опять решил, что лучше всех знаешь, что делаешь."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Я ошибся."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Вы создали его?"},
+	{"speaker":"НОРМАН ОСБОРН","text":"Нет. Oscorp получил уже существующий образец. Мы не знали его происхождения и не знали, откуда он появился."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Тогда что означает ECHO?"},
+	{"speaker":"НОРМАН ОСБОРН","text":"Именно это я и собирался вам показать."}
+]
+const ACT_SIX_ECHO_LINES := [
+	{"speaker":"НОРМАН ОСБОРН","text":"Это оригинальная запись. Она была сделана до того, как материал доставили в Oscorp."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, сигнал действительно существовал ещё до лабораторных исследований."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Да. Сканер отправил импульс. А образец ответил."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Это не повтор сигнала сканера."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Именно. Мы сначала тоже приняли его за обычное отражение. Но структура ответа оказалась намного сложнее."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"То есть ECHO исходило от самого симбиота?"},
+	{"speaker":"НОРМАН ОСБОРН","text":"Да."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"И всё это время мы искали источник где-то снаружи."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Мы неправильно поняли запись."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"А реакция на эмоции?"},
+	{"speaker":"НОРМАН ОСБОРН","text":"Симбиот реагировал на нервные импульсы носителя. При сильном эмоциональном напряжении его реакция становилась интенсивнее."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Вот почему Веном становился агрессивнее."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Да. Это одна из причин."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Запись ECHO и данные после двух столкновений. Здесь совпадает одна и та же характеристика резонанса."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, теперь у нас есть частота, на которую он действительно реагирует."}
+]
+const ACT_SIX_CALIBRATION_INTRO_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты принёс это ещё во время налётов?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я же говорил, что оно может пригодиться."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Теперь понимаю, что ты имел в виду."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Это самодельный вибрационный излучатель. Его конструкция создаёт мощные механические импульсы. Но сам по себе он ещё не подействует на симбиота."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Потому что нужна правильная частота?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Да. Я использую исходную запись ECHO, исследования Oscorp и данные, которые сохранил после ваших столкновений с Веномом в Red Hook и K-7."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, оно действительно может сработать?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Частота подходит. Я проверил расчёты по всем нашим записям."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"А мощность?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Вот здесь проблема. Обычного режима недостаточно, чтобы разрушить структуру симбиотической массы."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Что можно сделать?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Поднять мощность. Но ограничитель не позволит устройству выдать импульс выше безопасного уровня."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И он необходим?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Он защищает человека, который держит излучатель. Без него отдача может быть катастрофической."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Понятно."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, я серьёзно. Не снимай его."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я услышал."}
+]
+const ACT_SIX_CALIBRATION_RESULT_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Совпадение устойчивое. Контрольные импульсы повторили структуру исходной записи ECHO."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И излучатель теперь настроен?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"На нужную частоту — да. Ограничитель мощности установлен. На симбиоте мы это ещё не проверяли."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда пока не будем проверять. Сначала убедимся, что оборудование не развалится от обычного теста."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
@@ -621,6 +735,23 @@ var _branch_feedback := ""
 var _branch_feedback_timer := 0.0
 var _act_five_hero_moving := false
 var _act_five_hero_facing := 1
+var _act_six_choice := "chase"
+var _act_six_emitter_collected := false
+var _act_six_travel_x := 110.0
+var _act_six_travel_jump_timer := 0.0
+var _act_six_travel_web_timer := 0.0
+var _act_six_archive_x := 150.0
+var _act_six_archive_power_steps := 0
+var _act_six_archive_jump_timer := 0.0
+var _act_six_archive_blocked_crossed := false
+var _act_six_archive_feedback := ""
+var _act_six_archive_feedback_timer := 0.0
+var _act_six_calibration_x := 150.0
+var _act_six_calibration_step := 0
+var _act_six_calibration_feedback := ""
+var _act_six_calibration_feedback_timer := 0.0
+var _act_six_calibration_pulse := 0.0
+var _act_six_finished_emitted := false
 var _chase_step := 0
 var _chase_step_timer := 0.0
 var _chase_motion := 0.0
@@ -761,6 +892,22 @@ func start_act_four_story(part: String = "full") -> void:
 	else:
 		_act_four_part = "full"
 		_enter_stage(Stage.ACT_FOUR_BRIEFING)
+
+
+func start_act_six_story(choice: String = "chase", emitter_collected: bool = false) -> void:
+	visible = true
+	_prompt_label.visible = true
+	_act_six_choice = "help" if choice == "help" else "chase"
+	_act_six_emitter_collected = emitter_collected
+	_act_six_travel_x = 110.0
+	_act_six_archive_x = 150.0
+	_act_six_archive_power_steps = 0
+	_act_six_archive_blocked_crossed = false
+	_act_six_calibration_x = 150.0
+	_act_six_calibration_step = 0
+	_act_six_calibration_pulse = 0.0
+	_act_six_finished_emitted = false
+	_enter_stage(Stage.ACT_SIX_ROOFTOP)
 
 
 func start_act_five_story(part: String = "full") -> void:
@@ -1420,6 +1567,14 @@ func _process(delta: float) -> void:
 				_update_title_typewriter(delta)
 				if _is_story_confirm_just_pressed():
 					_finish_act_five_segment()
+			Stage.ACT_SIX_TRAVEL:
+				_process_act_six_travel(delta)
+			Stage.ACT_SIX_ARCHIVE:
+				_process_act_six_archive(delta)
+			Stage.ACT_SIX_CALIBRATION:
+				_process_act_six_calibration(delta)
+			Stage.ACT_SIX_READY:
+				_update_title_typewriter(delta)
 	queue_redraw()
 
 
@@ -1619,6 +1774,109 @@ func _process_vibe_raids(delta: float) -> void:
 			_vibe_clock = 0.0
 			_vibe_pulse_timer = 0.75
 			_play_story_sfx("vibration_shot", 0.03, -8.0)
+	queue_redraw()
+
+
+
+func _process_act_six_travel(delta: float) -> void:
+	var direction := Input.get_axis("move_left", "move_right")
+	var moving := absf(direction) > 0.08
+	_act_six_travel_x = clampf(_act_six_travel_x + direction * 270.0 * delta, 80.0, 1160.0)
+	_act_six_travel_jump_timer = maxf(0.0, _act_six_travel_jump_timer - delta)
+	_act_six_travel_web_timer = maxf(0.0, _act_six_travel_web_timer - delta)
+	if Input.is_action_just_pressed("jump"):
+		_act_six_travel_jump_timer = 0.62
+		_play_story_sfx("wind_rush", 0.03, -9.0)
+	if Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("web_shot"):
+		_act_six_travel_web_timer = 0.42
+		_act_six_travel_x = minf(1160.0, _act_six_travel_x + 118.0)
+		_play_story_sfx("web_swing", 0.02, -8.0)
+		_play_story_sfx("web_release", 0.03, -13.0)
+	_act_five_hero_moving = moving
+	if moving:
+		_act_five_hero_facing = 1 if direction > 0.0 else -1
+	if _act_six_travel_x >= 1100.0:
+		_act_five_hero_moving = false
+		_mission_label.visible = false
+		_stealth_hint_label.visible = false
+		_begin_dialogue(Stage.ACT_SIX_TRAVEL, ACT_SIX_TRAVEL_ARRIVAL_LINES, Stage.ACT_SIX_ARCHIVE)
+	queue_redraw()
+
+
+func _process_act_six_archive(delta: float) -> void:
+	_act_six_archive_feedback_timer = maxf(0.0, _act_six_archive_feedback_timer - delta)
+	_act_six_archive_jump_timer = maxf(0.0, _act_six_archive_jump_timer - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	var previous_x := _act_six_archive_x
+	var next_x := clampf(previous_x + direction * 220.0 * delta, 105.0, 1165.0)
+	if Input.is_action_just_pressed("jump"):
+		_act_six_archive_jump_timer = 0.68
+		_play_story_sfx("wind_rush", 0.03, -10.0)
+	if not _act_six_archive_blocked_crossed and previous_x < 555.0 and next_x >= 490.0 and next_x <= 560.0:
+		if _act_six_archive_jump_timer > 0.0:
+			_act_six_archive_blocked_crossed = true
+			_act_six_archive_feedback = "ПРОХОД НАД ОБРУШЕННОЙ СЕКЦИЕЙ"
+			_act_six_archive_feedback_timer = 1.2
+		else:
+			next_x = 470.0
+			_act_six_archive_feedback = "ОБВАЛ ПЕРЕКРЫЛ ПРОХОД — ПЕРЕПРЫГНИ РАЗРУШЕННЫЙ УЧАСТОК"
+			_act_six_archive_feedback_timer = 1.3
+	_act_six_archive_x = next_x
+	_act_five_hero_moving = absf(direction) > 0.08
+	if _act_five_hero_moving:
+		_act_five_hero_facing = 1 if direction > 0.0 else -1
+	var panel_positions: Array[float] = [330.0, 735.0, 1060.0]
+	if _act_six_archive_power_steps < panel_positions.size() and (Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm")):
+		var panel_x: float = panel_positions[_act_six_archive_power_steps]
+		if absf(_act_six_archive_x - panel_x) <= 112.0:
+			_act_six_archive_power_steps += 1
+			_act_six_archive_feedback = "КАБЕЛЬ ПОДТЯНУТ ПАУТИНОЙ  •  %d / 3" % _act_six_archive_power_steps
+			_act_six_archive_feedback_timer = 1.35
+			_play_story_sfx("web_snap", 0.03, -7.0)
+			_play_story_sfx("resonance", 0.03, -14.0)
+			if _act_six_archive_power_steps >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_act_five_hero_moving = false
+				_play_story_sfx("charge_up", 0.02, -10.0)
+				_enter_stage(Stage.ACT_SIX_NORMAN)
+		else:
+			_act_six_archive_feedback = "ПОДОЙДИ К СЛЕДУЮЩЕЙ ПОВРЕЖДЁННОЙ ПАНЕЛИ"
+			_act_six_archive_feedback_timer = 1.0
+	queue_redraw()
+
+
+func _process_act_six_calibration(delta: float) -> void:
+	_act_six_calibration_feedback_timer = maxf(0.0, _act_six_calibration_feedback_timer - delta)
+	_act_six_calibration_pulse = maxf(0.0, _act_six_calibration_pulse - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	_act_six_calibration_x = clampf(_act_six_calibration_x + direction * 225.0 * delta, 100.0, 1160.0)
+	_act_five_hero_moving = absf(direction) > 0.08
+	if _act_five_hero_moving:
+		_act_five_hero_facing = 1 if direction > 0.0 else -1
+	var stations: Array[float] = [320.0, 700.0, 1050.0]
+	if _act_six_calibration_step < stations.size() and (Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm")):
+		var station_x: float = stations[_act_six_calibration_step]
+		if absf(_act_six_calibration_x - station_x) <= 112.0:
+			_act_six_calibration_step += 1
+			_act_six_calibration_pulse = 0.9
+			var messages: Array[String] = [
+				"ИЗЛУЧАТЕЛЬ ЗАКРЕПЛЁН НА СТЕНДЕ",
+				"УСИЛИТЕЛЬ И КАБЕЛИ ЗАФИКСИРОВАНЫ",
+				"ТЕСТОВЫЙ ИМПУЛЬС СОВПАЛ С ECHO"
+			]
+			_act_six_calibration_feedback = messages[_act_six_calibration_step - 1]
+			_act_six_calibration_feedback_timer = 1.6
+			_play_story_sfx("web_snap", 0.025, -7.0)
+			_play_story_sfx("resonance", 0.025, -10.0)
+			if _act_six_calibration_step >= 3:
+				_act_five_hero_moving = false
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_begin_dialogue(Stage.ACT_SIX_CALIBRATION, ACT_SIX_CALIBRATION_RESULT_LINES, Stage.ACT_SIX_READY)
+		else:
+			_act_six_calibration_feedback = "ПЕРЕМЕСТИ ПИТЕРА К СЛЕДУЮЩЕМУ УЗЛУ И ЗАКРЕПИ ЕГО ПАУТИНОЙ"
+			_act_six_calibration_feedback_timer = 1.0
 	queue_redraw()
 
 
@@ -2421,6 +2679,65 @@ func _enter_stage(next_stage: Stage) -> void:
 			_return_city_button.visible = true
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+
+		Stage.ACT_SIX_ROOFTOP:
+			_set_story_ambience("city")
+			var rooftop_lines := ACT_SIX_ROOFTOP_HELP_LINES if _act_six_choice == "help" else ACT_SIX_ROOFTOP_CHASE_LINES
+			_begin_dialogue(Stage.ACT_SIX_ROOFTOP, rooftop_lines, Stage.ACT_SIX_TRAVEL)
+		Stage.ACT_SIX_TRAVEL:
+			_set_story_ambience("city")
+			_act_six_travel_x = 110.0
+			_act_six_travel_jump_timer = 0.0
+			_act_six_travel_web_timer = 0.0
+			_mission_label.visible = true
+			_mission_label.text = "МАНХЭТТЕН  |  ДОБЕРИСЬ ДО СТАРОГО КОРПУСА K-7"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПРЫЖОК    K / ПКМ — ПАУТИНА И РЫВОК"
+			_stealth_hint_label.visible = true
+		Stage.ACT_SIX_ARCHIVE:
+			_set_story_ambience("lab")
+			_act_six_archive_x = 150.0
+			_act_six_archive_power_steps = 0
+			_act_six_archive_blocked_crossed = false
+			_act_six_archive_jump_timer = 0.0
+			_act_six_archive_feedback = ""
+			_act_six_archive_feedback_timer = 0.0
+			_mission_label.visible = true
+			_mission_label.text = "K-7  |  ВОССТАНОВИ РЕЗЕРВНОЕ ПИТАНИЕ АРХИВА"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПЕРЕПРЫГНУТЬ ОБВАЛ    K / ПКМ — ЗАКРЕПИТЬ КАБЕЛЬ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_SIX_NORMAN:
+			_set_story_ambience("lab")
+			_play_story_sfx("door_open", 0.03, -11.0)
+			_begin_dialogue(Stage.ACT_SIX_NORMAN, ACT_SIX_NORMAN_LINES, Stage.ACT_SIX_ECHO)
+		Stage.ACT_SIX_ECHO:
+			_set_story_ambience("lab")
+			_play_story_sfx("resonance", 0.03, -13.0)
+			_begin_dialogue(Stage.ACT_SIX_ECHO, ACT_SIX_ECHO_LINES, Stage.ACT_SIX_CALIBRATION_INTRO)
+		Stage.ACT_SIX_CALIBRATION_INTRO:
+			_set_story_ambience("lab")
+			_begin_dialogue(Stage.ACT_SIX_CALIBRATION_INTRO, ACT_SIX_CALIBRATION_INTRO_LINES, Stage.ACT_SIX_CALIBRATION)
+		Stage.ACT_SIX_CALIBRATION:
+			_set_story_ambience("lab")
+			_act_six_calibration_x = 150.0
+			_act_six_calibration_step = 0
+			_act_six_calibration_feedback = ""
+			_act_six_calibration_feedback_timer = 0.0
+			_act_six_calibration_pulse = 0.0
+			_mission_label.visible = true
+			_mission_label.text = "КАЛИБРОВКА  |  ЗАКРЕПИ ИЗЛУЧАТЕЛЬ, УСИЛИТЕЛЬ И ТЕСТОВЫЕ ЦЕПИ"
+			_stealth_hint_label.text = "A / D — ПЕРЕМЕЩЕНИЕ МЕЖДУ СТЕНДАМИ    K / ПКМ — ЗАКРЕПИТЬ ПАУТИНОЙ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_SIX_READY:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "K-7  •  КОНТРОЛЬНАЯ СВОДКА"
+			_dialogue_full_text = "ЧАСТОТА ECHO ЗАФИКСИРОВАНА. ИЗЛУЧАТЕЛЬ ПЕРЕНАСТРОЕН. ОГРАНИЧИТЕЛЬ МОЩНОСТИ ОСТАЁТСЯ УСТАНОВЛЕННЫМ. БЕЗОПАСНЫЙ ТЕСТ ЗАВЕРШЁН."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_prompt_label.text = "КОНТРОЛЬНАЯ ТОЧКА  •  ПРОДОЛЖЕНИЕ В СЛЕДУЮЩЕМ ЭТАПЕ"
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -2497,6 +2814,8 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ IV  •  ЭХО"
 		Stage.ACT_FIVE_PATROL, Stage.ACT_FIVE_RAIDS, Stage.ACT_FIVE_INVESTIGATION, Stage.ACT_FIVE_MEETING, Stage.ACT_FIVE_MISTAKE, Stage.ACT_FIVE_PREPARATION, Stage.ACT_FIVE_SHOCKER_GATE, Stage.ACT_FIVE_AFTER_BOSS, Stage.ACT_FIVE_EPILOGUE, Stage.ACT_FIVE_CARD:
 			_chapter_label.text = "АКТ V  •  ЦЕНА ГЕРОЙСТВА"
+		Stage.ACT_SIX_ROOFTOP, Stage.ACT_SIX_TRAVEL, Stage.ACT_SIX_ARCHIVE, Stage.ACT_SIX_NORMAN, Stage.ACT_SIX_ECHO, Stage.ACT_SIX_CALIBRATION_INTRO, Stage.ACT_SIX_CALIBRATION, Stage.ACT_SIX_READY:
+			_chapter_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК"
 
 
 func _process_stealth(delta: float) -> void:
@@ -2739,8 +3058,201 @@ func _draw() -> void:
 			_draw_act_five_epilogue()
 		Stage.ACT_FIVE_CARD:
 			_draw_act_five_card()
+		Stage.ACT_SIX_ROOFTOP:
+			_draw_act_six_rooftop()
+		Stage.ACT_SIX_TRAVEL:
+			_draw_act_six_travel()
+		Stage.ACT_SIX_ARCHIVE:
+			_draw_act_six_archive()
+		Stage.ACT_SIX_NORMAN:
+			_draw_act_six_norman()
+		Stage.ACT_SIX_ECHO:
+			_draw_act_six_echo()
+		Stage.ACT_SIX_CALIBRATION_INTRO, Stage.ACT_SIX_CALIBRATION:
+			_draw_act_six_calibration()
+		Stage.ACT_SIX_READY:
+			_draw_act_six_ready()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
+
+
+
+func _draw_act_six_city_evening() -> void:
+	_draw_city_backdrop(Color(0.07, 0.105, 0.17), Color(0.31, 0.19, 0.20))
+	for i in range(12):
+		var x := float(i) * 116.0 - 20.0
+		var h := 150.0 + float((i * 37) % 190)
+		var building := Color(0.025, 0.045, 0.075).lerp(Color(0.10, 0.12, 0.16), float(i % 3) * 0.15)
+		draw_rect(Rect2(x, 470.0 - h, 90.0, h), building)
+		draw_rect(Rect2(x + 7.0, 480.0 - h, 76.0, 9.0), Color(0.18, 0.24, 0.30, 0.5))
+		for row in range(3):
+			for col in range(3):
+				var wx := x + 13.0 + float(col) * 22.0
+				var wy := 490.0 - h + float(row) * 32.0
+				draw_rect(Rect2(wx, wy, 8.0, 14.0), Color(0.92, 0.68, 0.38, 0.55) if (i + row + col) % 3 == 0 else Color(0.16, 0.28, 0.39, 0.62))
+	draw_rect(Rect2(0.0, 540.0, 1280.0, 180.0), Color(0.018, 0.027, 0.045))
+	draw_line(Vector2(0.0, 540.0), Vector2(1280.0, 540.0), Color(0.35, 0.43, 0.48, 0.55), 3.0)
+	for x in range(24, 1280, 84):
+		draw_line(Vector2(float(x), 548.0), Vector2(float(x + 35), 548.0), Color(0.56, 0.63, 0.69, 0.22), 2.0)
+	for i in range(34):
+		var dx := fposmod(float(i) * 97.0 + _clock * (7.0 + float(i % 3) * 2.0), 1280.0)
+		var dy := 140.0 + fposmod(float(i) * 47.0, 365.0)
+		draw_circle(Vector2(dx, dy), 1.0 + float(i % 2), Color(0.68, 0.78, 0.88, 0.10))
+
+
+func _draw_k7_backdrop(archive_powered: bool = false) -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.018, 0.033, 0.052))
+	for layer in range(4):
+		var y := 76.0 + float(layer) * 93.0
+		draw_rect(Rect2(0.0, y, 1280.0, 7.0), Color(0.11, 0.18, 0.23, 0.62))
+		draw_line(Vector2(0.0, y + 9.0), Vector2(1280.0, y + 9.0), Color(0.005, 0.012, 0.022), 3.0)
+	for i in range(8):
+		var x := 38.0 + float(i) * 170.0
+		draw_rect(Rect2(x, 118.0, 132.0, 260.0), Color(0.033, 0.064, 0.084))
+		draw_rect(Rect2(x + 7.0, 127.0, 118.0, 242.0), Color(0.055, 0.095, 0.12))
+		draw_rect(Rect2(x + 13.0, 133.0, 106.0, 7.0), Color(0.24, 0.36, 0.42, 0.52))
+		for rivet in range(5):
+			draw_circle(Vector2(x + 15.0 + float(rivet) * 25.0, 359.0), 2.0, Color(0.32, 0.40, 0.43))
+		if i % 2 == 0:
+			draw_rect(Rect2(x + 20.0, 164.0, 9.0, 118.0), Color(0.10, 0.20, 0.24))
+			draw_line(Vector2(x + 34.0, 166.0), Vector2(x + 108.0, 166.0), Color(0.35, 0.48, 0.52, 0.54), 2.0)
+	for j in range(5):
+		var cable_y := 410.0 + float(j) * 17.0
+		draw_line(Vector2(0.0, cable_y), Vector2(1280.0, cable_y + 10.0 * sin(_clock * 0.7 + float(j))), Color(0.012, 0.018, 0.025), 8.0)
+		draw_line(Vector2(0.0, cable_y - 1.0), Vector2(1280.0, cable_y + 8.0), Color(0.24, 0.32, 0.36, 0.52), 2.0)
+	# The three Act IV acoustic sockets remain deactivated and visibly severed.
+	for socket_x in [210.0, 640.0, 1070.0]:
+		draw_circle(Vector2(socket_x, 296.0), 27.0, Color(0.012, 0.025, 0.035))
+		draw_arc(Vector2(socket_x, 296.0), 34.0, 0.0, TAU, 32, Color(0.24, 0.31, 0.34, 0.56), 3.0)
+		draw_line(Vector2(socket_x - 16.0, 280.0), Vector2(socket_x + 16.0, 312.0), Color(0.38, 0.13, 0.12, 0.78), 3.0)
+		draw_line(Vector2(socket_x + 16.0, 280.0), Vector2(socket_x - 16.0, 312.0), Color(0.38, 0.13, 0.12, 0.78), 3.0)
+	for i in range(10):
+		var dust_x := fposmod(float(i) * 151.0 + _clock * (4.0 + float(i % 4)), 1280.0)
+		var dust_y := 110.0 + fposmod(float(i) * 69.0, 410.0)
+		draw_circle(Vector2(dust_x, dust_y), 1.2, Color(0.78, 0.84, 0.82, 0.16))
+	draw_rect(Rect2(0.0, 620.0, 1280.0, 100.0), Color(0.018, 0.025, 0.034))
+	for x in range(0, 1280, 80):
+		draw_line(Vector2(float(x), 620.0), Vector2(float(x + 34), 720.0), Color(0.17, 0.24, 0.27, 0.44), 1.4)
+	var status := Color(0.18, 0.78, 0.84) if archive_powered else Color(0.55, 0.21, 0.16)
+	for x in [80.0, 1200.0]:
+		draw_circle(Vector2(x, 88.0), 5.0 + sin(_clock * 4.0) * 1.0, status)
+
+
+func _draw_act_six_rooftop() -> void:
+	_draw_act_six_city_evening()
+	draw_rect(Rect2(0.0, 520.0, 1280.0, 40.0), Color(0.025, 0.036, 0.052))
+	draw_line(Vector2(0.0, 520.0), Vector2(1280.0, 520.0), Color(0.30, 0.39, 0.47), 3.0)
+	for i in range(7):
+		var x := 110.0 + float(i) * 180.0
+		draw_rect(Rect2(x, 468.0, 78.0, 52.0), Color(0.035, 0.055, 0.075))
+		draw_rect(Rect2(x + 10.0, 478.0, 58.0, 9.0), Color(0.18, 0.26, 0.32))
+	_draw_spider_person(Vector2(620.0, 580.0), 1.0, false, false, false, false, 1)
+	if _act_six_emitter_collected:
+		_draw_vibro_emitter(Vector2(651.0, 518.0), -0.3, 0.25)
+	draw_string(ThemeDB.fallback_font, Vector2(45.0, 112.0), "MANHATTAN  /  DUSK", HORIZONTAL_ALIGNMENT_LEFT, 320.0, 16, Color(0.74, 0.83, 0.88))
+	draw_string(ThemeDB.fallback_font, Vector2(45.0, 142.0), "THE CITY IS QUIET. THE STORY IS NOT.", HORIZONTAL_ALIGNMENT_LEFT, 500.0, 14, Color(0.44, 0.57, 0.66))
+
+
+func _draw_act_six_travel() -> void:
+	_draw_act_six_city_evening()
+	var x := _act_six_travel_x
+	var height := 555.0 - (32.0 if _act_six_travel_jump_timer > 0.0 else 0.0)
+	if _act_six_travel_web_timer > 0.0:
+		var anchor := Vector2(x + float(_act_five_hero_facing) * 210.0, 84.0 + sin(_clock * 2.0) * 18.0)
+		var hand := Vector2(x + float(_act_five_hero_facing) * 26.0, height - 90.0)
+		draw_line(hand, anchor, Color(0.80, 0.91, 1.0, 0.9), 2.5)
+		draw_circle(anchor, 5.0, Color(0.88, 0.96, 1.0, 0.8))
+	_draw_spider_person(Vector2(x, height), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+	draw_rect(Rect2(1040.0, 250.0, 168.0, 310.0), Color(0.028, 0.045, 0.061))
+	draw_rect(Rect2(1054.0, 268.0, 138.0, 270.0), Color(0.055, 0.084, 0.098))
+	draw_line(Vector2(1054.0, 268.0), Vector2(1192.0, 268.0), Color(0.38, 0.48, 0.50), 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(1072.0, 322.0), "K-7", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 36, Color(0.70, 0.84, 0.88))
+	draw_string(ThemeDB.fallback_font, Vector2(1072.0, 355.0), "OSCORP", HORIZONTAL_ALIGNMENT_LEFT, 110.0, 14, Color(0.43, 0.58, 0.65))
+
+
+func _draw_act_six_archive() -> void:
+	_draw_k7_backdrop(_act_six_archive_power_steps > 0)
+	var panel_positions: Array[float] = [330.0, 735.0, 1060.0]
+	for i in range(panel_positions.size()):
+		var panel_x: float = panel_positions[i]
+		var active := i < _act_six_archive_power_steps
+		draw_rect(Rect2(panel_x - 31.0, 360.0, 62.0, 112.0), Color(0.045, 0.074, 0.09))
+		draw_rect(Rect2(panel_x - 24.0, 368.0, 48.0, 94.0), Color(0.09, 0.14, 0.16))
+		draw_rect(Rect2(panel_x - 16.0, 380.0, 32.0, 5.0), Color(0.34, 0.45, 0.47))
+		for led in range(3):
+			draw_circle(Vector2(panel_x - 10.0 + float(led) * 10.0, 402.0), 3.0, Color(0.34, 0.92, 0.78) if active else Color(0.72, 0.25, 0.15))
+		draw_arc(Vector2(panel_x, 437.0), 17.0, 0.0, TAU, 20, Color(0.40, 0.84, 0.88, 0.78) if active else Color(0.27, 0.35, 0.38, 0.56), 2.2)
+	if not _act_six_archive_blocked_crossed:
+		draw_polygon(PackedVector2Array([Vector2(485.0, 618.0), Vector2(525.0, 546.0), Vector2(564.0, 618.0), Vector2(550.0, 630.0), Vector2(500.0, 630.0)]), PackedColorArray([Color(0.13, 0.15, 0.16)]))
+		draw_line(Vector2(500.0, 571.0), Vector2(548.0, 606.0), Color(0.45, 0.36, 0.25), 3.0)
+	_draw_spider_person(Vector2(_act_six_archive_x, 578.0 - (24.0 if _act_six_archive_jump_timer > 0.0 else 0.0)), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+	draw_string(ThemeDB.fallback_font, Vector2(80.0, 166.0), "AUXILIARY ARCHIVE POWER  %d / 3" % _act_six_archive_power_steps, HORIZONTAL_ALIGNMENT_LEFT, 440.0, 19, Color(0.68, 0.91, 0.94))
+	if _act_six_archive_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(250.0, 206.0), _act_six_archive_feedback, HORIZONTAL_ALIGNMENT_CENTER, 780.0, 17, Color(0.93, 0.96, 0.89))
+
+
+func _draw_act_six_norman() -> void:
+	_draw_k7_backdrop(true)
+	draw_rect(Rect2(260.0, 182.0, 760.0, 270.0), Color(0.025, 0.045, 0.062, 0.94))
+	draw_rect(Rect2(278.0, 198.0, 724.0, 238.0), Color(0.055, 0.083, 0.10, 0.88))
+	draw_rect(Rect2(302.0, 222.0, 676.0, 6.0), Color(0.34, 0.55, 0.58, 0.6))
+	_draw_norman(Vector2(940.0, 576.0), 1.05)
+	_draw_harry(Vector2(715.0, 578.0), 1.02)
+	_draw_spider_person(Vector2(440.0, 578.0), 1.0, false, false, false, false, 1)
+	draw_string(ThemeDB.fallback_font, Vector2(350.0, 265.0), "K-7  /  ARCHIVE ROOM", HORIZONTAL_ALIGNMENT_LEFT, 580.0, 21, Color(0.77, 0.87, 0.9))
+
+
+func _draw_act_six_echo() -> void:
+	_draw_k7_backdrop(true)
+	draw_rect(Rect2(170.0, 115.0, 940.0, 330.0), Color(0.012, 0.026, 0.043, 0.95))
+	draw_rect(Rect2(185.0, 128.0, 910.0, 304.0), Color(0.035, 0.075, 0.10, 0.88))
+	draw_rect(Rect2(205.0, 150.0, 870.0, 245.0), Color(0.015, 0.045, 0.064))
+	for ring in range(5):
+		var radius := 34.0 + float(ring) * 36.0 + sin(_clock * 2.0 + float(ring)) * 3.0
+		draw_arc(Vector2(640.0, 272.0), radius, 0.0, TAU, 70, Color(0.34, 0.82, 0.92, 0.65 - float(ring) * 0.08), 2.2)
+	draw_line(Vector2(270.0, 272.0), Vector2(1010.0, 272.0), Color(0.44, 0.78, 0.86, 0.42), 1.5)
+	draw_line(Vector2(640.0, 160.0), Vector2(640.0, 388.0), Color(0.44, 0.78, 0.86, 0.42), 1.5)
+	for i in range(6):
+		var px := 350.0 + float(i) * 58.0
+		var wave := sin(_clock * 3.2 + float(i) * 0.72)
+		draw_line(Vector2(px, 272.0 - wave * 52.0), Vector2(px + 38.0, 272.0 + sin(_clock * 3.2 + float(i + 1) * 0.72) * 52.0), Color(0.58, 0.92, 0.96, 0.82), 3.0)
+	_draw_norman(Vector2(970.0, 576.0), 0.96)
+	_draw_harry(Vector2(760.0, 578.0), 0.98)
+	_draw_spider_person(Vector2(490.0, 578.0), 1.0, false, false, false, false, 1)
+	draw_string(ThemeDB.fallback_font, Vector2(232.0, 178.0), "ORIGINAL ECHO TRACE  /  PRE-OSCORP DIAGNOSTIC", HORIZONTAL_ALIGNMENT_LEFT, 780.0, 18, Color(0.65, 0.9, 0.95))
+
+
+func _draw_act_six_calibration() -> void:
+	_draw_k7_backdrop(true)
+	draw_rect(Rect2(120.0, 400.0, 1040.0, 132.0), Color(0.035, 0.057, 0.071))
+	draw_rect(Rect2(120.0, 394.0, 1040.0, 9.0), Color(0.28, 0.38, 0.43))
+	var stations: Array[float] = [320.0, 700.0, 1050.0]
+	for i in range(stations.size()):
+		var station_x: float = stations[i]
+		var active := i < _act_six_calibration_step
+		draw_rect(Rect2(station_x - 72.0, 290.0, 144.0, 100.0), Color(0.04, 0.075, 0.094))
+		draw_rect(Rect2(station_x - 63.0, 300.0, 126.0, 78.0), Color(0.07, 0.11, 0.13))
+		draw_line(Vector2(station_x - 53.0, 317.0), Vector2(station_x + 53.0, 317.0), Color(0.32, 0.43, 0.47), 2.0)
+		for led in range(4):
+			draw_circle(Vector2(station_x - 27.0 + float(led) * 18.0, 350.0), 4.0, Color(0.40, 0.92, 0.82) if active else Color(0.28, 0.37, 0.40))
+		draw_arc(Vector2(station_x, 273.0), 21.0 + (3.0 * sin(_clock * 5.0) if active else 0.0), 0.0, TAU, 28, Color(0.42, 0.88, 0.95, 0.8) if active else Color(0.3, 0.4, 0.44), 2.5)
+	_draw_vibro_emitter(Vector2(565.0, 470.0), -0.2, 0.55 + _act_six_calibration_pulse * 0.4)
+	_draw_harry(Vector2(805.0, 578.0), 1.0)
+	_draw_spider_person(Vector2(_act_six_calibration_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+	draw_string(ThemeDB.fallback_font, Vector2(190.0, 180.0), "ECHO FREQUENCY CALIBRATION  %d / 3" % _act_six_calibration_step, HORIZONTAL_ALIGNMENT_LEFT, 680.0, 20, Color(0.68, 0.91, 0.95))
+	if _act_six_calibration_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(270.0, 226.0), _act_six_calibration_feedback, HORIZONTAL_ALIGNMENT_CENTER, 740.0, 17, Color(0.95, 0.96, 0.84))
+
+
+func _draw_act_six_ready() -> void:
+	_draw_k7_backdrop(true)
+	draw_rect(Rect2(310.0, 185.0, 660.0, 285.0), Color(0.022, 0.047, 0.064, 0.96))
+	draw_rect(Rect2(330.0, 205.0, 620.0, 245.0), Color(0.055, 0.09, 0.11))
+	for ring in range(4):
+		draw_arc(Vector2(640.0, 320.0), 38.0 + float(ring) * 28.0 + sin(_clock * 2.0) * 2.0, 0.0, TAU, 40, Color(0.44, 0.85, 0.92, 0.65 - float(ring) * 0.11), 2.4)
+	_draw_harry(Vector2(800.0, 578.0), 0.95)
+	_draw_spider_person(Vector2(480.0, 578.0), 1.0, false, false, false, false, 1)
+	draw_string(ThemeDB.fallback_font, Vector2(392.0, 248.0), "FREQUENCY LOCKED", HORIZONTAL_ALIGNMENT_CENTER, 496.0, 24, Color(0.73, 0.94, 0.97))
 
 
 func _draw_plaza() -> void:
