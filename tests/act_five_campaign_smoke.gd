@@ -67,6 +67,23 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_FIVE_RAIDS or not story._stealth_hint_label.visible:
 		_fail("The patrol briefing should hand off to the vibration raid dodge sequence.")
 		return
+	var initial_raid_x: float = story._vibe_player_x
+	Input.action_press("move_right")
+	story._process(0.05)
+	Input.action_release("move_right")
+	if story._vibe_player_x <= initial_raid_x or not story._act_five_hero_moving or story._act_five_hero_facing != 1:
+		_fail("Spider-Man should face right and use the walk cycle while moving through the vibration raid.")
+		return
+	Input.action_press("move_left")
+	story._process(0.05)
+	Input.action_release("move_left")
+	if story._act_five_hero_facing != -1:
+		_fail("Spider-Man should turn left without changing his body proportions.")
+		return
+	story._process(0.05)
+	if story._act_five_hero_moving:
+		_fail("Spider-Man's walk cycle should stop when movement input is released.")
+		return
 	for dodge in range(3):
 		story._vibe_clock = 1.24
 		story._process(0.02)

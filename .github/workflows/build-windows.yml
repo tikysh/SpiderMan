@@ -2,7 +2,7 @@ name: Build Windows EXE
 
 on:
   push:
-    branches: [ main, act-iv-echo ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism ]
   workflow_dispatch:
 
 jobs:
