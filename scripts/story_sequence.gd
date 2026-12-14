@@ -1325,7 +1325,7 @@ func _process_aegis(delta: float) -> void:
 	_aegis_feedback_timer = maxf(0.0, _aegis_feedback_timer - delta)
 	_aegis_hit_flash = maxf(0.0, _aegis_hit_flash - delta)
 	var direction := Input.get_axis("move_left", "move_right")
-	_aegis_player_x = clampf(_aegis_player_x + direction * 260.0 * delta, 180.0, 710.0)
+	_aegis_player_x = clampf(_aegis_player_x + direction * 260.0 * delta, 180.0, 900.0)
 	if _aegis_phase == 0:
 		if _aegis_timer <= 0.0:
 			_aegis_phase = 1
@@ -1349,18 +1349,22 @@ func _process_aegis(delta: float) -> void:
 			_play_story_sfx("metal_clang", 0.03, -7.0)
 	elif _aegis_phase == 2:
 		if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack"):
-			_aegis_hp = maxi(0, _aegis_hp - 1)
-			_aegis_hit_flash = 0.24
-			_aegis_feedback = "УЗЕЛ ПОВРЕЖДЁН  •  %d / 5" % (5 - _aegis_hp)
-			_aegis_feedback_timer = 0.82
-			_play_story_sfx("web_snap", 0.02, -4.0)
-			_play_story_sfx("metal_crash", 0.03, -12.0)
-			if _aegis_hp <= 0:
-				_play_story_sfx("comic_impact", 0.02, -3.0)
-				_begin_dialogue(Stage.ACT_FOUR_ARCHIVE, ACT_FOUR_ARCHIVE_LINES, Stage.ACT_FOUR_VENOM_GATE)
+			if absf(_aegis_player_x - 1010.0) > 360.0:
+				_aegis_feedback = "ПОДОЙДИ БЛИЖЕ К РЕАКТОРУ A7"
+				_aegis_feedback_timer = 0.92
 			else:
-				_aegis_phase = 0
-				_aegis_timer = 1.42
+				_aegis_hp = maxi(0, _aegis_hp - 1)
+				_aegis_hit_flash = 0.24
+				_aegis_feedback = "ЯДРО ПОВРЕЖДЕНО  •  %d / 5" % (5 - _aegis_hp)
+				_aegis_feedback_timer = 0.82
+				_play_story_sfx("web_snap", 0.02, -4.0)
+				_play_story_sfx("metal_crash", 0.03, -12.0)
+				if _aegis_hp <= 0:
+					_play_story_sfx("comic_impact", 0.02, -3.0)
+					_begin_dialogue(Stage.ACT_FOUR_ARCHIVE, ACT_FOUR_ARCHIVE_LINES, Stage.ACT_FOUR_VENOM_GATE)
+				else:
+					_aegis_phase = 0
+					_aegis_timer = 1.42
 		elif _aegis_timer <= 0.0:
 			_aegis_phase = 0
 			_aegis_timer = 0.72
@@ -1753,7 +1757,7 @@ func _enter_stage(next_stage: Stage) -> void:
 			_aegis_hp = 5
 			_aegis_phase = 0
 			_aegis_timer = 1.45
-			_aegis_player_x = 390.0
+			_aegis_player_x = 735.0
 			_aegis_dodged = false
 			_aegis_feedback = ""
 			_aegis_feedback_timer = 0.0
@@ -1762,7 +1766,7 @@ func _enter_stage(next_stage: Stage) -> void:
 			_play_story_sfx("security_alert", 0.02, -5.0)
 			_mission_label.visible = true
 			_mission_label.text = "AEGIS-7  |  НАРУШЕН ПРОТОКОЛ СДЕРЖИВАНИЯ"
-			_stealth_hint_label.text = "A / D — ПОЗИЦИЯ    SPACE — УВЕРНУТЬСЯ ОТ ВОЛНЫ    K / ПКМ — УДАРИТЬ В УЯЗВИМЫЙ МОДУЛЬ"
+			_stealth_hint_label.text = "A / D — ПОДОЙТИ К РЕАКТОРУ    SPACE — УВЕРНУТЬСЯ ОТ ВОЛНЫ    K / ПКМ — БИТЬ ОТКРЫТОЕ ЯДРО"
 			_stealth_hint_label.visible = true
 		Stage.ACT_FOUR_ARCHIVE:
 			_set_story_ambience("containment")
