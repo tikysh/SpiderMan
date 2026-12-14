@@ -9,11 +9,12 @@ func _ready() -> void:
 
 func _run_test() -> void:
 	await _test_act_one_story_overlay()
+	await _test_bugle_overlay()
 	await _test_act_five_story_overlay()
 	await _test_shocker_fight_overlay()
 	await _test_doc_ock_overlay()
 	await _test_venom_fight_overlay()
-	print("F10 CAMPAIGN OVERLAY TEST PASSED: Act I cinematic, Act V chapter, Shocker fight, Doc Ock fight and Venom fight overlays all open with F10, pause the campaign, restore the playable city and re-arm the interrupted chapter.")
+	print("F10 CAMPAIGN OVERLAY TEST PASSED: Act I cinematic and Daily Bugle hand over the free city without replaying, Act V chapter, Shocker fight, Doc Ock fight and Venom fight overlays open with F10, pause the campaign, restore the playable city and re-arm the interrupted chapter.")
 	get_tree().quit(0)
 
 
@@ -161,21 +162,57 @@ func _test_act_one_story_overlay() -> void:
 		return
 	if not await _assert_city(main, "Act I overlay exit"):
 		return
-	if not _require(main._debug_rearm_act_one_timer > 0.0 and not main._open_world_active, "The interrupted Act I cinematic must be queued to replay before the city opens."):
+	# Leaving the sandbox must hand over the free city right away: the Act I
+	# cinematic must NOT replay over the returned city (it used to pop back up
+	# a second later and look like chapter 1 starting again).
+	if not _require(main.hud_layer.get_node_or_null("StorySequence") == null, "The Act I cinematic must not reappear after the overlay closes."):
 		return
-	main._process(1.2)
-	await get_tree().process_frame
-	var restarted = main.hud_layer.get_node_or_null("StorySequence")
-	if not _require(restarted != null and restarted != legacy and restarted.visible and restarted._stage == restarted.Stage.PLAZA, "The Act I cinematic must replay from its first scene after the overlay closes."):
-		return
-	# The replayed cinematic is the real campaign route into the open world.
-	restarted._enter_stage(restarted.Stage.PATROL_START)
-	restarted._process(3.1)
-	await get_tree().process_frame
-	if not _require(main._open_world_active and bool(main.player.get("symbiote_suit")), "Completing the replayed Act I story must still unlock the black suit and the open city."):
+	if not _require(main._open_world_active and bool(main.player.get("symbiote_suit")), "The Act I handoff must unlock the black suit and the open city immediately."):
 		return
 	var floor_width: float = (main.get_node("FloorBody/FloorShape").shape as RectangleShape2D).size.x
-	if not _require(floor_width >= 7000.0 and main.camera.limit_right >= 7000, "The replayed Act I story must expand the world to the full open-city size."):
+	if not _require(floor_width >= 7000.0 and main.camera.limit_right >= 7000, "The Act I handoff must expand the world to the full open-city size."):
+		return
+	if not _require(is_instance_valid(main._city_events) and main._city_events._enabled, "The Act I handoff must create random city events and switch them on."):
+		return
+	main._process(2.0)
+	await get_tree().process_frame
+	if not _require(main.hud_layer.get_node_or_null("StorySequence") == null and main.player.is_visible_in_tree() and main.player.is_processing_input(), "The returned free city must stay playable without any cutscene restarting."):
+		return
+	await _free_main(main)
+
+
+func _test_bugle_overlay() -> void:
+	# F10 during the Daily Bugle scene must finish that handoff instead of
+	# replaying the scene over the returned city.
+	var main = await _open_world_main()
+	main._city_events.set_enabled(false)
+	main._first_venom_scene_done = false
+	main._first_venom_scene_started = false
+	var thug = main.ThugScene.instantiate()
+	thug.target_player = main.player
+	thug.global_position = main.player.global_position + Vector2(140.0, 0.0)
+	main.add_child(thug)
+	await get_tree().process_frame
+	main._start_first_venom_scene()
+	await get_tree().process_frame
+	var bugle = main._street_story
+	if not _require(is_instance_valid(bugle) and main._first_venom_scene_started, "The Daily Bugle scene must start before the F10 check."):
+		return
+	_press_key(KEY_F10)
+	await get_tree().process_frame
+	if not _require(main._debug_story_preview and main._debug_paused_kind == "first_venom" and main._debug_paused_story == bugle, "F10 must open the sandbox over the paused Daily Bugle scene."):
+		return
+	_press_key(KEY_F10)
+	await get_tree().process_frame
+	if not _require(not main._debug_story_preview and not is_instance_valid(bugle), "Returning to the city must drop the paused Daily Bugle scene."):
+		return
+	if not _require(main._first_venom_scene_done and not main._first_venom_scene_started and main._act_two_intro_pending, "The Daily Bugle handoff must complete (Act II scheduled) instead of replaying."):
+		return
+	if not _require(main.hud_layer.get_node_or_null("VenomBugleStory") == null and main.hud_layer.get_node_or_null("StorySequence") == null, "No cutscene node may linger over the returned city."):
+		return
+	if not await _assert_city(main, "Daily Bugle overlay exit"):
+		return
+	if not _require(main._city_events._enabled and main._act_two_intro_timer > 0.0, "The completed Daily Bugle handoff must return city events and keep the Act II intro timer."):
 		return
 	await _free_main(main)
 

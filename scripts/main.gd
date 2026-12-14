@@ -76,8 +76,6 @@ var _debug_boss_saved_symbiote_mode: bool = false
 var _debug_paused_story: Control = null
 var _debug_paused_kind := ""
 var _debug_paused_part := ""
-var _debug_rearm_act_one_timer := 0.0
-var _debug_rearm_first_venom_timer := 0.0
 var _city_events = null
 var _world_event_label: Label
 var _news_headline_label: Label
@@ -728,21 +726,6 @@ func _watch_city_controls(delta: float) -> void:
 	_write_debug_log("watchdog restored city controls (controls_lost=%s hud_lost=%s)" % [str(controls_lost), str(hud_lost)])
 
 
-func _update_debug_rearm_timers(delta: float) -> void:
-	# Chapters whose trigger is not a city event (the Act I cinematic and the
-	# Daily Bugle scene) restart themselves a moment after the overlay closes.
-	if _debug_story_preview or _debug_boss_preview:
-		return
-	if _debug_rearm_act_one_timer > 0.0:
-		_debug_rearm_act_one_timer = maxf(0.0, _debug_rearm_act_one_timer - delta)
-		if _debug_rearm_act_one_timer <= 0.0 and _boss_completed and not _open_world_active and is_instance_valid(player) and not _act_one_story_active():
-			_start_act_one_story()
-	if _debug_rearm_first_venom_timer > 0.0:
-		_debug_rearm_first_venom_timer = maxf(0.0, _debug_rearm_first_venom_timer - delta)
-		if _debug_rearm_first_venom_timer <= 0.0 and _open_world_active and not _first_venom_scene_done and not _first_venom_scene_started and not _venom_boss_active and not _shocker_boss_active and is_instance_valid(_last_gang_enemy) and not _last_gang_enemy.is_dead:
-			_start_first_venom_scene()
-
-
 func _detach_developer_preview_story() -> void:
 	var finished_story := _street_story
 	_street_story = null
@@ -845,18 +828,32 @@ func _abort_doc_ock_encounter() -> void:
 
 
 func _rearm_campaign_after_debug_exit(kind: String) -> void:
-	# Restart the interrupted campaign step with its own natural trigger. No
-	# progress counter is advanced here; the chapter simply plays again.
+	# Put the interrupted campaign step back on its natural track. Chapters with
+	# a city-event trigger simply re-arm (two fresh events replay them). The two
+	# cutscene gates (Act I and the Daily Bugle) hand over their city right away:
+	# a developer jumping around with F10 wants the free city back, not the same
+	# cutscene replayed on top of it.
 	var part := _debug_paused_part
 	_debug_paused_part = ""
 	if kind.is_empty():
 		return
 	match kind:
 		"act_one_story":
-			# The Act I cinematic is a single sequence: replay it after a beat.
-			_debug_rearm_act_one_timer = 1.0
+			# Same handoff the Act I cinematic performs when it ends.
+			var keep_position := Vector2(720.0, 580.0)
+			if is_instance_valid(player):
+				keep_position = Vector2(clampf(player.global_position.x, 120.0, 6900.0), 580.0)
+			_on_symbiote_patrol_started()
+			if is_instance_valid(player):
+				player.global_position = keep_position
+				player.velocity = Vector2.ZERO
+			if is_instance_valid(_city_events):
+				_city_events.player = player
+				_city_events.set_enabled(_pending_city_story_part.is_empty())
 		"first_venom":
-			_debug_rearm_first_venom_timer = 1.0
+			# Same handoff the Daily Bugle scene performs when it ends.
+			_first_venom_scene_started = true
+			_on_venom_bugle_story_finished()
 		"act_two":
 			# Eddie/Harry/Church re-arm themselves: progress only advances on
 			# completion, so the next city event queues the same chapter again.
@@ -992,7 +989,6 @@ func _process(delta: float) -> void:
 		return
 
 	_watch_city_controls(delta)
-	_update_debug_rearm_timers(delta)
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
