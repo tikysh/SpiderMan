@@ -1180,6 +1180,7 @@ func _process(delta: float) -> void:
 				or bool(_street_story.get("_act_three_finished_emitted"))
 				or bool(_street_story.get("_act_four_finished_emitted"))
 				or bool(_street_story.get("_act_five_finished_emitted"))
+				or bool(_street_story.get("_act_six_finished_emitted"))
 			)
 		if preview_handoff_started:
 			_debug_return_watchdog += delta

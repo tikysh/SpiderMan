@@ -1575,6 +1575,9 @@ func _process(delta: float) -> void:
 				_process_act_six_calibration(delta)
 			Stage.ACT_SIX_READY:
 				_update_title_typewriter(delta)
+				if _is_story_confirm_just_pressed() and not _act_six_finished_emitted:
+					_act_six_finished_emitted = true
+					act_six_story_finished.emit()
 	queue_redraw()
 
 

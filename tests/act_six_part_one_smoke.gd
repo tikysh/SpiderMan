@@ -86,6 +86,10 @@ func _run_test() -> void:
 	if not story._dialogue_full_text.contains("ОГРАНИЧИТЕЛЬ МОЩНОСТИ ОСТАЁТСЯ УСТАНОВЛЕННЫМ"):
 		_fail("The calibration checkpoint must confirm that the safety limiter remains installed.")
 		return
+	_press_action(story, "confirm")
+	if not story._act_six_finished_emitted:
+		_fail("Confirming the frequency-locked checkpoint must emit the Act VI part-one handoff.")
+		return
 
 	story.queue_free()
 	await get_tree().process_frame
