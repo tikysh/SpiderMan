@@ -772,7 +772,7 @@ func _build_debug_panel() -> void:
 	layout.add_child(_debug_current_label)
 
 	var hint := Label.new()
-	hint.text = "Полный список из 58 сцен. Прокручивай список вниз: после Daily Bugle идут Акты II и III."
+	hint.text = "Полный список из 68 сцен. Прокручивай вниз: после Daily Bugle идут Акты II, III и IV."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.74, 0.79, 0.86))
