@@ -16,6 +16,8 @@ signal vibro_emitter_collected
 signal act_six_story_finished
 signal act_six_part_two_started
 signal act_six_part_two_finished
+signal act_six_final_impulse
+signal act_six_final_finished
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -41,7 +43,9 @@ enum Stage {
 	ACT_SIX_ROOFTOP, ACT_SIX_TRAVEL, ACT_SIX_ARCHIVE, ACT_SIX_NORMAN,
 	ACT_SIX_ECHO, ACT_SIX_CALIBRATION_INTRO, ACT_SIX_CALIBRATION, ACT_SIX_READY,
 	ACT_SIX_RESPONSE, ACT_SIX_VENOM_ENTRY, ACT_SIX_CHASE, ACT_SIX_BOSS_INTRO,
-	ACT_SIX_BOSS_FIGHT, ACT_SIX_NIGHTMARE, ACT_SIX_TRAPPED, ACT_SIX_PART_TWO_CARD
+	ACT_SIX_BOSS_FIGHT, ACT_SIX_NIGHTMARE, ACT_SIX_TRAPPED, ACT_SIX_PART_TWO_CARD,
+	ACT_SIX_LIMITER, ACT_SIX_EDDIE_REVEAL, ACT_SIX_UNLOCK, ACT_SIX_IMPULSE,
+	ACT_SIX_AFTER_SILENCE, ACT_SIX_RESPONDERS, ACT_SIX_HOSPITAL, ACT_SIX_FINAL_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -144,7 +148,15 @@ const DEBUG_STAGE_LABELS := [
 	"91 · Финальный Веном / первая фаза",
 	"92 · Финальный Веном / вторая фаза",
 	"93 · Кошмар / трансформация",
-	"94 · Кошмар / Питер окружён"
+	"94 · Кошмар / Питер окружён",
+	"95 · Снять ограничитель",
+	"96 · Последние слова Эдди",
+	"97 · Резонатор без ограничителя",
+	"98 · Последний отклик / импульс",
+	"99 · После тишины",
+	"100 · K-7 / полиция и медики",
+	"101 · Больница / разговор с Гарри",
+	"102 · Конец Акта VI"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -241,7 +253,15 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_SIX_BOSS_FIGHT,
 	Stage.ACT_SIX_NIGHTMARE,
 	Stage.ACT_SIX_TRAPPED,
-	Stage.ACT_SIX_PART_TWO_CARD
+	Stage.ACT_SIX_PART_TWO_CARD,
+	Stage.ACT_SIX_LIMITER,
+	Stage.ACT_SIX_EDDIE_REVEAL,
+	Stage.ACT_SIX_UNLOCK,
+	Stage.ACT_SIX_IMPULSE,
+	Stage.ACT_SIX_AFTER_SILENCE,
+	Stage.ACT_SIX_RESPONDERS,
+	Stage.ACT_SIX_HOSPITAL,
+	Stage.ACT_SIX_FINAL_CARD
 ]
 
 const PLAZA_LINES := [
@@ -732,6 +752,53 @@ const ACT_SIX_TRAPPED_LINES := [
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Некуда!"}
 ]
 
+
+const ACT_SIX_LIMITER_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, не вздумай! Ограничитель не просто так стоит!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Знаю."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты не понимаешь, насколько сильным будет импульс!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда надеюсь, что ты правильно рассчитал частоту."}
+]
+const ACT_SIX_EDDIE_REVEAL_LINES := [
+	{"speaker":"ЭДДИ БРОК","text":"Я... просто хотел, чтобы меня услышали."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я знаю, Эдди."}
+]
+const ACT_SIX_AFTER_SILENCE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер? Питер, ответь!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я... здесь."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Показания... всё остановилось."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Что?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Резонанс исчез. Никакой активности. Питер... всё закончилось."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Никакого отклика?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Никакого."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я вызвал полицию. И скорую помощь. Не двигайся."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди..."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Он жив. Медики уже едут."}
+]
+const ACT_SIX_RESPONDER_LINES := [
+	{"speaker":"ПОЛИЦЕЙСКИЙ","text":"Периметр K-7 оцеплён. Никого не подпускать к остаткам образца."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Здесь оригинальная запись ECHO, материалы исследований и архивы Oscorp. Я передаю всё следователям."},
+	{"speaker":"ПОЛИЦЕЙСКИЙ","text":"Мистер Осборн, вам придётся дать официальные показания."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Дам. В том числе о сокрытии информации и продолжении исследований."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Папа..."},
+	{"speaker":"НОРМАН ОСБОРН","text":"Я не прошу тебя меня прощать."}
+]
+const ACT_SIX_HOSPITAL_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Эдди жив. Его состояние стабилизировалось. Когда врачи разрешат, его передадут под стражу."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он ответит за то, что сделал."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Да."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Отец передал все архивы властям. Он согласился дать показания."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Это не отменяет того, что произошло."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я знаю. И я пока не знаю, смогу ли его простить."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Не нужно решать это сегодня."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты едва не погиб."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Но мы остановили его."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Да. Остановили."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"И что теперь?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Сначала мне нужно восстановиться."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Пожалуй, впервые ты говоришь разумную вещь."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
@@ -811,6 +878,11 @@ var _act_six_calibration_pulse := 0.0
 var _act_six_finished_emitted := false
 var _act_six_part_two_mode := false
 var _act_six_part_two_finished_emitted := false
+var _act_six_part_three_mode := false
+var _act_six_final_finished_emitted := false
+var _act_six_symbiote_destroyed := false
+var _act_six_impulse_timer := 0.0
+var _act_six_resonance_charge := 0.0
 var _act_six_chase_x := 170.0
 var _act_six_chase_health := 100
 var _act_six_chase_jump_timer := 0.0
@@ -1009,11 +1081,29 @@ func start_act_six_part_two(choice: String = "chase", emitter_collected: bool = 
 	_act_six_choice = "help" if choice == "help" else "chase"
 	_act_six_emitter_collected = emitter_collected
 	_act_six_part_two_mode = true
+	_act_six_part_three_mode = false
 	_act_six_part_two_finished_emitted = false
+	_act_six_final_finished_emitted = false
+	_act_six_symbiote_destroyed = false
 	_act_six_player_trapped = false
 	_final_venom_boss = null
 	act_six_part_two_started.emit()
 	_enter_stage(Stage.ACT_SIX_RESPONSE)
+
+
+func start_act_six_part_three() -> void:
+	visible = true
+	_prompt_label.visible = true
+	_act_six_part_two_mode = true
+	_act_six_part_three_mode = true
+	_act_six_part_two_finished_emitted = true
+	_act_six_final_finished_emitted = false
+	_act_six_symbiote_destroyed = false
+	_act_six_impulse_timer = 0.0
+	_act_six_resonance_charge = 0.0
+	_act_six_boss_player_hp = maxi(_act_six_boss_player_hp, 1)
+	# Preserve the third-form mass from the cliffhanger; do not recreate earlier fights.
+	_enter_stage(Stage.ACT_SIX_LIMITER)
 
 
 func start_act_five_story(part: String = "full") -> void:
@@ -1694,6 +1784,22 @@ func _process(delta: float) -> void:
 				if _is_story_confirm_just_pressed() and not _act_six_part_two_finished_emitted:
 					_act_six_part_two_finished_emitted = true
 					act_six_part_two_finished.emit()
+			Stage.ACT_SIX_UNLOCK:
+				_act_six_resonance_charge = clampf(_stage_timer / 2.8, 0.0, 1.0)
+				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed():
+					_enter_stage(Stage.ACT_SIX_IMPULSE)
+			Stage.ACT_SIX_IMPULSE:
+				_act_six_impulse_timer = _stage_timer
+				if _stage_timer >= 0.82 and not _act_six_symbiote_destroyed:
+					_act_six_symbiote_destroyed = true
+					_final_venom_boss = null
+				if _stage_timer >= 3.8:
+					_enter_stage(Stage.ACT_SIX_AFTER_SILENCE)
+			Stage.ACT_SIX_FINAL_CARD:
+				_update_title_typewriter(delta)
+				if _is_story_confirm_just_pressed() and not _act_six_final_finished_emitted:
+					_act_six_final_finished_emitted = true
+					act_six_final_finished.emit()
 	queue_redraw()
 
 
@@ -3186,7 +3292,53 @@ func _enter_stage(next_stage: Stage) -> void:
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
 			_typewriter_last_tick = 0
-			_prompt_label.text = "КОНЕЦ ЧАСТИ 2  •  ENTER — В ГОРОД"
+			_prompt_label.text = "ЧАСТЬ 2 ЗАВЕРШЕНА  •  ENTER — ПРОДОЛЖИТЬ ФИНАЛ"
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
+		Stage.ACT_SIX_LIMITER:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_SIX_LIMITER, ACT_SIX_LIMITER_LINES, Stage.ACT_SIX_EDDIE_REVEAL)
+		Stage.ACT_SIX_EDDIE_REVEAL:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_SIX_EDDIE_REVEAL, ACT_SIX_EDDIE_REVEAL_LINES, Stage.ACT_SIX_UNLOCK)
+		Stage.ACT_SIX_UNLOCK:
+			_set_story_ambience("none")
+			_act_six_resonance_charge = 0.0
+			_play_story_sfx("charge_up", 0.025, -3.0)
+			_mission_label.visible = true
+			_mission_label.text = "ОГРАНИЧИТЕЛЬ СНЯТ  |  ЧАСТОТА ECHO ЗАФИКСИРОВАНА"
+			_stealth_hint_label.text = "ENTER / J — АКТИВИРОВАТЬ РЕЗОНАТОР"
+			_stealth_hint_label.visible = true
+		Stage.ACT_SIX_IMPULSE:
+			_set_story_ambience("none")
+			_act_six_impulse_timer = 0.0
+			_act_six_symbiote_destroyed = false
+			_act_six_boss_player_hp = 1
+			act_six_final_impulse.emit()
+			_play_story_sfx("resonance", 0.02, -1.5)
+			_play_story_sfx("boom", 0.02, -4.0)
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
+		Stage.ACT_SIX_AFTER_SILENCE:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_SIX_AFTER_SILENCE, ACT_SIX_AFTER_SILENCE_LINES, Stage.ACT_SIX_RESPONDERS)
+		Stage.ACT_SIX_RESPONDERS:
+			_set_story_ambience("none")
+			_play_story_sfx("security_alert", 0.04, -13.0)
+			_begin_dialogue(Stage.ACT_SIX_RESPONDERS, ACT_SIX_RESPONDER_LINES, Stage.ACT_SIX_HOSPITAL)
+		Stage.ACT_SIX_HOSPITAL:
+			_set_story_ambience("none")
+			_begin_dialogue(Stage.ACT_SIX_HOSPITAL, ACT_SIX_HOSPITAL_LINES, Stage.ACT_SIX_FINAL_CARD)
+		Stage.ACT_SIX_FINAL_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК"
+			_dialogue_full_text = "Симбиот уничтожен. Эдди жив и ответит за совершённое. Архивы Oscorp переданы властям. Питер остаётся в больнице и начинает восстанавливаться. История Венома завершена."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.text = "КОНЕЦ АКТА VI  •  ENTER — В НЬЮ-ЙОРК"
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
@@ -3267,6 +3419,12 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ V  •  ЦЕНА ГЕРОЙСТВА"
 		Stage.ACT_SIX_ROOFTOP, Stage.ACT_SIX_TRAVEL, Stage.ACT_SIX_ARCHIVE, Stage.ACT_SIX_NORMAN, Stage.ACT_SIX_ECHO, Stage.ACT_SIX_CALIBRATION_INTRO, Stage.ACT_SIX_CALIBRATION, Stage.ACT_SIX_READY:
 			_chapter_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК"
+		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE, Stage.ACT_SIX_AFTER_SILENCE:
+			_chapter_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК / K-7"
+		Stage.ACT_SIX_RESPONDERS:
+			_chapter_label.text = "АКТ VI  •  ПОСЛЕДСТВИЯ / K-7"
+		Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD:
+			_chapter_label.text = "АКТ VI  •  ИСТОРИЯ ЗАКОНЧИЛАСЬ"
 
 
 func _process_stealth(delta: float) -> void:
@@ -3533,6 +3691,16 @@ func _draw() -> void:
 			_draw_act_six_boss_fight()
 		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_PART_TWO_CARD:
 			_draw_act_six_nightmare()
+		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE:
+			_draw_act_six_final_chamber()
+		Stage.ACT_SIX_AFTER_SILENCE:
+			_draw_act_six_aftermath()
+		Stage.ACT_SIX_RESPONDERS:
+			_draw_act_six_responders()
+		Stage.ACT_SIX_HOSPITAL:
+			_draw_act_six_hospital()
+		Stage.ACT_SIX_FINAL_CARD:
+			_draw_act_six_final_card()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -4017,6 +4185,194 @@ func _draw_act_six_nightmare() -> void:
 		draw_polyline(curve,Color(0.075,0.10,0.13),6.0)
 	draw_rect(Rect2(40.0,45.0,1200.0,4.0),Color(0.29,0.39,0.45,0.32))
 	draw_string(ThemeDB.fallback_font,Vector2(48.0,34.0),"РЕЗОНАНСНЫЙ ЗАЛ  /  СИМБИОТ ПОГЛОТИЛ АРЕНУ",HORIZONTAL_ALIGNMENT_LEFT,950.0,17,Color(0.80,0.88,0.92))
+
+
+
+func _draw_act_six_final_chamber() -> void:
+	_draw_act_six_resonance_arena()
+	if _act_six_symbiote_destroyed:
+		_draw_dead_symbiote()
+	elif _final_venom_boss != null:
+		_final_venom_boss.call("draw_into", self)
+	else:
+		_draw_dead_symbiote()
+	_draw_spider_person(Vector2(600.0, 580.0), 1.35, false, true, false, false, -1)
+	if _stage == Stage.ACT_SIX_EDDIE_REVEAL:
+		_draw_eddie(Vector2(875.0, 572.0), 1.28, false, false)
+	elif _stage == Stage.ACT_SIX_AFTER_SILENCE or _stage == Stage.ACT_SIX_RESPONDERS:
+		_draw_eddie(Vector2(880.0, 616.0), 1.08, true, true)
+	if _stage == Stage.ACT_SIX_LIMITER or _stage == Stage.ACT_SIX_EDDIE_REVEAL or _stage == Stage.ACT_SIX_UNLOCK:
+		var glow := 0.20 + 0.62 * _act_six_resonance_charge
+		_draw_vibro_emitter(Vector2(724.0, 458.0), -0.24, glow)
+		draw_arc(Vector2(724.0, 458.0), 19.0, -PI * 0.78, PI * 0.78, 28, Color(0.95, 0.63, 0.20, 0.90), 3.0)
+		if _stage == Stage.ACT_SIX_UNLOCK:
+			var release := clampf(_stage_timer / 2.8, 0.0, 1.0)
+			draw_line(Vector2(700.0 + release * 24.0, 438.0 - release * 18.0), Vector2(690.0 + release * 24.0, 424.0 - release * 18.0), Color(0.88, 0.65, 0.32), 5.0)
+			draw_arc(Vector2(724.0, 458.0), 26.0 + release * 12.0, -PI, PI, 32, Color(0.42, 0.88, 1.0, 0.25 + release * 0.6), 2.0)
+		draw_rect(Rect2(884.0, 428.0, 300.0, 76.0), Color(0.005, 0.012, 0.021, 0.88))
+		draw_rect(Rect2(884.0, 428.0, 300.0, 76.0), Color(0.47, 0.59, 0.62, 0.65), false, 1.5)
+		draw_string(ThemeDB.fallback_font, Vector2(902.0, 455.0), "ECHO / RESONANCE LOCK", HORIZONTAL_ALIGNMENT_LEFT, 265.0, 15, Color(0.72, 0.90, 0.93))
+		draw_string(ThemeDB.fallback_font, Vector2(902.0, 481.0), "LIMITER: %s" % ("REMOVED" if _stage == Stage.ACT_SIX_UNLOCK and _stage_timer > 0.7 else "ACTIVE"), HORIZONTAL_ALIGNMENT_LEFT, 265.0, 15, Color(1.0, 0.71, 0.30))
+	if _stage == Stage.ACT_SIX_IMPULSE:
+		for i in range(8):
+			var progress := clampf(_stage_timer / 1.25, 0.0, 1.0)
+			var radius := 72.0 + progress * (float(i) * 34.0 + 240.0)
+			draw_arc(Vector2(640.0, 350.0), radius, 0.0, TAU, 76, Color(0.58, 0.92, 1.0, 0.72 - float(i) * 0.065), 3.0)
+		for side in [-1.0, 1.0]:
+			for i in range(4):
+				var root := Vector2(640.0 + side * (180.0 + float(i) * 35.0), 540.0 - float(i) * 22.0)
+				var wave_x := side * (1.0 - clampf(_stage_timer / 1.45, 0.0, 1.0)) * 300.0
+				draw_polyline(PackedVector2Array([root, root + Vector2(side * 28.0, -36.0), root + Vector2(side * 70.0 + wave_x, -106.0), root + Vector2(side * 116.0 + wave_x, -155.0)]), Color(0.75, 0.95, 1.0, 0.85), 7.0)
+		var flash := 1.0 if _stage_timer < 0.18 else clampf(1.0 - (_stage_timer - 0.18) * 1.7, 0.0, 1.0)
+		if flash > 0.0:
+			draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.96, 0.99, 1.0, flash))
+	draw_string(ThemeDB.fallback_font, Vector2(48.0, 34.0), "ФИНАЛЬНЫЙ РЕЗОНАНС  /  ОГРАНИЧИТЕЛЬ СНЯТ", HORIZONTAL_ALIGNMENT_LEFT, 980.0, 17, Color(0.83, 0.90, 0.93))
+
+
+func _draw_dead_symbiote() -> void:
+	# The remains are deliberately inert: no tendril motion, particles or signal.
+	draw_polygon(PackedVector2Array([Vector2(420.0, 568.0), Vector2(492.0, 536.0), Vector2(566.0, 551.0), Vector2(635.0, 526.0), Vector2(720.0, 549.0), Vector2(803.0, 535.0), Vector2(878.0, 574.0), Vector2(842.0, 612.0), Vector2(470.0, 618.0)]), PackedColorArray([Color(0.002, 0.004, 0.009)]))
+	draw_polyline(PackedVector2Array([Vector2(472.0, 580.0), Vector2(540.0, 557.0), Vector2(585.0, 579.0), Vector2(646.0, 546.0), Vector2(710.0, 581.0), Vector2(780.0, 557.0), Vector2(838.0, 588.0)]), Color(0.15, 0.17, 0.17), 5.0)
+	for piece in range(7):
+		var x := 454.0 + float(piece) * 54.0
+		var y := 606.0 + float((piece * 19) % 13)
+		draw_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + 18.0, y - 10.0), Vector2(x + 34.0, y + 1.0), Vector2(x + 22.0, y + 9.0)]), PackedColorArray([Color(0.008, 0.012, 0.016)]))
+		draw_line(Vector2(x + 6.0, y), Vector2(x + 26.0, y + 2.0), Color(0.29, 0.25, 0.20, 0.58), 1.5)
+
+
+func _draw_injured_peter(position: Vector2, scale: float = 1.0, lying: bool = true) -> void:
+	var pose := -0.92 if lying else -0.22
+	_draw_spider_person(position, scale, false, true, false, false, 1, pose)
+	draw_set_transform(position, pose, Vector2(scale, scale * 0.72))
+	draw_polygon(PackedVector2Array([Vector2(-11.0, -69.0), Vector2(2.0, -72.0), Vector2(9.0, -52.0), Vector2(-4.0, -45.0), Vector2(-15.0, -56.0)]), PackedColorArray([Color(0.004, 0.008, 0.014, 0.92)]))
+	draw_polyline(PackedVector2Array([Vector2(-14.0, -69.0), Vector2(-4.0, -57.0), Vector2(1.0, -63.0), Vector2(9.0, -49.0)]), Color(0.36, 0.31, 0.25), 2.0)
+	draw_line(Vector2(10.0, -65.0), Vector2(18.0, -48.0), Color(0.58, 0.31, 0.20), 2.3)
+	draw_line(Vector2(-20.0, -51.0), Vector2(-9.0, -38.0), Color(0.20, 0.22, 0.23), 2.0)
+	draw_polygon(PackedVector2Array([Vector2(-8.0, -100.0), Vector2(2.0, -103.0), Vector2(7.0, -91.0), Vector2(1.0, -82.0), Vector2(-8.0, -86.0)]), PackedColorArray([Color(0.66, 0.43, 0.33)]))
+	draw_polyline(PackedVector2Array([Vector2(-10.0, -101.0), Vector2(-3.0, -96.0), Vector2(1.0, -89.0), Vector2(9.0, -90.0)]), Color(0.002, 0.006, 0.012), 3.0)
+	draw_line(Vector2(-4.0, -86.0), Vector2(5.0, -84.0), Color(0.22, 0.10, 0.09), 1.4)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_responder(position: Vector2, scale: float, is_police: bool = false) -> void:
+	_draw_human(position, scale, 3)
+	draw_set_transform(position, 0.0, Vector2(scale, scale))
+	var vest := Color(0.035, 0.16, 0.22) if is_police else Color(0.78, 0.79, 0.69)
+	draw_polygon(PackedVector2Array([Vector2(-13.0, -91.0), Vector2(13.0, -91.0), Vector2(19.0, -57.0), Vector2(10.0, -45.0), Vector2(-10.0, -45.0), Vector2(-19.0, -57.0)]), PackedColorArray([vest]))
+	if is_police:
+		draw_line(Vector2(-15.0, -73.0), Vector2(15.0, -73.0), Color(0.80, 0.72, 0.38), 3.0)
+		draw_circle(Vector2(7.0, -82.0), 3.4, Color(0.82, 0.69, 0.25))
+	else:
+		draw_line(Vector2(-16.0, -75.0), Vector2(16.0, -75.0), Color(0.93, 0.88, 0.66), 4.0)
+		draw_line(Vector2(-15.0, -58.0), Vector2(15.0, -58.0), Color(0.93, 0.88, 0.66), 3.0)
+		draw_line(Vector2(-5.0, -84.0), Vector2(5.0, -84.0), Color(0.70, 0.12, 0.12), 2.4)
+		draw_line(Vector2(0.0, -89.0), Vector2(0.0, -79.0), Color(0.70, 0.12, 0.12), 2.4)
+	draw_rect(Rect2(-8.0, -46.0, 16.0, 4.0), Color(0.06, 0.07, 0.08))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_act_six_aftermath() -> void:
+	_draw_act_six_resonance_arena()
+	_draw_dead_symbiote()
+	_draw_injured_peter(Vector2(390.0, 626.0), 1.42, true)
+	_draw_eddie(Vector2(890.0, 620.0), 1.13, true, true)
+	draw_rect(Rect2(886.0, 66.0, 326.0, 76.0), Color(0.003, 0.009, 0.017, 0.94))
+	draw_rect(Rect2(886.0, 66.0, 326.0, 76.0), Color(0.31, 0.48, 0.54, 0.7), false, 1.4)
+	draw_circle(Vector2(910.0, 91.0), 5.0, Color(0.28, 0.87, 0.91))
+	draw_string(ThemeDB.fallback_font, Vector2(928.0, 96.0), "HARRY / SECURE CHANNEL", HORIZONTAL_ALIGNMENT_LEFT, 255.0, 14, Color(0.74, 0.89, 0.92))
+	for i in range(18):
+		var height := 4.0 + float((i * 13) % 19)
+		draw_line(Vector2(906.0 + float(i) * 15.0, 119.0), Vector2(906.0 + float(i) * 15.0, 119.0 - height), Color(0.35, 0.72, 0.77, 0.56), 2.0)
+
+
+func _draw_act_six_responders() -> void:
+	_draw_act_six_resonance_arena()
+	_draw_dead_symbiote()
+	draw_rect(Rect2(300.0, 538.0, 380.0, 54.0), Color(0.12, 0.15, 0.17))
+	draw_rect(Rect2(300.0, 538.0, 380.0, 54.0), Color(0.43, 0.50, 0.51), false, 2.0)
+	_draw_injured_peter(Vector2(470.0, 563.0), 0.98, true)
+	_draw_responder(Vector2(335.0, 566.0), 1.10, false)
+	_draw_responder(Vector2(670.0, 566.0), 1.10, false)
+	_draw_eddie(Vector2(906.0, 592.0), 0.96, true, true)
+	_draw_responder(Vector2(1038.0, 570.0), 1.12, true)
+	_draw_norman(Vector2(1152.0, 579.0), 1.06)
+	draw_rect(Rect2(1072.0, 438.0, 126.0, 70.0), Color(0.035, 0.055, 0.067))
+	draw_rect(Rect2(1072.0, 438.0, 126.0, 70.0), Color(0.52, 0.61, 0.61), false, 1.6)
+	draw_string(ThemeDB.fallback_font, Vector2(1082.0, 466.0), "ECHO ARCHIVE", HORIZONTAL_ALIGNMENT_LEFT, 108.0, 13, Color(0.77, 0.89, 0.90))
+	draw_string(ThemeDB.fallback_font, Vector2(1082.0, 488.0), "EVIDENCE", HORIZONTAL_ALIGNMENT_LEFT, 108.0, 12, Color(0.77, 0.72, 0.51))
+	var pulse := 0.5 + 0.5 * sin(_clock * 8.0)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.50, 0.035, 0.025, 0.025 + pulse * 0.025))
+	draw_circle(Vector2(64.0, 130.0), 12.0, Color(0.88, 0.12, 0.09, 0.18 + pulse * 0.2))
+	draw_circle(Vector2(1214.0, 130.0), 12.0, Color(0.10, 0.38, 0.88, 0.18 + pulse * 0.2))
+
+
+func _draw_act_six_hospital() -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.052, 0.074, 0.091))
+	draw_rect(Rect2(704.0, 74.0, 512.0, 322.0), Color(0.035, 0.080, 0.12))
+	draw_rect(Rect2(716.0, 86.0, 488.0, 298.0), Color(0.14, 0.22, 0.27))
+	for building in range(9):
+		var x := 726.0 + float(building) * 52.0
+		var height := 82.0 + float((building * 37) % 150)
+		draw_rect(Rect2(x, 370.0 - height, 42.0, height), Color(0.08, 0.15, 0.20))
+		for row in range(4):
+			for col in range(2):
+				draw_rect(Rect2(x + 7.0 + float(col) * 18.0, 280.0 - float(row) * 35.0, 5.0, 7.0), Color(0.79, 0.66, 0.38, 0.55))
+	draw_line(Vector2(960.0, 86.0), Vector2(960.0, 384.0), Color(0.50, 0.59, 0.60, 0.55), 4.0)
+	draw_line(Vector2(716.0, 240.0), Vector2(1204.0, 240.0), Color(0.50, 0.59, 0.60, 0.55), 3.0)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 94.0), Color(0.025, 0.038, 0.049))
+	for light_x in [180.0, 430.0, 680.0, 930.0, 1180.0]:
+		draw_rect(Rect2(light_x - 52.0, 34.0, 104.0, 8.0), Color(0.62, 0.77, 0.78, 0.78))
+		draw_rect(Rect2(light_x - 68.0, 45.0, 136.0, 34.0), Color(0.60, 0.82, 0.83, 0.035))
+	draw_rect(Rect2(0.0, 96.0, 1280.0, 420.0), Color(0.075, 0.11, 0.13))
+	for y in range(124, 510, 64):
+		draw_line(Vector2(0.0, float(y)), Vector2(1280.0, float(y)), Color(0.20, 0.28, 0.29, 0.32), 1.0)
+	for x in range(0, 1280, 96):
+		draw_line(Vector2(float(x), 516.0), Vector2(float(x + 26), 720.0), Color(0.24, 0.31, 0.31, 0.28), 1.0)
+	draw_polygon(PackedVector2Array([Vector2(70.0, 90.0), Vector2(220.0, 90.0), Vector2(220.0, 506.0), Vector2(70.0, 506.0)]), PackedColorArray([Color(0.09, 0.20, 0.22, 0.52)]))
+	for fold in range(8):
+		var fx := 82.0 + float(fold) * 18.0
+		draw_line(Vector2(fx, 98.0), Vector2(fx + 4.0, 496.0), Color(0.36, 0.52, 0.51, 0.20), 2.0)
+	draw_rect(Rect2(86.0, 168.0, 230.0, 150.0), Color(0.018, 0.029, 0.036))
+	draw_rect(Rect2(98.0, 180.0, 206.0, 116.0), Color(0.006, 0.018, 0.025))
+	draw_polyline(PackedVector2Array([Vector2(108.0, 242.0), Vector2(142.0, 242.0), Vector2(156.0, 225.0), Vector2(169.0, 258.0), Vector2(185.0, 210.0), Vector2(202.0, 242.0), Vector2(288.0, 242.0)]), Color(0.30, 0.84, 0.68), 2.6)
+	draw_string(ThemeDB.fallback_font, Vector2(108.0, 202.0), "VITALS  /  STABLE", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 13, Color(0.56, 0.84, 0.78))
+	draw_rect(Rect2(258.0, 486.0, 708.0, 38.0), Color(0.018, 0.030, 0.038))
+	draw_rect(Rect2(280.0, 412.0, 668.0, 102.0), Color(0.82, 0.84, 0.78))
+	draw_rect(Rect2(280.0, 412.0, 668.0, 102.0), Color(0.025, 0.043, 0.052), false, 3.0)
+	draw_polygon(PackedVector2Array([Vector2(326.0, 414.0), Vector2(502.0, 414.0), Vector2(520.0, 464.0), Vector2(336.0, 468.0)]), PackedColorArray([Color(0.91, 0.91, 0.84)]))
+	draw_line(Vector2(302.0, 452.0), Vector2(928.0, 452.0), Color(0.60, 0.69, 0.68), 2.0)
+	draw_line(Vector2(318.0, 514.0), Vector2(318.0, 650.0), Color(0.48, 0.57, 0.57), 8.0)
+	draw_line(Vector2(914.0, 514.0), Vector2(914.0, 650.0), Color(0.48, 0.57, 0.57), 8.0)
+	_draw_injured_peter(Vector2(574.0, 505.0), 1.08, true)
+	_draw_harry(Vector2(1050.0, 590.0), 1.30)
+	draw_line(Vector2(610.0, 190.0), Vector2(610.0, 434.0), Color(0.67, 0.72, 0.69), 4.0)
+	draw_line(Vector2(576.0, 190.0), Vector2(644.0, 190.0), Color(0.67, 0.72, 0.69), 4.0)
+	draw_rect(Rect2(621.0, 196.0, 34.0, 56.0), Color(0.64, 0.80, 0.75, 0.34))
+	draw_line(Vector2(638.0, 252.0), Vector2(638.0, 406.0), Color(0.69, 0.79, 0.76, 0.48), 1.6)
+	draw_rect(Rect2(1002.0, 540.0, 156.0, 66.0), Color(0.045, 0.065, 0.075))
+	draw_rect(Rect2(1002.0, 540.0, 156.0, 66.0), Color(0.36, 0.45, 0.45), false, 2.0)
+	_draw_spider_mask(Vector2(1080.0, 535.0), 0.74)
+	draw_string(ThemeDB.fallback_font, Vector2(1014.0, 633.0), "PETER'S MASK", HORIZONTAL_ALIGNMENT_LEFT, 140.0, 12, Color(0.72, 0.80, 0.78))
+
+
+func _draw_act_six_final_card() -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.012, 0.024, 0.036))
+	draw_rect(Rect2(0.0, 420.0, 1280.0, 300.0), Color(0.028, 0.045, 0.057))
+	draw_rect(Rect2(780.0, 72.0, 420.0, 276.0), Color(0.055, 0.105, 0.14))
+	for building in range(7):
+		var x := 792.0 + float(building) * 58.0
+		var height := 96.0 + float((building * 31) % 118)
+		draw_rect(Rect2(x, 338.0 - height, 44.0, height), Color(0.08, 0.14, 0.18))
+		for row in range(3):
+			draw_rect(Rect2(x + 8.0, 260.0 - float(row) * 30.0, 5.0, 6.0), Color(0.72, 0.61, 0.39, 0.44))
+	draw_rect(Rect2(780.0, 72.0, 420.0, 276.0), Color(0.28, 0.47, 0.52, 0.52), false, 3.0)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.0, 0.0, 0.0, 0.20 + 0.12 * sin(_clock * 0.35)))
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 184.0), "SPIDER-MAN: COMIC CHAOS", HORIZONTAL_ALIGNMENT_CENTER, 1060.0, 26, Color(0.68, 0.78, 0.80))
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 272.0), "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 35, Color(0.92, 0.94, 0.89))
+	draw_line(Vector2(390.0, 298.0), Vector2(890.0, 298.0), Color(0.39, 0.61, 0.62, 0.8), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 354.0), "ИСТОРИЯ ВЕНОМА ЗАВЕРШЕНА", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 24, Color(0.76, 0.86, 0.82))
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 644.0), "КОНЕЦ", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 18, Color(0.60, 0.72, 0.73))
+
 
 
 func _draw_plaza() -> void:
@@ -5705,14 +6061,18 @@ func _draw_jameson(position: Vector2, scale: float = 1.0) -> void:
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
-func _draw_eddie(position: Vector2, scale: float = 1.0) -> void:
+func _draw_eddie(position: Vector2, scale: float = 1.0, injured: bool = false, collapsed: bool = false) -> void:
 	var talking := _is_speaking("ЭДДИ БРОК")
-	var bob := sin(_clock*2.6+1.0)*1.2
+	var bob := sin(_clock*2.6+1.0)*1.2 if not collapsed else 0.0
+	var body_angle := -0.50 if collapsed else 0.0
 	var gesture := sin(_clock*7.0+1.0) if talking else 0.0
-	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
+	draw_set_transform(position+Vector2(0,bob),body_angle,Vector2(scale,scale))
 	var ink := Color(0.006,0.011,0.022)
 	var jacket := Color(0.045,0.055,0.075)
 	var sweater := Color(0.24,0.25,0.26)
+	if injured:
+		jacket = Color(0.035,0.040,0.052)
+		sweater = Color(0.15,0.16,0.17)
 	var skin := Color(0.84,0.65,0.53)
 	_draw_limb(Vector2(-7,-43),Vector2(-12,-20),Color(0.07,0.08,0.11),ink,11.0)
 	_draw_limb(Vector2(-12,-20),Vector2(-14,-1),Color(0.07,0.08,0.11),ink,8.5)
@@ -5722,6 +6082,9 @@ func _draw_eddie(position: Vector2, scale: float = 1.0) -> void:
 	draw_polygon(torso,PackedColorArray([jacket]))
 	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[0]]),ink,4.0)
 	draw_polygon(PackedVector2Array([Vector2(-14,-87),Vector2(0,-81),Vector2(14,-87),Vector2(11,-48),Vector2(-11,-48)]),PackedColorArray([sweater]))
+	if injured:
+		draw_polygon(PackedVector2Array([Vector2(-21,-78),Vector2(-10,-73),Vector2(-4,-59),Vector2(-15,-54),Vector2(-25,-65)]),PackedColorArray([Color(0.006,0.009,0.014)]))
+		draw_polyline(PackedVector2Array([Vector2(7,-84),Vector2(1,-69),Vector2(11,-58)]),Color(0.37,0.27,0.22),2.0)
 	for y in [-78.0,-70.0,-62.0,-54.0]: draw_line(Vector2(-10,y),Vector2(10,y),Color(0.42,0.43,0.44,0.62),1.3)
 	draw_polygon(PackedVector2Array([Vector2(-22,-88),Vector2(-8,-81),Vector2(-1,-68),Vector2(-15,-74)]),PackedColorArray([Color(0.16,0.18,0.21)]))
 	draw_polygon(PackedVector2Array([Vector2(22,-88),Vector2(8,-81),Vector2(1,-68),Vector2(15,-74)]),PackedColorArray([Color(0.16,0.18,0.21)]))
@@ -5737,7 +6100,8 @@ func _draw_eddie(position: Vector2, scale: float = 1.0) -> void:
 	_draw_limb(elbow_r,hand_r,jacket,ink,7.0)
 	draw_circle(hand_l,4.0,skin)
 	draw_circle(hand_r,4.0,skin)
-	draw_set_transform(position+Vector2(0,bob)+Vector2(0,-108)*scale,gesture*0.022,Vector2(scale,scale))
+	var head_center := Vector2(0,-108)
+	draw_set_transform(position+Vector2(0,bob)+head_center.rotated(body_angle)*scale,body_angle+gesture*0.022,Vector2(scale,scale))
 	_draw_oval(Vector2.ZERO,12.5,15.0,skin,ink,2.8)
 	var hair := PackedVector2Array([Vector2(-13,-3),Vector2(-15,-11),Vector2(-11,-15),Vector2(-12,-22),Vector2(-6,-18),Vector2(-2,-25),Vector2(2,-18),Vector2(7,-24),Vector2(9,-17),Vector2(14,-18),Vector2(14,-9),Vector2(12,-2),Vector2(6,-7),Vector2(0,-9),Vector2(-7,-6)])
 	draw_polygon(hair,PackedColorArray([Color(0.72,0.58,0.32)]))
@@ -5747,6 +6111,9 @@ func _draw_eddie(position: Vector2, scale: float = 1.0) -> void:
 		draw_line(Vector2(x,-17),Vector2(x+2,-21-float(i%2)*2.0),Color(0.94,0.82,0.56),1.6)
 	draw_line(Vector2(-7,-3),Vector2(-2,-4),ink,1.8)
 	draw_line(Vector2(3,-4),Vector2(8,-3),ink,1.8)
+	if injured:
+		draw_line(Vector2(-11,1),Vector2(-4,4),Color(0.35,0.13,0.12),2.2)
+		draw_circle(Vector2(8,3),2.0,Color(0.40,0.20,0.17,0.8))
 	if talking and sin(_clock*15.0)>0.0:
 		_draw_oval(Vector2(1,8),2.5,2.1,Color(0.23,0.07,0.06),ink,0.8)
 	else:
@@ -5984,12 +6351,12 @@ func _draw_human_reception(position: Vector2, scale: float = 1.0) -> void:
 	_draw_human(position,scale,3)
 
 
-func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false, symbiote: bool = false, facing: int = 1) -> void:
+func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false, symbiote: bool = false, facing: int = 1, pose_angle: float = 0.0) -> void:
 	var y_scale := 0.72 if crouched else 1.0
 	var stride := sin(_clock*12.0) if moving else sin(_clock*3.1)*0.06
 	var bob := -absf(stride)*2.2 if moving else sin(_clock*3.6)*0.9
 	var facing_scale := -scale if facing < 0 else scale
-	draw_set_transform(position+Vector2(0,bob),sin(_clock*2.4)*0.012,Vector2(facing_scale,scale*y_scale))
+	draw_set_transform(position+Vector2(0,bob),pose_angle+sin(_clock*2.4)*0.012,Vector2(facing_scale,scale*y_scale))
 	var ink := Color(0.012,0.016,0.028)
 	var red := Color(0.84,0.11,0.16)
 	var red_dark := Color(0.54,0.05,0.1)
