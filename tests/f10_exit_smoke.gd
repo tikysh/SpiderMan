@@ -174,8 +174,8 @@ func _run_test() -> void:
 	# 6. The stage picker stays reachable inside a scene (F9) and F10 still exits.
 	main._open_openworld_debug_panel()
 	story = main._street_story
-	if story._debug_stage_picker.get_item_count() != 58:
-		_fail("The F10 picker must expose all 58 stages after a return.")
+	if story._debug_stage_picker.get_item_count() != 68:
+		_fail("The F10 picker must expose all 68 stages after a return.")
 		return
 	story._debug_stage_picker.select(story.DEBUG_STAGE_ORDER.find(story.Stage.PLAZA))
 	story._on_debug_jump_pressed()
