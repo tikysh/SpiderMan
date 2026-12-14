@@ -117,8 +117,15 @@ func _walk_to_shocker_fight(main) -> void:
 	for hit in range(3):
 		_press_action("web_shot", story)
 	_advance(story)
+
+	# Follow the rescue route: choose civilians, web all three free, then continue through preparation.
 	_press_action("jump", story)
-	story._process(1.5)
+	story._process(1.2)
+	if story._mistake_phase != "rescue":
+		return
+	for target_x in [222.0, 354.0, 478.0]:
+		story._branch_player_x = target_x
+		_press_action("web_shot", story)
 	_advance(story)
 	_advance(story)
 
