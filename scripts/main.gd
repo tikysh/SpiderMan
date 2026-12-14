@@ -730,11 +730,22 @@ func _ensure_playable_city_player() -> void:
 		return
 	if not bool(player.get("is_dead")):
 		return
+	# Respawn without discarding the unlocked black suit. The story/boss
+	# sandbox may have killed Peter while the city below still owns enemies
+	# and random events that reference the old player node.
+	var preserve_symbiote_suit := current_hero_id == "spider_man" and bool(player.get("symbiote_suit"))
 	var respawn_position := player.global_position
 	if not is_finite(respawn_position.x) or respawn_position.x < 64.0 or respawn_position.x > 6936.0:
 		respawn_position = Vector2(720.0, 580.0)
 	_spawn_hero(current_hero_id, Vector2(respawn_position.x, 580.0), 1.0, 0)
+	if preserve_symbiote_suit and is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(true)
 	_ensure_city_player()
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
 
 
 func _process(delta: float) -> void:
