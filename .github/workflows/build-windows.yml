@@ -86,6 +86,9 @@ jobs:
       - name: Test F10 Universal Sandbox Exit
         run: timeout 60s godot --headless --path . res://tests/f10_exit_smoke.tscn
 
+      - name: Test Act V Shocker Campaign
+        run: timeout 60s godot --headless --path . res://tests/act_five_campaign_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 
