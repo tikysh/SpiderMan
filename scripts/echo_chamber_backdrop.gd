@@ -12,8 +12,8 @@ var _clock := 0.0
 
 func _ready() -> void:
 	z_index = -8
-	_create_arena_boundary("LeftEchoBoundary", 42.0)
-	_create_arena_boundary("RightEchoBoundary", ARENA_SIZE.x - 42.0)
+	_create_arena_boundary("LeftArenaBoundary", 42.0)
+	_create_arena_boundary("RightArenaBoundary", ARENA_SIZE.x - 42.0)
 	queue_redraw()
 
 
@@ -140,14 +140,12 @@ func _draw() -> void:
 		var dx := fposmod(float(dust) * 57.0 + _clock * (5.0 + float(dust % 5)), ARENA_SIZE.x)
 		var dy := fposmod(float(dust) * 83.0 + _clock * 2.4, 540.0)
 		draw_circle(Vector2(dx, dy), 1.0 + float(dust % 3) * 0.35, Color(0.65, 0.88, 0.96, 0.12))
-	for grain in range(26):
-		for column in range(48):
-			var gx := 18.0 + float(column) * 50.0
-			var gy := 18.0 + float(grain) * 19.0
-			draw_circle(Vector2(gx, gy), 1.0, Color(0.65, 0.82, 0.90, 0.028))
+	for grain in range(150):
+		var gx := fposmod(float(grain) * 47.0, ARENA_SIZE.x)
+		var gy := fposmod(float(grain) * 71.0, 520.0)
+		draw_circle(Vector2(gx, gy), 1.0, Color(0.65, 0.82, 0.90, 0.035))
 
 	# The chamber designation remains readable during the fight.
 	draw_rect(Rect2(932.0, 31.0, 536.0, 52.0), Color(0.004, 0.019, 0.034, 0.86))
 	draw_rect(Rect2(932.0, 31.0, 536.0, 52.0), Color(0.20, 0.68, 0.82, 0.62), false, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(1045.0, 66.0), "OSCORP  /  ECHO CONTAINMENT CHAMBER", HORIZONTAL_ALIGNMENT_LEFT, 400.0, 18, Color(0.72, 0.91, 0.97))
-	draw_rect(Rect2(12.0, 12.0, ARENA_SIZE.x - 24.0, ARENA_SIZE.y - 24.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
