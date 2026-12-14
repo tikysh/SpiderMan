@@ -153,6 +153,8 @@ func _run_test() -> void:
 
 	# Peter and Harry's conversation must end at an explicit return card.
 	main._act_two_intro_pending = false
+	main._act_two_progress = 2
+	main._act_two_events_completed = 1
 	main._city_events.set_enabled(false)
 	main._start_act_two_segment("harry")
 	var harry_story = main._street_story
@@ -163,8 +165,35 @@ func _run_test() -> void:
 	f10_during_campaign.keycode = KEY_F10
 	f10_during_campaign.pressed = true
 	main._input(f10_during_campaign)
-	if main._debug_story_preview or main._street_story != harry_story or not main._act_two_segment_active:
-		_fail("F10 must not replace or detach a story already running in the real campaign.")
+	if not main._debug_story_preview or main._street_story == harry_story:
+		_fail("F10 over a live campaign story must open the developer overlay on top of it.")
+		return
+	if main._debug_paused_story != harry_story or not main._act_two_segment_active or harry_story.visible or harry_story.is_processing():
+		_fail("The campaign story under the F10 overlay must stay attached but paused, not detached.")
+		return
+	var f10_exit_campaign := InputEventKey.new()
+	f10_exit_campaign.keycode = KEY_F10
+	f10_exit_campaign.pressed = true
+	main._input(f10_exit_campaign)
+	await get_tree().process_frame
+	if main._debug_story_preview or is_instance_valid(harry_story) or main._act_two_segment_active:
+		_fail("Leaving the F10 overlay must cancel the paused chapter instead of leaving it stalled.")
+		return
+	if not main.player.visible or not main.player.is_processing_input() or not main._city_events._enabled:
+		_fail("Leaving the F10 overlay over a campaign story must restore the playable city and its events.")
+		return
+	if main._act_two_progress != 2 or main._act_two_events_completed != 1:
+		_fail("Cancelling a campaign chapter through F10 must not advance its progress counters.")
+		return
+	# The cancelled Peter/Harry chapter re-arms itself on the next city event.
+	main._on_city_event_completed("TEST: HARRY REARM", 100, "TEST HEADLINE")
+	if main._pending_city_story_part != "harry":
+		_fail("The cancelled Peter/Harry chapter must be re-queued by the next city event.")
+		return
+	main._process(5.1)
+	harry_story = main._street_story
+	if not is_instance_valid(harry_story) or not main._act_two_segment_active or harry_story._stage != harry_story.Stage.ACT_TWO_HARRY:
+		_fail("The re-armed Peter/Harry chapter must restart through the normal city trigger.")
 		return
 	_advance_dialogue(harry_story)
 	if harry_story._stage != harry_story.Stage.ACT_TWO_CARD or not harry_story._return_city_button.visible:

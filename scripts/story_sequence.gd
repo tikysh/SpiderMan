@@ -988,8 +988,13 @@ func _input(event: InputEvent) -> void:
 		if _debug_external_session:
 			_mark_input_as_handled()
 			request_developer_exit("F10")
+		elif _hosted_by_main():
+			# A live campaign story does not own a private developer panel:
+			# jumping to another stage from here bypassed Main's handoff and
+			# stranded the campaign. Let the key bubble to Main, which opens its
+			# sandbox over this paused story and re-arms the chapter on exit.
+			return
 		else:
-			# A campaign story keeps its own developer overview panel.
 			_toggle_debug_panel()
 			_mark_input_as_handled()
 	elif key_event.keycode == KEY_ESCAPE:
@@ -1030,6 +1035,17 @@ func request_developer_exit(_reason: String = "") -> void:
 	set_process(false)
 	set_process_input(false)
 	developer_session_cancelled.emit()
+
+
+func _hosted_by_main() -> bool:
+	# The city controller (Main) is the ancestor that owns the F10 sandbox.
+	# A story instantiated on its own (tools, tests) still gets its local panel.
+	var host := get_parent()
+	while host != null:
+		if host.has_method("_open_openworld_debug_panel"):
+			return true
+		host = host.get_parent()
+	return false
 
 
 func _mark_input_as_handled() -> void:

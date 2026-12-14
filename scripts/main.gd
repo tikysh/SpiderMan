@@ -73,6 +73,11 @@ var _debug_boss_return_watchdog := 0.0
 var _city_controls_watchdog := 0.0
 var _debug_boss_saved_city_events_enabled: bool = true
 var _debug_boss_saved_symbiote_mode: bool = false
+var _debug_paused_story: Control = null
+var _debug_paused_kind := ""
+var _debug_paused_part := ""
+var _debug_rearm_act_one_timer := 0.0
+var _debug_rearm_first_venom_timer := 0.0
 var _city_events = null
 var _world_event_label: Label
 var _news_headline_label: Label
@@ -294,13 +299,12 @@ func _input(event: InputEvent) -> void:
 			# gone (Venom boss gate) or its signal never reached Main.
 			exit_developer_preview("F10")
 			get_viewport().set_input_as_handled()
-		elif _open_world_active and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
+		elif _game_started and is_instance_valid(player):
+			# F10 is a city-level tool and works in every live state: free city,
+			# campaign story and boss fight. Whatever owns the screen is paused
+			# underneath and the campaign is re-armed on exit, so a developer
+			# jump can never strand the story.
 			_open_openworld_debug_panel()
-			get_viewport().set_input_as_handled()
-		elif _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
-			# Do not let an attached cutscene open its private debug panel.
-			# F10 is a city-level tool; it must not replace the live story node
-			# and silently disconnect the campaign's completion signal.
 			get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_ESCAPE and (_debug_story_preview or _debug_boss_preview):
 		# Keyboard fallback in case the preview node cannot receive input.
@@ -327,10 +331,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_openworld_debug_panel() -> void:
-	if not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active:
+	if not _game_started or not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview:
 		return
 	# F10 is a sandbox overlay. Preserve every pending campaign beat and the
 	# current city-event/music state; Main's timers are paused while previewing.
+	# It can be opened from the free city, from a live campaign story and from a
+	# boss fight: the campaign content that owns the screen is paused (never
+	# detached) and the exit path cancels and re-arms it.
 	_debug_saved_city_events_enabled = is_instance_valid(_city_events) and bool(_city_events.get("_enabled"))
 	_debug_saved_music_theme = "heroic_city"
 	var sound_node := get_node_or_null("/root/SoundFX")
@@ -338,6 +345,19 @@ func _open_openworld_debug_panel() -> void:
 		var active_theme: Variant = sound_node.get("_current_music")
 		if active_theme is String and not active_theme.is_empty():
 			_debug_saved_music_theme = active_theme
+	_debug_paused_kind = _detect_debug_interruption()
+	_debug_paused_story = null
+	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else ""
+	if _debug_paused_kind == "act_one_story":
+		var legacy_story := hud_layer.get_node_or_null("StorySequence")
+		if legacy_story is Control and not legacy_story.is_queued_for_deletion():
+			_debug_paused_story = legacy_story as Control
+	elif _debug_paused_kind in ["first_venom", "act_two", "act_three", "act_four", "act_five"] and is_instance_valid(_street_story):
+		_debug_paused_story = _street_story
+	if is_instance_valid(_debug_paused_story):
+		_debug_paused_story.visible = false
+		_debug_paused_story.set_process(false)
+		_debug_paused_story.set_process_input(false)
 	_debug_return_watchdog = 0.0
 	_debug_story_preview = true
 	_debug_frozen_enemies.clear()
@@ -350,6 +370,9 @@ func _open_openworld_debug_panel() -> void:
 			_debug_frozen_enemies.append(enemy)
 			enemy.set_process(false)
 			enemy.set_physics_process(false)
+	for boss_hud in [_boss_hud, _venom_boss_hud, _shocker_boss_hud]:
+		if is_instance_valid(boss_hud):
+			(boss_hud as Control).visible = false
 	$HUD/TopLeft.visible = false
 	$HUD/TopRight.visible = false
 	$HUD/TopCenter.visible = false
@@ -372,6 +395,36 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
+
+
+func _detect_debug_interruption() -> String:
+	# Which campaign owner (if any) has to be cancelled and re-armed when the
+	# developer overlay closes. Bosses are checked first: they hide the hero and
+	# the HUD too, so they must win over the segment flags.
+	if _boss_active:
+		return "doc_ock"
+	if _shocker_boss_active:
+		return "act_five_boss"
+	if _venom_boss_active:
+		return "act_four_boss" if _venom_boss_act_four else "act_three_boss"
+	if _first_venom_scene_started:
+		return "first_venom"
+	if _act_two_segment_active:
+		return "act_two"
+	if _act_three_segment_active:
+		return "act_three"
+	if _act_four_segment_active:
+		return "act_four"
+	if _act_five_segment_active:
+		return "act_five"
+	if _act_one_story_active():
+		return "act_one_story"
+	return ""
+
+
+func _act_one_story_active() -> bool:
+	var story := hud_layer.get_node_or_null("StorySequence")
+	return is_instance_valid(story) and not story.is_queued_for_deletion()
 
 func _clear_boss_arena_backdrops() -> void:
 	# Remove every lingering copy, including nodes left behind by an earlier
@@ -544,9 +597,9 @@ func _on_debug_preview_boss_requested(act_four_variant: bool = false, act_five_v
 	# F10 boss access is a combat sandbox, not a campaign milestone.
 	# Preserve the live city state, close the story overlay through the same
 	# universal exit, then build the arena beside the untouched city.
-	_debug_boss_saved_city_events_enabled = _debug_saved_city_events_enabled
 	_debug_boss_saved_symbiote_mode = is_instance_valid(player) and current_hero_id == "spider_man" and bool(player.get("symbiote_suit"))
 	exit_developer_preview("boss_requested")
+	_debug_boss_saved_city_events_enabled = is_instance_valid(_city_events) and bool(_city_events.get("_enabled"))
 	_debug_boss_preview = true
 	_debug_boss_arena_started = false
 	_debug_boss_return_watchdog = 0.0
@@ -572,21 +625,24 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	var had_boss_preview := _debug_boss_preview
 	if not had_story_preview and not had_boss_preview:
 		return false
+	var interrupted_kind := _debug_paused_kind
 	_debug_story_preview = false
 	_debug_boss_preview = false
 	_debug_return_watchdog = 0.0
 	_debug_boss_return_watchdog = 0.0
 	_return_debug_boss_to_city(had_boss_preview)
+	_cancel_paused_campaign_content()
 	_detach_developer_preview_story()
 	_restore_city_after_debug_preview()
 	_restore_debug_frozen_enemies()
 	_restore_city_hud_after_debug_preview()
-	_restore_debug_city_state()
+	_restore_debug_city_state(not interrupted_kind.is_empty())
 	_ensure_playable_city_player()
 	_force_city_controls()
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 		camera.reset_smoothing()
+	_rearm_campaign_after_debug_exit(interrupted_kind)
 	_write_debug_log("exit reason=%s story=%s boss=%s hud=%s player_visible=%s" % [
 		_reason,
 		str(had_story_preview),
@@ -672,6 +728,21 @@ func _watch_city_controls(delta: float) -> void:
 	_write_debug_log("watchdog restored city controls (controls_lost=%s hud_lost=%s)" % [str(controls_lost), str(hud_lost)])
 
 
+func _update_debug_rearm_timers(delta: float) -> void:
+	# Chapters whose trigger is not a city event (the Act I cinematic and the
+	# Daily Bugle scene) restart themselves a moment after the overlay closes.
+	if _debug_story_preview or _debug_boss_preview:
+		return
+	if _debug_rearm_act_one_timer > 0.0:
+		_debug_rearm_act_one_timer = maxf(0.0, _debug_rearm_act_one_timer - delta)
+		if _debug_rearm_act_one_timer <= 0.0 and _boss_completed and not _open_world_active and is_instance_valid(player) and not _act_one_story_active():
+			_start_act_one_story()
+	if _debug_rearm_first_venom_timer > 0.0:
+		_debug_rearm_first_venom_timer = maxf(0.0, _debug_rearm_first_venom_timer - delta)
+		if _debug_rearm_first_venom_timer <= 0.0 and _open_world_active and not _first_venom_scene_done and not _first_venom_scene_started and not _venom_boss_active and not _shocker_boss_active and is_instance_valid(_last_gang_enemy) and not _last_gang_enemy.is_dead:
+			_start_first_venom_scene()
+
+
 func _detach_developer_preview_story() -> void:
 	var finished_story := _street_story
 	_street_story = null
@@ -689,11 +760,121 @@ func _detach_developer_preview_story() -> void:
 
 func _restore_debug_frozen_enemies() -> void:
 	for enemy in _debug_frozen_enemies:
-		if is_instance_valid(enemy) and not enemy.is_dead:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and not enemy.is_dead:
 			enemy.target_player = player
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_debug_frozen_enemies.clear()
+
+
+func _cancel_paused_campaign_content() -> void:
+	# F10 may be opened over a live campaign story or a boss fight. The campaign
+	# node is paused at open; here it is cancelled for good and the campaign
+	# owner is put back into a state that its normal trigger can restart.
+	var kind := _debug_paused_kind
+	_debug_paused_kind = ""
+	var paused_story := _debug_paused_story
+	_debug_paused_story = null
+	if is_instance_valid(paused_story):
+		paused_story.visible = false
+		paused_story.set_process(false)
+		paused_story.set_process_input(false)
+		var story_parent := paused_story.get_parent()
+		if story_parent != null:
+			story_parent.remove_child(paused_story)
+		paused_story.queue_free()
+	match kind:
+		"first_venom":
+			_first_venom_scene_started = false
+			_first_venom_frozen_enemies.clear()
+			_bugle_exit_watchdog = 0.0
+		"act_two":
+			_act_two_segment_active = false
+			_act_two_part = ""
+			_act_two_return_watchdog = 0.0
+			_act_two_frozen_enemies.clear()
+		"act_three":
+			_act_three_segment_active = false
+			_act_three_active_part = ""
+			_act_three_return_watchdog = 0.0
+			_act_three_frozen_enemies.clear()
+		"act_four":
+			_act_four_segment_active = false
+			_act_four_active_part = ""
+			_act_four_return_watchdog = 0.0
+			_act_four_frozen_enemies.clear()
+		"act_five":
+			_act_five_segment_active = false
+			_act_five_active_part = ""
+			_act_five_return_watchdog = 0.0
+			_act_five_frozen_enemies.clear()
+		"doc_ock":
+			_abort_doc_ock_encounter()
+		"act_three_boss", "act_four_boss":
+			_return_debug_boss_to_city(true)
+		"act_five_boss":
+			_return_debug_shocker_to_city()
+
+
+func _abort_doc_ock_encounter() -> void:
+	# The Oscorp fight belongs to the wave mode: clearing it must put the
+	# street back (the open-world restore path is not active this early).
+	_boss_active = false
+	if is_instance_valid(_boss):
+		_boss.set_process(false)
+		_boss.set_physics_process(false)
+		var boss_parent := _boss.get_parent()
+		if boss_parent != null:
+			boss_parent.remove_child(_boss)
+		_boss.queue_free()
+	_boss = null
+	if is_instance_valid(_boss_hud):
+		_boss_hud.visible = false
+		_boss_hud.queue_free()
+	_boss_hud = null
+	_boss_bar_fill = null
+	_boss_title_label = null
+	_clear_boss_arena_backdrops()
+	street_art.visible = true
+	$PizzaSign.visible = true
+	$TaxiPlatform.visible = true
+	$DumpsterPlatform.visible = true
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", false)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", false)
+	_spawn_street_props()
+
+
+func _rearm_campaign_after_debug_exit(kind: String) -> void:
+	# Restart the interrupted campaign step with its own natural trigger. No
+	# progress counter is advanced here; the chapter simply plays again.
+	var part := _debug_paused_part
+	_debug_paused_part = ""
+	if kind.is_empty():
+		return
+	match kind:
+		"act_one_story":
+			# The Act I cinematic is a single sequence: replay it after a beat.
+			_debug_rearm_act_one_timer = 1.0
+		"first_venom":
+			_debug_rearm_first_venom_timer = 1.0
+		"act_two":
+			# Eddie/Harry/Church re-arm themselves: progress only advances on
+			# completion, so the next city event queues the same chapter again.
+			# The Act II intro (Peter at home) has no city-event trigger.
+			if part == "home":
+				_act_two_intro_pending = true
+				_act_two_intro_timer = 2.0
+		"act_three", "act_three_boss":
+			# Two fresh city events replay the trail and the harbor chapter.
+			_act_three_events_completed = 0
+		"act_four", "act_four_boss":
+			_act_four_campaign_started = false
+			_act_four_events_completed = 0
+		"act_five", "act_five_boss":
+			_act_five_campaign_started = false
+			_act_five_events_completed = 0
+		"doc_ock":
+			_start_boss_encounter()
 
 
 func _restore_city_hud_after_debug_preview() -> void:
@@ -709,11 +890,16 @@ func _restore_city_hud_after_debug_preview() -> void:
 	_update_hero_ui()
 
 
-func _restore_debug_city_state() -> void:
+func _restore_debug_city_state(force_city_events: bool = false) -> void:
 	# Restore exactly the city-event and music state saved when F10 was opened.
+	# When a campaign step was interrupted its events must come back, because
+	# they are the natural trigger that re-arms the chapter.
 	if is_instance_valid(_city_events):
 		_city_events.player = player
-		_city_events.set_enabled(_debug_saved_city_events_enabled and _pending_city_story_part.is_empty())
+		var events_enabled := _debug_saved_city_events_enabled and _pending_city_story_part.is_empty()
+		if force_city_events and _open_world_active and _pending_city_story_part.is_empty():
+			events_enabled = true
+		_city_events.set_enabled(events_enabled)
 	SoundFX.set_music_theme(_debug_saved_music_theme if not _debug_saved_music_theme.is_empty() else "heroic_city")
 	var sound_node := get_node_or_null("/root/SoundFX")
 	if sound_node != null and sound_node.has_method("set_story_ambience"):
@@ -806,6 +992,7 @@ func _process(delta: float) -> void:
 		return
 
 	_watch_city_controls(delta)
+	_update_debug_rearm_timers(delta)
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
@@ -847,7 +1034,10 @@ func _process(delta: float) -> void:
 				exit_developer_preview("boss_watchdog")
 	else:
 		_debug_boss_return_watchdog = 0.0
-	if _first_venom_scene_started:
+	# A paused campaign story under the developer overlay owns `_street_story`
+	# through the preview node; its watchdogs must stay quiet until exit.
+	var campaign_watchdogs := not _debug_story_preview and not _debug_boss_preview
+	if campaign_watchdogs and _first_venom_scene_started:
 		if not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion():
 			# If the story node vanished before its signal reached Main, recover
 			# the player and city instead of leaving a permanent empty scene.
@@ -866,7 +1056,7 @@ func _process(delta: float) -> void:
 			_bugle_exit_watchdog = 0.0
 	else:
 		_bugle_exit_watchdog = 0.0
-	if _act_two_segment_active:
+	if campaign_watchdogs and _act_two_segment_active:
 		if not is_instance_valid(_street_story):
 			_act_two_return_watchdog += delta
 			if _act_two_return_watchdog >= 1.0:
@@ -881,7 +1071,7 @@ func _process(delta: float) -> void:
 			_act_two_return_watchdog = 0.0
 	else:
 		_act_two_return_watchdog = 0.0
-	if _act_three_segment_active:
+	if campaign_watchdogs and _act_three_segment_active:
 		if is_instance_valid(_street_story):
 			if bool(_street_story.get("_act_three_finished_emitted")) or not _street_story.visible:
 				_act_three_return_watchdog += delta
@@ -902,7 +1092,7 @@ func _process(delta: float) -> void:
 				_on_act_three_hunt_finished()
 	else:
 		_act_three_return_watchdog = 0.0
-	if _act_four_segment_active:
+	if campaign_watchdogs and _act_four_segment_active:
 		if is_instance_valid(_street_story):
 			if bool(_street_story.get("_act_four_finished_emitted")) or not _street_story.visible:
 				_act_four_return_watchdog += delta
@@ -916,7 +1106,7 @@ func _process(delta: float) -> void:
 				_on_act_four_story_finished()
 	else:
 		_act_four_return_watchdog = 0.0
-	if _act_five_segment_active:
+	if campaign_watchdogs and _act_five_segment_active:
 		if is_instance_valid(_street_story):
 			if bool(_street_story.get("_act_five_finished_emitted")) or not _street_story.visible:
 				_act_five_return_watchdog += delta
@@ -1207,8 +1397,13 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	if is_instance_valid(_boss_hud):
 		_boss_hud.visible = false
 
+	_start_act_one_story()
+
+
+func _start_act_one_story() -> void:
 	# The new story chapter belongs to Peter Parker, regardless of the hero
 	# selected for the street/boss combat. Preserve the current health and hype.
+	# Also used to replay the cinematic when it was interrupted by F10.
 	var carry_hp_ratio := 1.0
 	var carry_hype := 0
 	if is_instance_valid(player):
