@@ -2695,15 +2695,15 @@ func _enter_stage(next_stage: Stage) -> void:
 	_notice_timer = 0.0
 	_fade_alpha = 0.92
 	_set_chapter_title()
-	if next_stage == Stage.ACT_SIX_CHASE:
-		act_six_environment_changed.emit("chase")
-	elif next_stage == Stage.ACT_SIX_BOSS_INTRO or next_stage == Stage.ACT_SIX_BOSS_FIGHT:
-		act_six_environment_changed.emit("arena")
-	elif next_stage in [Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE]:
-		act_six_environment_changed.emit("nightmare")
-	elif next_stage in [Stage.ACT_SIX_PART_TWO_CARD, Stage.ACT_SIX_AFTER_SILENCE, Stage.ACT_SIX_RESPONDERS, Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD]:
-		act_six_environment_changed.emit("")
 	match _stage:
+		Stage.ACT_SIX_CHASE:
+			act_six_environment_changed.emit("chase")
+		Stage.ACT_SIX_BOSS_INTRO, Stage.ACT_SIX_BOSS_FIGHT:
+			act_six_environment_changed.emit("arena")
+		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE:
+			act_six_environment_changed.emit("nightmare")
+		Stage.ACT_SIX_PART_TWO_CARD, Stage.ACT_SIX_AFTER_SILENCE, Stage.ACT_SIX_RESPONDERS, Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD:
+			act_six_environment_changed.emit("")
 		Stage.PLAZA:
 			_set_story_ambience("city")
 			_begin_dialogue(Stage.PLAZA, PLAZA_LINES, Stage.SWING_AWAY)

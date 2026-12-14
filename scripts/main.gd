@@ -378,6 +378,9 @@ func _open_openworld_debug_panel() -> void:
 		_debug_paused_story.visible = false
 		_debug_paused_story.set_process(false)
 		_debug_paused_story.set_process_input(false)
+	# F10 starts a separate sandbox scene. Remove a campaign-owned K-7 setpiece
+	# first so it cannot leak into an unrelated preview stage.
+	_clear_act_six_environment()
 	_debug_return_watchdog = 0.0
 	_debug_story_preview = true
 	_debug_frozen_enemies.clear()
