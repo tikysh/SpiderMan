@@ -17,6 +17,7 @@ const VenomHarborBackdropScene := preload("res://scenes/venom_harbor_backdrop.ts
 const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.tscn")
 const ShockerBossScene := preload("res://scenes/shocker_boss.tscn")
 const EnergyPlantBackdropScene := preload("res://scenes/energy_plant_backdrop.tscn")
+const K7SequenceEnvironmentScene := preload("res://scenes/k7_sequence_environment.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
@@ -50,6 +51,10 @@ var _boss_active: bool = false
 var _boss_completed: bool = false
 var _boss: CharacterBody2D = null
 var _boss_arena: Node2D = null
+var _act_six_environment: Node2D = null
+var _act_six_saved_camera_position := Vector2.ZERO
+var _act_six_saved_camera_zoom := Vector2.ONE
+var _act_six_camera_state_saved := false
 var _boss_hud: Control = null
 var _boss_bar_fill: ColorRect = null
 var _boss_title_label: Label = null
@@ -2296,6 +2301,7 @@ func _start_act_six_segment() -> void:
 	_street_story.act_six_part_two_started.connect(_on_act_six_part_two_started)
 	_street_story.act_six_part_two_finished.connect(_on_act_six_part_two_finished)
 	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
+	_street_story.act_six_environment_changed.connect(_on_act_six_environment_changed)
 	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
 	hud_layer.add_child(_street_story)
 	if resume_part_three:
@@ -2305,6 +2311,44 @@ func _start_act_six_segment() -> void:
 	else:
 		_street_story.start_act_six_story(_act_five_choice, _vibro_emitter_collected)
 	SoundFX.set_music_theme("echo")
+
+
+func _on_act_six_environment_changed(mode: String) -> void:
+	if not is_instance_valid(_street_story):
+		return
+	if mode.is_empty():
+		_clear_act_six_environment()
+		_street_story.call("set_act_six_world_backdrop_enabled", false)
+		return
+	if not is_instance_valid(_act_six_environment):
+		_act_six_saved_camera_position = camera.global_position
+		_act_six_saved_camera_zoom = camera.zoom
+		_act_six_camera_state_saved = true
+		_act_six_environment = K7SequenceEnvironmentScene.instantiate() as Node2D
+		_act_six_environment.name = "K7SequenceEnvironment"
+		add_child(_act_six_environment)
+	camera.enabled = true
+	camera.make_current()
+	camera.global_position = Vector2(640.0, 360.0)
+	camera.zoom = Vector2.ONE
+	_act_six_environment.call("set_mode", mode)
+	_street_story.call("set_act_six_world_backdrop_enabled", true)
+
+
+func _clear_act_six_environment() -> void:
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.visible = false
+		var environment_parent := _act_six_environment.get_parent()
+		if environment_parent != null:
+			environment_parent.remove_child(_act_six_environment)
+		_act_six_environment.queue_free()
+	_act_six_environment = null
+	if _act_six_camera_state_saved and is_instance_valid(camera):
+		camera.global_position = _act_six_saved_camera_position
+		camera.zoom = _act_six_saved_camera_zoom
+		camera.offset = Vector2.ZERO
+		camera.reset_smoothing()
+	_act_six_camera_state_saved = false
 
 
 func _on_act_six_part_two_started() -> void:
@@ -2339,6 +2383,7 @@ func _on_act_six_final_impulse() -> void:
 func _on_act_six_final_finished() -> void:
 	if not _act_six_segment_active:
 		return
+	_clear_act_six_environment()
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
@@ -2372,6 +2417,7 @@ func _restore_act_six_enemies() -> void:
 func _on_act_six_story_finished() -> void:
 	if not _act_six_segment_active:
 		return
+	_clear_act_six_environment()
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
@@ -2389,6 +2435,7 @@ func _on_act_six_story_finished() -> void:
 func _on_act_six_story_node_lost() -> void:
 	if not _act_six_segment_active:
 		return
+	_clear_act_six_environment()
 	_act_six_resume_part_two = _act_six_active_part == "part_two"
 	_act_six_resume_part_three = _act_six_active_part == "part_three"
 	if is_instance_valid(_street_story):

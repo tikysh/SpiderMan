@@ -18,6 +18,7 @@ signal act_six_part_two_started
 signal act_six_part_two_finished
 signal act_six_final_impulse
 signal act_six_final_finished
+signal act_six_environment_changed(mode: String)
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -884,6 +885,7 @@ var _act_six_symbiote_destroyed := false
 var _act_six_impulse_timer := 0.0
 var _act_six_resonance_charge := 0.0
 var _act_six_chase_x := 170.0
+var _act_six_world_backdrop_enabled := false
 var _act_six_chase_health := 100
 var _act_six_chase_jump_timer := 0.0
 var _act_six_chase_dash_timer := 0.0
@@ -977,6 +979,11 @@ var _notice_label: Label
 var _alert_back: ColorRect
 var _alert_fill: ColorRect
 var _stealth_hint_label: Label
+
+
+func set_act_six_world_backdrop_enabled(enabled: bool) -> void:
+	_act_six_world_backdrop_enabled = enabled
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -2689,6 +2696,14 @@ func _enter_stage(next_stage: Stage) -> void:
 	_fade_alpha = 0.92
 	_set_chapter_title()
 	match _stage:
+		Stage.ACT_SIX_CHASE:
+			act_six_environment_changed.emit("chase")
+		Stage.ACT_SIX_BOSS_INTRO, Stage.ACT_SIX_BOSS_FIGHT:
+			act_six_environment_changed.emit("arena")
+		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE:
+			act_six_environment_changed.emit("nightmare")
+		Stage.ACT_SIX_PART_TWO_CARD, Stage.ACT_SIX_AFTER_SILENCE, Stage.ACT_SIX_RESPONDERS, Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD:
+			act_six_environment_changed.emit("")
 		Stage.PLAZA:
 			_set_story_ambience("city")
 			_begin_dialogue(Stage.PLAZA, PLAZA_LINES, Stage.SWING_AWAY)
@@ -4007,7 +4022,9 @@ func _draw_act_six_venom_entry() -> void:
 		draw_polyline(curve,Color(0.055,0.075,0.10),6.0)
 
 
-func _draw_act_six_corridor(offset_x: float) -> void:
+func _draw_act_six_corridor(_offset_x: float) -> void:
+	if _act_six_world_backdrop_enabled:
+		return
 	_draw_k7_backdrop(true)
 	# Receding service corridor, broken bulkheads and red emergency strips.
 	for depth in range(4):
@@ -4023,12 +4040,12 @@ func _draw_act_six_corridor(offset_x: float) -> void:
 			draw_rect(Rect2(px-18.0,y,36.0,420.0*scale),Color(0.025,0.048,0.065))
 			draw_line(Vector2(px,y),Vector2(px+side*8.0,y+390.0*scale),Color(0.28,0.36,0.39,0.58),3.0)
 	for i in range(10):
-		var x := fposmod(float(i)*151.0-offset_x*0.55,1540.0)-130.0
+		var x := fposmod(float(i)*151.0,1540.0)-130.0
 		var y := 180.0+float((i*57)%230)
 		draw_rect(Rect2(x,y,54.0,11.0),Color(0.34,0.045,0.035,0.58))
 		draw_rect(Rect2(x+4.0,y+3.0,46.0,4.0),Color(1.0,0.19,0.10,0.4+0.18*sin(_clock*5.0+float(i))))
 	for i in range(7):
-		var cable_x := fposmod(float(i)*205.0-offset_x,1450.0)-80.0
+		var cable_x := fposmod(float(i)*205.0,1450.0)-80.0
 		var sag := 28.0+float(i%3)*16.0
 		var cable := PackedVector2Array([Vector2(cable_x,85.0),Vector2(cable_x+48.0,85.0+sag),Vector2(cable_x+102.0,89.0+sag),Vector2(cable_x+168.0,84.0)])
 		draw_polyline(cable,Color(0.003,0.008,0.014),8.0)
@@ -4037,16 +4054,16 @@ func _draw_act_six_corridor(offset_x: float) -> void:
 	draw_polygon(PackedVector2Array([Vector2(0,625),Vector2(115,602),Vector2(174,620),Vector2(260,607),Vector2(305,720),Vector2(0,720)]),PackedColorArray([Color(0.035,0.049,0.059)]))
 	draw_polygon(PackedVector2Array([Vector2(980,720),Vector2(1045,614),Vector2(1148,631),Vector2(1280,590),Vector2(1280,720)]),PackedColorArray([Color(0.032,0.046,0.056)]))
 	for shard in range(14):
-		var sx := fposmod(float(shard)*97.0+offset_x*0.75,1320.0)-20.0
+		var sx := fposmod(float(shard)*97.0,1320.0)-20.0
 		var sy := 606.0+float((shard*19)%72)
 		draw_line(Vector2(sx,sy),Vector2(sx+22.0,sy-7.0),Color(0.32,0.39,0.41,0.58),2.2)
 
 
 func _draw_act_six_chase() -> void:
-	_draw_act_six_corridor(_act_six_chase_x)
+	_draw_act_six_corridor(0.0)
 	var barrier_positions: Array[float] = [390.0,690.0,990.0]
 	for i in range(barrier_positions.size()):
-		var x := barrier_positions[i] - _act_six_chase_x + 640.0
+		var x := barrier_positions[i]
 		if x < -140.0 or x > 1420.0:
 			continue
 		var closed := i < _act_six_chase_barriers_closed
@@ -4058,7 +4075,7 @@ func _draw_act_six_chase() -> void:
 			draw_line(Vector2(x-28.0,225.0),Vector2(x+28.0,520.0),Color(0.76,0.88,0.92,0.65),3.0)
 			draw_line(Vector2(x+28.0,225.0),Vector2(x-28.0,520.0),Color(0.76,0.88,0.92,0.65),3.0)
 	if _act_six_chase_event_warning > 0.0:
-		var hz := _act_six_chase_hazard_x-_act_six_chase_x+640.0
+		var hz := _act_six_chase_hazard_x
 		var pulse := 0.45+0.35*sin(_clock*18.0)
 		match _act_six_chase_event_index % 3:
 			0:
@@ -4072,11 +4089,12 @@ func _draw_act_six_chase() -> void:
 	var peter_y := 572.0-(26.0 if _act_six_chase_jump_timer>0.0 else 0.0)
 	if _act_six_chase_dash_timer>0.0:
 		for i in range(4):
-			draw_line(Vector2(640.0-float(_act_five_hero_facing)*float(i)*17.0,530.0+float(i)*12.0),Vector2(602.0-float(_act_five_hero_facing)*float(i)*17.0,530.0+float(i)*12.0),Color(0.74,0.89,1.0,0.48-float(i)*0.08),2.0)
-	_draw_spider_person(Vector2(640.0,peter_y),1.35,false,false,_act_five_hero_moving,false,_act_five_hero_facing)
-	# Venom's pursuit stays in the background until the lower chamber.
+			draw_line(Vector2(_act_six_chase_x-float(_act_five_hero_facing)*float(i)*17.0,530.0+float(i)*12.0),Vector2(_act_six_chase_x-float(_act_five_hero_facing)*(42.0+float(i)*9.0),530.0+float(i)*12.0),Color(0.74,0.89,1.0,0.48-float(i)*0.08),2.0)
+	_draw_spider_person(Vector2(_act_six_chase_x,peter_y),1.35,false,false,_act_five_hero_moving,false,_act_five_hero_facing)
+	# Venom pursues from behind; the corridor itself stays fixed in the viewport.
+	var venom_anchor_x := clampf(_act_six_chase_x + 320.0, 420.0, 1220.0)
 	for i in range(4):
-		var root := Vector2(1020.0+float(i)*30.0,390.0+float(i%2)*54.0)
+		var root := Vector2(venom_anchor_x+float(i)*22.0,390.0+float(i%2)*54.0)
 		var curve := PackedVector2Array([root,root+Vector2(-72.0,-48.0),root+Vector2(-148.0,14.0),root+Vector2(-234.0,-18.0+sin(_clock*4.0+float(i))*23.0)])
 		draw_polyline(curve,Color(0.001,0.003,0.009,0.98),22.0)
 		draw_polyline(curve,Color(0.07,0.09,0.12,0.84),6.0)
@@ -4086,6 +4104,8 @@ func _draw_act_six_chase() -> void:
 
 
 func _draw_act_six_resonance_arena() -> void:
+	if _act_six_world_backdrop_enabled:
+		return
 	# Deep industrial chamber with distinct foreground, midground and distant layers.
 	draw_rect(Rect2(0.0,0.0,1280.0,720.0),Color(0.008,0.016,0.028))
 	draw_polygon(PackedVector2Array([Vector2(0,0),Vector2(1280,0),Vector2(1120,220),Vector2(160,220)]),PackedColorArray([Color(0.018,0.035,0.052)]))
