@@ -582,6 +582,7 @@ var _ambush_dodged := false
 var _venom_birth_revealed := false
 var _debug_external_session := false
 var _debug_selected_stage := false
+var _debug_selected_stage_value := -1
 var _debug_panel: PanelContainer
 var _debug_stage_picker: ItemList
 var _debug_current_label: Label
@@ -709,6 +710,7 @@ func start_act_five_story(part: String = "full") -> void:
 func open_developer_panel() -> void:
 	_debug_external_session = true
 	_debug_selected_stage = false
+	_debug_selected_stage_value = -1
 	_developer_exit_requested = false
 	_patrol_started_emitted = true
 	_enter_stage(Stage.PATROL_START)
@@ -1099,6 +1101,7 @@ func _on_debug_jump_pressed() -> void:
 		push_error("Developer stage labels, picker items and stage order are out of sync.")
 		return
 	_debug_selected_stage = true
+	_debug_selected_stage_value = int(DEBUG_STAGE_ORDER[selected_index])
 	_debug_jump_to_stage(DEBUG_STAGE_ORDER[selected_index])
 
 

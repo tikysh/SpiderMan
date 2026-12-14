@@ -45,7 +45,6 @@ func _run_test() -> void:
 	main._start_with_hero("spider_man")
 	await get_tree().process_frame
 	main._activate_open_world()
-	var saved_city_events_enabled: bool = bool(main._city_events._enabled)
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
 	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 78:
@@ -62,8 +61,10 @@ func _run_test() -> void:
 		_fail("The F10 Daily Bugle departure must close the preview instead of leaving the player inside Bugle.")
 		return
 	_assert_city_restored(main, "F10 Daily Bugle exit")
-	if bool(main._city_events._enabled) != saved_city_events_enabled:
-		_fail("F10 Daily Bugle preview must restore the exact saved city-event state.")
+	# Picking the Bugle stage in F10 also jumps the campaign past the Bugle, so
+	# the returned city has its events switched on and Act II scheduled.
+	if not main._city_events._enabled or not main._first_venom_scene_done or not main._act_two_intro_pending or main._first_venom_scene_started:
+		_fail("Picking the Daily Bugle stage through F10 must fast-forward the campaign past the Bugle.")
 		return
 
 	# Reopen F10 and verify the first chapter after Bugle remains directly playable.
@@ -114,6 +115,12 @@ func _run_test() -> void:
 		return
 	_assert_city_restored(main, "F10 keyboard scene exit")
 
+	# The picker jump fast-forwarded the campaign past the Bugle; rewind that
+	# milestone so the live Daily Bugle route below still runs from scratch.
+	main._first_venom_scene_done = false
+	main._act_two_intro_pending = false
+	main._act_two_intro_timer = 0.0
+	main._city_events.set_enabled(false)
 	# Run the actual game callback and entire Daily Bugle route, not a fake story node.
 	var thug = main.ThugScene.instantiate()
 	thug.target_player = main.player

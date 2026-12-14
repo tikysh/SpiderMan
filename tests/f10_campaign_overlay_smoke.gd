@@ -167,16 +167,29 @@ func _test_act_one_story_overlay() -> void:
 	# a second later and look like chapter 1 starting again).
 	if not _require(main.hud_layer.get_node_or_null("StorySequence") == null, "The Act I cinematic must not reappear after the overlay closes."):
 		return
-	if not _require(main._open_world_active and bool(main.player.get("symbiote_suit")), "The Act I handoff must unlock the black suit and the open city immediately."):
+	if not _require(main._open_world_active, "The Act I handoff must unlock the open city immediately."):
 		return
 	var floor_width: float = (main.get_node("FloorBody/FloorShape").shape as RectangleShape2D).size.x
 	if not _require(floor_width >= 7000.0 and main.camera.limit_right >= 7000, "The Act I handoff must expand the world to the full open-city size."):
 		return
-	if not _require(is_instance_valid(main._city_events) and main._city_events._enabled, "The Act I handoff must create random city events and switch them on."):
+	# Stage 67 is the Act IV epilogue: the F10 jump fast-forwards the campaign
+	# to that milestone, so the returned city triggers Act V and not Act II.
+	if not _require(main._act_four_campaign_complete and main._act_three_campaign_complete and not main._act_five_campaign_started and not main._act_five_campaign_complete, "Stage 67 through F10 must leave Act IV complete and Act V pending."):
+		return
+	if not _require(not bool(main.player.get("symbiote_suit")), "After Act IV Peter patrols without the symbiote suit."):
+		return
+	if not _require(is_instance_valid(main._city_events) and main._city_events._enabled, "The fast-forwarded city must have its random events switched on."):
 		return
 	main._process(2.0)
 	await get_tree().process_frame
 	if not _require(main.hud_layer.get_node_or_null("StorySequence") == null and main.player.is_visible_in_tree() and main.player.is_processing_input(), "The returned free city must stay playable without any cutscene restarting."):
+		return
+	# The next two city events must start Act V, not an earlier chapter.
+	main._on_city_event_completed("TEST: VIBRATION RAID ONE", 400, "TEST HEADLINE")
+	if not _require(main._pending_city_story_part.is_empty(), "One city event is only the Act V lead-in."):
+		return
+	main._on_city_event_completed("TEST: VIBRATION RAID TWO", 450, "TEST HEADLINE")
+	if not _require(main._pending_city_story_part == "act_five_raids" and main._act_five_campaign_started, "After the stage 67 jump the second city event must queue Act V."):
 		return
 	await _free_main(main)
 

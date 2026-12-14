@@ -17,6 +17,8 @@ const VenomHarborBackdropScene := preload("res://scenes/venom_harbor_backdrop.ts
 const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.tscn")
 const ShockerBossScene := preload("res://scenes/shocker_boss.tscn")
 const EnergyPlantBackdropScene := preload("res://scenes/energy_plant_backdrop.tscn")
+const StorySequenceScript := preload("res://scripts/story_sequence.gd")
+const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete"]
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -615,15 +617,16 @@ func _on_debug_preview_finished() -> void:
 
 
 func exit_developer_preview(_reason: String = "") -> bool:
-	# ONE universal exit for the F10 sandbox, valid for all 68 stages:
-	# ordinary, interactive, never-ending, lost-signal and the Venom boss gate.
-	# The city below is never reloaded and no campaign flag is advanced.
-	# Idempotent: completion signal + F10 + watchdog may all call it safely.
+	# ONE universal exit for the F10 sandbox, valid for every story stage:
+	# ordinary, interactive, never-ending, lost-signal and the boss gates.
+	# The city below is never reloaded. Idempotent: completion signal + F10 +
+	# watchdog may all call it safely.
 	var had_story_preview := _debug_story_preview
 	var had_boss_preview := _debug_boss_preview
 	if not had_story_preview and not had_boss_preview:
 		return false
 	var interrupted_kind := _debug_paused_kind
+	var picked_stage := _picked_debug_stage()
 	_debug_story_preview = false
 	_debug_boss_preview = false
 	_debug_return_watchdog = 0.0
@@ -640,7 +643,11 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 		camera.reset_smoothing()
-	_rearm_campaign_after_debug_exit(interrupted_kind)
+	_rearm_campaign_after_debug_exit(interrupted_kind, picked_stage >= 0)
+	# Picking a stage in the F10 list is a developer jump: the campaign
+	# fast-forwards to that stage, so the returned city continues with the next
+	# chapter instead of replaying the prologue.
+	_apply_debug_stage_progress(picked_stage)
 	_write_debug_log("exit reason=%s story=%s boss=%s hud=%s player_visible=%s" % [
 		_reason,
 		str(had_story_preview),
@@ -827,7 +834,143 @@ func _abort_doc_ock_encounter() -> void:
 	_spawn_street_props()
 
 
-func _rearm_campaign_after_debug_exit(kind: String) -> void:
+func _picked_debug_stage() -> int:
+	# The stage the developer selected in the F10 picker, or -1 when the
+	# overlay was only opened and closed.
+	if not is_instance_valid(_street_story):
+		return -1
+	if not bool(_street_story.get("_debug_selected_stage")):
+		return -1
+	var value: Variant = _street_story.get("_debug_selected_stage_value")
+	if value == null:
+		return -1
+	return int(value)
+
+
+func _debug_progress_after_stage(stage: int) -> String:
+	# Campaign milestone that the selected F10 stage leaves behind.
+	if stage >= StorySequenceScript.Stage.ACT_FIVE_AFTER_BOSS:
+		return "act_five_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FIVE_PATROL:
+		return "act_four_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FOUR_AFTER_BOSS:
+		return "act_four_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FOUR_BRIEFING:
+		return "act_three_complete"
+	if stage >= StorySequenceScript.Stage.ACT_THREE_SEGMENT_DONE:
+		return "act_three_complete"
+	if stage >= StorySequenceScript.Stage.ACT_THREE_HUNT:
+		return "act_two_complete"
+	if stage >= StorySequenceScript.Stage.ACT_TWO_CARD:
+		return "act_two_complete"
+	if stage >= StorySequenceScript.Stage.ACT_TWO_HOME:
+		return "bugle"
+	if stage >= StorySequenceScript.Stage.VENOM_LAST_STAND:
+		return "bugle"
+	return "act_one"
+
+
+func _current_debug_campaign_level() -> String:
+	if _act_five_campaign_complete:
+		return "act_five_complete"
+	if _act_four_campaign_complete:
+		return "act_four_complete"
+	if _act_three_campaign_complete:
+		return "act_three_complete"
+	if _act_two_progress >= 4:
+		return "act_two_complete"
+	if _first_venom_scene_done:
+		return "bugle"
+	if _open_world_active:
+		return "act_one"
+	return "none"
+
+
+func _apply_debug_stage_progress(selected_stage: int) -> void:
+	# A developer jump through F10 also moves the campaign to the milestone of
+	# the selected stage: the returned city then triggers the next chapter (for
+	# example stage 67 means Act IV is complete and the city events lead into
+	# Act V). Selecting an earlier stage never rolls the campaign back.
+	if selected_stage < 0:
+		return
+	var target := _debug_progress_after_stage(selected_stage)
+	var target_index := DEBUG_CAMPAIGN_LEVELS.find(target)
+	var current_index := DEBUG_CAMPAIGN_LEVELS.find(_current_debug_campaign_level())
+	if target_index <= current_index:
+		return
+	if not _open_world_active:
+		_on_symbiote_patrol_started()
+	if target == "act_one":
+		_debug_refresh_city_events_after_advance()
+		return
+	_first_venom_scene_started = false
+	_first_venom_scene_done = true
+	_first_venom_frozen_enemies.clear()
+	_bugle_exit_watchdog = 0.0
+	if target == "bugle":
+		if not _act_two_intro_pending and not _act_two_segment_active and _act_two_progress == 0:
+			_act_two_intro_pending = true
+			_act_two_intro_timer = 24.0
+		_debug_refresh_city_events_after_advance()
+		return
+	# Act II is over: the symbiote left Peter in the church chapter.
+	_act_two_intro_pending = false
+	_act_two_intro_timer = 0.0
+	_act_two_segment_active = false
+	_act_two_part = ""
+	_act_two_return_watchdog = 0.0
+	_act_two_progress = 4
+	_act_two_events_completed = 3
+	_act_three_segment_active = false
+	_act_three_active_part = ""
+	_act_three_return_watchdog = 0.0
+	_act_three_started = false
+	_act_three_events_completed = 0
+	_act_three_campaign_complete = false
+	_act_four_segment_active = false
+	_act_four_active_part = ""
+	_act_four_return_watchdog = 0.0
+	_act_four_campaign_started = false
+	_act_four_events_completed = 0
+	_act_four_campaign_complete = false
+	_act_five_segment_active = false
+	_act_five_active_part = ""
+	_act_five_return_watchdog = 0.0
+	_act_five_campaign_started = false
+	_act_five_events_completed = 0
+	_act_five_campaign_complete = false
+	_pending_city_story_part = ""
+	_pending_city_story_timer = 0.0
+	if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+	if target == "act_two_complete":
+		_debug_refresh_city_events_after_advance()
+		return
+	_act_three_started = true
+	_act_three_events_completed = 2
+	_act_three_campaign_complete = true
+	if target == "act_three_complete":
+		_debug_refresh_city_events_after_advance()
+		return
+	_act_four_campaign_started = true
+	_act_four_events_completed = 2
+	_act_four_campaign_complete = true
+	if target == "act_four_complete":
+		_debug_refresh_city_events_after_advance()
+		return
+	_act_five_campaign_started = true
+	_act_five_events_completed = 2
+	_act_five_campaign_complete = true
+	_debug_refresh_city_events_after_advance()
+
+
+func _debug_refresh_city_events_after_advance() -> void:
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+		_city_events.set_enabled(_open_world_active and _pending_city_story_part.is_empty() and not _debug_story_preview and not _debug_boss_preview)
+
+
+func _rearm_campaign_after_debug_exit(kind: String, skip_boss_restart: bool = false) -> void:
 	# Put the interrupted campaign step back on its natural track. Chapters with
 	# a city-event trigger simply re-arm (two fresh events replay them). The two
 	# cutscene gates (Act I and the Daily Bugle) hand over their city right away:
@@ -871,7 +1014,10 @@ func _rearm_campaign_after_debug_exit(kind: String) -> void:
 			_act_five_campaign_started = false
 			_act_five_events_completed = 0
 		"doc_ock":
-			_start_boss_encounter()
+			# A picked stage moves the campaign forward instead of restarting
+			# the fight the developer just jumped away from.
+			if not skip_boss_restart:
+				_start_boss_encounter()
 
 
 func _restore_city_hud_after_debug_preview() -> void:
