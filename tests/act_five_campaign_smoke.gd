@@ -330,7 +330,7 @@ func _run_test() -> void:
 		return
 	main._input(f10_exit)
 	await get_tree().process_frame
-	if main._act_six_segment_active or not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or not main._city_events._enabled:
+	if main._act_six_segment_active or not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or main._city_events._enabled:
 		_fail("F10 must restore the same live city after an Act VI interruption.")
 		return
 	if main._act_five_choice != "help" or not main._vibro_emitter_collected:

@@ -544,7 +544,7 @@ func _restore_interactive_city_state() -> void:
 	if is_instance_valid(_city_events):
 		_city_events.player = player
 		if _open_world_active:
-			_city_events.set_enabled(_pending_city_story_part.is_empty() and not _debug_story_preview)
+			_city_events.set_enabled(_pending_city_story_part.is_empty() and not _debug_story_preview and not _act_six_intro_pending)
 	if is_instance_valid(player):
 		camera.enabled = true
 		camera.make_current()
@@ -1038,6 +1038,8 @@ func _rearm_campaign_after_debug_exit(kind: String, skip_boss_restart: bool = fa
 			_act_six_campaign_started = false
 			_act_six_intro_pending = true
 			_act_six_intro_timer = 2.0
+			if is_instance_valid(_city_events):
+				_city_events.set_enabled(false)
 		"doc_ock":
 			# A picked stage moves the campaign forward instead of restarting
 			# the fight the developer just jumped away from.
