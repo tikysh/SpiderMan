@@ -55,6 +55,7 @@ var _act_six_environment: Node2D = null
 var _act_six_saved_camera_position := Vector2.ZERO
 var _act_six_saved_camera_zoom := Vector2.ONE
 var _act_six_camera_state_saved := false
+var _act_six_environment_hidden_nodes: Array[CanvasItem] = []
 var _boss_hud: Control = null
 var _boss_bar_fill: ColorRect = null
 var _boss_title_label: Label = null
@@ -411,6 +412,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_four_boss_requested.connect(_on_debug_preview_boss_requested.bind(true))
 	_street_story.act_five_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_six_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_six_environment_changed.connect(_on_act_six_environment_changed)
 	_street_story.act_six_part_two_finished.connect(_on_debug_preview_finished)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
@@ -650,6 +652,7 @@ func exit_developer_preview(_reason: String = "") -> bool:
 		return false
 	var interrupted_kind := _debug_paused_kind
 	var picked_stage := _picked_debug_stage()
+	_clear_act_six_environment()
 	_debug_story_preview = false
 	_debug_boss_preview = false
 	_debug_return_watchdog = 0.0
@@ -2320,6 +2323,11 @@ func _on_act_six_environment_changed(mode: String) -> void:
 		_clear_act_six_environment()
 		_street_story.call("set_act_six_world_backdrop_enabled", false)
 		return
+	if _act_six_environment_hidden_nodes.is_empty():
+		for world_enemy in get_tree().get_nodes_in_group("enemies"):
+			if world_enemy is CanvasItem:
+				_act_six_environment_hidden_nodes.append(world_enemy as CanvasItem)
+				(world_enemy as CanvasItem).visible = false
 	if not is_instance_valid(_act_six_environment):
 		_act_six_saved_camera_position = camera.global_position
 		_act_six_saved_camera_zoom = camera.zoom
@@ -2336,6 +2344,12 @@ func _on_act_six_environment_changed(mode: String) -> void:
 
 
 func _clear_act_six_environment() -> void:
+	if is_instance_valid(_street_story) and _street_story.has_method("set_act_six_world_backdrop_enabled"):
+		_street_story.call("set_act_six_world_backdrop_enabled", false)
+	for hidden_node in _act_six_environment_hidden_nodes:
+		if is_instance_valid(hidden_node):
+			hidden_node.visible = true
+	_act_six_environment_hidden_nodes.clear()
 	if is_instance_valid(_act_six_environment):
 		_act_six_environment.visible = false
 		var environment_parent := _act_six_environment.get_parent()

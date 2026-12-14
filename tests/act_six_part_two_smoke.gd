@@ -9,6 +9,8 @@ func _ready() -> void:
 
 func _run_test() -> void:
 	var story := StoryScene.instantiate() as Control
+	var environment_modes: Array[String] = []
+	story.act_six_environment_changed.connect(func(mode: String): environment_modes.append(mode))
 	add_child(story)
 	await get_tree().process_frame
 	story.start_act_six_part_two("chase", true)
@@ -41,6 +43,17 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_SIX_CHASE or not story._mission_label.visible:
 		_fail("The Venom entrance must transition into the playable lower-level chase.")
 		return
+	if environment_modes.is_empty() or environment_modes[-1] != "chase":
+		_fail("The lower-level chase must request its fixed world-space corridor environment.")
+		return
+	var chase_start_x := float(story._act_six_chase_x)
+	Input.action_press("move_right")
+	story._process_act_six_chase(0.25)
+	Input.action_release("move_right")
+	if float(story._act_six_chase_x) <= chase_start_x + 40.0:
+		_fail("Peter must visibly move through the fixed corridor instead of remaining centered while scenery scrolls.")
+		return
+	story._act_six_chase_x = chase_start_x
 
 	# Peter webs shut all three damaged blast doors behind him.
 	for barrier_x in [390.0, 690.0, 990.0]:
@@ -57,6 +70,9 @@ func _run_test() -> void:
 	_advance_dialogue(story)
 	if story._stage != story.Stage.ACT_SIX_BOSS_INTRO or not story._dialogue_active:
 		_fail("The radio exchange must hand off into the destroyed resonance hall.")
+		return
+	if environment_modes[-1] != "arena":
+		_fail("Venom's boss intro must switch to the dedicated K-7 arena environment.")
 		return
 	_advance_dialogue(story)
 	if story._stage != story.Stage.ACT_SIX_BOSS_FIGHT or story._final_venom_boss == null:
@@ -81,6 +97,9 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_SIX_NIGHTMARE or story._act_six_boss_phase != 3:
 		_fail("The full transformation must enter the tentacle-filled third phase, not a game-over state.")
 		return
+	if environment_modes[-1] != "nightmare":
+		_fail("The third boss phase must transition the world arena into symbiote overgrowth.")
+		return
 
 	story._process_act_six_nightmare(7.2)
 	if story._stage != story.Stage.ACT_SIX_TRAPPED or not story._dialogue_active:
@@ -96,6 +115,9 @@ func _run_test() -> void:
 	_press_action(story, "confirm")
 	if not story._act_six_part_two_finished_emitted:
 		_fail("Confirming the cliffhanger card must hand off to Main without pretending the story is finished.")
+		return
+	if environment_modes[-1] != "":
+		_fail("Leaving the K-7 chapter must release its world-space environment cleanly.")
 		return
 
 	story.queue_free()

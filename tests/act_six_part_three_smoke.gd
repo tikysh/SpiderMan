@@ -9,6 +9,8 @@ func _ready() -> void:
 
 func _run_test() -> void:
 	var story := StoryScene.instantiate() as Control
+	var environment_modes: Array[String] = []
+	story.act_six_environment_changed.connect(func(mode: String): environment_modes.append(mode))
 	add_child(story)
 	await get_tree().process_frame
 	story.start_act_six_part_three()
@@ -21,6 +23,9 @@ func _run_test() -> void:
 		return
 	if story._stage != story.Stage.ACT_SIX_LIMITER or story._dialogue_lines.size() != 4:
 		_fail("Part three must begin with Harry's four-line warning about the safety limiter.")
+		return
+	if environment_modes.is_empty() or environment_modes[-1] != "nightmare":
+		_fail("The finale must resume inside the transformed K-7 world arena.")
 		return
 	if not story._dialogue_full_text.contains("Ограничитель не просто так стоит"):
 		_fail("Harry's limiter warning must be explicit.")
@@ -49,6 +54,9 @@ func _run_test() -> void:
 	story._process(2.40)
 	if story._stage != story.Stage.ACT_SIX_AFTER_SILENCE or not story._dialogue_active:
 		_fail("The flash must resolve into the quiet aftermath, not a game-over screen.")
+		return
+	if environment_modes[-1] != "":
+		_fail("The destroyed Venom arena must release when the final aftermath begins.")
 		return
 	_advance_dialogue(story)
 	if story._stage != story.Stage.ACT_SIX_RESPONDERS:
