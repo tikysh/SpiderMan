@@ -279,7 +279,7 @@
 | Подтверждение / диалог | Enter / Numpad Enter; в сценарии также attack/jump используются как confirm |
 | Рестарт текущей сцены | R |
 | F10 | открыть F10-песочницу в свободном городе / выйти из неё |
-| F9 | открыть список 58 сцен внутри активной F10-песочницы |
+| F9 | открыть список 68 сцен внутри активной F10-песочницы |
 | ESC | выйти из F10-песочницы |
 
 Уточнять подсказки в HUD и README при изменении InputMap. Для паутины в свободном городе K/ПКМ нужно удерживать, чтобы зацепиться/раскачиваться; отпускание отцепляет с сохранением инерции.
@@ -308,6 +308,7 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
    - f10_bugle_handoff_smoke
    - city_return_recovery_smoke
    - f10_exit_smoke
+   - act_four_campaign_smoke
 6. Export Windows Desktop.
 7. Upload artifact `SpiderMan-Win64`.
 
@@ -374,7 +375,7 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
 - [Architecture](https://github.com/tikysh/SpiderMan/blob/main/ARCHITECTURE.md)
 - [Game design / GDD](https://github.com/tikysh/SpiderMan/blob/main/DESIGN.md)
 - [Main coordinator](https://github.com/tikysh/SpiderMan/blob/main/scripts/main.gd)
-- [Story state machine and 58 stages](https://github.com/tikysh/SpiderMan/blob/main/scripts/story_sequence.gd)
+- [Story state machine and 68 stages](https://github.com/tikysh/SpiderMan/blob/main/scripts/story_sequence.gd)
 - [Spider-Man](https://github.com/tikysh/SpiderMan/blob/main/scripts/spider_man.gd)
 - [Iron Man](https://github.com/tikysh/SpiderMan/blob/main/scripts/iron_man.gd)
 - [Random city events](https://github.com/tikysh/SpiderMan/blob/main/scripts/random_city_events.gd)
