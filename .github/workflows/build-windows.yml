@@ -71,6 +71,9 @@ jobs:
       - name: Test Act III Campaign Handoff
         run: timeout 45s godot --headless --path . res://tests/act_three_campaign_smoke.tscn
 
+      - name: Test Act IV ECHO Campaign and Boss Handoff
+        run: timeout 60s godot --headless --path . res://tests/act_four_campaign_smoke.tscn
+
       - name: Test Daily Bugle Return Flow
         run: timeout 30s godot --headless --path . res://tests/venom_bugle_return_smoke.tscn
 
