@@ -107,6 +107,14 @@ func _walk_to_shocker_fight(main) -> void:
 		story._vibe_pulse_timer = 0.0
 		story._process(0.02)
 		_press_action("jump", story)
+	# The third successful dodge makes the bandit drop the wrist emitter.
+	# Peter must physically approach and web the device before the story can continue.
+	story._vibe_player_x = story._vibe_pickup_x
+	story._process(0.85)
+	_press_action("web_shot", story)
+	if not story._vibe_emitter_collected:
+		_fail("The Act V test route must collect the dropped vibro-emitter before continuing.")
+		return
 	_advance(story)
 	for spot in [280.0, 640.0, 1000.0]:
 		story._clue_player_x = spot
