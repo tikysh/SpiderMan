@@ -14,6 +14,7 @@ const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
 const VenomBossScene := preload("res://scenes/venom_boss.tscn")
 const VenomHarborBackdropScene := preload("res://scenes/venom_harbor_backdrop.tscn")
+const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.tscn")
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -94,6 +95,14 @@ var _act_three_events_completed := 0
 var _act_three_campaign_complete := false
 var _act_three_active_part := ""
 var _act_three_return_watchdog := 0.0
+var _act_four_segment_active := false
+var _act_four_campaign_started := false
+var _act_four_campaign_complete := false
+var _act_four_events_completed := 0
+var _act_four_active_part := ""
+var _act_four_return_watchdog := 0.0
+var _act_four_frozen_enemies: Array[Node2D] = []
+var _venom_boss_act_four := false
 var _venom_boss_active := false
 var _venom_boss: CharacterBody2D = null
 var _venom_boss_hud: Control = null
@@ -331,6 +340,8 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_two_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_three_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_three_boss_requested.connect(_on_debug_preview_boss_requested)
+	_street_story.act_four_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_four_boss_requested.connect(_on_debug_preview_boss_requested.bind(true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
@@ -500,7 +511,7 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 	_world_event_timer = 8.0
 
 
-func _on_debug_preview_boss_requested() -> void:
+func _on_debug_preview_boss_requested(act_four_variant: bool = false) -> void:
 	if not _debug_story_preview:
 		return
 	# F10 boss access is a combat sandbox, not an Act III campaign milestone.
@@ -512,7 +523,7 @@ func _on_debug_preview_boss_requested() -> void:
 	_debug_boss_preview = true
 	_debug_boss_arena_started = false
 	_debug_boss_return_watchdog = 0.0
-	_start_venom_boss_encounter()
+	_start_venom_boss_encounter(act_four_variant)
 	_debug_boss_arena_started = _venom_boss_active
 
 
@@ -610,7 +621,7 @@ func _watch_city_controls(delta: float) -> void:
 	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _boss_active:
 		_city_controls_watchdog = 0.0
 		return
-	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active:
+	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active:
 		_city_controls_watchdog = 0.0
 		return
 	if is_instance_valid(_street_story):
@@ -679,9 +690,10 @@ func _restore_debug_city_state() -> void:
 
 
 func _return_debug_boss_to_city(boss_preview_active: bool) -> void:
-	# Abort the F10 Venom sandbox: the campaign Act III flags are untouched.
+	# Abort the F10 Venom sandbox: campaign flags are untouched.
 	if not boss_preview_active:
 		return
+	_venom_boss_act_four = false
 	_venom_boss_active = false
 	if is_instance_valid(_venom_boss):
 		_venom_boss.set_process(false)
@@ -779,6 +791,7 @@ func _process(delta: float) -> void:
 				or bool(_street_story.get("_venom_bugle_finished_emitted"))
 				or bool(_street_story.get("_act_two_finished_emitted"))
 				or bool(_street_story.get("_act_three_finished_emitted"))
+				or bool(_street_story.get("_act_four_finished_emitted"))
 			)
 		if preview_handoff_started:
 			_debug_return_watchdog += delta
@@ -853,18 +866,32 @@ func _process(delta: float) -> void:
 				_on_act_three_hunt_finished()
 	else:
 		_act_three_return_watchdog = 0.0
+	if _act_four_segment_active:
+		if is_instance_valid(_street_story):
+			if bool(_street_story.get("_act_four_finished_emitted")) or not _street_story.visible:
+				_act_four_return_watchdog += delta
+				if _act_four_return_watchdog >= 0.45:
+					_on_act_four_story_finished()
+			else:
+				_act_four_return_watchdog = 0.0
+		else:
+			_act_four_return_watchdog += delta
+			if _act_four_return_watchdog >= 1.0:
+				_on_act_four_story_finished()
+	else:
+		_act_four_return_watchdog = 0.0
 	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active:
 		_act_two_intro_timer -= delta
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
 			_start_act_two_segment("home")
-	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
+	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _venom_boss_active:
 		_pending_city_story_timer = maxf(0.0, _pending_city_story_timer - delta)
 		if _pending_city_story_timer <= 0.0:
 			var queued_part := _pending_city_story_part
 			_pending_city_story_part = ""
 			_start_scheduled_city_story(queued_part)
-	if _act_two_segment_active or _act_three_segment_active:
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active:
 		return
 
 	if _open_world_active and not _first_venom_scene_started and not _debug_story_preview:
@@ -891,7 +918,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
@@ -1201,7 +1228,7 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
@@ -1261,7 +1288,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -1312,6 +1339,11 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 			_queue_city_story_after_delay("trail")
 		elif _act_three_events_completed == 2:
 			_queue_city_story_after_delay("harbor_intro")
+	elif _act_three_campaign_complete and not _act_four_campaign_started and not _act_four_segment_active and not _venom_boss_active:
+		_act_four_events_completed += 1
+		if _act_four_events_completed >= 2:
+			_act_four_campaign_started = true
+			_queue_city_story_after_delay("act_four_echo")
 	elif not _act_three_started:
 		_act_two_events_completed += 1
 
@@ -1342,6 +1374,8 @@ func _start_scheduled_city_story(part: String) -> void:
 			_start_act_three_segment("trail")
 		"harbor_intro":
 			_start_act_three_segment("harbor_intro")
+		"act_four_echo":
+			_start_act_four_segment("full")
 		_:
 			push_warning("Unknown delayed city story part: %s" % part)
 
@@ -1439,14 +1473,21 @@ func _on_act_three_hunt_finished() -> void:
 	SoundFX.set_music_theme("heroic_city")
 
 
-func _start_venom_boss_encounter() -> void:
+func _start_venom_boss_encounter(act_four_variant: bool = false) -> void:
 	if _venom_boss_active or not is_instance_valid(player):
 		return
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
-	_act_three_segment_active = false
-	_restore_act_three_enemies()
+	_venom_boss_act_four = act_four_variant
+	if act_four_variant:
+		_act_four_segment_active = false
+		_act_four_active_part = ""
+		_act_four_return_watchdog = 0.0
+		_restore_act_four_enemies()
+	else:
+		_act_three_segment_active = false
+		_restore_act_three_enemies()
 	_venom_boss_active = true
 
 	# Save the live city and build a separate world-space arena beside it.
@@ -1502,6 +1543,8 @@ func _start_venom_boss_encounter() -> void:
 	var arena_right := _venom_arena_origin_x + 2280.0
 	var direction := 1.0 if player.global_position.x < _venom_arena_origin_x + 1440.0 else -1.0
 	var boss := VenomBossScene.instantiate() as CharacterBody2D
+	if act_four_variant and boss.has_method("configure_echo_variant"):
+		boss.configure_echo_variant()
 	boss.global_position = Vector2(
 		clampf(player.global_position.x + direction * 520.0, arena_left + 120.0, arena_right - 120.0),
 		580.0
@@ -1516,7 +1559,7 @@ func _start_venom_boss_encounter() -> void:
 
 	_create_venom_boss_hud()
 	_on_venom_boss_health_changed(boss.hp, boss.max_hp)
-	wave_label.text = "АКТ III  •  ПОРТ РЕД-ХУК"
+	wave_label.text = "АКТ IV  •  КАМЕРА ECHO" if act_four_variant else "АКТ III  •  ПОРТ РЕД-ХУК"
 	_world_event_timer = 0.0
 	if is_instance_valid(_world_event_label):
 		_world_event_label.visible = false
@@ -1527,7 +1570,7 @@ func _start_venom_boss_encounter() -> void:
 	add_child(intro)
 
 	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
-	_venom_harbor_backdrop = VenomHarborBackdropScene.instantiate() as Node2D
+	_venom_harbor_backdrop = (EchoChamberBackdropScene if act_four_variant else VenomHarborBackdropScene).instantiate() as Node2D
 	_venom_harbor_backdrop.position = Vector2(_venom_arena_origin_x, 0.0)
 	add_child(_venom_harbor_backdrop)
 
@@ -1590,6 +1633,8 @@ func _on_venom_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
 func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
 	if not _venom_boss_active:
 		return
+	var escaped_during_act_four := _venom_boss_act_four
+	_venom_boss_act_four = false
 	_venom_boss_active = false
 	score += 1100
 	score_label.text = "ОЧКИ: %d" % score
@@ -1629,8 +1674,79 @@ func _on_venom_boss_escaped(_boss_node: CharacterBody2D) -> void:
 		_restore_debug_city_state()
 		_ensure_playable_city_player()
 		return
-	SoundFX.set_music_theme("venom_hunt")
-	_start_act_three_segment("after_harbor")
+	if escaped_during_act_four:
+		SoundFX.set_music_theme("echo")
+		_start_act_four_segment("epilogue")
+	else:
+		SoundFX.set_music_theme("venom_hunt")
+		_start_act_three_segment("after_harbor")
+
+func _start_act_four_segment(part: String = "full") -> void:
+	if _act_four_segment_active or _venom_boss_active or not is_instance_valid(player):
+		return
+	_act_four_active_part = part
+	_act_four_return_watchdog = 0.0
+	_act_four_segment_active = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_four_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_four_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActFour_%s" % part
+	_street_story.act_four_story_finished.connect(_on_act_four_story_finished)
+	_street_story.act_four_boss_requested.connect(_start_venom_boss_encounter.bind(true))
+	hud_layer.add_child(_street_story)
+	_street_story.start_act_four_story(part)
+	SoundFX.set_music_theme("echo")
+
+
+func _restore_act_four_enemies() -> void:
+	for enemy in _act_four_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_four_frozen_enemies.clear()
+
+
+func _on_act_four_story_finished() -> void:
+	if not _act_four_segment_active:
+		return
+	var completed_part := _act_four_active_part
+	if is_instance_valid(_street_story):
+		completed_part = "epilogue" if str(_street_story.get("_act_four_part")) == "epilogue" else completed_part
+		_street_story.queue_free()
+	_street_story = null
+	_act_four_active_part = ""
+	_act_four_return_watchdog = 0.0
+	_restore_act_four_enemies()
+	if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+	_act_four_segment_active = false
+	if completed_part == "epilogue":
+		_act_four_campaign_complete = true
+		wave_label.text = "АКТ IV  •  ЭХО СОХРАНЕНО"
+	else:
+		wave_label.text = "АКТ IV  •  ИССЛЕДОВАНИЕ ПРОДОЛЖАЕТСЯ"
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+
 
 func _start_act_two_segment(part: String) -> void:
 	if _act_two_segment_active or not is_instance_valid(player):
