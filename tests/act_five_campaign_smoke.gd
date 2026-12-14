@@ -144,6 +144,7 @@ func _run_test() -> void:
 	if not story._dialogue_full_text.contains("освобождал людей"):
 		_fail("Preparation dialogue should reflect the rescue branch.")
 		return
+	await get_tree().process_frame
 	story._enter_stage(story.Stage.ACT_FIVE_MISTAKE)
 	_press_action(story, "web_shot")
 	story._process(1.2)
