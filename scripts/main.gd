@@ -124,6 +124,7 @@ var _act_six_intro_timer := 0.0
 var _act_six_segment_active := false
 var _act_six_campaign_started := false
 var _act_six_campaign_complete := false
+var _act_six_part_one_complete := false
 var _act_six_active_part := ""
 var _act_six_return_watchdog := 0.0
 var _act_six_frozen_enemies: Array[Node2D] = []
@@ -2283,9 +2284,9 @@ func _on_act_six_story_finished() -> void:
 	_act_six_return_watchdog = 0.0
 	_restore_act_six_enemies()
 	_act_six_segment_active = false
-	_act_six_campaign_complete = true
+	_act_six_part_one_complete = true
 	_act_six_campaign_started = false
-	wave_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК"
+	wave_label.text = "АКТ VI  •  ЧАСТОТА ЗАФИКСИРОВАНА"
 	_restore_interactive_city_state()
 	SoundFX.set_music_theme("heroic_city")
 
