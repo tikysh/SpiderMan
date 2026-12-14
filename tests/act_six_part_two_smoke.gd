@@ -26,8 +26,7 @@ func _run_test() -> void:
 		_fail("Harry must open the short response exchange immediately after the ECHO test pulse.")
 		return
 	story._advance_dialogue()
-	story._advance_dialogue()
-	if story._dialogue_index != 2 or not story._dialogue_full_text.contains("Он услышал импульс"):
+	if story._dialogue_index != 1 or not story._dialogue_full_text.contains("Он услышал импульс"):
 		_fail("Peter must explain that Venom heard the test pulse in the second line of the exchange.")
 		return
 
