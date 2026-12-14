@@ -1795,11 +1795,12 @@ func _process(delta: float) -> void:
 					act_six_part_two_finished.emit()
 			Stage.ACT_SIX_UNLOCK:
 				_act_six_resonance_charge = clampf(_stage_timer / 2.8, 0.0, 1.0)
-				if _stage_timer >= 2.8 or _is_story_confirm_just_pressed():
+				# Hold a short, deliberate silence after the latch opens before the pulse.
+				if _stage_timer >= 3.35:
 					_enter_stage(Stage.ACT_SIX_IMPULSE)
 			Stage.ACT_SIX_IMPULSE:
 				_act_six_impulse_timer = _stage_timer
-				if _stage_timer >= 0.82 and not _act_six_symbiote_destroyed:
+				if _stage_timer >= 1.45 and not _act_six_symbiote_destroyed:
 					_act_six_symbiote_destroyed = true
 					_final_venom_boss = null
 				if _stage_timer >= 3.8:
@@ -3330,6 +3331,11 @@ func _enter_stage(next_stage: Stage) -> void:
 			_stealth_hint_label.visible = false
 		Stage.ACT_SIX_AFTER_SILENCE:
 			_set_story_ambience("none")
+			var fx := get_node_or_null("/root/SoundFX")
+			if fx != null and fx.has_method("set_music_theme"):
+				fx.set_music_theme("none")
+			_play_story_sfx("hurt", 0.02, -17.0)
+			_play_story_sfx("metal_clang", 0.04, -19.0)
 			_begin_dialogue(Stage.ACT_SIX_AFTER_SILENCE, ACT_SIX_AFTER_SILENCE_LINES, Stage.ACT_SIX_RESPONDERS)
 		Stage.ACT_SIX_RESPONDERS:
 			_set_story_ambience("none")
@@ -3700,6 +3706,10 @@ func _draw() -> void:
 			_draw_act_six_boss_fight()
 		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_PART_TWO_CARD:
 			_draw_act_six_nightmare()
+		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_IMPULSE:
+			_draw_act_six_final_chamber()
+		Stage.ACT_SIX_UNLOCK:
+			_draw_act_six_limiter_closeup()
 		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE:
 			_draw_act_six_final_chamber()
 		Stage.ACT_SIX_AFTER_SILENCE:
@@ -4205,33 +4215,42 @@ func _draw_act_six_final_chamber() -> void:
 		_final_venom_boss.call("draw_into", self)
 	else:
 		_draw_dead_symbiote()
-	_draw_spider_person(Vector2(600.0, 580.0), 1.35, false, true, false, false, -1)
-	if _stage == Stage.ACT_SIX_EDDIE_REVEAL:
-		_draw_eddie(Vector2(875.0, 572.0), 1.28, false, false)
-	elif _stage == Stage.ACT_SIX_AFTER_SILENCE or _stage == Stage.ACT_SIX_RESPONDERS:
-		_draw_eddie(Vector2(880.0, 616.0), 1.08, true, true)
-	if _stage == Stage.ACT_SIX_LIMITER or _stage == Stage.ACT_SIX_EDDIE_REVEAL or _stage == Stage.ACT_SIX_UNLOCK:
-		var glow := 0.20 + 0.62 * _act_six_resonance_charge
-		_draw_vibro_emitter(Vector2(724.0, 458.0), -0.24, glow)
+
+	if _stage == Stage.ACT_SIX_EDDIE_REVEAL and _final_venom_boss != null:
+		var face_x: float = float(_final_venom_boss.get("_boss_x"))
+		_draw_eddie_face_in_mass(Vector2(face_x, 363.0))
+	elif _stage == Stage.ACT_SIX_IMPULSE and _stage_timer >= 0.72:
+		_draw_eddie(Vector2(925.0 + clampf((_stage_timer - 0.72) * 70.0, 0.0, 58.0), 615.0), 1.10, true, true)
+
+	if _stage == Stage.ACT_SIX_IMPULSE:
+		var throw_progress := clampf((_stage_timer - 0.12) / 0.78, 0.0, 1.0)
+		var peter_x := lerpf(600.0, 382.0, throw_progress * throw_progress)
+		var peter_y := lerpf(580.0, 626.0, throw_progress)
+		if _stage_timer < 0.34:
+			_draw_spider_person(Vector2(600.0, 580.0), 1.35, false, false, false, false, -1)
+		else:
+			_draw_injured_peter(Vector2(peter_x, peter_y), 1.35, true)
+	else:
+		_draw_spider_person(Vector2(600.0, 580.0), 1.35, false, false, false, false, -1)
+
+	if _stage == Stage.ACT_SIX_LIMITER:
+		_draw_vibro_emitter(Vector2(724.0, 458.0), -0.24, 0.22)
 		draw_arc(Vector2(724.0, 458.0), 19.0, -PI * 0.78, PI * 0.78, 28, Color(0.95, 0.63, 0.20, 0.90), 3.0)
-		if _stage == Stage.ACT_SIX_UNLOCK:
-			var release := clampf(_stage_timer / 2.8, 0.0, 1.0)
-			draw_line(Vector2(700.0 + release * 24.0, 438.0 - release * 18.0), Vector2(690.0 + release * 24.0, 424.0 - release * 18.0), Color(0.88, 0.65, 0.32), 5.0)
-			draw_arc(Vector2(724.0, 458.0), 26.0 + release * 12.0, -PI, PI, 32, Color(0.42, 0.88, 1.0, 0.25 + release * 0.6), 2.0)
 		draw_rect(Rect2(884.0, 428.0, 300.0, 76.0), Color(0.005, 0.012, 0.021, 0.88))
 		draw_rect(Rect2(884.0, 428.0, 300.0, 76.0), Color(0.47, 0.59, 0.62, 0.65), false, 1.5)
 		draw_string(ThemeDB.fallback_font, Vector2(902.0, 455.0), "ECHO / RESONANCE LOCK", HORIZONTAL_ALIGNMENT_LEFT, 265.0, 15, Color(0.72, 0.90, 0.93))
-		draw_string(ThemeDB.fallback_font, Vector2(902.0, 481.0), "LIMITER: %s" % ("REMOVED" if _stage == Stage.ACT_SIX_UNLOCK and _stage_timer > 0.7 else "ACTIVE"), HORIZONTAL_ALIGNMENT_LEFT, 265.0, 15, Color(1.0, 0.71, 0.30))
+		draw_string(ThemeDB.fallback_font, Vector2(902.0, 481.0), "LIMITER: ACTIVE", HORIZONTAL_ALIGNMENT_LEFT, 265.0, 15, Color(1.0, 0.71, 0.30))
+
 	if _stage == Stage.ACT_SIX_IMPULSE:
-		for i in range(8):
-			var progress := clampf(_stage_timer / 1.25, 0.0, 1.0)
-			var radius := 72.0 + progress * (float(i) * 34.0 + 240.0)
-			draw_arc(Vector2(640.0, 350.0), radius, 0.0, TAU, 76, Color(0.58, 0.92, 1.0, 0.72 - float(i) * 0.065), 3.0)
+		var progress := clampf(_stage_timer / 1.45, 0.0, 1.0)
+		for ring in range(9):
+			var delay := float(ring) * 0.035
+			var wave_progress := clampf((progress - delay) / maxf(0.01, 1.0 - delay), 0.0, 1.0)
+			var radius := 70.0 + wave_progress * (250.0 + float(ring) * 36.0)
+			draw_arc(Vector2(930.0, 360.0), radius, 0.0, TAU, 88, Color(0.64, 0.94, 1.0, 0.72 - float(ring) * 0.055), 3.0)
 		for side in [-1.0, 1.0]:
-			for i in range(4):
-				var root := Vector2(640.0 + side * (180.0 + float(i) * 35.0), 540.0 - float(i) * 22.0)
-				var wave_x: float = side * (1.0 - clampf(_stage_timer / 1.45, 0.0, 1.0)) * 300.0
-				draw_polyline(PackedVector2Array([root, root + Vector2(side * 28.0, -36.0), root + Vector2(side * 70.0 + wave_x, -106.0), root + Vector2(side * 116.0 + wave_x, -155.0)]), Color(0.75, 0.95, 1.0, 0.85), 7.0)
+			for i in range(5):
+				_draw_resonant_tendril_break(side, i, progress)
 		var flash := 1.0 if _stage_timer < 0.18 else clampf(1.0 - (_stage_timer - 0.18) * 1.7, 0.0, 1.0)
 		if flash > 0.0:
 			draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.96, 0.99, 1.0, flash))
@@ -4251,8 +4270,9 @@ func _draw_dead_symbiote() -> void:
 
 func _draw_injured_peter(position: Vector2, scale: float = 1.0, lying: bool = true) -> void:
 	var pose := -0.92 if lying else -0.22
-	_draw_spider_person(position, scale, false, true, false, false, 1, pose)
-	draw_set_transform(position, pose, Vector2(scale, scale * 0.72))
+	_draw_spider_person(position, scale, false, false, false, false, 1, pose)
+	var bob := sin(_clock * 3.6) * 0.9
+	draw_set_transform(position + Vector2(0.0, bob), pose + sin(_clock * 2.4) * 0.012, Vector2(scale, scale))
 	draw_polygon(PackedVector2Array([Vector2(-11.0, -69.0), Vector2(2.0, -72.0), Vector2(9.0, -52.0), Vector2(-4.0, -45.0), Vector2(-15.0, -56.0)]), PackedColorArray([Color(0.004, 0.008, 0.014, 0.92)]))
 	draw_polyline(PackedVector2Array([Vector2(-14.0, -69.0), Vector2(-4.0, -57.0), Vector2(1.0, -63.0), Vector2(9.0, -49.0)]), Color(0.36, 0.31, 0.25), 2.0)
 	draw_line(Vector2(10.0, -65.0), Vector2(18.0, -48.0), Color(0.58, 0.31, 0.20), 2.3)
@@ -4285,36 +4305,139 @@ func _draw_act_six_aftermath() -> void:
 	_draw_dead_symbiote()
 	_draw_injured_peter(Vector2(390.0, 626.0), 1.42, true)
 	_draw_eddie(Vector2(890.0, 620.0), 1.13, true, true)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.0, 0.005, 0.012, 0.23))
 	draw_rect(Rect2(886.0, 66.0, 326.0, 76.0), Color(0.003, 0.009, 0.017, 0.94))
 	draw_rect(Rect2(886.0, 66.0, 326.0, 76.0), Color(0.31, 0.48, 0.54, 0.7), false, 1.4)
-	draw_circle(Vector2(910.0, 91.0), 5.0, Color(0.28, 0.87, 0.91))
+	draw_circle(Vector2(910.0, 91.0), 5.0, Color(0.28, 0.87, 0.91, 0.72))
 	draw_string(ThemeDB.fallback_font, Vector2(928.0, 96.0), "HARRY / SECURE CHANNEL", HORIZONTAL_ALIGNMENT_LEFT, 255.0, 14, Color(0.74, 0.89, 0.92))
 	for i in range(18):
 		var height := 4.0 + float((i * 13) % 19)
-		draw_line(Vector2(906.0 + float(i) * 15.0, 119.0), Vector2(906.0 + float(i) * 15.0, 119.0 - height), Color(0.35, 0.72, 0.77, 0.56), 2.0)
+		draw_line(Vector2(906.0 + float(i) * 15.0, 119.0), Vector2(906.0 + float(i) * 15.0, 119.0 - height), Color(0.35, 0.72, 0.77, 0.36), 2.0)
+	for drop in range(5):
+		var x := 180.0 + float(drop) * 190.0
+		var y := 185.0 + fposmod(_clock * (22.0 + float(drop) * 3.0) + float(drop) * 74.0, 360.0)
+		draw_line(Vector2(x, y), Vector2(x - 2.0, y + 13.0), Color(0.36, 0.54, 0.61, 0.34), 1.5)
+	draw_circle(Vector2(55.0, 132.0), 10.0, Color(0.80, 0.10, 0.06, 0.18))
+	draw_circle(Vector2(55.0, 132.0), 4.0, Color(0.78, 0.19, 0.13, 0.55))
 
 
 func _draw_act_six_responders() -> void:
 	_draw_act_six_resonance_arena()
 	_draw_dead_symbiote()
-	draw_rect(Rect2(300.0, 538.0, 380.0, 54.0), Color(0.12, 0.15, 0.17))
-	draw_rect(Rect2(300.0, 538.0, 380.0, 54.0), Color(0.43, 0.50, 0.51), false, 2.0)
-	_draw_injured_peter(Vector2(470.0, 563.0), 0.98, true)
-	_draw_responder(Vector2(335.0, 566.0), 1.10, false)
-	_draw_responder(Vector2(670.0, 566.0), 1.10, false)
-	_draw_eddie(Vector2(906.0, 592.0), 0.96, true, true)
-	_draw_responder(Vector2(1038.0, 570.0), 1.12, true)
-	_draw_norman(Vector2(1152.0, 579.0), 1.06)
-	draw_rect(Rect2(1072.0, 438.0, 126.0, 70.0), Color(0.035, 0.055, 0.067))
-	draw_rect(Rect2(1072.0, 438.0, 126.0, 70.0), Color(0.52, 0.61, 0.61), false, 1.6)
-	draw_string(ThemeDB.fallback_font, Vector2(1082.0, 466.0), "ECHO ARCHIVE", HORIZONTAL_ALIGNMENT_LEFT, 108.0, 13, Color(0.77, 0.89, 0.90))
-	draw_string(ThemeDB.fallback_font, Vector2(1082.0, 488.0), "EVIDENCE", HORIZONTAL_ALIGNMENT_LEFT, 108.0, 12, Color(0.77, 0.72, 0.51))
+	_draw_injured_peter(Vector2(420.0, 626.0), 1.17, false)
+	_draw_responder(Vector2(285.0, 586.0), 1.08, false)
+	_draw_responder(Vector2(535.0, 588.0), 1.08, false)
+	draw_rect(Rect2(700.0, 548.0, 340.0, 42.0), Color(0.13, 0.17, 0.18))
+	draw_rect(Rect2(700.0, 548.0, 340.0, 42.0), Color(0.48, 0.55, 0.55), false, 2.0)
+	draw_line(Vector2(726.0, 590.0), Vector2(726.0, 655.0), Color(0.48, 0.56, 0.57), 5.0)
+	draw_line(Vector2(1014.0, 590.0), Vector2(1014.0, 655.0), Color(0.48, 0.56, 0.57), 5.0)
+	_draw_eddie(Vector2(865.0, 586.0), 1.03, true, true)
+	_draw_responder(Vector2(684.0, 574.0), 1.10, false)
+	_draw_responder(Vector2(1045.0, 570.0), 1.12, true)
+	_draw_norman(Vector2(1170.0, 579.0), 1.03)
+	draw_rect(Rect2(1088.0, 420.0, 120.0, 76.0), Color(0.035, 0.055, 0.067))
+	draw_rect(Rect2(1088.0, 420.0, 120.0, 76.0), Color(0.52, 0.61, 0.61), false, 1.6)
+	draw_string(ThemeDB.fallback_font, Vector2(1096.0, 448.0), "ECHO ARCHIVE", HORIZONTAL_ALIGNMENT_LEFT, 104.0, 12, Color(0.77, 0.89, 0.90))
+	draw_string(ThemeDB.fallback_font, Vector2(1096.0, 475.0), "EVIDENCE", HORIZONTAL_ALIGNMENT_LEFT, 104.0, 12, Color(0.77, 0.72, 0.51))
 	var pulse := 0.5 + 0.5 * sin(_clock * 8.0)
 	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.50, 0.035, 0.025, 0.025 + pulse * 0.025))
 	draw_circle(Vector2(64.0, 130.0), 12.0, Color(0.88, 0.12, 0.09, 0.18 + pulse * 0.2))
 	draw_circle(Vector2(1214.0, 130.0), 12.0, Color(0.10, 0.38, 0.88, 0.18 + pulse * 0.2))
 
 
+
+
+func _draw_eddie_face_in_mass(center: Vector2) -> void:
+	draw_set_transform(center, sin(_clock * 0.7) * 0.018, Vector2.ONE)
+	var ink := Color(0.003, 0.006, 0.012)
+	var skin := Color(0.79, 0.58, 0.47)
+	var skin_shadow := Color(0.46, 0.29, 0.23)
+	_draw_oval(Vector2.ZERO, 24.0, 29.0, skin, ink, 3.2)
+	var hair := PackedVector2Array([Vector2(-25.0, -7.0), Vector2(-24.0, -24.0), Vector2(-14.0, -31.0), Vector2(-8.0, -25.0), Vector2(-1.0, -34.0), Vector2(7.0, -26.0), Vector2(17.0, -30.0), Vector2(26.0, -17.0), Vector2(24.0, -6.0), Vector2(16.0, -13.0), Vector2(4.0, -17.0), Vector2(-9.0, -12.0)])
+	draw_polygon(hair, PackedColorArray([Color(0.25, 0.16, 0.10)]))
+	draw_polyline(hair, ink, 2.2)
+	draw_line(Vector2(-13.0, -3.0), Vector2(-5.0, -4.0), ink, 2.2)
+	draw_line(Vector2(5.0, -4.0), Vector2(13.0, -3.0), ink, 2.2)
+	draw_line(Vector2(-9.0, 1.0), Vector2(-3.0, 2.0), skin_shadow, 1.2)
+	draw_line(Vector2(5.0, 2.0), Vector2(10.0, 1.0), skin_shadow, 1.2)
+	draw_line(Vector2(-5.0, 12.0), Vector2(5.0, 12.0), Color(0.28, 0.10, 0.09), 1.8)
+	var left_strand := PackedVector2Array([Vector2(-58.0, -42.0), Vector2(-41.0, -27.0), Vector2(-32.0, -7.0), Vector2(-21.0, 16.0)])
+	var right_strand := PackedVector2Array([Vector2(56.0, -38.0), Vector2(39.0, -22.0), Vector2(33.0, -2.0), Vector2(22.0, 16.0)])
+	draw_polyline(left_strand, ink, 12.0)
+	draw_polyline(right_strand, ink, 13.0)
+	draw_polyline(PackedVector2Array([left_strand[1], left_strand[2], left_strand[3]]), Color(0.13, 0.17, 0.19), 3.0)
+	draw_polyline(PackedVector2Array([right_strand[1], right_strand[2], right_strand[3]]), Color(0.13, 0.17, 0.19), 3.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_resonant_tendril_break(side: float, index: int, progress: float) -> void:
+	var root := Vector2(930.0 + side * (70.0 + float(index) * 18.0), 505.0 - float(index % 3) * 18.0)
+	var reach := 210.0 + float(index) * 52.0
+	var rise := -165.0 + float(index % 4) * 61.0
+	var lag := float(index % 3) * 0.075 + float(index) * 0.018
+	var broken := clampf((progress - lag) / 0.52, 0.0, 1.0)
+	var sag := broken * broken * (90.0 + float(index) * 7.0)
+	var middle := root + Vector2(side * reach * 0.48, rise * 0.55 + sag * 0.30)
+	var tip := root + Vector2(side * reach, rise + sag)
+	var start_curve := PackedVector2Array([root, root + Vector2(side * 32.0, -42.0), middle])
+	var falling_curve := PackedVector2Array([middle + Vector2(side * 10.0, 4.0), middle + Vector2(side * 62.0, -8.0 + sag * 0.55), tip + Vector2(side * 24.0, sag * 0.85)])
+	var thickness := 15.0 + float(index % 3) * 3.0
+	draw_polyline(start_curve, Color(0.002, 0.006, 0.012), thickness + 7.0)
+	draw_polyline(start_curve, Color(0.028, 0.042, 0.055), thickness)
+	if broken < 0.94:
+		draw_polyline(falling_curve, Color(0.002, 0.006, 0.012, 1.0 - broken * 0.62), thickness + 7.0)
+		draw_polyline(falling_curve, Color(0.12, 0.16, 0.18, 1.0 - broken * 0.78), thickness)
+	if broken > 0.18:
+		var fragment_t := clampf((broken - 0.18) / 0.82, 0.0, 1.0)
+		var fragment := middle.lerp(tip, fragment_t) + Vector2(side * 18.0, fragment_t * fragment_t * 150.0)
+		draw_polyline(PackedVector2Array([fragment, fragment + Vector2(side * 24.0, 8.0), fragment + Vector2(side * 42.0, 28.0)]), Color(0.006, 0.010, 0.016, 1.0 - fragment_t * 0.55), thickness * 0.62)
+		draw_circle(fragment + Vector2(side * 42.0, 28.0), 3.0 + float(index % 3), Color(0.64, 0.91, 0.98, 0.78 * (1.0 - fragment_t)))
+
+
+func _draw_act_six_limiter_closeup() -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.004, 0.012, 0.022))
+	for i in range(8):
+		var x := float(i) * 176.0
+		draw_line(Vector2(x, 0.0), Vector2(x + 190.0, 720.0), Color(0.10, 0.16, 0.19, 0.22), 2.0)
+	draw_rect(Rect2(94.0, 84.0, 1092.0, 552.0), Color(0.012, 0.026, 0.038, 0.82))
+	draw_rect(Rect2(94.0, 84.0, 1092.0, 552.0), Color(0.36, 0.49, 0.55, 0.72), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(132.0, 135.0), "K-7  /  RESONANCE CONTROL", HORIZONTAL_ALIGNMENT_LEFT, 720.0, 17, Color(0.65, 0.82, 0.86))
+	draw_string(ThemeDB.fallback_font, Vector2(132.0, 167.0), "SHOCKER WRIST EMITTER  •  ECHO FREQUENCY LOCKED", HORIZONTAL_ALIGNMENT_LEFT, 950.0, 14, Color(0.52, 0.68, 0.73))
+	var pulse := 0.5 + 0.5 * sin(_clock * 9.0)
+	draw_polygon(PackedVector2Array([Vector2(250.0, 438.0), Vector2(504.0, 307.0), Vector2(591.0, 380.0), Vector2(355.0, 526.0)]), PackedColorArray([Color(0.008, 0.018, 0.030)]))
+	draw_polyline(PackedVector2Array([Vector2(250.0, 438.0), Vector2(504.0, 307.0), Vector2(591.0, 380.0), Vector2(355.0, 526.0), Vector2(250.0, 438.0)]), Color(0.002, 0.006, 0.014), 5.0)
+	for seam in range(4):
+		var sx := 304.0 + float(seam) * 48.0
+		draw_line(Vector2(sx, 421.0 - float(seam) * 23.0), Vector2(sx + 24.0, 461.0 - float(seam) * 23.0), Color(0.22, 0.31, 0.37, 0.7), 2.0)
+	draw_set_transform(Vector2(642.0, 387.0), -0.34, Vector2(3.0, 3.0))
+	draw_rect(Rect2(-31.0, -15.0, 67.0, 30.0), Color(0.10, 0.17, 0.21))
+	draw_rect(Rect2(-31.0, -15.0, 67.0, 30.0), Color(0.002, 0.007, 0.015), false, 2.4)
+	draw_rect(Rect2(-23.0, -10.0, 19.0, 20.0), Color(0.26, 0.31, 0.33))
+	for coil in range(3):
+		var cx := -1.0 + float(coil) * 8.0
+		draw_arc(Vector2(cx, 0.0), 5.3, -PI * 0.72, PI * 0.72, 18, Color(0.83, 0.53, 0.24), 2.6)
+	draw_circle(Vector2(22.0, 0.0), 7.4, Color(0.035, 0.10, 0.15))
+	draw_circle(Vector2(22.0, 0.0), 4.4, Color(0.45, 0.91, 1.0, 0.88))
+	draw_arc(Vector2(22.0, 0.0), 12.4, 0.0, TAU, 28, Color(0.55, 0.92, 1.0, 0.55), 2.2)
+	var latch_t := clampf(_stage_timer / 2.8, 0.0, 1.0)
+	var latch_angle := lerpf(0.0, -0.95, latch_t)
+	draw_set_transform(Vector2(-23.0, -13.0), latch_angle, Vector2.ONE)
+	draw_rect(Rect2(-7.0, -5.0, 17.0, 10.0), Color(0.74, 0.43, 0.18))
+	draw_rect(Rect2(-7.0, -5.0, 17.0, 10.0), Color(0.002, 0.006, 0.012), false, 1.5)
+	draw_line(Vector2(-2.0, 0.0), Vector2(5.0, 0.0), Color(0.98, 0.76, 0.41), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_polygon(PackedVector2Array([Vector2(750.0, 399.0), Vector2(826.0, 374.0), Vector2(886.0, 399.0), Vector2(875.0, 442.0), Vector2(812.0, 457.0), Vector2(758.0, 438.0)]), PackedColorArray([Color(0.012, 0.025, 0.040)]))
+	draw_polyline(PackedVector2Array([Vector2(750.0, 399.0), Vector2(826.0, 374.0), Vector2(886.0, 399.0), Vector2(875.0, 442.0), Vector2(812.0, 457.0)]), Color(0.002, 0.006, 0.014), 4.0)
+	for finger in range(3):
+		var fx := 780.0 + float(finger) * 22.0
+		var curl := sin(clampf(_stage_timer / 1.6, 0.0, 1.0) * PI) * 8.0
+		draw_line(Vector2(fx, 398.0), Vector2(fx + 15.0, 376.0 + curl), Color(0.05, 0.12, 0.18), 9.0)
+		draw_line(Vector2(fx, 398.0), Vector2(fx + 15.0, 376.0 + curl), Color(0.22, 0.36, 0.43), 2.0)
+	draw_circle(Vector2(950.0, 245.0), 17.0, Color(0.68, 0.05, 0.04, 0.18 + pulse * 0.12))
+	draw_circle(Vector2(950.0, 245.0), 6.0, Color(0.95, 0.16, 0.09, 0.62 + pulse * 0.28))
+	draw_string(ThemeDB.fallback_font, Vector2(984.0, 250.0), "LIMITER RELEASE", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 15, Color(0.94, 0.61, 0.35))
+	draw_string(ThemeDB.fallback_font, Vector2(132.0, 574.0), "FREQUENCY LOCK  /  %0.1f%%" % (_act_six_resonance_charge * 100.0), HORIZONTAL_ALIGNMENT_LEFT, 450.0, 16, Color(0.55, 0.85, 0.91))
+	draw_string(ThemeDB.fallback_font, Vector2(132.0, 606.0), "AMPLITUDE  /  UNLIMITED", HORIZONTAL_ALIGNMENT_LEFT, 450.0, 16, Color(0.96, 0.66, 0.30))
 func _draw_act_six_hospital() -> void:
 	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.052, 0.074, 0.091))
 	draw_rect(Rect2(704.0, 74.0, 512.0, 322.0), Color(0.035, 0.080, 0.12))
@@ -4365,23 +4488,17 @@ func _draw_act_six_hospital() -> void:
 
 
 func _draw_act_six_final_card() -> void:
-	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.012, 0.024, 0.036))
-	draw_rect(Rect2(0.0, 420.0, 1280.0, 300.0), Color(0.028, 0.045, 0.057))
-	draw_rect(Rect2(780.0, 72.0, 420.0, 276.0), Color(0.055, 0.105, 0.14))
-	for building in range(7):
-		var x := 792.0 + float(building) * 58.0
-		var height := 96.0 + float((building * 31) % 118)
-		draw_rect(Rect2(x, 338.0 - height, 44.0, height), Color(0.08, 0.14, 0.18))
-		for row in range(3):
-			draw_rect(Rect2(x + 8.0, 260.0 - float(row) * 30.0, 5.0, 6.0), Color(0.72, 0.61, 0.39, 0.44))
-	draw_rect(Rect2(780.0, 72.0, 420.0, 276.0), Color(0.28, 0.47, 0.52, 0.52), false, 3.0)
-	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.0, 0.0, 0.0, 0.20 + 0.12 * sin(_clock * 0.35)))
-	draw_string(ThemeDB.fallback_font, Vector2(640.0, 184.0), "SPIDER-MAN: COMIC CHAOS", HORIZONTAL_ALIGNMENT_CENTER, 1060.0, 26, Color(0.68, 0.78, 0.80))
-	draw_string(ThemeDB.fallback_font, Vector2(640.0, 272.0), "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 35, Color(0.92, 0.94, 0.89))
-	draw_line(Vector2(390.0, 298.0), Vector2(890.0, 298.0), Color(0.39, 0.61, 0.62, 0.8), 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(640.0, 354.0), "ИСТОРИЯ ВЕНОМА ЗАВЕРШЕНА", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 24, Color(0.76, 0.86, 0.82))
-	draw_string(ThemeDB.fallback_font, Vector2(640.0, 644.0), "КОНЕЦ", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 18, Color(0.60, 0.72, 0.73))
-
+	_draw_act_six_hospital()
+	var fade := clampf(_stage_timer / 3.0, 0.0, 1.0)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.002, 0.008, 0.014, 0.18 + fade * 0.42))
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 184.0), "SPIDER-MAN: COMIC CHAOS", HORIZONTAL_ALIGNMENT_CENTER, 1060.0, 24, Color(0.68, 0.78, 0.80, 1.0 - fade * 0.3))
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 252.0), "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 33, Color(0.92, 0.94, 0.89))
+	draw_line(Vector2(390.0, 278.0), Vector2(890.0, 278.0), Color(0.39, 0.61, 0.62, 0.8 - fade * 0.35), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(640.0, 327.0), "ИСТОРИЯ ВЕНОМА ЗАВЕРШЕНА", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 22, Color(0.76, 0.86, 0.82))
+	if _stage_timer > 1.2:
+		var end_alpha := clampf((_stage_timer - 1.2) / 2.4, 0.0, 1.0)
+		draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.0, 0.0, 0.0, end_alpha))
+		draw_string(ThemeDB.fallback_font, Vector2(640.0, 644.0), "КОНЕЦ АКТА VI", HORIZONTAL_ALIGNMENT_CENTER, 1100.0, 19, Color(0.72, 0.80, 0.80, end_alpha))
 
 
 func _draw_plaza() -> void:
