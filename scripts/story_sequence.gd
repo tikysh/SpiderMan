@@ -3721,8 +3721,9 @@ func _draw_act_six_corridor(offset_x: float) -> void:
 		var y := 128.0+float(depth)*64.0
 		draw_rect(Rect2(left,y,width,8.0),Color(0.16,0.25,0.30,0.55-float(depth)*0.08))
 		draw_line(Vector2(left,y+12.0),Vector2(left+width,y+12.0),Color(0.004,0.009,0.016),4.0)
-		for side in [-1.0,1.0]:
-			var px := 640.0+side*width*0.5
+		for side_index in range(2):
+			var side: float = -1.0 if side_index == 0 else 1.0
+			var px: float = 640.0+side*width*0.5
 			draw_rect(Rect2(px-18.0,y,36.0,420.0*scale),Color(0.025,0.048,0.065))
 			draw_line(Vector2(px,y),Vector2(px+side*8.0,y+390.0*scale),Color(0.28,0.36,0.39,0.58),3.0)
 	for i in range(10):
@@ -3808,8 +3809,9 @@ func _draw_act_six_resonance_arena() -> void:
 		var radius := 210.0+float(ring)*46.0
 		draw_arc(Vector2(640.0,270.0),radius,PI*0.08,PI*0.88,56,Color(0.23,0.40,0.47,0.48-float(ring)*0.07),8.0-float(ring)*1.1)
 		draw_arc(Vector2(640.0,270.0),radius,PI*1.08,PI*1.94,56,Color(0.23,0.40,0.47,0.48-float(ring)*0.07),8.0-float(ring)*1.1)
-	for side in [-1.0,1.0]:
-		var sx := 640.0+side*420.0
+	for side_index in range(2):
+		var side: float = -1.0 if side_index == 0 else 1.0
+		var sx: float = 640.0+side*420.0
 		draw_polygon(PackedVector2Array([Vector2(sx-44.0,152.0),Vector2(sx+30.0,165.0),Vector2(sx+76.0,612.0),Vector2(sx-18.0,606.0)]),PackedColorArray([Color(0.028,0.05,0.065)]))
 		draw_line(Vector2(sx-34.0,170.0),Vector2(sx+48.0,600.0),Color(0.39,0.48,0.52,0.55),4.0)
 		for bolt in range(7):
