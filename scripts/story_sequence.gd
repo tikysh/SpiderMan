@@ -4288,7 +4288,7 @@ func _draw_echo_facility_backdrop(alarm: bool = false) -> void:
 		draw_line(inner, outer, Color(0.40, 0.75, 0.89, 0.45), 3.0)
 	# Side consoles and instrument panels.
 	for side in [-1.0, 1.0]:
-		var cx := 640.0 + side * 438.0
+		var cx: float = 640.0 + float(side) * 438.0
 		draw_polygon(PackedVector2Array([Vector2(cx - 82.0, 380.0), Vector2(cx + 82.0, 380.0), Vector2(cx + 104.0, 530.0), Vector2(cx - 104.0, 530.0)]), PackedColorArray([Color(0.035, 0.067, 0.09)]))
 		draw_polyline(PackedVector2Array([Vector2(cx - 82.0, 380.0), Vector2(cx + 82.0, 380.0), Vector2(cx + 104.0, 530.0), Vector2(cx - 104.0, 530.0), Vector2(cx - 82.0, 380.0)]), Color(0.002, 0.008, 0.016), 5.0)
 		draw_rect(Rect2(cx - 61.0, 398.0, 122.0, 45.0), Color(0.008, 0.023, 0.04))
@@ -4372,7 +4372,7 @@ func _draw_act_four_facility() -> void:
 func _draw_act_four_stealth() -> void:
 	_draw_echo_facility_backdrop(true)
 	for i in range(3):
-		var x := [300.0, 640.0, 980.0][i]
+		var x: float = [300.0, 640.0, 980.0][i]
 		var disabled := i < _echo_beacons_disabled
 		var glow := Color(0.14, 0.88, 0.98, 0.22) if disabled else Color(1.0, 0.18, 0.14, 0.22 + 0.12 * sin(_clock * 5.0 + float(i)))
 		draw_rect(Rect2(x - 24.0, 280.0, 48.0, 276.0), glow)
@@ -4403,7 +4403,7 @@ func _draw_aegis_robot(position: Vector2) -> void:
 	_draw_limb(Vector2(35.0, -104.0), Vector2(52.0, -60.0), armor_shadow, ink, 26.0)
 	_draw_limb(Vector2(52.0, -60.0), Vector2(60.0, -8.0), armor_lit, ink, 22.0)
 	for side in [-1.0, 1.0]:
-		var foot_x := side * 62.0
+		var foot_x: float = float(side) * 62.0
 		draw_polygon(PackedVector2Array([Vector2(foot_x - 24.0, -14.0), Vector2(foot_x + 22.0, -14.0), Vector2(foot_x + 34.0, 0.0), Vector2(foot_x - 28.0, 2.0)]), PackedColorArray([armor_shadow]))
 		draw_polyline(PackedVector2Array([Vector2(foot_x - 24.0, -14.0), Vector2(foot_x + 22.0, -14.0), Vector2(foot_x + 34.0, 0.0), Vector2(foot_x - 28.0, 2.0)]), ink, 4.0)
 	var torso := PackedVector2Array([Vector2(-54.0, -254.0), Vector2(54.0, -254.0), Vector2(68.0, -117.0), Vector2(42.0, -92.0), Vector2(-42.0, -92.0), Vector2(-68.0, -117.0)])
