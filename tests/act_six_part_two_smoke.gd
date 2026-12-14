@@ -13,10 +13,10 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	story.start_act_six_part_two("chase", true)
 
-	if story.DEBUG_STAGE_LABELS.size() != 94 or story.DEBUG_STAGE_ORDER.size() != 94:
-		_fail("The F10 catalogue must keep the original 86 entries and append 8 Act VI part-two stages.")
+	if story.DEBUG_STAGE_LABELS.size() != 102 or story.DEBUG_STAGE_ORDER.size() != 102:
+		_fail("The F10 catalogue must keep the original 86 entries, then 8 part-two and 8 finale stages.")
 		return
-	if story.DEBUG_STAGE_ORDER[85] != story.Stage.ACT_SIX_READY or story.DEBUG_STAGE_ORDER[86] != story.Stage.ACT_SIX_RESPONSE:
+	if story.DEBUG_STAGE_ORDER[85] != story.Stage.ACT_SIX_READY or story.DEBUG_STAGE_ORDER[86] != story.Stage.ACT_SIX_RESPONSE or story.DEBUG_STAGE_ORDER[94] != story.Stage.ACT_SIX_LIMITER or story.DEBUG_STAGE_ORDER[101] != story.Stage.ACT_SIX_FINAL_CARD:
 		_fail("Part two must append after the existing Act VI checkpoint without shifting previous stages.")
 		return
 	if story._stage != story.Stage.ACT_SIX_RESPONSE or not story._dialogue_active:
