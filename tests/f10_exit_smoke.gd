@@ -137,7 +137,13 @@ func _run_test() -> void:
 		_fail("The F10 preview overlay must not remain attached to the HUD.")
 		return
 
-	# 5. A Peter who died inside the sandbox must come back playable.
+	# 5. A Peter who died inside the sandbox must come back playable, with
+	# his unlocked suit and every live city actor pointing at the replacement.
+	main.player.set_symbiote_mode(true)
+	var return_test_enemy := load("res://scenes/thug.tscn").instantiate() as CharacterBody2D
+	return_test_enemy.global_position = Vector2(1250.0, 580.0)
+	return_test_enemy.target_player = main.player
+	main.add_child(return_test_enemy)
 	main._open_openworld_debug_panel()
 	story = main._street_story
 	story._debug_stage_picker.select(story.DEBUG_STAGE_ORDER.find(story.Stage.STEALTH))
@@ -152,6 +158,15 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	_assert_city("dead player exit")
 	_assert_campaign_unchanged("dead player exit")
+	if not bool(main.player.get("symbiote_suit")):
+		_fail("Respawning from the F10 sandbox must preserve the unlocked symbiote suit.")
+		return
+	if is_instance_valid(main._city_events) and main._city_events.player != main.player:
+		_fail("City events must target the replacement Peter after a sandbox death.")
+		return
+	if is_instance_valid(return_test_enemy) and return_test_enemy.target_player != main.player:
+		_fail("Restored city enemies must target the replacement Peter after a sandbox death.")
+		return
 	if main.game_over_panel.visible:
 		_fail("Returning from F10 must not leave the game-over panel on screen.")
 		return
