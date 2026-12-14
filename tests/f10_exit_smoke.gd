@@ -109,6 +109,16 @@ func _run_test() -> void:
 	if is_instance_valid(main._street_story):
 		_fail("The F10 Venom gate must hand the story overlay over to the boss arena.")
 		return
+	# A queued Act II intro must pause while this separate F10 boss sandbox is active.
+	# Force its timer to expire; it must not start a campaign segment over the arena.
+	var intro_timer_before_boss_preview := 0.1
+	main._act_two_intro_pending = true
+	main._act_two_intro_timer = intro_timer_before_boss_preview
+	main._process(0.2)
+	if not main._debug_boss_preview or not main._act_two_intro_pending or main._act_two_segment_active or not is_equal_approx(main._act_two_intro_timer, intro_timer_before_boss_preview):
+		_fail("The Venom sandbox must pause the pending Act II intro timer without starting a campaign segment.")
+		return
+	main._act_two_intro_timer = 60.0
 	var score_before: int = main.score
 	_press_key(KEY_F10)
 	await get_tree().process_frame

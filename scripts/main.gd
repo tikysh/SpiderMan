@@ -842,7 +842,7 @@ func _process(delta: float) -> void:
 				_on_act_three_hunt_finished()
 	else:
 		_act_three_return_watchdog = 0.0
-	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview:
+	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active:
 		_act_two_intro_timer -= delta
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
