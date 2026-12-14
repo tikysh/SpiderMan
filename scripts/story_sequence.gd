@@ -7,6 +7,8 @@ signal act_two_story_finished
 signal developer_session_cancelled
 signal act_three_story_finished
 signal act_three_boss_requested
+signal act_four_story_finished
+signal act_four_boss_requested
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -22,7 +24,10 @@ enum Stage {
 	ACT_TWO_VENOM_BIRTH, ACT_TWO_CARD,
 	ACT_THREE_HUNT, ACT_THREE_AMBUSH, ACT_THREE_STANDOFF, ACT_THREE_CARD,
 	ACT_THREE_TRAIL, ACT_THREE_CHASE, ACT_THREE_TRAIL_END,
-	ACT_THREE_HARBOR_INTRO, ACT_THREE_BOSS_GATE, ACT_THREE_AFTER_HARBOR, ACT_THREE_SEGMENT_DONE
+	ACT_THREE_HARBOR_INTRO, ACT_THREE_BOSS_GATE, ACT_THREE_AFTER_HARBOR, ACT_THREE_SEGMENT_DONE,
+	ACT_FOUR_BRIEFING, ACT_FOUR_SCAN, ACT_FOUR_EDDIE, ACT_FOUR_FACILITY,
+	ACT_FOUR_STEALTH, ACT_FOUR_AEGIS, ACT_FOUR_ARCHIVE, ACT_FOUR_VENOM_GATE,
+	ACT_FOUR_AFTER_BOSS, ACT_FOUR_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -88,7 +93,17 @@ const DEBUG_STAGE_LABELS := [
 	"55 · Порт / засада Венома",
 	"56 · Начало боя с Веномом",
 	"57 · После столкновения",
-	"58 · Возвращение в город"
+	"58 · Возвращение в город",
+	"59 · Эхо / крыша после Ред-Хука",
+	"60 · Сканирование сигнала ECHO",
+	"61 · Эдди и голос внутри",
+	"62 · Закрытое крыло Oscorp",
+	"63 · Стелс / акустические излучатели",
+	"64 · AEGIS-7 / система сдерживания",
+	"65 · Архив проекта ECHO",
+	"66 · Веном в резонаторной",
+	"67 · После второго столкновения",
+	"68 · Карточка Акта IV"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -149,7 +164,17 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_THREE_HARBOR_INTRO,
 	Stage.ACT_THREE_BOSS_GATE,
 	Stage.ACT_THREE_AFTER_HARBOR,
-	Stage.ACT_THREE_SEGMENT_DONE
+	Stage.ACT_THREE_SEGMENT_DONE,
+	Stage.ACT_FOUR_BRIEFING,
+	Stage.ACT_FOUR_SCAN,
+	Stage.ACT_FOUR_EDDIE,
+	Stage.ACT_FOUR_FACILITY,
+	Stage.ACT_FOUR_STEALTH,
+	Stage.ACT_FOUR_AEGIS,
+	Stage.ACT_FOUR_ARCHIVE,
+	Stage.ACT_FOUR_VENOM_GATE,
+	Stage.ACT_FOUR_AFTER_BOSS,
+	Stage.ACT_FOUR_CARD
 ]
 
 const PLAZA_LINES := [
@@ -324,12 +349,72 @@ const ACT_THREE_AFTER_HARBOR_LINES := [
 	{"speaker":"ГАРРИ ОСБОРН","text":"Питер... будь осторожен. В архиве отца есть ещё кое-что. И я не уверен, что тебе понравится."}
 ]
 
+const ACT_FOUR_BRIEFING_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Ты сказал, что нашёл что-то в архиве Нормана. Надеюсь, это не ещё одна лаборатория с живой угрозой внутри."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я проверил запись резонатора. В ней есть второй сигнал — короткая последовательность импульсов, которая повторялась до того, как симбиот попал к нам."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"До того, как образец оказался в Oscorp?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Да. Система пометила её как ECHO. Я нашёл старый адрес исследовательского крыла, которое официально закрыли несколько лет назад."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда сначала проверим сам сигнал. Если Веном его чувствует, он тоже может искать источник."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я выведу запись на переносной терминал. Три импульса. Сними их точную форму — и мы сможем открыть архив."}
+]
+
+const ACT_FOUR_EDDIE_LINES := [
+	{"speaker":"ЭДДИ БРОК","text":"Снова он. Даже когда его нет рядом, всё возвращается к Питеру Паркеру."},
+	{"speaker":"ВЕНОМ","text":"Он оставил нас умирать. Мы помним холод колокола. Мы помним боль."},
+	{"speaker":"ЭДДИ БРОК","text":"А если он пытался остановить тебя, а не избавиться от меня?"},
+	{"speaker":"ВЕНОМ","text":"Не сомневайся в нас, Эдди."},
+	{"speaker":"ЭДДИ БРОК","text":"Я не сомневаюсь в нас. Я пытаюсь понять, что ты помнишь... и почему часть этих воспоминаний не моя."}
+]
+
+const ACT_FOUR_FACILITY_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Это старое крыло K-7. После закрытия здесь отключили лифты и основную сеть, но аварийное питание всё ещё работает."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"На двери новая пломба. Кто-то был здесь недавно."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Охрана не числится в расписании. И камеры передают пустые коридоры, хотя датчики движения срабатывают."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, идём тихо. Я отключу излучатели, а ты попробуешь открыть архивную дверь."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"И Питер... если найдёшь запись с именем отца, не удаляй её. Я хочу услышать объяснение от него самого."}
+]
+
+const ACT_FOUR_ARCHIVE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Архив найден. Проект ECHO — исследование акустического отклика живого внеземного материала и его связи с нервной системой носителя."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"«Носителя»? Они знали, что это не просто образец в контейнере."},
+	{"speaker":"ГОЛОС НОРМАНА / ЗАПИСЬ","text":"Реакция объекта на эмоциональный стресс превышает все прогнозы. Связь с носителем не подавляет импульс — она усиливает его."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Это голос отца. Запись старая... намного старше отчёта о доставке образца."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, Норман знал о проекте. Но это ещё не доказывает, что он знал, откуда прибыл сам симбиот."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Подожди. Вот временная метка первой регистрации сигнала. Она датирована за несколько недель до того, как образец нашли."}
+]
+
+const ACT_FOUR_AFTER_BOSS_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он снова отступил. Но в этот раз мы хотя бы не позволили ему уничтожить резонатор."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"ECHO был активен до появления симбиота в Oscorp. Отец не просто изучал образец — он знал, что тот отвечает на сигнал."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Ты собираешься спросить его напрямую?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Он уже прислал сообщение. Просит встретиться и говорит, что может всё объяснить."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"После всего, что мы нашли, ты ему веришь?"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Нет. Но я хочу услышать правду. И на этот раз — без секретов."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
 var _dialogue_after: Stage = Stage.SWING_AWAY
 var _dialogue_active := false
 var _act_three_part := "hunt"
+var _act_four_part := "full"
+var _act_four_finished_emitted := false
+var _echo_scan_step := 0
+var _echo_player_x := 145.0
+var _echo_beacons_disabled := 0
+var _echo_beam_clock := 0.0
+var _echo_player_air_timer := 0.0
+var _echo_stealth_feedback := ""
+var _echo_stealth_feedback_timer := 0.0
+var _aegis_hp := 5
+var _aegis_phase := 0
+var _aegis_timer := 1.35
+var _aegis_player_x := 390.0
+var _aegis_dodged := false
+var _aegis_feedback := ""
+var _aegis_feedback_timer := 0.0
+var _aegis_hit_flash := 0.0
 var _chase_step := 0
 var _chase_step_timer := 0.0
 var _chase_motion := 0.0
@@ -449,6 +534,26 @@ func start_act_three_story(part: String = "hunt") -> void:
 		_:
 			_act_three_part = "hunt"
 			_enter_stage(Stage.ACT_THREE_HUNT)
+
+
+func start_act_four_story(part: String = "full") -> void:
+	visible = true
+	_prompt_label.visible = true
+	_act_four_part = part
+	_act_four_finished_emitted = false
+	_echo_scan_step = 0
+	_echo_beacons_disabled = 0
+	_echo_stealth_feedback = ""
+	_aegis_hp = 5
+	_aegis_phase = 0
+	_aegis_timer = 1.35
+	_aegis_dodged = false
+	_aegis_feedback = ""
+	if part == "epilogue":
+		_enter_stage(Stage.ACT_FOUR_AFTER_BOSS)
+	else:
+		_act_four_part = "full"
+		_enter_stage(Stage.ACT_FOUR_BRIEFING)
 
 
 func open_developer_panel() -> void:
@@ -667,7 +772,7 @@ func _build_debug_panel() -> void:
 	layout.add_child(_debug_current_label)
 
 	var hint := Label.new()
-	hint.text = "Полный список из 58 сцен. Прокручивай список вниз: после Daily Bugle идут Акты II и III."
+	hint.text = "Полный список из 68 сцен. Прокручивай вниз: после Daily Bugle идут Акты II, III и IV."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.74, 0.79, 0.86))
@@ -784,7 +889,7 @@ func _mark_input_as_handled() -> void:
 
 
 func _is_returnable_stage() -> bool:
-	return _stage in [Stage.BUGLE_EXIT, Stage.ACT_TWO_CARD, Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE]
+	return _stage in [Stage.BUGLE_EXIT, Stage.ACT_TWO_CARD, Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE, Stage.ACT_FOUR_CARD]
 
 
 func _finish_returnable_story() -> void:
@@ -795,6 +900,8 @@ func _finish_returnable_story() -> void:
 			_finish_act_two_segment()
 		Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE:
 			_finish_act_three_segment()
+		Stage.ACT_FOUR_CARD:
+			_finish_act_four_segment()
 
 
 func _toggle_debug_panel() -> void:
@@ -843,6 +950,12 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_venom_bugle_finished_emitted = false
 	_act_two_finished_emitted = false
 	_act_three_finished_emitted = false
+	_act_four_finished_emitted = false
+	_echo_scan_step = 0
+	_echo_beacons_disabled = 0
+	_aegis_hp = 5
+	_aegis_phase = 0
+	_aegis_timer = 1.35
 	_ambush_dodged = false
 	_venom_birth_revealed = false
 	match next_stage:
@@ -856,6 +969,8 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 			_act_two_part = "church"
 		Stage.ACT_TWO_CARD:
 			_act_two_part = ""
+	if next_stage in [Stage.ACT_FOUR_BRIEFING, Stage.ACT_FOUR_SCAN, Stage.ACT_FOUR_EDDIE, Stage.ACT_FOUR_FACILITY, Stage.ACT_FOUR_STEALTH, Stage.ACT_FOUR_AEGIS, Stage.ACT_FOUR_ARCHIVE, Stage.ACT_FOUR_VENOM_GATE, Stage.ACT_FOUR_AFTER_BOSS, Stage.ACT_FOUR_CARD]:
+		_act_four_part = "epilogue" if next_stage in [Stage.ACT_FOUR_AFTER_BOSS, Stage.ACT_FOUR_CARD] else "full"
 	match next_stage:
 		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD:
 			_act_three_part = "hunt"
@@ -1019,6 +1134,16 @@ func _process(delta: float) -> void:
 			Stage.ACT_THREE_SEGMENT_DONE:
 				if _stage_timer >= 3.0:
 					_finish_act_three_segment()
+			Stage.ACT_FOUR_SCAN:
+				_process_echo_scan()
+			Stage.ACT_FOUR_STEALTH:
+				_process_echo_stealth(delta)
+			Stage.ACT_FOUR_AEGIS:
+				_process_aegis(delta)
+			Stage.ACT_FOUR_CARD:
+				_update_title_typewriter(delta)
+				if _is_story_confirm_just_pressed():
+					_finish_act_four_segment()
 	queue_redraw()
 
 
@@ -1135,6 +1260,115 @@ func _finish_act_three_segment() -> void:
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
 	_hide_finished_story()
 	act_three_story_finished.emit()
+
+
+func _finish_act_four_segment() -> void:
+	if _act_four_finished_emitted:
+		return
+	_act_four_finished_emitted = true
+	_dialogue_label.visible_characters = _dialogue_full_text.length()
+	_hide_finished_story()
+	act_four_story_finished.emit()
+
+
+func _process_echo_scan() -> void:
+	if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack"):
+		_echo_scan_step = mini(_echo_scan_step + 1, 3)
+		_play_story_sfx("resonance", 0.03, -7.0)
+		_play_story_sfx("dialogue_tick", 0.02, -22.0)
+		if _echo_scan_step >= 3:
+			_echo_scan_step = 3
+			_begin_dialogue(Stage.ACT_FOUR_EDDIE, ACT_FOUR_EDDIE_LINES, Stage.ACT_FOUR_FACILITY)
+
+
+func _process_echo_stealth(delta: float) -> void:
+	var direction := Input.get_axis("move_left", "move_right")
+	_echo_player_x = clampf(_echo_player_x + direction * 225.0 * delta, 110.0, 1160.0)
+	_echo_stealth_feedback_timer = maxf(0.0, _echo_stealth_feedback_timer - delta)
+	_echo_player_air_timer = maxf(0.0, _echo_player_air_timer - delta)
+	_echo_beam_clock += delta
+	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip"):
+		_echo_player_air_timer = 0.78
+		_play_story_sfx("wind_rush", 0.04, -11.0)
+	if Input.is_action_just_pressed("web_shot"):
+		var targets := [300.0, 640.0, 980.0]
+		var target_x: float = targets[_echo_beacons_disabled]
+		if absf(_echo_player_x - target_x) <= 112.0:
+			_echo_beacons_disabled += 1
+			_echo_stealth_feedback = "ИЗЛУЧАТЕЛЬ %d / 3 ОТКЛЮЧЁН" % _echo_beacons_disabled
+			_echo_stealth_feedback_timer = 1.0
+			_play_story_sfx("web_snap", 0.03, -6.0)
+			_play_story_sfx("soft_transition", 0.03, -12.0)
+			if _echo_beacons_disabled >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_enter_stage(Stage.ACT_FOUR_AEGIS)
+		else:
+			_echo_stealth_feedback = "ПОДОЙДИ БЛИЖЕ К КРАСНОМУ УЗЛУ"
+			_echo_stealth_feedback_timer = 1.15
+			_play_story_sfx("security_alert", 0.04, -15.0)
+	if _echo_beam_clock >= 3.4:
+		_echo_beam_clock = 0.0
+		if _echo_player_air_timer <= 0.0:
+			_echo_player_x = maxf(115.0, _echo_player_x - 82.0)
+			_echo_stealth_feedback = "ИМПУЛЬС ПРОШЁЛ ПО ПОЛУ — ПРЫГАЙ ЧЕРЕЗ СЛЕДУЮЩИЙ"
+			_echo_stealth_feedback_timer = 1.25
+			_play_story_sfx("pulse_hit", 0.04, -13.0)
+		else:
+			_echo_stealth_feedback = "ИМПУЛЬС ПРОЙДЕН"
+			_echo_stealth_feedback_timer = 0.75
+	queue_redraw()
+
+
+func _process_aegis(delta: float) -> void:
+	_aegis_timer -= delta
+	_aegis_feedback_timer = maxf(0.0, _aegis_feedback_timer - delta)
+	_aegis_hit_flash = maxf(0.0, _aegis_hit_flash - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	_aegis_player_x = clampf(_aegis_player_x + direction * 260.0 * delta, 180.0, 900.0)
+	if _aegis_phase == 0:
+		if _aegis_timer <= 0.0:
+			_aegis_phase = 1
+			_aegis_timer = 0.78
+			_aegis_dodged = false
+			_play_story_sfx("resonance", 0.02, -5.0)
+	elif _aegis_phase == 1:
+		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip"):
+			_aegis_dodged = true
+			_aegis_feedback = "ИМПУЛЬС ПРОЙДЕН!"
+			_aegis_feedback_timer = 0.65
+			_play_story_sfx("wind_rush", 0.03, -8.0)
+		if _aegis_timer <= 0.0:
+			if not _aegis_dodged:
+				_aegis_player_x = maxf(185.0, _aegis_player_x - 70.0)
+				_aegis_feedback = "УДАРНАЯ ВОЛНА! СМЕСТИСЬ И ПРИГОТОВЬСЯ"
+				_aegis_feedback_timer = 0.9
+				_play_story_sfx("pulse_hit", 0.03, -7.0)
+			_aegis_phase = 2
+			_aegis_timer = 1.35
+			_play_story_sfx("metal_clang", 0.03, -7.0)
+	elif _aegis_phase == 2:
+		if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack"):
+			if absf(_aegis_player_x - 1010.0) > 360.0:
+				_aegis_feedback = "ПОДОЙДИ БЛИЖЕ К РЕАКТОРУ A7"
+				_aegis_feedback_timer = 0.92
+			else:
+				_aegis_hp = maxi(0, _aegis_hp - 1)
+				_aegis_hit_flash = 0.24
+				_aegis_feedback = "ЯДРО ПОВРЕЖДЕНО  •  %d / 5" % (5 - _aegis_hp)
+				_aegis_feedback_timer = 0.82
+				_play_story_sfx("web_snap", 0.02, -4.0)
+				_play_story_sfx("metal_crash", 0.03, -12.0)
+				if _aegis_hp <= 0:
+					_play_story_sfx("comic_impact", 0.02, -3.0)
+					_begin_dialogue(Stage.ACT_FOUR_ARCHIVE, ACT_FOUR_ARCHIVE_LINES, Stage.ACT_FOUR_VENOM_GATE)
+				else:
+					_aegis_phase = 0
+					_aegis_timer = 1.42
+		elif _aegis_timer <= 0.0:
+			_aegis_phase = 0
+			_aegis_timer = 0.72
+	queue_redraw()
 
 
 func _process_act_three_chase(delta: float) -> void:
@@ -1490,6 +1724,78 @@ func _enter_stage(next_stage: Stage) -> void:
 			_return_city_button.visible = true
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+		Stage.ACT_FOUR_BRIEFING:
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_FOUR_BRIEFING, ACT_FOUR_BRIEFING_LINES, Stage.ACT_FOUR_SCAN)
+		Stage.ACT_FOUR_SCAN:
+			_echo_scan_step = 0
+			_set_story_ambience("containment")
+			_mission_label.visible = true
+			_mission_label.text = "ECHO  |  СНИМИ ТРИ ФОРМЫ АКУСТИЧЕСКОГО СИГНАЛА"
+			_stealth_hint_label.text = "K / ПКМ — СКАНИРОВАТЬ СЛЕДУЮЩИЙ ИМПУЛЬС"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FOUR_EDDIE:
+			_set_story_ambience("none")
+			_play_story_sfx("symbiote", 0.02, -9.0)
+			_begin_dialogue(Stage.ACT_FOUR_EDDIE, ACT_FOUR_EDDIE_LINES, Stage.ACT_FOUR_FACILITY)
+		Stage.ACT_FOUR_FACILITY:
+			_set_story_ambience("containment")
+			_begin_dialogue(Stage.ACT_FOUR_FACILITY, ACT_FOUR_FACILITY_LINES, Stage.ACT_FOUR_STEALTH)
+		Stage.ACT_FOUR_STEALTH:
+			_echo_player_x = 145.0
+			_echo_beacons_disabled = 0
+			_echo_beam_clock = 0.0
+			_echo_player_air_timer = 0.0
+			_echo_stealth_feedback = ""
+			_echo_stealth_feedback_timer = 0.0
+			_set_story_ambience("containment")
+			_mission_label.visible = true
+			_mission_label.text = "K-7  |  ОТКЛЮЧИ ТРИ АКУСТИЧЕСКИХ ИЗЛУЧАТЕЛЯ"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПЕРЕПРЫГНУТЬ ИМПУЛЬС    K — ОТКЛЮЧИТЬ УЗЕЛ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FOUR_AEGIS:
+			_aegis_hp = 5
+			_aegis_phase = 0
+			_aegis_timer = 1.45
+			_aegis_player_x = 735.0
+			_aegis_dodged = false
+			_aegis_feedback = ""
+			_aegis_feedback_timer = 0.0
+			_aegis_hit_flash = 0.0
+			_set_story_ambience("containment")
+			_play_story_sfx("security_alert", 0.02, -5.0)
+			_mission_label.visible = true
+			_mission_label.text = "AEGIS-7  |  НАРУШЕН ПРОТОКОЛ СДЕРЖИВАНИЯ"
+			_stealth_hint_label.text = "A / D — ПОДОЙТИ К РЕАКТОРУ    SPACE — УВЕРНУТЬСЯ ОТ ВОЛНЫ    K / ПКМ — БИТЬ ОТКРЫТОЕ ЯДРО"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FOUR_ARCHIVE:
+			_set_story_ambience("containment")
+			_begin_dialogue(Stage.ACT_FOUR_ARCHIVE, ACT_FOUR_ARCHIVE_LINES, Stage.ACT_FOUR_VENOM_GATE)
+		Stage.ACT_FOUR_VENOM_GATE:
+			_set_story_ambience("none")
+			_mission_label.visible = true
+			_mission_label.text = "ECHO CHAMBER  |  ВЕНОМ ПРОРВАЛСЯ В КОМПЛЕКС"
+			act_four_boss_requested.emit()
+		Stage.ACT_FOUR_AFTER_BOSS:
+			_set_story_ambience("none")
+			_play_story_sfx("venom_roar", 0.03, -13.0)
+			_begin_dialogue(Stage.ACT_FOUR_AFTER_BOSS, ACT_FOUR_AFTER_BOSS_LINES, Stage.ACT_FOUR_CARD)
+		Stage.ACT_FOUR_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ"
+			_dialogue_full_text = "Проект ECHO был активен до прибытия симбиота в Oscorp. Норман Осборн знает больше, чем рассказал. А источник сигнала всё ещё неизвестен."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — ВЕРНУТЬСЯ В ГОРОД"
+			_return_city_button.visible = true
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -1562,6 +1868,8 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ II  •  ЧЁРНАЯ ПОЛОСА"
 		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD, Stage.ACT_THREE_TRAIL, Stage.ACT_THREE_CHASE, Stage.ACT_THREE_TRAIL_END, Stage.ACT_THREE_HARBOR_INTRO, Stage.ACT_THREE_BOSS_GATE, Stage.ACT_THREE_AFTER_HARBOR, Stage.ACT_THREE_SEGMENT_DONE:
 			_chapter_label.text = "АКТ III  •  ОХОТА"
+		Stage.ACT_FOUR_BRIEFING, Stage.ACT_FOUR_SCAN, Stage.ACT_FOUR_EDDIE, Stage.ACT_FOUR_FACILITY, Stage.ACT_FOUR_STEALTH, Stage.ACT_FOUR_AEGIS, Stage.ACT_FOUR_ARCHIVE, Stage.ACT_FOUR_VENOM_GATE, Stage.ACT_FOUR_AFTER_BOSS, Stage.ACT_FOUR_CARD:
+			_chapter_label.text = "АКТ IV  •  ЭХО"
 
 
 func _process_stealth(delta: float) -> void:
@@ -1766,6 +2074,24 @@ func _draw() -> void:
 			_draw_act_three_harbor_intro()
 		Stage.ACT_THREE_AFTER_HARBOR, Stage.ACT_THREE_SEGMENT_DONE:
 			_draw_act_three_after_harbor()
+		Stage.ACT_FOUR_BRIEFING:
+			_draw_act_four_briefing()
+		Stage.ACT_FOUR_SCAN:
+			_draw_act_four_scan()
+		Stage.ACT_FOUR_EDDIE:
+			_draw_act_four_eddie()
+		Stage.ACT_FOUR_FACILITY:
+			_draw_act_four_facility()
+		Stage.ACT_FOUR_STEALTH:
+			_draw_act_four_stealth()
+		Stage.ACT_FOUR_AEGIS:
+			_draw_act_four_aegis()
+		Stage.ACT_FOUR_ARCHIVE, Stage.ACT_FOUR_VENOM_GATE:
+			_draw_act_four_archive()
+		Stage.ACT_FOUR_AFTER_BOSS:
+			_draw_act_four_after_boss()
+		Stage.ACT_FOUR_CARD:
+			_draw_act_four_card()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -3900,3 +4226,277 @@ func _draw_oval(center: Vector2, radius_x: float, radius_y: float, fill: Color, 
 	draw_polygon(points,PackedColorArray([fill]))
 	points.append(points[0])
 	draw_polyline(points,outline,outline_width)
+
+
+func _draw_act_four_briefing() -> void:
+	_draw_act_three_hunt_backdrop()
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.008, 0.014, 0.032, 0.26))
+	_draw_spider_person(Vector2(420.0, 578.0), 1.0, false, false, false, false)
+	_draw_harry(Vector2(760.0, 578.0), 1.0)
+	draw_rect(Rect2(405.0, 116.0, 480.0, 64.0), Color(0.012, 0.026, 0.050, 0.84))
+	draw_rect(Rect2(405.0, 116.0, 480.0, 64.0), Color(0.25, 0.73, 0.88, 0.62), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(438.0, 158.0), "RED HOOK  /  02:17 AM", HORIZONTAL_ALIGNMENT_LEFT, 410.0, 22, Color(0.77, 0.91, 0.97))
+
+
+func _draw_echo_facility_backdrop(alarm: bool = false) -> void:
+	var pulse := 0.5 + 0.5 * sin(_clock * 2.1)
+	var danger := Color(0.96, 0.19, 0.16) if alarm else Color(0.15, 0.82, 0.96)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.004, 0.009, 0.022))
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 510.0), Color(0.012, 0.026, 0.048))
+	# Layered observation bays, ribbed glass and service infrastructure.
+	for bay in range(7):
+		var bx := 28.0 + float(bay) * 184.0
+		var top := 110.0 + float((bay * 31) % 46)
+		draw_rect(Rect2(bx, top, 154.0, 348.0), Color(0.018, 0.041, 0.068))
+		draw_rect(Rect2(bx + 7.0, top + 8.0, 140.0, 332.0), Color(0.035, 0.082, 0.119, 0.62))
+		draw_rect(Rect2(bx + 7.0, top + 8.0, 140.0, 332.0), Color(0.20, 0.36, 0.47, 0.46), false, 3.0)
+		for rib in range(5):
+			var rx := bx + 18.0 + float(rib) * 27.0
+			draw_line(Vector2(rx, top + 16.0), Vector2(rx, top + 326.0), Color(0.12, 0.24, 0.34, 0.35), 2.0)
+		for line_idx in range(4):
+			var ly := top + 50.0 + float(line_idx) * 68.0
+			draw_line(Vector2(bx + 12.0, ly), Vector2(bx + 142.0, ly), Color(0.19, 0.39, 0.52, 0.24), 1.2)
+	for pillar in [24.0, 238.0, 452.0, 666.0, 880.0, 1094.0, 1252.0]:
+		draw_polygon(PackedVector2Array([Vector2(pillar - 16.0, 58.0), Vector2(pillar + 16.0, 58.0), Vector2(pillar + 11.0, 558.0), Vector2(pillar - 11.0, 558.0)]), PackedColorArray([Color(0.035, 0.071, 0.10)]))
+		draw_line(Vector2(pillar, 60.0), Vector2(pillar, 555.0), Color(0.24, 0.42, 0.55, 0.48), 2.0)
+		draw_circle(Vector2(pillar, 78.0), 6.0, Color(danger.r, danger.g, danger.b, 0.20 + pulse * 0.16))
+		draw_circle(Vector2(pillar, 78.0), 2.5, danger)
+	draw_rect(Rect2(0.0, 70.0, 1280.0, 18.0), Color(0.045, 0.09, 0.13))
+	draw_rect(Rect2(0.0, 88.0, 1280.0, 5.0), Color(0.18, 0.35, 0.46, 0.75))
+	for light_x in [145.0, 430.0, 715.0, 1000.0, 1180.0]:
+		draw_polygon(PackedVector2Array([Vector2(light_x - 22.0, 92.0), Vector2(light_x + 22.0, 92.0), Vector2(light_x + 98.0, 545.0), Vector2(light_x - 98.0, 545.0)]), PackedColorArray([Color(danger.r, danger.g, danger.b, 0.035 + pulse * 0.018)]))
+		draw_rect(Rect2(light_x - 25.0, 80.0, 50.0, 13.0), Color(0.22, 0.38, 0.49))
+		draw_rect(Rect2(light_x - 16.0, 83.0, 32.0, 4.0), Color(0.70, 0.91, 0.98, 0.82))
+	# Containment chamber: thick glass, concentric acoustic rings and the signal core.
+	draw_rect(Rect2(378.0, 132.0, 524.0, 362.0), Color(0.012, 0.028, 0.050, 0.86))
+	draw_rect(Rect2(390.0, 144.0, 500.0, 338.0), Color(0.025, 0.078, 0.113, 0.64))
+	draw_rect(Rect2(390.0, 144.0, 500.0, 338.0), Color(0.29, 0.53, 0.64, 0.76), false, 5.0)
+	for glass_x in [515.0, 765.0]:
+		draw_rect(Rect2(glass_x, 145.0, 5.0, 337.0), Color(0.31, 0.57, 0.69, 0.54))
+	draw_line(Vector2(401.0, 312.0), Vector2(879.0, 312.0), Color(0.15, 0.47, 0.62, 0.26), 2.0)
+	for ring in range(5):
+		var rr := 74.0 + float(ring) * 25.0 + sin(_clock * 1.7 + float(ring)) * 2.4
+		draw_arc(Vector2(640.0, 316.0), rr, 0.0, TAU, 72, Color(danger.r, danger.g, danger.b, 0.20 - float(ring) * 0.025), 2.0)
+	draw_circle(Vector2(640.0, 316.0), 35.0 + pulse * 6.0, Color(danger.r, danger.g, danger.b, 0.10))
+	draw_circle(Vector2(640.0, 316.0), 19.0, Color(0.025, 0.10, 0.15))
+	draw_circle(Vector2(640.0, 316.0), 12.0, Color(0.26, 0.91, 1.0, 0.18 + pulse * 0.26))
+	draw_circle(Vector2(640.0, 316.0), 5.0, Color(0.80, 0.98, 1.0))
+	for spoke in range(12):
+		var angle := TAU * float(spoke) / 12.0 + _clock * 0.06
+		var inner := Vector2(640.0, 316.0) + Vector2(cos(angle), sin(angle)) * 118.0
+		var outer := Vector2(640.0, 316.0) + Vector2(cos(angle), sin(angle)) * 150.0
+		draw_line(inner, outer, Color(0.40, 0.75, 0.89, 0.45), 3.0)
+	# Side consoles and instrument panels.
+	for side in [-1.0, 1.0]:
+		var cx: float = 640.0 + float(side) * 438.0
+		draw_polygon(PackedVector2Array([Vector2(cx - 82.0, 380.0), Vector2(cx + 82.0, 380.0), Vector2(cx + 104.0, 530.0), Vector2(cx - 104.0, 530.0)]), PackedColorArray([Color(0.035, 0.067, 0.09)]))
+		draw_polyline(PackedVector2Array([Vector2(cx - 82.0, 380.0), Vector2(cx + 82.0, 380.0), Vector2(cx + 104.0, 530.0), Vector2(cx - 104.0, 530.0), Vector2(cx - 82.0, 380.0)]), Color(0.002, 0.008, 0.016), 5.0)
+		draw_rect(Rect2(cx - 61.0, 398.0, 122.0, 45.0), Color(0.008, 0.023, 0.04))
+		for light in range(6):
+			var lx := cx - 50.0 + float(light) * 20.0
+			draw_circle(Vector2(lx, 420.0), 4.0, Color(0.20, 0.90, 1.0, 0.35 + pulse * 0.25))
+		draw_line(Vector2(cx - 64.0, 460.0), Vector2(cx + 66.0, 460.0), Color(0.25, 0.45, 0.55), 2.0)
+		draw_line(Vector2(cx - 58.0, 475.0), Vector2(cx + 54.0, 475.0), Color(0.18, 0.35, 0.45), 2.0)
+	# Walkway, service trenches and safety markings.
+	draw_rect(Rect2(0.0, 548.0, 1280.0, 172.0), Color(0.055, 0.073, 0.09))
+	draw_rect(Rect2(0.0, 548.0, 1280.0, 14.0), Color(0.13, 0.22, 0.29))
+	draw_line(Vector2(0.0, 565.0), Vector2(1280.0, 565.0), Color(0.39, 0.55, 0.63, 0.62), 3.0)
+	for x in range(0, 1280, 80):
+		draw_line(Vector2(float(x), 579.0), Vector2(float(x + 54), 720.0), Color(0.09, 0.13, 0.17), 2.0)
+	for y in [618.0, 676.0]:
+		draw_line(Vector2(0.0, y), Vector2(1280.0, y), Color(0.12, 0.17, 0.21), 2.0)
+	for stripe in range(12):
+		var sx := float(stripe) * 112.0 - 20.0
+		draw_polygon(PackedVector2Array([Vector2(sx, 548.0), Vector2(sx + 24.0, 548.0), Vector2(sx + 12.0, 562.0), Vector2(sx - 12.0, 562.0)]), PackedColorArray([Color(0.88, 0.48, 0.16, 0.72)]))
+	for reflection in range(18):
+		var rx := fposmod(float(reflection) * 89.0 + _clock * 8.0, 1280.0)
+		var ry := 590.0 + float(reflection % 4) * 27.0
+		draw_line(Vector2(rx, ry), Vector2(rx + 42.0 + float(reflection % 3) * 15.0, ry), Color(0.21, 0.61, 0.74, 0.15), 2.0)
+	_draw_halftone(Rect2(18.0, 112.0, 250.0, 360.0), Color(0.57, 0.78, 0.88, 0.045), 16.0, 1.0)
+	draw_rect(Rect2(395.0, 104.0, 490.0, 28.0), Color(0.008, 0.023, 0.041, 0.86))
+	draw_string(ThemeDB.fallback_font, Vector2(526.0, 124.0), "OSCORP  /  ECHO RESEARCH", HORIZONTAL_ALIGNMENT_CENTER, 230.0, 15, Color(0.55, 0.80, 0.91, 0.88))
+	for dust in range(26):
+		var dx := fposmod(float(dust) * 53.0 + _clock * (7.0 + float(dust % 4)), 1280.0)
+		var dy := fposmod(float(dust) * 71.0 + _clock * 3.0, 530.0)
+		draw_circle(Vector2(dx, dy), 1.0 + float(dust % 2), Color(0.64, 0.85, 0.94, 0.16))
+
+
+func _draw_act_four_scan() -> void:
+	_draw_echo_facility_backdrop(false)
+	_draw_harry(Vector2(220.0, 578.0), 1.0)
+	_draw_spider_person(Vector2(418.0, 578.0), 1.0, false, false, false, false)
+	draw_rect(Rect2(438.0, 184.0, 404.0, 105.0), Color(0.004, 0.015, 0.027, 0.91))
+	draw_rect(Rect2(438.0, 184.0, 404.0, 105.0), Color(0.20, 0.71, 0.85, 0.78), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(466.0, 212.0), "ECHO  /  WAVEFORM CAPTURE", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 17, Color(0.67, 0.91, 0.98))
+	for i in range(3):
+		var x := 484.0 + float(i) * 145.0
+		var active := i < _echo_scan_step
+		var col := Color(0.32, 0.96, 1.0) if active else Color(0.22, 0.44, 0.56)
+		draw_circle(Vector2(x, 248.0), 13.0, Color(col.r, col.g, col.b, 0.14))
+		draw_circle(Vector2(x, 248.0), 7.0, col)
+		if active:
+			draw_arc(Vector2(x, 248.0), 21.0 + sin(_clock * 5.0 + float(i)) * 2.0, 0.0, TAU, 32, Color(0.47, 0.95, 1.0, 0.8), 2.0)
+	for wave in range(3):
+		var points := PackedVector2Array()
+		for n in range(42):
+			var px := 470.0 + float(n) * 8.0
+			var py := 340.0 + sin(float(n) * (0.32 + float(wave) * 0.05) + _clock * 2.0 + float(wave)) * (8.0 + float(wave) * 4.0)
+			points.append(Vector2(px, py + float(wave) * 13.0))
+		draw_polyline(points, Color(0.20, 0.88, 1.0, 0.76 - float(wave) * 0.17), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(475.0, 384.0), "SIGNAL SAMPLES  %d / 3" % _echo_scan_step, HORIZONTAL_ALIGNMENT_LEFT, 320.0, 16, Color(0.82, 0.91, 0.97))
+
+
+func _draw_act_four_eddie() -> void:
+	_draw_act_three_hunt_backdrop()
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.002, 0.004, 0.012, 0.48))
+	_draw_venom_eddie(Vector2(875.0, 642.0), 1.55, 0.90)
+	for thread in range(9):
+		var sx := 765.0 + float(thread) * 24.0
+		var sway := sin(_clock * 2.0 + float(thread)) * 18.0
+		draw_line(Vector2(sx, 245.0), Vector2(sx - 38.0 + sway, 470.0), Color(0.012, 0.022, 0.038, 0.76), 4.0)
+	_draw_spider_person(Vector2(290.0, 578.0), 1.0, false, false, false, false)
+	draw_circle(Vector2(328.0, 452.0), 88.0, Color(0.10, 0.49, 0.68, 0.08))
+	draw_arc(Vector2(328.0, 452.0), 88.0, 0.25, 5.5, 48, Color(0.50, 0.76, 0.88, 0.28), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(170.0, 294.0), "MEMORY / CONFLICT", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 17, Color(0.70, 0.81, 0.90, 0.7))
+
+
+func _draw_act_four_facility() -> void:
+	_draw_echo_facility_backdrop(false)
+	_draw_harry(Vector2(245.0, 578.0), 1.0)
+	_draw_spider_person(Vector2(480.0, 578.0), 1.0, false, false, false, false)
+	draw_rect(Rect2(70.0, 176.0, 250.0, 60.0), Color(0.006, 0.018, 0.032, 0.84))
+	draw_rect(Rect2(70.0, 176.0, 250.0, 60.0), Color(0.24, 0.78, 0.91, 0.56), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(94.0, 214.0), "SECTOR K-7  /  RESTRICTED", HORIZONTAL_ALIGNMENT_LEFT, 220.0, 15, Color(0.73, 0.91, 0.97))
+
+
+func _draw_act_four_stealth() -> void:
+	_draw_echo_facility_backdrop(true)
+	for i in range(3):
+		var x: float = [300.0, 640.0, 980.0][i]
+		var disabled := i < _echo_beacons_disabled
+		var glow := Color(0.14, 0.88, 0.98, 0.22) if disabled else Color(1.0, 0.18, 0.14, 0.22 + 0.12 * sin(_clock * 5.0 + float(i)))
+		draw_rect(Rect2(x - 24.0, 280.0, 48.0, 276.0), glow)
+		draw_rect(Rect2(x - 9.0, 250.0, 18.0, 36.0), Color(0.07, 0.13, 0.18))
+		draw_circle(Vector2(x, 268.0), 17.0, Color(0.018, 0.035, 0.05))
+		draw_circle(Vector2(x, 268.0), 8.0, Color(0.22, 0.93, 1.0) if disabled else Color(1.0, 0.26, 0.18))
+		for bolt in [-1.0, 1.0]:
+			draw_circle(Vector2(x + bolt * 18.0, 548.0), 4.0, Color(0.55, 0.75, 0.82, 0.7))
+	var pulse_x := fposmod(_echo_beam_clock * 255.0, 1280.0)
+	draw_rect(Rect2(pulse_x - 120.0, 536.0, 240.0, 10.0), Color(1.0, 0.17, 0.11, 0.16))
+	draw_line(Vector2(pulse_x - 120.0, 541.0), Vector2(pulse_x + 120.0, 541.0), Color(1.0, 0.34, 0.24, 0.72), 3.0)
+	_draw_spider_person(Vector2(_echo_player_x, 578.0 - (32.0 if _echo_player_air_timer > 0.0 else 0.0)), 1.0, false, false, absf(Input.get_axis("move_left", "move_right")) > 0.1, false)
+	if _echo_stealth_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(350.0, 150.0), _echo_stealth_feedback, HORIZONTAL_ALIGNMENT_CENTER, 580.0, 19, Color(0.91, 0.95, 0.98))
+
+
+func _draw_aegis_robot(position: Vector2) -> void:
+	var bob := sin(_clock * 3.0) * 2.2
+	var flash := _aegis_hit_flash > 0.0
+	var armor := Color(0.72, 0.83, 0.88) if flash else Color(0.19, 0.28, 0.36)
+	var armor_lit := Color(0.90, 0.96, 0.98) if flash else Color(0.34, 0.47, 0.56)
+	var armor_shadow := Color(0.28, 0.37, 0.44) if flash else Color(0.055, 0.09, 0.13)
+	var ink := Color(0.002, 0.008, 0.016)
+	draw_set_transform(position + Vector2(0.0, bob), 0.0, Vector2.ONE)
+	# Dedicated mechanical silhouette; existing human character geometry is untouched.
+	_draw_limb(Vector2(-35.0, -104.0), Vector2(-52.0, -60.0), armor_shadow, ink, 26.0)
+	_draw_limb(Vector2(-52.0, -60.0), Vector2(-60.0, -8.0), armor, ink, 22.0)
+	_draw_limb(Vector2(35.0, -104.0), Vector2(52.0, -60.0), armor_shadow, ink, 26.0)
+	_draw_limb(Vector2(52.0, -60.0), Vector2(60.0, -8.0), armor_lit, ink, 22.0)
+	for side in [-1.0, 1.0]:
+		var foot_x: float = float(side) * 62.0
+		draw_polygon(PackedVector2Array([Vector2(foot_x - 24.0, -14.0), Vector2(foot_x + 22.0, -14.0), Vector2(foot_x + 34.0, 0.0), Vector2(foot_x - 28.0, 2.0)]), PackedColorArray([armor_shadow]))
+		draw_polyline(PackedVector2Array([Vector2(foot_x - 24.0, -14.0), Vector2(foot_x + 22.0, -14.0), Vector2(foot_x + 34.0, 0.0), Vector2(foot_x - 28.0, 2.0)]), ink, 4.0)
+	var torso := PackedVector2Array([Vector2(-54.0, -254.0), Vector2(54.0, -254.0), Vector2(68.0, -117.0), Vector2(42.0, -92.0), Vector2(-42.0, -92.0), Vector2(-68.0, -117.0)])
+	draw_polygon(torso, PackedColorArray([armor]))
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[0]]), ink, 7.0)
+	draw_polygon(PackedVector2Array([Vector2(-43.0, -237.0), Vector2(43.0, -237.0), Vector2(32.0, -153.0), Vector2(-32.0, -153.0)]), PackedColorArray([armor_shadow]))
+	draw_polygon(PackedVector2Array([Vector2(-28.0, -224.0), Vector2(28.0, -224.0), Vector2(21.0, -170.0), Vector2(-21.0, -170.0)]), PackedColorArray([Color(0.025, 0.12, 0.17)]))
+	draw_circle(Vector2(0.0, -197.0), 18.0, Color(0.10, 0.31, 0.39))
+	draw_circle(Vector2(0.0, -197.0), 11.0 + sin(_clock * 6.0) * 2.0, Color(0.26, 0.93, 1.0, 0.28))
+	draw_circle(Vector2(0.0, -197.0), 6.0, Color(0.83, 0.98, 1.0))
+	draw_polyline(PackedVector2Array([Vector2(-43.0, -225.0), Vector2(-30.0, -241.0), Vector2(30.0, -241.0), Vector2(43.0, -225.0)]), armor_lit, 4.0)
+	for side in [-1.0, 1.0]:
+		var shoulder := Vector2(side * 57.0, -231.0)
+		draw_circle(shoulder, 27.0, armor_shadow)
+		draw_circle(shoulder, 22.0, armor_lit)
+		draw_circle(shoulder, 9.0, Color(0.045, 0.11, 0.15))
+		_draw_limb(shoulder + Vector2(side * 7.0, 8.0), Vector2(side * 93.0, -172.0), armor, ink, 19.0)
+		_draw_limb(Vector2(side * 93.0, -172.0), Vector2(side * 102.0, -105.0), armor_shadow, ink, 16.0)
+		draw_circle(Vector2(side * 102.0, -105.0), 13.0, armor_lit)
+		draw_rect(Rect2(side * 105.0 - 9.0, -99.0, 18.0, 30.0), armor_shadow)
+	var head := PackedVector2Array([Vector2(-29.0, -276.0), Vector2(-23.0, -315.0), Vector2(0.0, -329.0), Vector2(23.0, -315.0), Vector2(29.0, -276.0), Vector2(0.0, -260.0)])
+	draw_polygon(head, PackedColorArray([armor_shadow]))
+	draw_polyline(PackedVector2Array([head[0], head[1], head[2], head[3], head[4], head[5], head[0]]), ink, 5.0)
+	draw_rect(Rect2(-18.0, -306.0, 36.0, 12.0), Color(0.012, 0.035, 0.05))
+	draw_rect(Rect2(-13.0, -303.0, 26.0, 5.0), Color(1.0, 0.24, 0.15, 0.92))
+	for bolt in [-1.0, 1.0]:
+		draw_circle(Vector2(bolt * 42.0, -247.0), 5.0, Color(1.0, 0.67, 0.22))
+	for stripe in range(4):
+		var y := -144.0 + float(stripe) * 9.0
+		draw_line(Vector2(-28.0, y), Vector2(28.0, y), Color(0.96, 0.55, 0.17, 0.92), 3.0)
+	draw_line(Vector2(-46.0, -119.0), Vector2(-24.0, -100.0), armor_lit, 3.0)
+	draw_line(Vector2(46.0, -119.0), Vector2(24.0, -100.0), armor_lit, 3.0)
+	draw_rect(Rect2(-28.0, -93.0, 56.0, 18.0), Color(0.008, 0.025, 0.04))
+	draw_string(ThemeDB.fallback_font, Vector2(-18.0, -80.0), "A7", HORIZONTAL_ALIGNMENT_LEFT, 38.0, 12, Color(0.70, 0.91, 0.97))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_act_four_aegis() -> void:
+	_draw_echo_facility_backdrop(true)
+	_draw_spider_person(Vector2(_aegis_player_x, 578.0), 1.0, false, false, false, false)
+	_draw_aegis_robot(Vector2(1010.0, 578.0))
+	var bar_back := Rect2(474.0, 112.0, 332.0, 18.0)
+	draw_rect(bar_back, Color(0.008, 0.016, 0.025, 0.9))
+	draw_rect(Rect2(478.0, 116.0, 324.0 * float(_aegis_hp) / 5.0, 10.0), Color(0.20, 0.82, 0.94))
+	draw_rect(bar_back, Color(0.42, 0.72, 0.84, 0.65), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(536.0, 99.0), "AEGIS-7  /  CONTAINMENT SYSTEM", HORIZONTAL_ALIGNMENT_CENTER, 250.0, 14, Color(0.75, 0.90, 0.96))
+	if _aegis_phase == 0:
+		var warning := 0.6 + 0.4 * sin(_clock * 9.0)
+		draw_rect(Rect2(430.0, 536.0, 610.0, 16.0), Color(1.0, 0.16, 0.10, 0.10 + warning * 0.10))
+		draw_line(Vector2(430.0, 544.0), Vector2(1045.0, 544.0), Color(1.0, 0.27, 0.17, 0.24 + warning * 0.32), 4.0)
+		draw_string(ThemeDB.fallback_font, Vector2(705.0, 500.0), "SONIC PULSE CHARGING", HORIZONTAL_ALIGNMENT_CENTER, 280.0, 16, Color(1.0, 0.45, 0.31, 0.9))
+	elif _aegis_phase == 1:
+		var wave_x := 420.0 + (1.0 - clampf(_aegis_timer / 0.78, 0.0, 1.0)) * 590.0
+		draw_arc(Vector2(wave_x, 552.0), 75.0, PI, TAU, 36, Color(1.0, 0.31, 0.18, 0.85), 6.0)
+		draw_arc(Vector2(wave_x, 552.0), 95.0, PI, TAU, 36, Color(1.0, 0.62, 0.32, 0.52), 3.0)
+		draw_string(ThemeDB.fallback_font, Vector2(705.0, 500.0), "DODGE THE FLOOR WAVE!", HORIZONTAL_ALIGNMENT_CENTER, 280.0, 17, Color(1.0, 0.54, 0.34))
+	else:
+		draw_circle(Vector2(1010.0, 382.0), 58.0 + sin(_clock * 14.0) * 5.0, Color(0.18, 0.88, 1.0, 0.13))
+		draw_circle(Vector2(1010.0, 382.0), 37.0, Color(0.46, 0.95, 1.0, 0.22), false, 4.0)
+		draw_string(ThemeDB.fallback_font, Vector2(720.0, 498.0), "WEB SHOT  /  CORE EXPOSED", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 18, Color(0.65, 0.96, 1.0))
+	if _aegis_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(365.0, 158.0), _aegis_feedback, HORIZONTAL_ALIGNMENT_CENTER, 550.0, 18, Color(0.94, 0.97, 1.0))
+
+
+func _draw_act_four_archive() -> void:
+	_draw_echo_facility_backdrop(true)
+	_draw_harry(Vector2(245.0, 578.0), 1.0)
+	_draw_spider_person(Vector2(500.0, 578.0), 1.0, false, false, false, false)
+	draw_rect(Rect2(445.0, 160.0, 390.0, 160.0), Color(0.005, 0.019, 0.034, 0.90))
+	draw_rect(Rect2(445.0, 160.0, 390.0, 160.0), Color(0.26, 0.75, 0.89, 0.82), false, 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(470.0, 193.0), "PROJECT ECHO  /  ARCHIVE 01", HORIZONTAL_ALIGNMENT_LEFT, 330.0, 18, Color(0.71, 0.94, 0.99))
+	for row in range(5):
+		var y := 223.0 + float(row) * 17.0
+		var width := 280.0 - float((row * 47) % 105)
+		draw_rect(Rect2(472.0, y, width, 3.0), Color(0.36, 0.76, 0.86, 0.40))
+	draw_circle(Vector2(790.0, 270.0), 7.0, Color(1.0, 0.30, 0.18, 0.85))
+
+
+func _draw_act_four_after_boss() -> void:
+	_draw_echo_facility_backdrop(true)
+	_draw_spider_person(Vector2(450.0, 578.0), 1.0, false, false, false, false)
+	_draw_harry(Vector2(720.0, 578.0), 1.0)
+	for ring in range(4):
+		draw_arc(Vector2(640.0, 315.0), 100.0 + float(ring) * 54.0 + sin(_clock * 2.0 + float(ring)) * 5.0, 0.0, TAU, 64, Color(0.22, 0.83, 0.96, 0.20 - float(ring) * 0.025), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(370.0, 172.0), "ECHO SIGNAL  /  ORIGIN UNKNOWN", HORIZONTAL_ALIGNMENT_CENTER, 540.0, 20, Color(0.75, 0.92, 0.98))
+
+
+func _draw_act_four_card() -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.002, 0.004, 0.013))
+	_draw_echo_facility_backdrop(true)
+	_draw_halftone(Rect2(165.0, 86.0, 950.0, 570.0), Color(0.75, 0.84, 0.94, 0.06), 16.0, 1.0)
+	_draw_venom_eddie(Vector2(920.0, 642.0), 1.55, 0.86)
+	draw_rect(Rect2(0.0, 0.0, 720.0, 720.0), Color(0.002, 0.006, 0.018, 0.74))
+	draw_string(ThemeDB.fallback_font, Vector2(96.0, 338.0), "АКТ IV", HORIZONTAL_ALIGNMENT_LEFT, 510.0, 90, Color(0.89, 0.94, 0.98))
+	draw_string(ThemeDB.fallback_font, Vector2(110.0, 410.0), "ЭХО", HORIZONTAL_ALIGNMENT_LEFT, 440.0, 60, Color(0.23, 0.82, 0.94))
+	draw_string(ThemeDB.fallback_font, Vector2(116.0, 466.0), "ЧТО БЫЛО ДО СИМБИОТА?", HORIZONTAL_ALIGNMENT_LEFT, 520.0, 19, Color(0.74, 0.83, 0.91))

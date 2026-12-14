@@ -17,8 +17,8 @@ func _run_test() -> void:
 	story.act_two_story_finished.connect(_on_act_two_story_finished)
 	story.venom_bugle_story_finished.connect(_on_bugle_story_finished)
 
-	if story.DEBUG_STAGE_LABELS.size() != 58:
-		_fail("The developer picker should list all 58 story stages.")
+	if story.DEBUG_STAGE_LABELS.size() != 68:
+		_fail("The developer picker should list all 68 story stages.")
 		return
 
 	story.start_act_two_story("home")

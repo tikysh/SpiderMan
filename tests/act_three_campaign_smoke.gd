@@ -210,15 +210,15 @@ func _run_test() -> void:
 			return
 
 	var sound = get_node_or_null("/root/SoundFX")
-	if sound == null or sound._music_streams.size() != 3:
+	if sound == null or sound._music_streams.size() != 4:
 		_fail("The game should initialize its three original, loopable music themes.")
 		return
-	for theme_name in ["heroic_city", "venom_hunt", "venom_battle"]:
+	for theme_name in ["heroic_city", "venom_hunt", "venom_battle", "echo"]:
 		var theme = sound._music_streams.get(theme_name)
 		if theme == null or not theme is AudioStreamWAV or theme.loop_mode != AudioStreamWAV.LOOP_FORWARD or theme.loop_end <= theme.loop_begin:
 			_fail("Each original music theme should be a valid eight-bar WAV loop.")
 			return
-	for cue in ["venom_roar", "comic_impact", "wind_rush", "metal_crash", "web_snap"]:
+	for cue in ["venom_roar", "comic_impact", "wind_rush", "metal_crash", "web_snap", "resonance", "pulse_hit"]:
 		if not sound._streams.has(cue):
 			_fail("A new Act III sound cue is missing: " + cue)
 			return
