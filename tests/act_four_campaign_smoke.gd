@@ -88,6 +88,14 @@ func _run_test() -> void:
 	if story._aegis_hp != 5:
 		_fail("AEGIS-7 should start with five readable core openings.")
 		return
+	story._aegis_player_x = 180.0
+	story._aegis_phase = 2
+	story._aegis_timer = 1.0
+	_press_action(story, "web_shot")
+	if story._aegis_hp != 5 or not story._aegis_feedback.contains("ПОДОЙДИ БЛИЖЕ"):
+		_fail("AEGIS-7's reactor should reject web shots from outside the close combat range.")
+		return
+	story._aegis_player_x = 735.0
 
 	for hit in range(5):
 		story._aegis_phase = 0
