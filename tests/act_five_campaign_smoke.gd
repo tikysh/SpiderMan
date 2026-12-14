@@ -110,14 +110,50 @@ func _run_test() -> void:
 	if story._mistake_choice != "help":
 		_fail("Space should pick saving the civilians over the chase.")
 		return
-	story._process(1.5)
-	if story._stage != story.Stage.ACT_FIVE_MISTAKE or not story._dialogue_active:
-		_fail("The mistake choice should resolve into Peter's realisation dialogue.")
+	story._process(1.2)
+	if story._mistake_phase != "rescue":
+		_fail("The rescue choice should begin its playable sequence.")
+		return
+	for target_x in [222.0, 354.0, 478.0]:
+		story._branch_player_x = target_x
+		_press_action(story, "web_shot")
+	if story._branch_rescue_count != 3 or not story._dialogue_active or not story._dialogue_full_text.contains("все трое"):
+		_fail("The rescue route should free all three civilians and confirm the result.")
 		return
 	_advance_dialogue(story)
 	if story._stage != story.Stage.ACT_FIVE_PREPARATION or not story._dialogue_active:
-		_fail("The mistake scene should lead to the substation preparation.")
+		_fail("The rescue route should lead to substation preparation.")
 		return
+	if not story._dialogue_full_text.contains("освобождал людей"):
+		_fail("Preparation dialogue should reflect the rescue branch.")
+		return
+	story._enter_stage(story.Stage.ACT_FIVE_MISTAKE)
+	_press_action(story, "web_shot")
+	story._process(1.2)
+	if story._mistake_phase != "chase":
+		_fail("The pursuit choice should begin its playable sequence.")
+		return
+	story._branch_player_x = 850.0
+	for dodge in range(2):
+		story._branch_pulse_timer = 0.20
+		_press_action(story, "jump")
+	if story._branch_shocker_dodges != 2:
+		_fail("The pursuit route should register two clean vibration-wave dodges.")
+		return
+	for hit in range(3):
+		_press_action(story, "web_shot")
+	if story._branch_shocker_hits != 3 or not story._dialogue_active or not story._dialogue_full_text.contains("догнал Шокера"):
+		_fail("The pursuit route should let Peter web Shocker's gauntlets.")
+		return
+	_advance_dialogue(story)
+	if story._stage != story.Stage.ACT_FIVE_PREPARATION or not story._dialogue_active:
+		_fail("The pursuit route should converge on substation preparation.")
+		return
+	if not story._dialogue_full_text.contains("цифровой след"):
+		_fail("Preparation dialogue should reflect the pursuit branch.")
+		return
+	story._mistake_choice = "help"
+	story._enter_stage(story.Stage.ACT_FIVE_PREPARATION)
 	_advance_dialogue(story)
 	await get_tree().process_frame
 	if main._act_five_segment_active or not main._shocker_boss_active:

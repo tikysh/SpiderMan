@@ -538,6 +538,8 @@ var _mistake_timer := 0.0
 var _mistake_choice := ""
 var _mistake_hold := 0.0
 var _mistake_feedback := ""
+var _act_five_hero_moving := false
+var _act_five_hero_facing := 1
 var _chase_step := 0
 var _chase_step_timer := 0.0
 var _chase_motion := 0.0
@@ -1476,6 +1478,7 @@ func _finish_act_five_segment() -> void:
 func _process_vibe_raids(delta: float) -> void:
 	_vibe_feedback_timer = maxf(0.0, _vibe_feedback_timer - delta)
 	var direction := Input.get_axis("move_left", "move_right")
+	_update_act_five_hero_motion(direction)
 	_vibe_player_x = clampf(_vibe_player_x + direction * 235.0 * delta, 120.0, 1120.0)
 	if _vibe_pulse_timer > 0.0:
 		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("move_down"):
@@ -1507,9 +1510,16 @@ func _process_vibe_raids(delta: float) -> void:
 	queue_redraw()
 
 
+func _update_act_five_hero_motion(direction: float) -> void:
+	_act_five_hero_moving = absf(direction) > 0.08
+	if _act_five_hero_moving:
+		_act_five_hero_facing = 1 if direction > 0.0 else -1
+
+
 func _process_clue_search(delta: float) -> void:
 	_clue_feedback_timer = maxf(0.0, _clue_feedback_timer - delta)
 	var direction := Input.get_axis("move_left", "move_right")
+	_update_act_five_hero_motion(direction)
 	_clue_player_x = clampf(_clue_player_x + direction * 255.0 * delta, 120.0, 1140.0)
 	if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm"):
 		var spots := [280.0, 640.0, 1000.0]
@@ -1535,6 +1545,7 @@ func _process_shocker_meeting(delta: float) -> void:
 	_shock_feedback_timer = maxf(0.0, _shock_feedback_timer - delta)
 	_shock_push_timer = maxf(0.0, _shock_push_timer - delta)
 	var direction := Input.get_axis("move_left", "move_right")
+	_update_act_five_hero_motion(direction)
 	_shock_player_x = clampf(_shock_player_x + direction * 285.0 * delta, 110.0, 1150.0)
 	if _shock_push_timer <= 0.0 and absf(_shock_player_x - 940.0) <= 165.0:
 		_shock_push_timer = 1.6
@@ -4477,11 +4488,12 @@ func _draw_human_reception(position: Vector2, scale: float = 1.0) -> void:
 	_draw_human(position,scale,3)
 
 
-func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false, symbiote: bool = false) -> void:
+func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false, symbiote: bool = false, facing: int = 1) -> void:
 	var y_scale := 0.72 if crouched else 1.0
 	var stride := sin(_clock*12.0) if moving else sin(_clock*3.1)*0.06
 	var bob := -absf(stride)*2.2 if moving else sin(_clock*3.6)*0.9
-	draw_set_transform(position+Vector2(0,bob),sin(_clock*2.4)*0.012,Vector2(scale,scale*y_scale))
+	var facing_scale := -scale if facing < 0 else scale
+	draw_set_transform(position+Vector2(0,bob),sin(_clock*2.4)*0.012,Vector2(facing_scale,scale*y_scale))
 	var ink := Color(0.012,0.016,0.028)
 	var red := Color(0.84,0.11,0.16)
 	var red_dark := Color(0.54,0.05,0.1)
@@ -5027,6 +5039,32 @@ func _draw_act_five_bandit(position: Vector2, scale: float = 1.0, variant: int =
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+func _draw_act_five_civilian(position: Vector2, index: int, rescued: bool) -> void:
+	var jackets := [Color(0.20, 0.31, 0.42), Color(0.43, 0.22, 0.18), Color(0.25, 0.33, 0.24)]
+	draw_set_transform(position, 0.0 if rescued else -0.22, Vector2.ONE)
+	if rescued:
+		draw_line(Vector2(-5.0, -38.0), Vector2(-10.0, -1.0), Color(0.07, 0.09, 0.14), 9.0)
+		draw_line(Vector2(5.0, -38.0), Vector2(10.0, -1.0), Color(0.07, 0.09, 0.14), 9.0)
+		draw_rect(Rect2(-17.0, -76.0, 34.0, 37.0), jackets[index % 3])
+		draw_circle(Vector2(0.0, -91.0), 12.0, Color(0.78, 0.58, 0.46))
+	else:
+		draw_line(Vector2(-15.0, -32.0), Vector2(22.0, -5.0), Color(0.08, 0.10, 0.14), 9.0)
+		draw_rect(Rect2(-19.0, -54.0, 36.0, 22.0), jackets[index % 3])
+		draw_circle(Vector2(-21.0, -62.0), 11.0, Color(0.78, 0.58, 0.46))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_act_five_scaffold() -> void:
+	draw_line(Vector2(112.0, 306.0), Vector2(102.0, 576.0), Color(0.20, 0.22, 0.26), 12.0)
+	draw_line(Vector2(520.0, 306.0), Vector2(510.0, 576.0), Color(0.20, 0.22, 0.26), 12.0)
+	draw_line(Vector2(76.0, 346.0), Vector2(548.0, 382.0), Color(0.12, 0.14, 0.17), 20.0)
+	draw_line(Vector2(76.0, 346.0), Vector2(548.0, 382.0), Color(0.45, 0.32, 0.19), 3.0)
+	draw_line(Vector2(170.0, 385.0), Vector2(470.0, 446.0), Color(0.12, 0.14, 0.17), 13.0)
+	for rubble in range(7):
+		var rx := 88.0 + float(rubble) * 58.0
+		draw_polygon(PackedVector2Array([Vector2(rx, 548.0), Vector2(rx + 18.0, 536.0), Vector2(rx + 41.0, 555.0), Vector2(rx + 14.0, 565.0)]), PackedColorArray([Color(0.28, 0.26, 0.23, 0.9)]))
+
+
 func _draw_act_five_clue(position: Vector2, index: int, found: bool) -> void:
 	var center := position + Vector2(0.0, -14.0)
 	var glow := Color(0.38, 0.94, 1.0) if found else Color(1.0, 0.68, 0.24)
@@ -5106,7 +5144,7 @@ func _draw_act_five_raids() -> void:
 	_draw_act_five_city_night(0.28)
 	_draw_act_five_bandit(Vector2(1000.0, 578.0), 1.04, 0, true)
 	_draw_act_five_bandit(Vector2(1124.0, 578.0), 0.92, 1, false)
-	_draw_spider_person(Vector2(_vibe_player_x, 578.0), 1.0, false, false, false, false)
+	_draw_spider_person(Vector2(_vibe_player_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	if _vibe_pulse_timer > 0.0:
 		var travel := 1.0 - clampf(_vibe_pulse_timer / 0.75, 0.0, 1.0)
 		var pulse_x := lerpf(1000.0, _vibe_player_x, travel)
@@ -5125,7 +5163,7 @@ func _draw_act_five_investigation() -> void:
 	var clue_spots := [280.0, 640.0, 1000.0]
 	for i in range(3):
 		_draw_act_five_clue(Vector2(clue_spots[i], 578.0), i, i < _clue_found)
-	_draw_spider_person(Vector2(_clue_player_x, 578.0), 1.0, false, false, false, false)
+	_draw_spider_person(Vector2(_clue_player_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	if _clue_feedback_timer > 0.0:
 		draw_string(ThemeDB.fallback_font, Vector2(330.0, 186.0), _clue_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 18, Color(0.94, 0.97, 1.0))
 	_draw_act_five_frame("АКТ V  •  РАССЛЕДОВАНИЕ")
@@ -5134,7 +5172,7 @@ func _draw_act_five_investigation() -> void:
 func _draw_act_five_meeting() -> void:
 	_draw_act_five_city_night(0.55)
 	_draw_shocker_person(Vector2(940.0, 578.0), 1.0, true, false)
-	_draw_spider_person(Vector2(_shock_player_x, 578.0), 1.0, false, false, false, false)
+	_draw_spider_person(Vector2(_shock_player_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	for i in range(3):
 		draw_circle(Vector2(1200.0 - float(i) * 34.0, 150.0), 10.0, Color(1.0, 0.86, 0.32, 0.9) if i < _shock_hits else Color(0.32, 0.30, 0.20, 0.9))
 	if _shock_feedback_timer > 0.0:
