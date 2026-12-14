@@ -13,7 +13,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	story.start_act_six_story("chase", true)
 
-	if story.DEBUG_STAGE_LABELS.size() != 94 or story.DEBUG_STAGE_ORDER.size() != 94:
+	if story.DEBUG_STAGE_LABELS.size() != 102 or story.DEBUG_STAGE_ORDER.size() != 102:
 		_fail("F10 must expose 78 original stages and append 8 Act VI stages.")
 		return
 	if story.DEBUG_STAGE_ORDER[77] != story.Stage.ACT_FIVE_CARD or story.DEBUG_STAGE_ORDER[78] != story.Stage.ACT_SIX_ROOFTOP:
