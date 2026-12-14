@@ -22,8 +22,13 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_SIX_RESPONSE or not story._dialogue_active:
 		_fail("Part two must begin with the ECHO test response.")
 		return
-	if not story._dialogue_full_text.contains("Он услышал импульс"):
-		_fail("The opening response must keep the approved short exchange after the test pulse.")
+	if story._dialogue_index != 0 or not story._dialogue_full_text.contains("Что это было?"):
+		_fail("Harry must open the short response exchange immediately after the ECHO test pulse.")
+		return
+	story._advance_dialogue()
+	story._advance_dialogue()
+	if story._dialogue_index != 2 or not story._dialogue_full_text.contains("Он услышал импульс"):
+		_fail("Peter must explain that Venom heard the test pulse in the second line of the exchange.")
 		return
 
 	_advance_dialogue(story)
