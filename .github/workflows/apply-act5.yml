@@ -25,6 +25,7 @@ jobs:
           git fetch origin main
           git checkout -B feature/act-five-price-of-heroism FETCH_HEAD
           git apply --whitespace=nowarn -p1 "$RUNNER_TEMP/act5.patch"
+          git checkout FETCH_HEAD -- .github/workflows/build-windows.yml
           git config user.name tikysh
           git config user.email archmyan@gmail.com
           git add -A
