@@ -1,0 +1,32 @@
+name: Apply Act V patch
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-act5.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch patch bundle
+        uses: actions/checkout@v4
+        with:
+          ref: _stage/act5
+      - name: Build feature branch and push
+        run: |
+          set -euo pipefail
+          cat _act5stub/p*.b64 | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/act5.patch.gz"
+          gunzip -f "$RUNNER_TEMP/act5.patch.gz"
+          echo "6e66ee4eba148ec9c42ee6e0b83e8ef81fa29a1d926a88636420e5e739d1adc5  $RUNNER_TEMP/act5.patch" | sha256sum -c -
+          git fetch origin main
+          git checkout -B feature/act-five-price-of-heroism FETCH_HEAD
+          git apply --whitespace=nowarn -p1 "$RUNNER_TEMP/act5.patch"
+          git config user.name tikysh
+          git config user.email archmyan@gmail.com
+          git add -A
+          git commit -m "Add Act V: The Price of Being a Hero with Shocker boss"
+          git push origin HEAD:feature/act-five-price-of-heroism
