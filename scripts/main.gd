@@ -112,6 +112,8 @@ var _act_four_frozen_enemies: Array[Node2D] = []
 var _venom_boss_act_four := false
 var _act_five_segment_active := false
 var _act_five_campaign_started := false
+var _act_five_choice := ""
+var _vibro_emitter_collected := false
 var _act_five_campaign_complete := false
 var _act_five_events_completed := 0
 var _act_five_active_part := ""
@@ -2178,6 +2180,8 @@ func _start_act_five_segment(part: String = "full") -> void:
 	_street_story.name = "ActFive_%s" % part
 	_street_story.act_five_story_finished.connect(_on_act_five_story_finished)
 	_street_story.act_five_boss_requested.connect(_start_shocker_boss_encounter)
+	_street_story.act_five_choice_recorded.connect(_on_act_five_choice_recorded)
+	_street_story.vibro_emitter_collected.connect(_on_vibro_emitter_collected)
 	hud_layer.add_child(_street_story)
 	_street_story.start_act_five_story(part)
 	SoundFX.set_music_theme("shocker_story")
@@ -2190,6 +2194,15 @@ func _restore_act_five_enemies() -> void:
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_act_five_frozen_enemies.clear()
+
+
+func _on_act_five_choice_recorded(choice: String) -> void:
+	if choice in ["help", "chase"]:
+		_act_five_choice = choice
+
+
+func _on_vibro_emitter_collected() -> void:
+	_vibro_emitter_collected = true
 
 
 func _on_act_five_story_finished() -> void:

@@ -53,8 +53,8 @@ func _run_test() -> void:
 	if not is_instance_valid(story) or not main._act_five_segment_active or story._stage != story.Stage.ACT_FIVE_PATROL:
 		_fail("The Act V patrol briefing should start as a live campaign segment.")
 		return
-	if story.DEBUG_STAGE_LABELS.size() != 78 or story.DEBUG_STAGE_ORDER.size() != 78:
-		_fail("The F10 picker should now contain all 78 story stages.")
+	if story.DEBUG_STAGE_LABELS.size() != 86 or story.DEBUG_STAGE_ORDER.size() != 86:
+		_fail("The F10 picker should contain the original 78 stages followed by 8 Act VI stages.")
 		return
 	if main.player.visible or main.player.is_processing() or main.player.is_physics_processing():
 		_fail("The live hero must be safely hidden and frozen during the Act V cinematic.")
@@ -94,8 +94,17 @@ func _run_test() -> void:
 		if story._vibe_dodges != dodge + 1:
 			_fail("A timed jump should dodge the vibration pulse.")
 			return
-	if story._stage != story.Stage.ACT_FIVE_RAIDS or not story._dialogue_active:
-		_fail("Three dodged pulses should open the Shocker alias dialogue.")
+	if story._stage != story.Stage.ACT_FIVE_RAIDS or story._dialogue_active or story._vibe_pickup_phase != 1:
+		_fail("Three dodged pulses should make the armed bandit stagger and drop the emitter.")
+		return
+	story._vibe_player_x = story._vibe_pickup_x
+	story._process(0.85)
+	if story._vibe_pickup_phase != 2:
+		_fail("The vibro-emitter should settle on the pavement before it can be collected.")
+		return
+	_press_action(story, "web_shot")
+	if not story._vibe_emitter_collected or not main._vibro_emitter_collected or not story._dialogue_active:
+		_fail("Peter must web the dropped emitter and persist the pickup in Main before the raid dialogue.")
 		return
 	_advance_dialogue(story)
 	if story._stage != story.Stage.ACT_FIVE_INVESTIGATION or not story._stealth_hint_label.visible:
@@ -124,8 +133,8 @@ func _run_test() -> void:
 		_fail("Shocker's escape should lead to Peter's mistake choice.")
 		return
 	_press_action(story, "jump")
-	if story._mistake_choice != "help":
-		_fail("Space should pick saving the civilians over the chase.")
+	if story._mistake_choice != "help" or main._act_five_choice != "help":
+		_fail("Space should pick saving the civilians and persist that choice in Main.")
 		return
 	story._process(1.2)
 	if story._mistake_phase != "rescue":
@@ -302,7 +311,7 @@ func _run_test() -> void:
 
 	main.queue_free()
 	await get_tree().process_frame
-	print("ACT V CAMPAIGN TEST PASSED: city-event trigger, patrol, vibration raids, clue investigation, first Shocker meeting, mistake choice, Substation 9 boss with phases, consequences/epilogue, full city restoration and F10 sandboxes.")
+	print("ACT V CAMPAIGN TEST PASSED: city-event trigger, vibration raids with webbed emitter pickup, persistent Act V route choice, clue investigation, Shocker encounter, consequences/epilogue, city restoration and F10 sandboxes.")
 	get_tree().quit(0)
 
 
