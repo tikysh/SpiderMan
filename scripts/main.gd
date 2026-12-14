@@ -18,7 +18,7 @@ const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.ts
 const ShockerBossScene := preload("res://scenes/shocker_boss.tscn")
 const EnergyPlantBackdropScene := preload("res://scenes/energy_plant_backdrop.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
-const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete"]
+const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -126,6 +126,7 @@ var _act_six_campaign_started := false
 var _act_six_campaign_complete := false
 var _act_six_part_one_complete := false
 var _act_six_resume_part_two := false
+var _act_six_resume_part_three := false
 var _act_six_part_two_complete := false
 var _act_six_active_part := ""
 var _act_six_return_watchdog := 0.0
@@ -360,7 +361,7 @@ func _open_openworld_debug_panel() -> void:
 			_debug_saved_music_theme = active_theme
 	_debug_paused_kind = _detect_debug_interruption()
 	_debug_paused_story = null
-	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else ""
+	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else (_act_six_active_part if _debug_paused_kind == "act_six" else "")
 	if _debug_paused_kind == "act_one_story":
 		var legacy_story := hud_layer.get_node_or_null("StorySequence")
 		if legacy_story is Control and not legacy_story.is_queued_for_deletion():
@@ -730,7 +731,7 @@ func _watch_city_controls(delta: float) -> void:
 	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active or _boss_active:
 		_city_controls_watchdog = 0.0
 		return
-	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active:
+	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active:
 		_city_controls_watchdog = 0.0
 		return
 	if is_instance_valid(_street_story):
@@ -781,7 +782,8 @@ func _cancel_paused_campaign_content() -> void:
 	var kind := _debug_paused_kind
 	_debug_paused_kind = ""
 	var paused_story := _debug_paused_story
-	var paused_act_six_part_two := kind == "act_six" and (bool(paused_story.get("_act_six_part_two_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_two")
+	var paused_act_six_part_two := kind == "act_six" and (bool(paused_story.get("_act_six_part_two_mode")) and not bool(paused_story.get("_act_six_part_three_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_two")
+	var paused_act_six_part_three := kind == "act_six" and (bool(paused_story.get("_act_six_part_three_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_three")
 	_debug_paused_story = null
 	if is_instance_valid(paused_story):
 		paused_story.visible = false
@@ -820,6 +822,7 @@ func _cancel_paused_campaign_content() -> void:
 			# F10 destroys the isolated preview node, but the live campaign resumes at
 			# the exact Act VI part that was active when the overlay was opened.
 			_act_six_resume_part_two = paused_act_six_part_two
+			_act_six_resume_part_three = paused_act_six_part_three
 			_act_six_segment_active = false
 			_act_six_active_part = ""
 			_act_six_return_watchdog = 0.0
@@ -876,6 +879,8 @@ func _picked_debug_stage() -> int:
 
 func _debug_progress_after_stage(stage: int) -> String:
 	# Campaign milestone that the selected F10 stage leaves behind.
+	if stage >= StorySequenceScript.Stage.ACT_SIX_FINAL_CARD:
+		return "act_six_complete"
 	if stage >= StorySequenceScript.Stage.ACT_FIVE_AFTER_BOSS:
 		return "act_five_complete"
 	if stage >= StorySequenceScript.Stage.ACT_FIVE_PATROL:
@@ -898,6 +903,8 @@ func _debug_progress_after_stage(stage: int) -> String:
 
 
 func _current_debug_campaign_level() -> String:
+	if _act_six_campaign_complete:
+		return "act_six_complete"
 	if _act_five_campaign_complete:
 		return "act_five_complete"
 	if _act_four_campaign_complete:
@@ -988,6 +995,15 @@ func _apply_debug_stage_progress(selected_stage: int) -> void:
 	_act_five_campaign_started = true
 	_act_five_events_completed = 2
 	_act_five_campaign_complete = true
+	if target == "act_six_complete":
+		_act_six_campaign_started = false
+		_act_six_campaign_complete = true
+		_act_six_part_one_complete = true
+		_act_six_part_two_complete = true
+		_act_six_resume_part_two = false
+		_act_six_resume_part_three = false
+		_act_six_intro_pending = false
+		_act_six_segment_active = false
 	_debug_refresh_city_events_after_advance()
 
 
@@ -1312,7 +1328,7 @@ func _process(delta: float) -> void:
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
 			_start_act_two_segment("home")
-	if _act_six_intro_pending and _open_world_active and not _act_six_segment_active and not _debug_story_preview and not _debug_boss_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _venom_boss_active and not _shocker_boss_active:
+	if _act_six_intro_pending and not _act_six_campaign_complete and _open_world_active and not _act_six_segment_active and not _debug_story_preview and not _debug_boss_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _venom_boss_active and not _shocker_boss_active:
 		_act_six_intro_timer = maxf(0.0, _act_six_intro_timer - delta)
 		if _act_six_intro_timer <= 0.0:
 			_act_six_intro_pending = false
@@ -1671,7 +1687,7 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or not _pending_city_story_part.is_empty():
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _venom_boss_active or _shocker_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
@@ -2239,12 +2255,14 @@ func _start_act_five_segment(part: String = "full") -> void:
 
 
 func _start_act_six_segment() -> void:
-	if _act_six_segment_active or not _act_five_campaign_complete or not is_instance_valid(player):
+	if _act_six_segment_active or _act_six_campaign_complete or not _act_five_campaign_complete or not is_instance_valid(player):
 		return
+	var resume_part_three := _act_six_resume_part_three
 	var resume_part_two := _act_six_resume_part_two
+	_act_six_resume_part_three = false
 	_act_six_resume_part_two = false
 	_act_six_intro_pending = false
-	_act_six_active_part = "part_two" if resume_part_two else "opening"
+	_act_six_active_part = "part_three" if resume_part_three else ("part_two" if resume_part_two else "opening")
 	_act_six_return_watchdog = 0.0
 	_act_six_segment_active = true
 	_act_six_campaign_started = true
@@ -2269,12 +2287,16 @@ func _start_act_six_segment() -> void:
 	if is_instance_valid(_news_headline_label):
 		_news_headline_label.visible = false
 	_street_story = StorySequenceScene.instantiate() as Control
-	_street_story.name = "ActSix_part_two" if resume_part_two else "ActSix_opening"
+	_street_story.name = "ActSix_part_three" if resume_part_three else ("ActSix_part_two" if resume_part_two else "ActSix_opening")
 	_street_story.act_six_story_finished.connect(_on_act_six_story_finished)
 	_street_story.act_six_part_two_started.connect(_on_act_six_part_two_started)
 	_street_story.act_six_part_two_finished.connect(_on_act_six_part_two_finished)
+	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
+	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
 	hud_layer.add_child(_street_story)
-	if resume_part_two:
+	if resume_part_three:
+		_street_story.start_act_six_part_three()
+	elif resume_part_two:
 		_street_story.start_act_six_part_two(_act_five_choice, _vibro_emitter_collected)
 	else:
 		_street_story.start_act_six_story(_act_five_choice, _vibro_emitter_collected)
@@ -2289,6 +2311,28 @@ func _on_act_six_part_two_started() -> void:
 
 
 func _on_act_six_part_two_finished() -> void:
+	if not _act_six_segment_active or not is_instance_valid(_street_story):
+		return
+	# The cliffhanger card is a chapter break, not a city handoff. Keep the
+	# same StorySequence and the live third-form Venom state on screen.
+	_act_six_part_two_complete = true
+	_act_six_active_part = "part_three"
+	_act_six_resume_part_two = false
+	_act_six_resume_part_three = false
+	_street_story.start_act_six_part_three()
+	SoundFX.set_music_theme("echo")
+
+
+func _on_act_six_final_impulse() -> void:
+	# The unshielded resonator leaves Peter barely alive, but does not trigger
+	# the ordinary death/game-over path. Preserve the 1 HP state immediately.
+	if not is_instance_valid(player):
+		return
+	player.hp = 1
+	player.emit_signal("stats_changed", 1, int(player.get("max_hp")), 0, int(player.get("hype")), int(player.get("max_hype")))
+
+
+func _on_act_six_final_finished() -> void:
 	if not _act_six_segment_active:
 		return
 	if is_instance_valid(_street_story):
@@ -2298,10 +2342,14 @@ func _on_act_six_part_two_finished() -> void:
 	_act_six_return_watchdog = 0.0
 	_restore_act_six_enemies()
 	_act_six_segment_active = false
-	_act_six_part_two_complete = true
 	_act_six_campaign_started = false
+	_act_six_campaign_complete = true
+	_act_six_part_one_complete = true
+	_act_six_part_two_complete = true
+	_act_six_resume_part_two = false
+	_act_six_resume_part_three = false
 	_act_six_intro_pending = false
-	wave_label.text = "АКТ VI  •  ВЕНОМ БОЛЬШЕ НЕ ОТСТУПИТ"
+	wave_label.text = "АКТ VI ЗАВЕРШЁН  •  ПОСЛЕДНИЙ ОТКЛИК"
 	_restore_interactive_city_state()
 	SoundFX.set_music_theme("heroic_city")
 
@@ -2338,6 +2386,7 @@ func _on_act_six_story_node_lost() -> void:
 	if not _act_six_segment_active:
 		return
 	_act_six_resume_part_two = _act_six_active_part == "part_two"
+	_act_six_resume_part_three = _act_six_active_part == "part_three"
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
