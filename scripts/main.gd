@@ -878,9 +878,13 @@ func _picked_debug_stage() -> int:
 
 
 func _debug_progress_after_stage(stage: int) -> String:
-	# Campaign milestone that the selected F10 stage leaves behind.
-	if stage >= StorySequenceScript.Stage.ACT_SIX_FINAL_CARD:
+	# Act VI finale stages were appended to preserve all previous stage indices.
+	# Only the explicit end card completes the campaign; earlier finale checkpoints
+	# re-arm from the Act VI milestone instead of fast-forwarding past the ending.
+	if stage == StorySequenceScript.Stage.ACT_SIX_FINAL_CARD:
 		return "act_six_complete"
+	if stage >= StorySequenceScript.Stage.ACT_SIX_LIMITER:
+		return "act_five_complete"
 	if stage >= StorySequenceScript.Stage.ACT_FIVE_AFTER_BOSS:
 		return "act_five_complete"
 	if stage >= StorySequenceScript.Stage.ACT_FIVE_PATROL:

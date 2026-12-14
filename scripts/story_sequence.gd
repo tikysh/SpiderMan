@@ -1102,7 +1102,16 @@ func start_act_six_part_three() -> void:
 	_act_six_impulse_timer = 0.0
 	_act_six_resonance_charge = 0.0
 	_act_six_boss_player_hp = maxi(_act_six_boss_player_hp, 1)
-	# Preserve the third-form mass from the cliffhanger; do not recreate earlier fights.
+	# A normal handoff keeps the exact third-form controller alive. After an F10
+	# chapter re-arm a new StorySequence has no controller, so reconstruct only
+	# the already-reached third form (never replay phases one or two).
+	if _final_venom_boss == null:
+		_final_venom_boss = FinalVenomBossScript.new()
+		_final_venom_boss.call("reset")
+		_final_venom_boss.call("force_hit_for_test", 150)
+		_final_venom_boss.call("force_hit_for_test", 150)
+		_final_venom_boss.call("force_hit_for_test", 150)
+		_final_venom_boss.call("update", 4.5)
 	_enter_stage(Stage.ACT_SIX_LIMITER)
 
 
