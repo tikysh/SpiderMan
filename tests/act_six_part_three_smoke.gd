@@ -38,15 +38,15 @@ func _run_test() -> void:
 		_fail("The final exchange must lead into the close-up limiter-removal animation.")
 		return
 
-	story._process(2.85)
+	story._process(3.40)
 	if story._stage != story.Stage.ACT_SIX_IMPULSE or story._act_six_boss_player_hp != 1:
 		_fail("Activating the tuned resonator must start the pulse and leave Peter at exactly 1 HP.")
 		return
-	story._process(0.90)
+	story._process(1.50)
 	if not story._act_six_symbiote_destroyed or story._final_venom_boss != null:
 		_fail("The pulse must permanently remove the active Venom controller and mark the remains inert.")
 		return
-	story._process(3.0)
+	story._process(2.40)
 	if story._stage != story.Stage.ACT_SIX_AFTER_SILENCE or not story._dialogue_active:
 		_fail("The flash must resolve into the quiet aftermath, not a game-over screen.")
 		return
@@ -54,7 +54,7 @@ func _run_test() -> void:
 	if story._stage != story.Stage.ACT_SIX_RESPONDERS:
 		_fail("The aftermath must confirm no residual activity, Eddie alive and emergency services en route.")
 		return
-	if not story._dialogue_full_text.contains("передаю всё следователям"):
+	if not str(story._dialogue_lines).contains("передаю всё следователям"):
 		_fail("Norman must hand over the ECHO recording and Oscorp archives to investigators.")
 		return
 	_advance_dialogue(story)
