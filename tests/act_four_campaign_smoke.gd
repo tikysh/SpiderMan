@@ -217,7 +217,8 @@ func _run_test() -> void:
 
 func _advance_dialogue(story) -> void:
 	var guard := 0
-	while story._dialogue_active and guard < 60:
+	var source_stage = story._stage
+	while story._dialogue_active and story._stage == source_stage and guard < 60:
 		story._advance_dialogue()
 		guard += 1
 
