@@ -4221,7 +4221,7 @@ func _draw_act_six_final_chamber() -> void:
 		for side in [-1.0, 1.0]:
 			for i in range(4):
 				var root := Vector2(640.0 + side * (180.0 + float(i) * 35.0), 540.0 - float(i) * 22.0)
-				var wave_x := side * (1.0 - clampf(_stage_timer / 1.45, 0.0, 1.0)) * 300.0
+				var wave_x: float = side * (1.0 - clampf(_stage_timer / 1.45, 0.0, 1.0)) * 300.0
 				draw_polyline(PackedVector2Array([root, root + Vector2(side * 28.0, -36.0), root + Vector2(side * 70.0 + wave_x, -106.0), root + Vector2(side * 116.0 + wave_x, -155.0)]), Color(0.75, 0.95, 1.0, 0.85), 7.0)
 		var flash := 1.0 if _stage_timer < 0.18 else clampf(1.0 - (_stage_timer - 0.18) * 1.7, 0.0, 1.0)
 		if flash > 0.0:
