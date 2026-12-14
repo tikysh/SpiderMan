@@ -38,6 +38,7 @@ func _add_static_box(node_name: String, center: Vector2, dimensions: Vector2) ->
 	body.collision_layer = 1
 	body.collision_mask = 0
 	var collision := CollisionShape2D.new()
+	collision.name = "CollisionShape2D"
 	var rectangle := RectangleShape2D.new()
 	rectangle.size = dimensions
 	collision.shape = rectangle
