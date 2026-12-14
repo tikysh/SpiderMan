@@ -172,7 +172,7 @@ Workflow **`.github/workflows/build-windows.yml`** запускается при
    - `tests/enemy_vault_smoke.tscn` — taxi/dumpster разрешены, урна/коробка исключены;
    - `tests/doc_ock_smoke.tscn` — загрузка босса, HUD, урон и эффект паутины;
    - `tests/boss_flow_smoke.tscn` — подключение босса, героя и HUD;
-   - `tests/story_sequence_smoke.tscn` — основные сцены Oscorp, школы, первого эпизода с Веномом и корректность 58 пунктов F10;
+   - `tests/story_sequence_smoke.tscn` — основные сцены Oscorp, школы, первого эпизода с Веномом и корректность 78 пунктов F10;
    - `tests/symbiote_combat_smoke.tscn` — способности чёрного костюма;
    - `tests/symbiote_patrol_smoke.tscn` — передача управления patrol-секции и пауза/восстановление F10;
    - `tests/web_swing_smoke.tscn` — swing anchors, ограничение троса, инерция и расширение города;
@@ -182,6 +182,8 @@ Workflow **`.github/workflows/build-windows.yml`** запускается при
    - `tests/venom_boss_smoke.tscn` — сопротивление Венома, уязвимость от паутины, переход фазы и безопасное отступление;
    - `tests/act_three_campaign_smoke.tscn` — погоня, связка городского события с портом, игровой бой, debrief и восстановление свободного города;
    - `tests/f10_exit_smoke.tscn` — единый выход из F10-песочницы для обычного, интерактивного и незавершающегося этапа, босс-гейта Венома и смерти героя внутри песочницы;
+   - `tests/act_four_campaign_smoke.tscn` — триггер ECHO, выборки сигнала, стелс K-7, AEGIS-7, второй Веном и песочница F10;
+   - `tests/act_five_campaign_smoke.tscn` — Акт V «Цена геройства»: вибрационные налёты, расследование, первая встреча с Шокером, выбор «люди или погоня», босс на Substation 9 с фазами, эпилог и обе F10-песочницы;
 5. экспортирует Windows Desktop в `build/windows/` и загружает артефакт `SpiderMan-Win64`.
 
 Локальный запуск проверок из корня проекта:
@@ -201,6 +203,12 @@ godot --headless --path . res://tests/random_city_events_smoke.tscn
 godot --headless --path . res://tests/act_two_story_smoke.tscn
 godot --headless --path . res://tests/venom_boss_smoke.tscn
 godot --headless --path . res://tests/act_three_campaign_smoke.tscn
+godot --headless --path . res://tests/venom_bugle_return_smoke.tscn
+godot --headless --path . res://tests/f10_bugle_handoff_smoke.tscn
+godot --headless --path . res://tests/city_return_recovery_smoke.tscn
+godot --headless --path . res://tests/f10_exit_smoke.tscn
+godot --headless --path . res://tests/act_four_campaign_smoke.tscn
+godot --headless --path . res://tests/act_five_campaign_smoke.tscn
 ```
 
 Перед слиянием изменений в `main` необходимо убедиться, что импорт, smoke/regression tests и Windows export завершаются успешно. Тесты должны быть детерминированными, иметь ограниченное время выполнения и возвращать ненулевой exit code при ошибке.

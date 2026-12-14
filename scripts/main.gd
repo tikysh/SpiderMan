@@ -15,6 +15,8 @@ const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
 const VenomBossScene := preload("res://scenes/venom_boss.tscn")
 const VenomHarborBackdropScene := preload("res://scenes/venom_harbor_backdrop.tscn")
 const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.tscn")
+const ShockerBossScene := preload("res://scenes/shocker_boss.tscn")
+const EnergyPlantBackdropScene := preload("res://scenes/energy_plant_backdrop.tscn")
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -103,6 +105,29 @@ var _act_four_active_part := ""
 var _act_four_return_watchdog := 0.0
 var _act_four_frozen_enemies: Array[Node2D] = []
 var _venom_boss_act_four := false
+var _act_five_segment_active := false
+var _act_five_campaign_started := false
+var _act_five_campaign_complete := false
+var _act_five_events_completed := 0
+var _act_five_active_part := ""
+var _act_five_return_watchdog := 0.0
+var _act_five_frozen_enemies: Array[Node2D] = []
+var _shocker_boss_active := false
+var _shocker_boss: CharacterBody2D = null
+var _shocker_boss_hud: Control = null
+var _shocker_boss_bar_fill: ColorRect = null
+var _shocker_boss_title_label: Label = null
+var _shocker_arena_backdrop: Node2D = null
+var _shocker_frozen_enemies: Array[Node2D] = []
+var _shocker_frozen_props: Array[Node2D] = []
+var _shocker_saved_street_art_visible := true
+var _shocker_saved_pizza_sign_visible := true
+var _shocker_saved_taxi_visible := true
+var _shocker_saved_dumpster_visible := true
+var _shocker_saved_taxi_collision_disabled := false
+var _shocker_saved_dumpster_collision_disabled := false
+var _shocker_saved_player_position := Vector2(720.0, 580.0)
+var _shocker_arena_origin_x := 0.0
 var _venom_boss_active := false
 var _venom_boss: CharacterBody2D = null
 var _venom_boss_hud: Control = null
@@ -302,7 +327,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_openworld_debug_panel() -> void:
-	if not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview or _venom_boss_active:
+	if not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active:
 		return
 	# F10 is a sandbox overlay. Preserve every pending campaign beat and the
 	# current city-event/music state; Main's timers are paused while previewing.
@@ -342,6 +367,8 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_three_boss_requested.connect(_on_debug_preview_boss_requested)
 	_street_story.act_four_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_four_boss_requested.connect(_on_debug_preview_boss_requested.bind(true))
+	_street_story.act_five_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
@@ -511,10 +538,10 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 	_world_event_timer = 8.0
 
 
-func _on_debug_preview_boss_requested(act_four_variant: bool = false) -> void:
+func _on_debug_preview_boss_requested(act_four_variant: bool = false, act_five_variant: bool = false) -> void:
 	if not _debug_story_preview:
 		return
-	# F10 boss access is a combat sandbox, not an Act III campaign milestone.
+	# F10 boss access is a combat sandbox, not a campaign milestone.
 	# Preserve the live city state, close the story overlay through the same
 	# universal exit, then build the arena beside the untouched city.
 	_debug_boss_saved_city_events_enabled = _debug_saved_city_events_enabled
@@ -523,8 +550,12 @@ func _on_debug_preview_boss_requested(act_four_variant: bool = false) -> void:
 	_debug_boss_preview = true
 	_debug_boss_arena_started = false
 	_debug_boss_return_watchdog = 0.0
-	_start_venom_boss_encounter(act_four_variant)
-	_debug_boss_arena_started = _venom_boss_active
+	if act_five_variant:
+		_start_shocker_boss_encounter(true)
+		_debug_boss_arena_started = _shocker_boss_active
+	else:
+		_start_venom_boss_encounter(act_four_variant)
+		_debug_boss_arena_started = _venom_boss_active
 
 
 func _on_debug_preview_finished() -> void:
@@ -618,10 +649,10 @@ func _watch_city_controls(delta: float) -> void:
 	if not is_instance_valid(player) or player.is_dead or get_tree().paused:
 		_city_controls_watchdog = 0.0
 		return
-	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _boss_active:
+	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active or _boss_active:
 		_city_controls_watchdog = 0.0
 		return
-	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active:
+	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active:
 		_city_controls_watchdog = 0.0
 		return
 	if is_instance_valid(_street_story):
@@ -690,8 +721,11 @@ func _restore_debug_city_state() -> void:
 
 
 func _return_debug_boss_to_city(boss_preview_active: bool) -> void:
-	# Abort the F10 Venom sandbox: campaign flags are untouched.
+	# Abort the F10 boss sandbox: campaign flags are untouched.
 	if not boss_preview_active:
+		return
+	if _return_debug_shocker_to_city():
+		_debug_boss_arena_started = false
 		return
 	_venom_boss_act_four = false
 	_venom_boss_active = false
@@ -792,6 +826,7 @@ func _process(delta: float) -> void:
 				or bool(_street_story.get("_act_two_finished_emitted"))
 				or bool(_street_story.get("_act_three_finished_emitted"))
 				or bool(_street_story.get("_act_four_finished_emitted"))
+				or bool(_street_story.get("_act_five_finished_emitted"))
 			)
 		if preview_handoff_started:
 			_debug_return_watchdog += delta
@@ -802,7 +837,8 @@ func _process(delta: float) -> void:
 	else:
 		_debug_return_watchdog = 0.0
 	if _debug_boss_preview:
-		if _venom_boss_active and is_instance_valid(_venom_boss):
+		var preview_boss_alive := (_venom_boss_active and is_instance_valid(_venom_boss)) or (_shocker_boss_active and is_instance_valid(_shocker_boss))
+		if preview_boss_alive:
 			_debug_boss_return_watchdog = 0.0
 		else:
 			_debug_boss_return_watchdog += delta
@@ -880,18 +916,32 @@ func _process(delta: float) -> void:
 				_on_act_four_story_finished()
 	else:
 		_act_four_return_watchdog = 0.0
-	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active:
+	if _act_five_segment_active:
+		if is_instance_valid(_street_story):
+			if bool(_street_story.get("_act_five_finished_emitted")) or not _street_story.visible:
+				_act_five_return_watchdog += delta
+				if _act_five_return_watchdog >= 0.45:
+					_on_act_five_story_finished()
+			else:
+				_act_five_return_watchdog = 0.0
+		else:
+			_act_five_return_watchdog += delta
+			if _act_five_return_watchdog >= 1.0:
+				_on_act_five_story_finished()
+	else:
+		_act_five_return_watchdog = 0.0
+	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active and not _shocker_boss_active:
 		_act_two_intro_timer -= delta
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
 			_start_act_two_segment("home")
-	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _venom_boss_active:
+	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _venom_boss_active and not _shocker_boss_active:
 		_pending_city_story_timer = maxf(0.0, _pending_city_story_timer - delta)
 		if _pending_city_story_timer <= 0.0:
 			var queued_part := _pending_city_story_part
 			_pending_city_story_part = ""
 			_start_scheduled_city_story(queued_part)
-	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active:
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active:
 		return
 
 	if _open_world_active and not _first_venom_scene_started and not _debug_story_preview:
@@ -908,6 +958,12 @@ func _process(delta: float) -> void:
 				clampf(venom_center_x, _venom_arena_origin_x + 640.0, _venom_arena_origin_x + 1760.0),
 				360.0
 			)
+		elif _shocker_boss_active and is_instance_valid(_shocker_boss):
+			var shocker_center_x := (player.global_position.x + _shocker_boss.global_position.x) * 0.5
+			target_cam = Vector2(
+				clampf(shocker_center_x, _shocker_arena_origin_x + 640.0, _shocker_arena_origin_x + 1760.0),
+				360.0
+			)
 		else:
 			target_cam = Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
 		camera.global_position = camera.global_position.lerp(target_cam, clampf(8.0 * delta, 0.0, 1.0))
@@ -918,7 +974,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
@@ -1228,7 +1284,7 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
@@ -1288,7 +1344,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -1344,6 +1400,11 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 		if _act_four_events_completed >= 2:
 			_act_four_campaign_started = true
 			_queue_city_story_after_delay("act_four_echo")
+	elif _act_four_campaign_complete and not _act_five_campaign_started and not _act_five_segment_active and not _shocker_boss_active:
+		_act_five_events_completed += 1
+		if _act_five_events_completed >= 2:
+			_act_five_campaign_started = true
+			_queue_city_story_after_delay("act_five_raids")
 	elif not _act_three_started:
 		_act_two_events_completed += 1
 
@@ -1376,6 +1437,8 @@ func _start_scheduled_city_story(part: String) -> void:
 			_start_act_three_segment("harbor_intro")
 		"act_four_echo":
 			_start_act_four_segment("full")
+		"act_five_raids":
+			_start_act_five_segment("full")
 		_:
 			push_warning("Unknown delayed city story part: %s" % part)
 
@@ -1746,6 +1809,328 @@ func _on_act_four_story_finished() -> void:
 		wave_label.text = "АКТ IV  •  ИССЛЕДОВАНИЕ ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
 	SoundFX.set_music_theme("heroic_city")
+
+
+func _start_act_five_segment(part: String = "full") -> void:
+	if _act_five_segment_active or _shocker_boss_active or not is_instance_valid(player):
+		return
+	_act_five_active_part = part
+	_act_five_return_watchdog = 0.0
+	_act_five_segment_active = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_five_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_five_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActFive_%s" % part
+	_street_story.act_five_story_finished.connect(_on_act_five_story_finished)
+	_street_story.act_five_boss_requested.connect(_start_shocker_boss_encounter)
+	hud_layer.add_child(_street_story)
+	_street_story.start_act_five_story(part)
+	SoundFX.set_music_theme("shocker_story")
+
+
+func _restore_act_five_enemies() -> void:
+	for enemy in _act_five_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_five_frozen_enemies.clear()
+
+
+func _on_act_five_story_finished() -> void:
+	if not _act_five_segment_active:
+		return
+	var completed_part := _act_five_active_part
+	if is_instance_valid(_street_story):
+		completed_part = "epilogue" if str(_street_story.get("_act_five_part")) == "epilogue" else completed_part
+		_street_story.queue_free()
+		_street_story = null
+	_act_five_active_part = ""
+	_act_five_return_watchdog = 0.0
+	_restore_act_five_enemies()
+	_act_five_segment_active = false
+	if completed_part == "epilogue":
+		_act_five_campaign_complete = true
+		wave_label.text = "АКТ V  •  ГОРОД СПАСЁН"
+	else:
+		wave_label.text = "АКТ V  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+
+
+func _start_shocker_boss_encounter(debug_preview: bool = false) -> void:
+	if _shocker_boss_active or not is_instance_valid(player):
+		return
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	if not debug_preview:
+		_act_five_segment_active = false
+		_act_five_active_part = ""
+		_act_five_return_watchdog = 0.0
+		_restore_act_five_enemies()
+	_shocker_boss_active = true
+
+	# Save the live city and build a separate world-space substation beside it.
+	_shocker_saved_player_position = player.global_position
+	_shocker_arena_origin_x = clampf(player.global_position.x - 720.0, 0.0, 4600.0)
+	_shocker_saved_street_art_visible = street_art.visible
+	_shocker_saved_pizza_sign_visible = $PizzaSign.visible
+	_shocker_saved_taxi_visible = $TaxiPlatform.visible
+	_shocker_saved_dumpster_visible = $DumpsterPlatform.visible
+	_shocker_saved_taxi_collision_disabled = $TaxiPlatform/TaxiShape.disabled
+	_shocker_saved_dumpster_collision_disabled = $DumpsterPlatform/DumpsterShape.disabled
+	street_art.visible = false
+	$PizzaSign.visible = false
+	$TaxiPlatform.visible = false
+	$DumpsterPlatform.visible = false
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", true)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", true)
+
+	_shocker_frozen_props.clear()
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is Node2D:
+			var city_prop := prop as Node2D
+			_shocker_frozen_props.append(city_prop)
+			city_prop.visible = false
+			city_prop.set_process(false)
+
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_shocker_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_shocker_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(_shocker_saved_player_position.x, 580.0)
+	if player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  J — КОМБО  |  K / ПКМ — ПАУТИНА (КЗ ПЕРЧАТОК)  |  C / SHIFT — РЫВОК"
+
+	var arena_left := _shocker_arena_origin_x + 120.0
+	var arena_right := _shocker_arena_origin_x + 2280.0
+	var direction := 1.0 if player.global_position.x < _shocker_arena_origin_x + 1440.0 else -1.0
+	var boss := ShockerBossScene.instantiate() as CharacterBody2D
+	boss.global_position = Vector2(
+		clampf(player.global_position.x + direction * 520.0, arena_left + 120.0, arena_right - 120.0),
+		580.0
+	)
+	boss.set_arena_bounds(arena_left, arena_right)
+	boss.target_player = player
+	boss.main_scene = self
+	boss.health_changed.connect(_on_shocker_boss_health_changed)
+	boss.defeated.connect(_on_shocker_boss_defeated)
+	_shocker_boss = boss
+	add_child(boss)
+
+	_create_shocker_boss_hud()
+	_on_shocker_boss_health_changed(boss.hp, boss.max_hp)
+	wave_label.text = "АКТ V  •  ПОДСТАНЦИЯ 9"
+	_world_event_timer = 0.0
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	SoundFX.set_music_theme("shocker_battle")
+
+	var intro := ComicPopupScript.new()
+	intro.setup(boss.global_position + Vector2(0.0, -246.0), "SUBSTATION 9  •  SHOCKER", Color(1.0, 0.84, 0.34), true, 1.2)
+	add_child(intro)
+
+	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
+	_shocker_arena_backdrop = EnergyPlantBackdropScene.instantiate() as Node2D
+	_shocker_arena_backdrop.position = Vector2(_shocker_arena_origin_x, 0.0)
+	add_child(_shocker_arena_backdrop)
+
+
+func _create_shocker_boss_hud() -> void:
+	if is_instance_valid(_shocker_boss_hud):
+		_shocker_boss_hud.queue_free()
+	_shocker_boss_hud = Control.new()
+	_shocker_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_shocker_boss_hud.offset_left = -282.0
+	_shocker_boss_hud.offset_top = 72.0
+	_shocker_boss_hud.offset_right = 282.0
+	_shocker_boss_hud.offset_bottom = 148.0
+	_shocker_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_shocker_boss_hud)
+	_shocker_boss_title_label = Label.new()
+	_shocker_boss_title_label.position = Vector2(0.0, 0.0)
+	_shocker_boss_title_label.size = Vector2(564.0, 22.0)
+	_shocker_boss_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shocker_boss_title_label.add_theme_font_size_override("font_size", 18)
+	_shocker_boss_title_label.add_theme_color_override("font_color", Color(0.99, 0.94, 0.86))
+	_shocker_boss_title_label.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.01))
+	_shocker_boss_title_label.add_theme_constant_override("outline_size", 5)
+	_shocker_boss_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shocker_boss_hud.add_child(_shocker_boss_title_label)
+	var back := ColorRect.new()
+	back.position = Vector2(0.0, 27.0)
+	back.size = Vector2(564.0, 22.0)
+	back.color = Color(0.03, 0.024, 0.016, 0.94)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shocker_boss_hud.add_child(back)
+	_shocker_boss_bar_fill = ColorRect.new()
+	_shocker_boss_bar_fill.position = Vector2(4.0, 4.0)
+	_shocker_boss_bar_fill.size = Vector2(556.0, 14.0)
+	_shocker_boss_bar_fill.color = Color(0.95, 0.71, 0.18)
+	_shocker_boss_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_shocker_boss_bar_fill)
+	var boss_hint := Label.new()
+	boss_hint.position = Vector2(0.0, 54.0)
+	boss_hint.size = Vector2(564.0, 18.0)
+	boss_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_hint.text = "ПАУТИНА ЗАМЫКАЕТ ПЕРЧАТКИ  •  УКЛОНЯЙСЯ ОТ КРАСНЫХ МЕТОК  •  ПРЫГАЙ ЧЕРЕЗ ВОЛНУ"
+	boss_hint.add_theme_font_size_override("font_size", 11)
+	boss_hint.add_theme_color_override("font_color", Color(0.92, 0.84, 0.70))
+	boss_hint.add_theme_color_override("font_outline_color", Color(0.01, 0.01, 0.012))
+	boss_hint.add_theme_constant_override("outline_size", 3)
+	boss_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shocker_boss_hud.add_child(boss_hint)
+
+
+func _on_shocker_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_shocker_boss_bar_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_shocker_boss_bar_fill.size.x = 556.0 * ratio
+	if is_instance_valid(_shocker_boss_title_label):
+		_shocker_boss_title_label.text = "SHOCKER  •  %s" % ("ПЕРЕГРУЗКА" if ratio <= 0.5 else "ГЕРМАН ШУЛЬЦ")
+		_shocker_boss_bar_fill.color = Color(0.98, 0.32, 0.16) if ratio <= 0.5 else Color(0.95, 0.71, 0.18)
+
+
+func _on_shocker_boss_defeated(_boss_node: CharacterBody2D) -> void:
+	if not _shocker_boss_active:
+		return
+	_shocker_boss_active = false
+	score += 1500
+	score_label.text = "ОЧКИ: %d" % score
+	if is_instance_valid(_shocker_boss_hud):
+		_shocker_boss_hud.queue_free()
+	_shocker_boss_hud = null
+	_shocker_boss_bar_fill = null
+	_shocker_boss_title_label = null
+	if is_instance_valid(_shocker_arena_backdrop):
+		_shocker_arena_backdrop.visible = false
+		_shocker_arena_backdrop.queue_free()
+	_shocker_arena_backdrop = null
+	street_art.visible = _shocker_saved_street_art_visible
+	$PizzaSign.visible = _shocker_saved_pizza_sign_visible
+	_shocker_boss = null
+	_restore_shocker_frozen_enemies()
+	_restore_shocker_frozen_props()
+	$TaxiPlatform.visible = _shocker_saved_taxi_visible
+	$DumpsterPlatform.visible = _shocker_saved_dumpster_visible
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", _shocker_saved_taxi_collision_disabled)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _shocker_saved_dumpster_collision_disabled)
+	if is_instance_valid(player):
+		player.global_position = _shocker_saved_player_position
+		player.heal(16)
+		player.velocity = Vector2.ZERO
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -170.0), "SHOCKER DEFEATED!  +1500", Color(1.0, 0.86, 0.32), false, 1.1)
+	add_child(popup)
+	if _debug_boss_preview:
+		_debug_boss_preview = false
+		_debug_boss_arena_started = false
+		_debug_boss_return_watchdog = 0.0
+		if is_instance_valid(player) and current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
+		_restore_city_after_debug_preview()
+		_restore_city_hud_after_debug_preview()
+		_restore_debug_city_state()
+		_ensure_playable_city_player()
+		return
+	SoundFX.set_music_theme("shocker_story")
+	_start_act_five_segment("epilogue")
+
+
+func _restore_shocker_frozen_enemies() -> void:
+	for enemy in _shocker_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_shocker_frozen_enemies.clear()
+
+
+func _restore_shocker_frozen_props() -> void:
+	for prop in _shocker_frozen_props:
+		if is_instance_valid(prop) and not prop.is_queued_for_deletion():
+			prop.visible = true
+			prop.set_process(true)
+	_shocker_frozen_props.clear()
+
+
+func _return_debug_shocker_to_city() -> bool:
+	# Abort the F10 Shocker sandbox without touching Act V campaign flags.
+	if not _shocker_boss_active and not is_instance_valid(_shocker_boss) and not is_instance_valid(_shocker_arena_backdrop):
+		return false
+	_shocker_boss_active = false
+	if is_instance_valid(_shocker_boss):
+		_shocker_boss.set_process(false)
+		_shocker_boss.set_physics_process(false)
+		var boss_parent := _shocker_boss.get_parent()
+		if boss_parent != null:
+			boss_parent.remove_child(_shocker_boss)
+		_shocker_boss.queue_free()
+	_shocker_boss = null
+	if is_instance_valid(_shocker_boss_hud):
+		_shocker_boss_hud.visible = false
+		_shocker_boss_hud.queue_free()
+	_shocker_boss_hud = null
+	_shocker_boss_bar_fill = null
+	_shocker_boss_title_label = null
+	if is_instance_valid(_shocker_arena_backdrop):
+		_shocker_arena_backdrop.visible = false
+		var backdrop_parent := _shocker_arena_backdrop.get_parent()
+		if backdrop_parent != null:
+			backdrop_parent.remove_child(_shocker_arena_backdrop)
+		_shocker_arena_backdrop.queue_free()
+	_shocker_arena_backdrop = null
+	_restore_shocker_frozen_enemies()
+	_restore_shocker_frozen_props()
+	if _debug_boss_arena_started:
+		street_art.visible = _shocker_saved_street_art_visible
+		$PizzaSign.visible = _shocker_saved_pizza_sign_visible
+		$TaxiPlatform.visible = _shocker_saved_taxi_visible
+		$DumpsterPlatform.visible = _shocker_saved_dumpster_visible
+		$TaxiPlatform/TaxiShape.set_deferred("disabled", _shocker_saved_taxi_collision_disabled)
+		$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _shocker_saved_dumpster_collision_disabled)
+		if is_instance_valid(player):
+			player.global_position = _shocker_saved_player_position
+			player.velocity = Vector2.ZERO
+			if current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
+	return true
 
 
 func _start_act_two_segment(part: String) -> void:

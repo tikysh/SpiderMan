@@ -9,6 +9,8 @@ signal act_three_story_finished
 signal act_three_boss_requested
 signal act_four_story_finished
 signal act_four_boss_requested
+signal act_five_story_finished
+signal act_five_boss_requested
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -27,7 +29,10 @@ enum Stage {
 	ACT_THREE_HARBOR_INTRO, ACT_THREE_BOSS_GATE, ACT_THREE_AFTER_HARBOR, ACT_THREE_SEGMENT_DONE,
 	ACT_FOUR_BRIEFING, ACT_FOUR_SCAN, ACT_FOUR_EDDIE, ACT_FOUR_FACILITY,
 	ACT_FOUR_STEALTH, ACT_FOUR_AEGIS, ACT_FOUR_ARCHIVE, ACT_FOUR_VENOM_GATE,
-	ACT_FOUR_AFTER_BOSS, ACT_FOUR_CARD
+	ACT_FOUR_AFTER_BOSS, ACT_FOUR_CARD,
+	ACT_FIVE_PATROL, ACT_FIVE_RAIDS, ACT_FIVE_INVESTIGATION, ACT_FIVE_MEETING,
+	ACT_FIVE_MISTAKE, ACT_FIVE_PREPARATION, ACT_FIVE_SHOCKER_GATE,
+	ACT_FIVE_AFTER_BOSS, ACT_FIVE_EPILOGUE, ACT_FIVE_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -103,7 +108,17 @@ const DEBUG_STAGE_LABELS := [
 	"65 · Архив проекта ECHO",
 	"66 · Веном в резонаторной",
 	"67 · После второго столкновения",
-	"68 · Карточка Акта IV"
+	"68 · Карточка Акта IV",
+	"69 · Возвращение / ночной патруль",
+	"70 · Вибрационные нападения",
+	"71 · Расследование / след оружия",
+	"72 · Первая встреча с Шокером",
+	"73 · Ошибка Питера",
+	"74 · Подготовка к финалу",
+	"75 · Подстанция 9 / Шокер",
+	"76 · После схватки с Шокером",
+	"77 · Эпилог / заголовок Bugle",
+	"78 · Карточка Акта V"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -174,7 +189,17 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_FOUR_ARCHIVE,
 	Stage.ACT_FOUR_VENOM_GATE,
 	Stage.ACT_FOUR_AFTER_BOSS,
-	Stage.ACT_FOUR_CARD
+	Stage.ACT_FOUR_CARD,
+	Stage.ACT_FIVE_PATROL,
+	Stage.ACT_FIVE_RAIDS,
+	Stage.ACT_FIVE_INVESTIGATION,
+	Stage.ACT_FIVE_MEETING,
+	Stage.ACT_FIVE_MISTAKE,
+	Stage.ACT_FIVE_PREPARATION,
+	Stage.ACT_FIVE_SHOCKER_GATE,
+	Stage.ACT_FIVE_AFTER_BOSS,
+	Stage.ACT_FIVE_EPILOGUE,
+	Stage.ACT_FIVE_CARD
 ]
 
 const PLAZA_LINES := [
@@ -392,6 +417,83 @@ const ACT_FOUR_AFTER_BOSS_LINES := [
 	{"speaker":"ГАРРИ ОСБОРН","text":"Нет. Но я хочу услышать правду. И на этот раз — без секретов."}
 ]
 
+const ACT_FIVE_PATROL_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"После всего, что случилось в Oscorp, я думал, мы хотя бы месяц не услышим новые вопросы."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Кое-что слышно уже сейчас. В городе орудуют грабители. И шумят они не только сиренами."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"То есть ты снова по ночам?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я всегда на дежурстве. Просто город об этом не знает."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Обещай, что позовёшь меня, если станет слишком тихо."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Если станет слишком тихо — это как раз мой выход."}
+]
+
+const ACT_FIVE_RAIDS_LINES := [
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Обычные грабители. Только шум от них — на весь квартал."},
+	{"speaker":"БАНДИТ","text":"Не лезь, паук! У нас... у нас штука!"},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Слышу. Уши режет."},
+	{"speaker":"БАНДИТ","text":"Он сказал... он сказал, что этого хватит даже на тебя."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Кто сказал?"},
+	{"speaker":"БАНДИТ","text":"Шульц. Герман Шульц. Он собирает перчатки из старых вибраторов."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Шульц... Надо проверить, где он берёт детали."}
+]
+
+const ACT_FIVE_INVESTIGATION_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Три нападения — и все рядом со старыми энергосетями. Это не совпадение."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"На всех трёх местах одинаковая маркировка катушек. Военное виброоборудование, списанное много лет назад."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, кто-то собирает перчатки сам. И ему нужна не только наличка — ему нужны подстанции."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Тогда он появится там, где много энергии."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И я бы предпочёл появиться там раньше него."}
+]
+
+const ACT_FIVE_MEETING_LINES := [
+	{"speaker":"ШОКЕР","text":"Не подходи. Перчатки срабатывают быстрее тебя."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Герман, вернись в спортзал. Ты же не хочешь, чтобы я испортил тебе костюм?"},
+	{"speaker":"ШОКЕР","text":"Слышал? Это не выстрел. Это весь квартал."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Слышал. И знаешь, что странно? Ты не похож на того, кто хочет город взорвать."},
+	{"speaker":"ШОКЕР","text":"Я хочу, чтобы за работу платили. И платят сейчас. Пока."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Он уходит. Но теперь я знаю его почерк."}
+]
+
+const ACT_FIVE_MISTAKE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, полицейская волна: в квартале рухнули строительные леса. Под ними люди."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я был в двух кварталах от него. Ещё секунда — и я бы его достал."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"А потом?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"А потом я услышал крики. И понял, что гнался за человеком, пока другим нужна была помощь."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты успел их вытащить?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Не всех. И Шокер ушёл. Я выбрал не то, что должен был выбрать."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"И что теперь?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Теперь я сначала спасу их. А потом догоню его."}
+]
+
+const ACT_FIVE_PREPARATION_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я нашёл, куда он хочет ударить: старая подстанция на Вест-Сайде. Она держит связь между кварталами."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Если он перегрузит её, город останется без света. И это будет на мне."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"В прошлый раз ты не успел помочь. Ты можешь исправить это сейчас."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Скажи людям в квартале, чтобы уходили. Я выиграю им время."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"И Питер... не дай ему закончить перегрузку."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я не дам."}
+]
+
+const ACT_FIVE_AFTER_BOSS_LINES := [
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Перчатки сгорели. Подстанция стоит."},
+	{"speaker":"ШОКЕР","text":"Ты... знаешь, сколько это стоило..."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Знаю. Но сейчас там, наверху, люди, которых ты собирался оставить без света."},
+	{"speaker":"ШОКЕР","text":"Их проблемы... не моя забота."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Вот в этом и разница между нами."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, подстанция стабильна. На этот раз ты успел."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"На этот раз — да."}
+]
+
+const ACT_FIVE_EPILOGUE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"В новостях пишут: подстанция выдержала, город почти не заметил."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"«Почти» — это уже победа."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Джеймсон уже выпустил заголовок."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Уверен, меня там опять в чём-то обвиняют."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не угадал. «Человек-паук спасает квартал — но кто заплатит за ремонт?»"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Интересно. Впервые что-то похожее на правду."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты изменился, Питер."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Нет. Просто понял: герой — это не тот, кто побеждает. Это тот, кто остаётся рядом, когда страшно."}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
@@ -415,6 +517,27 @@ var _aegis_dodged := false
 var _aegis_feedback := ""
 var _aegis_feedback_timer := 0.0
 var _aegis_hit_flash := 0.0
+var _act_five_part := "full"
+var _act_five_finished_emitted := false
+var _vibe_player_x := 300.0
+var _vibe_dodges := 0
+var _vibe_clock := 0.0
+var _vibe_pulse_timer := 0.0
+var _vibe_feedback := ""
+var _vibe_feedback_timer := 0.0
+var _clue_player_x := 160.0
+var _clue_found := 0
+var _clue_feedback := ""
+var _clue_feedback_timer := 0.0
+var _shock_player_x := 240.0
+var _shock_hits := 0
+var _shock_feedback := ""
+var _shock_feedback_timer := 0.0
+var _shock_push_timer := 0.0
+var _mistake_timer := 0.0
+var _mistake_choice := ""
+var _mistake_hold := 0.0
+var _mistake_feedback := ""
 var _chase_step := 0
 var _chase_step_timer := 0.0
 var _chase_motion := 0.0
@@ -554,6 +677,33 @@ func start_act_four_story(part: String = "full") -> void:
 	else:
 		_act_four_part = "full"
 		_enter_stage(Stage.ACT_FOUR_BRIEFING)
+
+
+func start_act_five_story(part: String = "full") -> void:
+	visible = true
+	_prompt_label.visible = true
+	_act_five_part = part
+	_act_five_finished_emitted = false
+	_vibe_dodges = 0
+	_vibe_clock = 0.0
+	_vibe_pulse_timer = 0.0
+	_vibe_feedback = ""
+	_vibe_feedback_timer = 0.0
+	_clue_found = 0
+	_clue_feedback = ""
+	_clue_feedback_timer = 0.0
+	_shock_hits = 0
+	_shock_feedback = ""
+	_shock_feedback_timer = 0.0
+	_shock_push_timer = 0.0
+	_mistake_choice = ""
+	_mistake_hold = 0.0
+	_mistake_feedback = ""
+	if part == "epilogue":
+		_enter_stage(Stage.ACT_FIVE_AFTER_BOSS)
+	else:
+		_act_five_part = "full"
+		_enter_stage(Stage.ACT_FIVE_PATROL)
 
 
 func open_developer_panel() -> void:
@@ -772,7 +922,7 @@ func _build_debug_panel() -> void:
 	layout.add_child(_debug_current_label)
 
 	var hint := Label.new()
-	hint.text = "Полный список из 68 сцен. Прокручивай вниз: после Daily Bugle идут Акты II, III и IV."
+	hint.text = "Полный список из 78 сцен. Прокручивай вниз: после Daily Bugle идут Акты II, III, IV и V."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.74, 0.79, 0.86))
@@ -889,7 +1039,7 @@ func _mark_input_as_handled() -> void:
 
 
 func _is_returnable_stage() -> bool:
-	return _stage in [Stage.BUGLE_EXIT, Stage.ACT_TWO_CARD, Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE, Stage.ACT_FOUR_CARD]
+	return _stage in [Stage.BUGLE_EXIT, Stage.ACT_TWO_CARD, Stage.ACT_THREE_CARD, Stage.ACT_THREE_SEGMENT_DONE, Stage.ACT_FOUR_CARD, Stage.ACT_FIVE_CARD]
 
 
 func _finish_returnable_story() -> void:
@@ -902,6 +1052,8 @@ func _finish_returnable_story() -> void:
 			_finish_act_three_segment()
 		Stage.ACT_FOUR_CARD:
 			_finish_act_four_segment()
+		Stage.ACT_FIVE_CARD:
+			_finish_act_five_segment()
 
 
 func _toggle_debug_panel() -> void:
@@ -956,6 +1108,14 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_aegis_hp = 5
 	_aegis_phase = 0
 	_aegis_timer = 1.35
+	_act_five_finished_emitted = false
+	_vibe_dodges = 0
+	_vibe_clock = 0.0
+	_vibe_pulse_timer = 0.0
+	_clue_found = 0
+	_shock_hits = 0
+	_mistake_choice = ""
+	_mistake_hold = 0.0
 	_ambush_dodged = false
 	_venom_birth_revealed = false
 	match next_stage:
@@ -971,6 +1131,8 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 			_act_two_part = ""
 	if next_stage in [Stage.ACT_FOUR_BRIEFING, Stage.ACT_FOUR_SCAN, Stage.ACT_FOUR_EDDIE, Stage.ACT_FOUR_FACILITY, Stage.ACT_FOUR_STEALTH, Stage.ACT_FOUR_AEGIS, Stage.ACT_FOUR_ARCHIVE, Stage.ACT_FOUR_VENOM_GATE, Stage.ACT_FOUR_AFTER_BOSS, Stage.ACT_FOUR_CARD]:
 		_act_four_part = "epilogue" if next_stage in [Stage.ACT_FOUR_AFTER_BOSS, Stage.ACT_FOUR_CARD] else "full"
+	if next_stage in [Stage.ACT_FIVE_PATROL, Stage.ACT_FIVE_RAIDS, Stage.ACT_FIVE_INVESTIGATION, Stage.ACT_FIVE_MEETING, Stage.ACT_FIVE_MISTAKE, Stage.ACT_FIVE_PREPARATION, Stage.ACT_FIVE_SHOCKER_GATE, Stage.ACT_FIVE_AFTER_BOSS, Stage.ACT_FIVE_EPILOGUE, Stage.ACT_FIVE_CARD]:
+		_act_five_part = "epilogue" if next_stage in [Stage.ACT_FIVE_AFTER_BOSS, Stage.ACT_FIVE_EPILOGUE, Stage.ACT_FIVE_CARD] else "full"
 	match next_stage:
 		Stage.ACT_THREE_HUNT, Stage.ACT_THREE_AMBUSH, Stage.ACT_THREE_STANDOFF, Stage.ACT_THREE_CARD:
 			_act_three_part = "hunt"
@@ -1144,6 +1306,18 @@ func _process(delta: float) -> void:
 				_update_title_typewriter(delta)
 				if _is_story_confirm_just_pressed():
 					_finish_act_four_segment()
+			Stage.ACT_FIVE_RAIDS:
+				_process_vibe_raids(delta)
+			Stage.ACT_FIVE_INVESTIGATION:
+				_process_clue_search(delta)
+			Stage.ACT_FIVE_MEETING:
+				_process_shocker_meeting(delta)
+			Stage.ACT_FIVE_MISTAKE:
+				_process_mistake_choice(delta)
+			Stage.ACT_FIVE_CARD:
+				_update_title_typewriter(delta)
+				if _is_story_confirm_just_pressed():
+					_finish_act_five_segment()
 	queue_redraw()
 
 
@@ -1269,6 +1443,127 @@ func _finish_act_four_segment() -> void:
 	_dialogue_label.visible_characters = _dialogue_full_text.length()
 	_hide_finished_story()
 	act_four_story_finished.emit()
+
+
+func _finish_act_five_segment() -> void:
+	if _act_five_finished_emitted:
+		return
+	_act_five_finished_emitted = true
+	_dialogue_label.visible_characters = _dialogue_full_text.length()
+	_hide_finished_story()
+	act_five_story_finished.emit()
+
+
+func _process_vibe_raids(delta: float) -> void:
+	_vibe_feedback_timer = maxf(0.0, _vibe_feedback_timer - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	_vibe_player_x = clampf(_vibe_player_x + direction * 235.0 * delta, 120.0, 1120.0)
+	if _vibe_pulse_timer > 0.0:
+		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("move_down"):
+			_vibe_pulse_timer = 0.0
+			_vibe_clock = 0.0
+			_vibe_dodges += 1
+			_vibe_feedback = "ИМПУЛЬС ПРОЙДЕН  •  %d / 3" % _vibe_dodges
+			_vibe_feedback_timer = 0.9
+			_play_story_sfx("wind_rush", 0.03, -9.0)
+			if _vibe_dodges >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_begin_dialogue(Stage.ACT_FIVE_RAIDS, ACT_FIVE_RAIDS_LINES, Stage.ACT_FIVE_INVESTIGATION)
+		else:
+			_vibe_pulse_timer -= delta
+			if _vibe_pulse_timer <= 0.0:
+				_vibe_pulse_timer = 0.0
+				_vibe_clock = 0.0
+				_vibe_feedback = "ИМПУЛЬС ЗАДЕЛ — ПРЫГАЙ ВОВРЕМЯ!"
+				_vibe_feedback_timer = 1.0
+				_vibe_player_x = maxf(120.0, _vibe_player_x - 70.0)
+				_play_story_sfx("pulse_hit", 0.04, -10.0)
+	else:
+		_vibe_clock += delta
+		if _vibe_clock >= 1.25:
+			_vibe_clock = 0.0
+			_vibe_pulse_timer = 0.75
+			_play_story_sfx("vibration_shot", 0.03, -8.0)
+	queue_redraw()
+
+
+func _process_clue_search(delta: float) -> void:
+	_clue_feedback_timer = maxf(0.0, _clue_feedback_timer - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	_clue_player_x = clampf(_clue_player_x + direction * 255.0 * delta, 120.0, 1140.0)
+	if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm"):
+		var spots := [280.0, 640.0, 1000.0]
+		var target_x: float = spots[_clue_found]
+		if absf(_clue_player_x - target_x) <= 115.0:
+			_clue_found += 1
+			_clue_feedback = "УЛИКА %d / 3" % _clue_found
+			_clue_feedback_timer = 1.0
+			_play_story_sfx("web_snap", 0.03, -6.0)
+			_play_story_sfx("soft_transition", 0.03, -12.0)
+			if _clue_found >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_begin_dialogue(Stage.ACT_FIVE_INVESTIGATION, ACT_FIVE_INVESTIGATION_LINES, Stage.ACT_FIVE_MEETING)
+		else:
+			_clue_feedback = "ПОДОЙДИ К СЛЕДУ ВИБРАЦИИ"
+			_clue_feedback_timer = 1.1
+			_play_story_sfx("security_alert", 0.04, -15.0)
+	queue_redraw()
+
+
+func _process_shocker_meeting(delta: float) -> void:
+	_shock_feedback_timer = maxf(0.0, _shock_feedback_timer - delta)
+	_shock_push_timer = maxf(0.0, _shock_push_timer - delta)
+	var direction := Input.get_axis("move_left", "move_right")
+	_shock_player_x = clampf(_shock_player_x + direction * 285.0 * delta, 110.0, 1150.0)
+	if _shock_push_timer <= 0.0 and absf(_shock_player_x - 940.0) <= 165.0:
+		_shock_push_timer = 1.6
+		_shock_player_x = maxf(110.0, _shock_player_x - 150.0)
+		_shock_feedback = "ВИБРАЦИОННЫЙ ТОЛЧОК — БЕЙ ПАУТИНОЙ"
+		_shock_feedback_timer = 1.15
+		_play_story_sfx("gauntlet_hit", 0.04, -8.0)
+	if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm"):
+		if absf(_shock_player_x - 940.0) <= 210.0:
+			_shock_hits += 1
+			_shock_feedback = "ПОПАДАНИЕ %d / 3" % _shock_hits
+			_shock_feedback_timer = 0.95
+			_play_story_sfx("web_snap", 0.03, -5.0)
+			if _shock_hits >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_play_story_sfx("vibration_shot", 0.02, -6.0)
+				_begin_dialogue(Stage.ACT_FIVE_MEETING, ACT_FIVE_MEETING_LINES, Stage.ACT_FIVE_MISTAKE)
+		else:
+			_shock_feedback = "СЛИШКОМ ДАЛЕКО — ПОДОЙДИ БЛИЖЕ"
+			_shock_feedback_timer = 0.95
+			_play_story_sfx("security_alert", 0.04, -16.0)
+	queue_redraw()
+
+
+func _process_mistake_choice(delta: float) -> void:
+	_mistake_timer = maxf(0.0, _mistake_timer - delta)
+	if _mistake_choice.is_empty():
+		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("move_down"):
+			_mistake_choice = "help"
+			_mistake_feedback = "ТЫ БРОСИЛСЯ К ЛЮДЯМ — ШОКЕР УШЁЛ"
+			_play_story_sfx("soft_transition", 0.03, -8.0)
+		elif Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack"):
+			_mistake_choice = "chase"
+			_mistake_feedback = "ТЫ ПРОДОЛЖИЛ ПОГОНЮ..."
+			_play_story_sfx("wind_rush", 0.03, -8.0)
+		elif _mistake_timer <= 0.0:
+			_mistake_choice = "chase"
+			_mistake_feedback = "ТЫ НЕ УСПЕЛ РЕШИТЬ..."
+	if not _mistake_choice.is_empty():
+		_mistake_hold += delta
+		if _mistake_hold >= 1.4:
+			_mistake_choice = ""
+			_mistake_hold = 0.0
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
+			_begin_dialogue(Stage.ACT_FIVE_MISTAKE, ACT_FIVE_MISTAKE_LINES, Stage.ACT_FIVE_PREPARATION)
+	queue_redraw()
 
 
 func _process_echo_scan() -> void:
@@ -1796,6 +2091,86 @@ func _enter_stage(next_stage: Stage) -> void:
 			_return_city_button.visible = true
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+		Stage.ACT_FIVE_PATROL:
+			_set_story_ambience("city")
+			_play_story_sfx("soft_transition", 0.03, -12.0)
+			_begin_dialogue(Stage.ACT_FIVE_PATROL, ACT_FIVE_PATROL_LINES, Stage.ACT_FIVE_RAIDS)
+		Stage.ACT_FIVE_RAIDS:
+			_vibe_player_x = 300.0
+			_vibe_dodges = 0
+			_vibe_clock = 0.0
+			_vibe_pulse_timer = 0.0
+			_vibe_feedback = ""
+			_vibe_feedback_timer = 0.0
+			_set_story_ambience("city")
+			_mission_label.visible = true
+			_mission_label.text = "УЛИЦЫ  |  УКЛОНИСЬ ОТ ТРЁХ ВИБРАЦИОННЫХ ИМПУЛЬСОВ"
+			_stealth_hint_label.text = "A / D — СМЕНИТЬ ПОЗИЦИЮ    SPACE — УКЛОНИТЬСЯ ОТ ИМПУЛЬСА"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FIVE_INVESTIGATION:
+			_clue_player_x = 160.0
+			_clue_found = 0
+			_clue_feedback = ""
+			_clue_feedback_timer = 0.0
+			_set_story_ambience("city")
+			_mission_label.visible = true
+			_mission_label.text = "РАССЛЕДОВАНИЕ  |  НАЙДИ ТРИ СЛЕДА ВИБРАЦИОННОГО ОРУЖИЯ"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    K / ПКМ — ОСМОТРЕТЬ СЛЕД"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FIVE_MEETING:
+			_shock_player_x = 240.0
+			_shock_hits = 0
+			_shock_feedback = ""
+			_shock_feedback_timer = 0.0
+			_shock_push_timer = 1.25
+			_set_story_ambience("city")
+			_play_story_sfx("charge_up", 0.02, -6.0)
+			_mission_label.visible = true
+			_mission_label.text = "ПЕРВАЯ ВСТРЕЧА  |  ПРОБЕЙ ЗАЩИТУ ШОКЕРА ТРИ РАЗА"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    K / ПКМ / J — БИТЬ ПО ПЕРЧАТКАМ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FIVE_MISTAKE:
+			_mistake_timer = 4.0
+			_mistake_choice = ""
+			_mistake_hold = 0.0
+			_mistake_feedback = ""
+			_set_story_ambience("city")
+			_play_story_sfx("security_alert", 0.02, -6.0)
+			_mission_label.visible = true
+			_mission_label.text = "КВАРТАЛ  |  ЛЮДИ ПОД ЗАВАЛОМ — ШОКЕР УХОДИТ"
+			_stealth_hint_label.text = "SPACE — БРОСИТЬСЯ К ЛЮДЯМ    K / ЛКМ — ПРОДОЛЖИТЬ ПОГОНЮ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_FIVE_PREPARATION:
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_FIVE_PREPARATION, ACT_FIVE_PREPARATION_LINES, Stage.ACT_FIVE_SHOCKER_GATE)
+		Stage.ACT_FIVE_SHOCKER_GATE:
+			_set_story_ambience("none")
+			_mission_label.visible = true
+			_mission_label.text = "ПОДСТАНЦИЯ 9  |  ШОКЕР ПЕРЕГРУЖАЕТ СЕТЬ"
+			act_five_boss_requested.emit()
+		Stage.ACT_FIVE_AFTER_BOSS:
+			_set_story_ambience("none")
+			_play_story_sfx("soft_transition", 0.02, -10.0)
+			_begin_dialogue(Stage.ACT_FIVE_AFTER_BOSS, ACT_FIVE_AFTER_BOSS_LINES, Stage.ACT_FIVE_EPILOGUE)
+		Stage.ACT_FIVE_EPILOGUE:
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_FIVE_EPILOGUE, ACT_FIVE_EPILOGUE_LINES, Stage.ACT_FIVE_CARD)
+		Stage.ACT_FIVE_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ"
+			_dialogue_full_text = "Шокер побеждён, подстанция устояла. Питер понял: настоящая победа — не только победить врага, но и защитить тех, кто рядом."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_prompt_label.text = "ENTER / J / SPACE / ЛКМ — ВЕРНУТЬСЯ В ГОРОД"
+			_return_city_button.visible = true
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -1870,6 +2245,8 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ III  •  ОХОТА"
 		Stage.ACT_FOUR_BRIEFING, Stage.ACT_FOUR_SCAN, Stage.ACT_FOUR_EDDIE, Stage.ACT_FOUR_FACILITY, Stage.ACT_FOUR_STEALTH, Stage.ACT_FOUR_AEGIS, Stage.ACT_FOUR_ARCHIVE, Stage.ACT_FOUR_VENOM_GATE, Stage.ACT_FOUR_AFTER_BOSS, Stage.ACT_FOUR_CARD:
 			_chapter_label.text = "АКТ IV  •  ЭХО"
+		Stage.ACT_FIVE_PATROL, Stage.ACT_FIVE_RAIDS, Stage.ACT_FIVE_INVESTIGATION, Stage.ACT_FIVE_MEETING, Stage.ACT_FIVE_MISTAKE, Stage.ACT_FIVE_PREPARATION, Stage.ACT_FIVE_SHOCKER_GATE, Stage.ACT_FIVE_AFTER_BOSS, Stage.ACT_FIVE_EPILOGUE, Stage.ACT_FIVE_CARD:
+			_chapter_label.text = "АКТ V  •  ЦЕНА ГЕРОЙСТВА"
 
 
 func _process_stealth(delta: float) -> void:
@@ -2092,6 +2469,26 @@ func _draw() -> void:
 			_draw_act_four_after_boss()
 		Stage.ACT_FOUR_CARD:
 			_draw_act_four_card()
+		Stage.ACT_FIVE_PATROL:
+			_draw_act_five_patrol()
+		Stage.ACT_FIVE_RAIDS:
+			_draw_act_five_raids()
+		Stage.ACT_FIVE_INVESTIGATION:
+			_draw_act_five_investigation()
+		Stage.ACT_FIVE_MEETING:
+			_draw_act_five_meeting()
+		Stage.ACT_FIVE_MISTAKE:
+			_draw_act_five_mistake()
+		Stage.ACT_FIVE_PREPARATION:
+			_draw_act_five_preparation()
+		Stage.ACT_FIVE_SHOCKER_GATE:
+			_draw_act_five_gate()
+		Stage.ACT_FIVE_AFTER_BOSS:
+			_draw_act_five_after_boss()
+		Stage.ACT_FIVE_EPILOGUE:
+			_draw_act_five_epilogue()
+		Stage.ACT_FIVE_CARD:
+			_draw_act_five_card()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -4500,3 +4897,238 @@ func _draw_act_four_card() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(96.0, 338.0), "АКТ IV", HORIZONTAL_ALIGNMENT_LEFT, 510.0, 90, Color(0.89, 0.94, 0.98))
 	draw_string(ThemeDB.fallback_font, Vector2(110.0, 410.0), "ЭХО", HORIZONTAL_ALIGNMENT_LEFT, 440.0, 60, Color(0.23, 0.82, 0.94))
 	draw_string(ThemeDB.fallback_font, Vector2(116.0, 466.0), "ЧТО БЫЛО ДО СИМБИОТА?", HORIZONTAL_ALIGNMENT_LEFT, 520.0, 19, Color(0.74, 0.83, 0.91))
+
+
+func _draw_act_five_frame(caption: String) -> void:
+	# Comic panel frame and halftone shared by every Act V beat as a transition cue.
+	_draw_halftone(Rect2(30.0, 548.0, 1220.0, 140.0), Color(0.98, 0.86, 0.55, 0.05), 15.0, 1.0)
+	draw_rect(Rect2(22.0, 52.0, 1236.0, 640.0), Color(0.98, 0.86, 0.55, 0.20), false, 3.0)
+	draw_line(Vector2(22.0, 52.0), Vector2(136.0, 52.0), Color(1.0, 0.82, 0.4, 0.85), 5.0)
+	draw_line(Vector2(1144.0, 692.0), Vector2(1258.0, 692.0), Color(1.0, 0.82, 0.4, 0.85), 5.0)
+	if not caption.is_empty():
+		draw_rect(Rect2(878.0, 62.0, 372.0, 30.0), Color(0.02, 0.03, 0.05, 0.86))
+		draw_string(ThemeDB.fallback_font, Vector2(890.0, 83.0), caption, HORIZONTAL_ALIGNMENT_RIGHT, 350.0, 14, Color(0.96, 0.88, 0.66))
+
+
+func _draw_act_five_city_night(warm: float = 0.0) -> void:
+	var top := Color(0.05, 0.07, 0.16).lerp(Color(0.16, 0.18, 0.36), warm)
+	var bottom := Color(0.16, 0.12, 0.24).lerp(Color(0.72, 0.42, 0.30), warm)
+	_draw_city_backdrop(top, bottom)
+
+
+func _draw_shocker_person(position: Vector2, scale: float = 1.0, charging: bool = false, fallen: bool = false) -> void:
+	# Compact story version of Herman Schultz: same look as the boss, own proportions.
+	var ink := Color(0.004, 0.006, 0.012)
+	var suit := Color(0.93, 0.76, 0.14)
+	var suit_dark := Color(0.60, 0.43, 0.05)
+	var padding := Color(0.30, 0.20, 0.07)
+	var copper := Color(0.74, 0.43, 0.16)
+	var arc := Color(0.52, 0.94, 1.0)
+	draw_set_transform(position + (Vector2(0.0, 30.0) if fallen else Vector2.ZERO), -1.15 if fallen else 0.0, Vector2(scale, scale))
+	_draw_limb(Vector2(-14.0, -58.0), Vector2(-19.0, -30.0), padding, ink, 20.0)
+	_draw_limb(Vector2(-19.0, -30.0), Vector2(-21.0, -5.0), padding, ink, 17.0)
+	_draw_limb(Vector2(14.0, -58.0), Vector2(19.0, -30.0), padding, ink, 20.0)
+	_draw_limb(Vector2(19.0, -30.0), Vector2(21.0, -5.0), padding, ink, 17.0)
+	draw_polygon(PackedVector2Array([Vector2(-34.0, -2.0), Vector2(-8.0, -3.0), Vector2(-6.0, 4.0), Vector2(-36.0, 5.0)]), PackedColorArray([padding]))
+	draw_polygon(PackedVector2Array([Vector2(8.0, -3.0), Vector2(34.0, -2.0), Vector2(36.0, 5.0), Vector2(6.0, 4.0)]), PackedColorArray([padding]))
+	draw_rect(Rect2(-25.0, -67.0, 50.0, 11.0), Color(0.16, 0.11, 0.05))
+	draw_rect(Rect2(-25.0, -67.0, 50.0, 11.0), ink, false, 3.0)
+	var torso := PackedVector2Array([Vector2(-24.0, -104.0), Vector2(24.0, -104.0), Vector2(29.0, -80.0), Vector2(25.0, -64.0), Vector2(-25.0, -64.0), Vector2(-29.0, -80.0)])
+	draw_polygon(torso, PackedColorArray([suit]))
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[0]]), ink, 4.0)
+	for quilt in range(4):
+		var qy := -98.0 + float(quilt) * 10.0
+		draw_line(Vector2(-22.0, qy), Vector2(22.0, qy + 6.0), Color(0.62, 0.45, 0.05, 0.7), 2.0)
+		draw_line(Vector2(22.0, qy), Vector2(-22.0, qy + 6.0), Color(0.62, 0.45, 0.05, 0.55), 2.0)
+	for side in [-1.0, 1.0]:
+		draw_circle(Vector2(side * 30.0, -98.0), 14.0, suit_dark)
+		draw_circle(Vector2(side * 30.0, -98.0), 11.5, suit)
+		draw_arc(Vector2(side * 30.0, -98.0), 14.0, 0.0, TAU, 24, ink, 3.0)
+		_draw_limb(Vector2(side * 31.0, -94.0), Vector2(side * 43.0, -78.0), suit, ink, 15.0)
+		_draw_limb(Vector2(side * 43.0, -78.0), Vector2(side * 47.0, -66.0), suit, ink, 14.0)
+	for side in [-1.0, 1.0]:
+		var gx: float = float(side) * 48.0
+		draw_rect(Rect2(gx - 15.0, -70.0, 30.0, 32.0), copper)
+		draw_rect(Rect2(gx - 15.0, -70.0, 30.0, 32.0), ink, false, 3.4)
+		for coil in range(3):
+			draw_line(Vector2(gx - 15.0, -65.0 + float(coil) * 9.0), Vector2(gx + 15.0, -65.0 + float(coil) * 9.0), Color(0.36, 0.20, 0.07), 3.0)
+		draw_circle(Vector2(gx, -38.0), 9.0, Color(0.06, 0.07, 0.09))
+		if charging and not fallen:
+			draw_circle(Vector2(gx, -38.0), 15.0 + sin(_clock * 12.0) * 3.0, Color(arc.r, arc.g, arc.b, 0.35))
+			draw_arc(Vector2(gx, -38.0), 22.0, 0.0, TAU, 22, Color(0.84, 0.99, 1.0, 0.6), 3.0)
+	_draw_oval(Vector2(0.0, -119.0), 15.0, 17.0, suit, ink, 3.4)
+	draw_rect(Rect2(-14.0, -126.0, 28.0, 11.0), Color(0.07, 0.05, 0.04))
+	draw_rect(Rect2(-11.0, -123.0, 9.0, 5.0), Color(0.88, 0.98, 1.0))
+	draw_rect(Rect2(2.0, -123.0, 9.0, 5.0), Color(0.88, 0.98, 1.0))
+	draw_rect(Rect2(-9.0, -110.0, 18.0, 8.0), padding)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_act_five_patrol() -> void:
+	_draw_act_five_city_night(0.15)
+	_draw_spider_person(Vector2(470.0, 578.0), 1.0, false, false, false, false)
+	_draw_harry(Vector2(770.0, 578.0), 1.0)
+	draw_rect(Rect2(392.0, 104.0, 496.0, 58.0), Color(0.012, 0.026, 0.050, 0.84))
+	draw_rect(Rect2(392.0, 104.0, 496.0, 58.0), Color(0.94, 0.72, 0.26, 0.58), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(416.0, 140.0), "NEW YORK  /  НОЧНОЙ ПАТРУЛЬ", HORIZONTAL_ALIGNMENT_LEFT, 450.0, 20, Color(0.96, 0.88, 0.66))
+	_draw_act_five_frame("АКТ V  •  ВОЗВРАЩЕНИЕ")
+
+
+func _draw_act_five_raids() -> void:
+	_draw_act_five_city_night(0.1)
+	for side in [0.0, 1.0]:
+		var gx: float = 1000.0 + float(side) * 82.0
+		draw_line(Vector2(gx - 14.0, 700.0), Vector2(gx - 8.0, 604.0), Color(0.10, 0.12, 0.16), 20.0)
+		draw_line(Vector2(gx + 14.0, 700.0), Vector2(gx + 8.0, 604.0), Color(0.10, 0.12, 0.16), 20.0)
+		draw_circle(Vector2(gx, 580.0), 22.0, Color(0.12, 0.14, 0.19))
+		draw_circle(Vector2(gx, 566.0), 14.0, Color(0.16, 0.18, 0.24))
+		draw_rect(Rect2(gx - 18.0, 618.0, 36.0, 12.0), Color(0.74, 0.43, 0.16))
+		draw_circle(Vector2(gx - 22.0, 624.0), 8.0, Color(0.5, 0.94, 1.0, 0.28 + 0.2 * sin(_clock * 9.0 + side)))
+	_draw_spider_person(Vector2(_vibe_player_x, 578.0), 1.0, false, false, false, false)
+	if _vibe_pulse_timer > 0.0:
+		var travel := 1.0 - clampf(_vibe_pulse_timer / 0.75, 0.0, 1.0)
+		var bx := lerpf(1000.0, _vibe_player_x, travel)
+		draw_line(Vector2(bx + 60.0, 560.0), Vector2(bx, 560.0), Color(0.5, 0.94, 1.0, 0.5), 8.0)
+		draw_circle(Vector2(bx, 560.0), 20.0, Color(0.5, 0.94, 1.0, 0.32))
+		draw_arc(Vector2(bx, 560.0), 32.0 + sin(_clock * 30.0) * 4.0, 0.0, TAU, 28, Color(0.86, 0.99, 1.0, 0.9), 4.0)
+		draw_arc(Vector2(_vibe_player_x, 578.0), 52.0, 0.0, TAU, 30, Color(1.0, 0.34, 0.24, 0.5), 3.0)
+	for i in range(3):
+		draw_circle(Vector2(1130.0 - float(i) * 34.0, 150.0), 10.0, Color(0.5, 0.94, 1.0, 0.85) if i < _vibe_dodges else Color(0.24, 0.36, 0.42, 0.9))
+	if _vibe_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(330.0, 186.0), _vibe_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 18, Color(0.94, 0.97, 1.0))
+	_draw_act_five_frame("АКТ V  •  ВИБРАЦИОННЫЕ НАЛЁТЫ")
+
+
+func _draw_act_five_investigation() -> void:
+	_draw_act_five_city_night(0.08)
+	var spots := [280.0, 640.0, 1000.0]
+	for i in range(3):
+		var x: float = spots[i]
+		var found := i < _clue_found
+		var col := Color(0.32, 0.92, 1.0) if found else Color(1.0, 0.72, 0.24)
+		draw_rect(Rect2(x - 26.0, 548.0, 52.0, 32.0), Color(col.r, col.g, col.b, 0.18))
+		draw_arc(Vector2(x, 564.0), 22.0 + (0.0 if found else sin(_clock * 5.0 + float(i)) * 3.0), 0.0, TAU, 26, Color(col.r, col.g, col.b, 0.85), 3.0)
+		draw_line(Vector2(x, 520.0), Vector2(x, 548.0), Color(col.r, col.g, col.b, 0.65), 3.0)
+		if found:
+			draw_line(Vector2(x - 8.0, 564.0), Vector2(x - 1.0, 570.0), Color(0.9, 1.0, 1.0), 4.0)
+			draw_line(Vector2(x - 1.0, 570.0), Vector2(x + 10.0, 556.0), Color(0.9, 1.0, 1.0), 4.0)
+	_draw_spider_person(Vector2(_clue_player_x, 578.0), 1.0, false, false, false, false)
+	if _clue_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(330.0, 186.0), _clue_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 18, Color(0.94, 0.97, 1.0))
+	_draw_act_five_frame("АКТ V  •  РАССЛЕДОВАНИЕ")
+
+
+func _draw_act_five_meeting() -> void:
+	_draw_act_five_city_night(0.05)
+	_draw_shocker_person(Vector2(940.0, 578.0), 1.0, true, false)
+	_draw_spider_person(Vector2(_shock_player_x, 578.0), 1.0, false, false, false, false)
+	for i in range(3):
+		draw_circle(Vector2(1200.0 - float(i) * 34.0, 150.0), 10.0, Color(1.0, 0.86, 0.32, 0.9) if i < _shock_hits else Color(0.32, 0.30, 0.20, 0.9))
+	if _shock_feedback_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(300.0, 190.0), _shock_feedback, HORIZONTAL_ALIGNMENT_CENTER, 680.0, 18, Color(0.96, 0.93, 0.86))
+	_draw_act_five_frame("АКТ V  •  ПЕРВАЯ ВСТРЕЧА")
+
+
+func _draw_act_five_mistake() -> void:
+	_draw_act_five_city_night(0.05)
+	for beam in range(4):
+		var bx := 90.0 + float(beam) * 92.0
+		draw_line(Vector2(bx, 576.0), Vector2(bx + 54.0 + float(beam) * 12.0, 486.0), Color(0.34, 0.26, 0.18), 9.0)
+		draw_line(Vector2(bx + 10.0, 486.0), Vector2(bx + 70.0, 570.0), Color(0.26, 0.20, 0.14), 7.0)
+	draw_rect(Rect2(60.0, 560.0, 420.0, 26.0), Color(0.14, 0.12, 0.10))
+	draw_circle(Vector2(250.0, 552.0), 66.0, Color(1.0, 0.28, 0.18, 0.10 + 0.06 * sin(_clock * 6.0)))
+	for person in range(3):
+		var px := 150.0 + float(person) * 96.0
+		draw_circle(Vector2(px, 548.0), 11.0, Color(0.82, 0.76, 0.70))
+		draw_line(Vector2(px, 558.0), Vector2(px, 578.0), Color(0.60, 0.56, 0.52), 7.0)
+	_draw_shocker_person(Vector2(1080.0, 578.0), 0.86, false, false)
+	draw_line(Vector2(1080.0, 500.0), Vector2(1210.0, 520.0), Color(0.5, 0.94, 1.0, 0.22), 6.0)
+	var time_ratio := clampf(_mistake_timer / 4.0, 0.0, 1.0)
+	draw_rect(Rect2(440.0, 176.0, 400.0, 16.0), Color(0.04, 0.05, 0.07, 0.9))
+	draw_rect(Rect2(444.0, 180.0, 392.0 * time_ratio, 8.0), Color(1.0, 0.34, 0.22) if time_ratio > 0.35 else Color(0.36, 0.92, 1.0))
+	draw_rect(Rect2(440.0, 176.0, 400.0, 16.0), Color(0.62, 0.72, 0.84, 0.6), false, 2.0)
+	if _mistake_choice.is_empty():
+		draw_string(ThemeDB.fallback_font, Vector2(380.0, 152.0), "ВЫБОР: ЛЮДИ ИЛИ ПОГОНЯ?", HORIZONTAL_ALIGNMENT_CENTER, 520.0, 20, Color(0.97, 0.94, 0.86))
+	else:
+		draw_string(ThemeDB.fallback_font, Vector2(330.0, 152.0), _mistake_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 20, Color(0.97, 0.94, 0.86))
+	_draw_act_five_frame("АКТ V  •  ОШИБКА")
+
+
+func _draw_act_five_preparation() -> void:
+	_draw_act_three_hunt_backdrop()
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.006, 0.010, 0.026, 0.30))
+	_draw_spider_person(Vector2(360.0, 578.0), 1.0, false, false, false, false)
+	_draw_harry(Vector2(660.0, 578.0), 1.0)
+	draw_rect(Rect2(300.0, 120.0, 500.0, 66.0), Color(0.012, 0.024, 0.048, 0.88))
+	draw_rect(Rect2(300.0, 120.0, 500.0, 66.0), Color(0.98, 0.72, 0.24, 0.62), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(324.0, 162.0), "ЦЕЛЬ: ПОДСТАНЦИЯ 9  /  ВЕСТ-САЙД", HORIZONTAL_ALIGNMENT_LEFT, 460.0, 19, Color(0.96, 0.88, 0.66))
+	for i in range(7):
+		var px := 250.0 + float(i) * 130.0
+		draw_line(Vector2(px, 300.0), Vector2(px + 20.0, 330.0), Color(0.5, 0.94, 1.0, 0.35 + 0.25 * sin(_clock * 3.0 + float(i))), 3.0)
+	_draw_act_five_frame("АКТ V  •  ПОДГОТОВКА")
+
+
+func _draw_act_five_gate() -> void:
+	_draw_city_backdrop(Color(0.03, 0.04, 0.10), Color(0.20, 0.12, 0.20))
+	for tower in range(5):
+		var tx := 180.0 + float(tower) * 240.0
+		draw_line(Vector2(tx, 200.0), Vector2(tx - 40.0, 578.0), Color(0.16, 0.18, 0.24), 6.0)
+		draw_line(Vector2(tx, 200.0), Vector2(tx + 40.0, 578.0), Color(0.16, 0.18, 0.24), 6.0)
+		draw_line(Vector2(tx - 40.0, 330.0), Vector2(tx + 40.0, 330.0), Color(0.20, 0.22, 0.28), 4.0)
+		for arc in range(2):
+			var phase := fposmod(_clock * 2.2 + float(tower) * 0.7 + float(arc) * 0.4, 3.0)
+			if phase < 0.4:
+				draw_polyline(PackedVector2Array([Vector2(tx - 30.0, 240.0), Vector2(tx - 6.0, 262.0), Vector2(tx + 8.0, 246.0), Vector2(tx + 30.0, 272.0)]), Color(0.82, 0.99, 1.0, 0.8 * (1.0 - phase / 0.4)), 3.0)
+	_draw_shocker_person(Vector2(860.0, 578.0), 1.0, true, false)
+	_draw_spider_person(Vector2(420.0, 578.0), 1.0, false, false, false, false)
+	draw_rect(Rect2(390.0, 104.0, 500.0, 54.0), Color(0.06, 0.03, 0.02, 0.9))
+	draw_rect(Rect2(390.0, 104.0, 500.0, 54.0), Color(1.0, 0.30, 0.20, 0.7), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(414.0, 139.0), "SUBSTATION 9  /  OVERLOAD", HORIZONTAL_ALIGNMENT_LEFT, 460.0, 20, Color(1.0, 0.74, 0.56))
+	_draw_act_five_frame("АКТ V  •  ФИНАЛЬНАЯ БИТВА")
+
+
+func _draw_act_five_after_boss() -> void:
+	_draw_city_backdrop(Color(0.02, 0.03, 0.07), Color(0.14, 0.10, 0.16))
+	for tower in range(5):
+		var tx := 180.0 + float(tower) * 240.0
+		draw_line(Vector2(tx, 200.0), Vector2(tx - 40.0, 578.0), Color(0.12, 0.14, 0.19), 6.0)
+		draw_line(Vector2(tx, 200.0), Vector2(tx + 40.0, 578.0), Color(0.12, 0.14, 0.19), 6.0)
+	_draw_shocker_person(Vector2(820.0, 578.0), 1.0, false, true)
+	_draw_spider_person(Vector2(440.0, 578.0), 1.0, false, false, false, false)
+	for spark in range(6):
+		var sx := 800.0 + sin(_clock * 7.0 + float(spark) * 1.3) * 46.0
+		var sy := 540.0 + cos(_clock * 5.0 + float(spark) * 0.9) * 16.0
+		draw_line(Vector2(820.0, 560.0), Vector2(sx, sy), Color(0.82, 0.99, 1.0, 0.5), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(330.0, 160.0), "ПОДСТАНЦИЯ 9  /  СЕТЬ СТАБИЛЬНА", HORIZONTAL_ALIGNMENT_CENTER, 620.0, 20, Color(0.82, 0.96, 1.0))
+	_draw_act_five_frame("АКТ V  •  ПОСЛЕДСТВИЯ")
+
+
+func _draw_act_five_epilogue() -> void:
+	_draw_act_five_city_night(0.85)
+	_draw_spider_person(Vector2(420.0, 578.0), 1.0, false, false, false, false)
+	_draw_harry(Vector2(700.0, 578.0), 1.0)
+	# Daily Bugle front page.
+	draw_rect(Rect2(860.0, 150.0, 330.0, 300.0), Color(0.90, 0.88, 0.80))
+	draw_rect(Rect2(860.0, 150.0, 330.0, 300.0), Color(0.08, 0.07, 0.06), false, 4.0)
+	draw_rect(Rect2(872.0, 162.0, 306.0, 34.0), Color(0.72, 0.12, 0.12))
+	draw_string(ThemeDB.fallback_font, Vector2(886.0, 187.0), "DAILY BUGLE", HORIZONTAL_ALIGNMENT_LEFT, 280.0, 22, Color(0.98, 0.95, 0.88))
+	draw_string(ThemeDB.fallback_font, Vector2(880.0, 240.0), "ЧЕЛОВЕК-ПАУК", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 21, Color(0.10, 0.09, 0.08))
+	draw_string(ThemeDB.fallback_font, Vector2(880.0, 268.0), "СПАСАЕТ КВАРТАЛ —", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 21, Color(0.10, 0.09, 0.08))
+	draw_string(ThemeDB.fallback_font, Vector2(880.0, 296.0), "НО КТО ЗАПЛАТИТ", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 21, Color(0.10, 0.09, 0.08))
+	draw_string(ThemeDB.fallback_font, Vector2(880.0, 324.0), "ЗА РЕМОНТ?", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 21, Color(0.10, 0.09, 0.08))
+	for line in range(5):
+		draw_line(Vector2(880.0, 352.0 + float(line) * 16.0), Vector2(1170.0 - float(line % 2) * 40.0, 352.0 + float(line) * 16.0), Color(0.22, 0.20, 0.18, 0.6), 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(96.0, 676.0), "«ПОЧТИ НЕ ЗАМЕТИЛИ» — ЭТО ТОЖЕ ПОБЕДА.", HORIZONTAL_ALIGNMENT_LEFT, 620.0, 19, Color(0.98, 0.92, 0.78))
+	_draw_act_five_frame("АКТ V  •  ЭПИЛОГ")
+
+
+func _draw_act_five_card() -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.006, 0.008, 0.018))
+	_draw_act_five_city_night(0.35)
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.004, 0.008, 0.020, 0.62))
+	_draw_halftone(Rect2(165.0, 86.0, 950.0, 570.0), Color(0.98, 0.86, 0.55, 0.06), 16.0, 1.0)
+	_draw_shocker_person(Vector2(1000.0, 600.0), 1.25, false, true)
+	draw_rect(Rect2(0.0, 0.0, 720.0, 720.0), Color(0.004, 0.006, 0.016, 0.72))
+	draw_string(ThemeDB.fallback_font, Vector2(96.0, 338.0), "АКТ V", HORIZONTAL_ALIGNMENT_LEFT, 510.0, 90, Color(0.92, 0.94, 0.97))
+	draw_string(ThemeDB.fallback_font, Vector2(110.0, 410.0), "ЦЕНА ГЕРОЙСТВА", HORIZONTAL_ALIGNMENT_LEFT, 560.0, 52, Color(0.98, 0.76, 0.28))
+	draw_string(ThemeDB.fallback_font, Vector2(116.0, 466.0), "ЧТО ЗНАЧИТ БЫТЬ ГЕРОЕМ?", HORIZONTAL_ALIGNMENT_LEFT, 560.0, 19, Color(0.76, 0.82, 0.90))
