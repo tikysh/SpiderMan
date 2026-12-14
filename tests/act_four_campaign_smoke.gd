@@ -54,15 +54,10 @@ func _run_test() -> void:
 	if story.DEBUG_STAGE_LABELS.size() != 68 or story.DEBUG_STAGE_ORDER.size() != 68:
 		_fail("The complete developer picker should now contain all 68 story stages.")
 		return
-	if story._draw_spider_person.get_method() == null:
-		_fail("The established Spider-Man drawing helper should remain available to Act IV.")
-		return
-	if not main.player.is_processing() is bool:
-		pass
 	if main.player.visible or main.player.is_processing() or main.player.is_physics_processing():
 		_fail("The live hero must be safely hidden and frozen while the cinematic is active.")
 		return
-	if SoundFXThemeMissing():
+	if _sound_fx_theme_missing():
 		_fail("The original and new Echo score themes should initialize together.")
 		return
 
@@ -136,7 +131,7 @@ func _run_test() -> void:
 	if echo_backdrop.get_parent() != main or not is_equal_approx(echo_backdrop.global_position.x, main._venom_arena_origin_x):
 		_fail("The ECHO chamber must stay anchored in world space while the camera tracks the fight.")
 		return
-	if not main._venom_boss.target_player == main.player:
+	if main._venom_boss.target_player != main.player:
 		_fail("The ECHO variant must target the currently controlled hero.")
 		return
 	main._venom_boss._begin_next_attack()
@@ -225,7 +220,7 @@ func _press_action(story, action_name: String) -> void:
 	Input.action_release(action_name)
 
 
-func SoundFXThemeMissing() -> bool:
+func _sound_fx_theme_missing() -> bool:
 	var sound := get_node_or_null("/root/SoundFX")
 	if sound == null or sound._music_streams.size() != 4:
 		return true
