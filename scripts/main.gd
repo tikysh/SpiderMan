@@ -533,7 +533,7 @@ func _on_debug_preview_finished() -> void:
 
 
 func exit_developer_preview(_reason: String = "") -> bool:
-	# ONE universal exit for the F10 sandbox, valid for all 58 stages:
+	# ONE universal exit for the F10 sandbox, valid for all 68 stages:
 	# ordinary, interactive, never-ending, lost-signal and the Venom boss gate.
 	# The city below is never reloaded and no campaign flag is advanced.
 	# Idempotent: completion signal + F10 + watchdog may all call it safely.
