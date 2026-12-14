@@ -14,6 +14,8 @@ signal act_five_boss_requested
 signal act_five_choice_recorded(choice: String)
 signal vibro_emitter_collected
 signal act_six_story_finished
+signal act_six_part_two_started
+signal act_six_part_two_finished
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -37,13 +39,16 @@ enum Stage {
 	ACT_FIVE_MISTAKE, ACT_FIVE_PREPARATION, ACT_FIVE_SHOCKER_GATE,
 	ACT_FIVE_AFTER_BOSS, ACT_FIVE_EPILOGUE, ACT_FIVE_CARD,
 	ACT_SIX_ROOFTOP, ACT_SIX_TRAVEL, ACT_SIX_ARCHIVE, ACT_SIX_NORMAN,
-	ACT_SIX_ECHO, ACT_SIX_CALIBRATION_INTRO, ACT_SIX_CALIBRATION, ACT_SIX_READY
+	ACT_SIX_ECHO, ACT_SIX_CALIBRATION_INTRO, ACT_SIX_CALIBRATION, ACT_SIX_READY,
+	ACT_SIX_RESPONSE, ACT_SIX_VENOM_ENTRY, ACT_SIX_CHASE, ACT_SIX_BOSS_INTRO,
+	ACT_SIX_BOSS_FIGHT, ACT_SIX_NIGHTMARE, ACT_SIX_TRAPPED, ACT_SIX_PART_TWO_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
 const STAGE_TANK_BREAK := Stage.TANK_BREAK
 const STAGE_ACT_ONE := Stage.ACT_ONE
 const VIEW_SIZE := Vector2(1280.0, 720.0)
+const FinalVenomBossScript := preload("res://scripts/final_venom_boss.gd")
 const INK := Color(0.002, 0.006, 0.016)
 const DEBUG_STAGE_LABELS := [
 	"01 · Площадь Oscorp",
@@ -131,7 +136,15 @@ const DEBUG_STAGE_LABELS := [
 	"83 · Расшифровка ECHO",
 	"84 · Частота / подготовка резонатора",
 	"85 · Частота / калибровка оборудования",
-	"86 · Частота зафиксирована / контрольная точка"
+	"86 · Частота зафиксирована / контрольная точка",
+	"87 · Отклик / безопасный импульс",
+	"88 · Веном / вторжение в архив",
+	"89 · Нижний уровень / погоня",
+	"90 · Нижний зал / встреча с Веномом",
+	"91 · Финальный Веном / первая фаза",
+	"92 · Финальный Веном / вторая фаза",
+	"93 · Кошмар / трансформация",
+	"94 · Кошмар / Питер окружён"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -220,7 +233,15 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_SIX_ECHO,
 	Stage.ACT_SIX_CALIBRATION_INTRO,
 	Stage.ACT_SIX_CALIBRATION,
-	Stage.ACT_SIX_READY
+	Stage.ACT_SIX_READY,
+	Stage.ACT_SIX_RESPONSE,
+	Stage.ACT_SIX_VENOM_ENTRY,
+	Stage.ACT_SIX_CHASE,
+	Stage.ACT_SIX_BOSS_INTRO,
+	Stage.ACT_SIX_BOSS_FIGHT,
+	Stage.ACT_SIX_NIGHTMARE,
+	Stage.ACT_SIX_TRAPPED,
+	Stage.ACT_SIX_PART_TWO_CARD
 ]
 
 const PLAZA_LINES := [
@@ -675,6 +696,42 @@ const ACT_SIX_CALIBRATION_RESULT_LINES := [
 	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда пока не будем проверять. Сначала убедимся, что оборудование не развалится от обычного теста."}
 ]
 
+
+const ACT_SIX_RESPONSE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Что это было?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он услышал импульс."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Это невозможно..."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Гарри, уходи от терминала!"}
+]
+const ACT_SIX_VENOM_ENTRY_LINES := [
+	{"speaker":"ВЕНОМ","text":"Ты опять пытаешься отнять у нас всё, Питер."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди, послушай. Мы можем закончить это."},
+	{"speaker":"ВЕНОМ","text":"Ты уже решил за нас!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Эдди!"},
+	{"speaker":"ВЕНОМ","text":"Хватит!"}
+]
+const ACT_SIX_CHASE_RADIO_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, ты где?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Веду его вниз! Не выходите из архивной зоны!"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Там старый резонансный зал! Он разрушен!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда ему будет где разгуляться."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, не пытайся справиться с ним один!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я не собираюсь. Просто держи устройство на связи."}
+]
+const ACT_SIX_BOSS_INTRO_LINES := [
+	{"speaker":"ВЕНОМ","text":"Ты снова пришёл за мной."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я пришёл закончить это."},
+	{"speaker":"ВЕНОМ","text":"Ты не понимаешь, что делаешь!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я знаю достаточно."}
+]
+const ACT_SIX_TRAPPED_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Чёрт..."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер! Что происходит?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он заполнил весь зал!"},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, отходи!"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Некуда!"}
+]
+
 var _stage: Stage = Stage.PLAZA
 var _dialogue_lines: Array = []
 var _dialogue_index := 0
@@ -752,6 +809,39 @@ var _act_six_calibration_feedback := ""
 var _act_six_calibration_feedback_timer := 0.0
 var _act_six_calibration_pulse := 0.0
 var _act_six_finished_emitted := false
+var _act_six_part_two_mode := false
+var _act_six_part_two_finished_emitted := false
+var _act_six_chase_x := 170.0
+var _act_six_chase_health := 100
+var _act_six_chase_jump_timer := 0.0
+var _act_six_chase_dash_timer := 0.0
+var _act_six_chase_event_timer := 1.2
+var _act_six_chase_event_warning := 0.0
+var _act_six_chase_event_index := 0
+var _act_six_chase_event_resolved := false
+var _act_six_chase_barriers_closed := 0
+var _act_six_chase_feedback := ""
+var _act_six_chase_feedback_timer := 0.0
+var _act_six_boss_player_x := 250.0
+var _act_six_boss_player_y := 560.0
+var _act_six_boss_player_vx := 0.0
+var _act_six_boss_player_jump_timer := 0.0
+var _act_six_boss_player_dodge_timer := 0.0
+var _act_six_boss_player_invulnerability := 0.0
+var _act_six_boss_player_hp := 160
+var _act_six_boss_player_facing := 1
+var _act_six_boss_attack_timer := 0.0
+var _act_six_boss_web_timer := 0.0
+var _act_six_boss_hit_timer := 0.0
+var _act_six_boss_feedback := ""
+var _act_six_boss_feedback_timer := 0.0
+var _act_six_boss_phase := 1
+var _act_six_boss_health := 900
+var _act_six_nightmare_timer := 0.0
+var _act_six_nightmare_wave_timer := 0.0
+var _act_six_nightmare_waves := 0
+var _act_six_player_trapped := false
+var _final_venom_boss: RefCounted = null
 var _chase_step := 0
 var _chase_step_timer := 0.0
 var _chase_motion := 0.0
@@ -907,7 +997,21 @@ func start_act_six_story(choice: String = "chase", emitter_collected: bool = fal
 	_act_six_calibration_step = 0
 	_act_six_calibration_pulse = 0.0
 	_act_six_finished_emitted = false
+	_act_six_part_two_mode = false
+	_act_six_part_two_finished_emitted = false
 	_enter_stage(Stage.ACT_SIX_ROOFTOP)
+
+
+func start_act_six_part_two(choice: String = "chase", emitter_collected: bool = true) -> void:
+	visible = true
+	_prompt_label.visible = true
+	_act_six_choice = "help" if choice == "help" else "chase"
+	_act_six_emitter_collected = emitter_collected
+	_act_six_part_two_mode = true
+	_act_six_part_two_finished_emitted = false
+	_act_six_player_trapped = false
+	_final_venom_boss = null
+	_enter_stage(Stage.ACT_SIX_RESPONSE)
 
 
 func start_act_five_story(part: String = "full") -> void:
