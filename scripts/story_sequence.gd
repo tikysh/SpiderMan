@@ -1681,9 +1681,19 @@ func _process(delta: float) -> void:
 				_process_act_six_calibration(delta)
 			Stage.ACT_SIX_READY:
 				_update_title_typewriter(delta)
-				if _is_story_confirm_just_pressed() and not _act_six_finished_emitted:
-					_act_six_finished_emitted = true
-					act_six_story_finished.emit()
+				if _is_story_confirm_just_pressed() and not _act_six_part_two_mode:
+					_begin_act_six_part_two()
+			Stage.ACT_SIX_CHASE:
+				_process_act_six_chase(delta)
+			Stage.ACT_SIX_BOSS_FIGHT:
+				_process_act_six_boss_fight(delta)
+			Stage.ACT_SIX_NIGHTMARE:
+				_process_act_six_nightmare(delta)
+			Stage.ACT_SIX_PART_TWO_CARD:
+				_update_title_typewriter(delta)
+				if _is_story_confirm_just_pressed() and not _act_six_part_two_finished_emitted:
+					_act_six_part_two_finished_emitted = true
+					act_six_part_two_finished.emit()
 	queue_redraw()
 
 
@@ -3090,6 +3100,95 @@ func _enter_stage(next_stage: Stage) -> void:
 			_prompt_label.text = "КОНТРОЛЬНАЯ ТОЧКА  •  ПРОДОЛЖЕНИЕ В СЛЕДУЮЩЕМ ЭТАПЕ"
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+		Stage.ACT_SIX_RESPONSE:
+			_set_story_ambience("lab")
+			_act_six_calibration_pulse = 0.0
+			_play_story_sfx("resonance", 0.035, -4.0)
+			_begin_dialogue(Stage.ACT_SIX_RESPONSE, ACT_SIX_RESPONSE_LINES, Stage.ACT_SIX_VENOM_ENTRY)
+		Stage.ACT_SIX_VENOM_ENTRY:
+			_set_story_ambience("lab")
+			_play_story_sfx("metal_crash", 0.045, -2.0)
+			_play_story_sfx("venom_roar", 0.035, -2.0)
+			_begin_dialogue(Stage.ACT_SIX_VENOM_ENTRY, ACT_SIX_VENOM_ENTRY_LINES, Stage.ACT_SIX_CHASE)
+		Stage.ACT_SIX_CHASE:
+			_set_story_ambience("lab")
+			_act_six_chase_x = 170.0
+			_act_six_chase_health = 100
+			_act_six_chase_jump_timer = 0.0
+			_act_six_chase_dash_timer = 0.0
+			_act_six_chase_event_timer = 1.15
+			_act_six_chase_event_warning = 0.0
+			_act_six_chase_event_index = 0
+			_act_six_chase_event_resolved = false
+			_act_six_chase_barriers_closed = 0
+			_act_six_chase_feedback = ""
+			_act_six_chase_feedback_timer = 0.0
+			_mission_label.visible = true
+			_mission_label.text = "НИЖНИЙ УРОВЕНЬ  |  УВЕДИ ВЕНОМА ОТ АРХИВОВ"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПРЫЖОК    L / SHIFT — РЫВОК    K — ЗАКРЫТЬ ПРОХОД ПАУТИНОЙ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_SIX_BOSS_INTRO:
+			_set_story_ambience("none")
+			_play_story_sfx("venom_roar", 0.035, -1.0)
+			_begin_dialogue(Stage.ACT_SIX_BOSS_INTRO, ACT_SIX_BOSS_INTRO_LINES, Stage.ACT_SIX_BOSS_FIGHT)
+		Stage.ACT_SIX_BOSS_FIGHT:
+			_set_story_ambience("lab")
+			_act_six_boss_player_x = 245.0
+			_act_six_boss_player_y = 560.0
+			_act_six_boss_player_vx = 0.0
+			_act_six_boss_player_jump_timer = 0.0
+			_act_six_boss_player_dodge_timer = 0.0
+			_act_six_boss_player_invulnerability = 0.0
+			_act_six_boss_player_hp = 160
+			_act_six_boss_player_facing = 1
+			_act_six_boss_attack_timer = 0.0
+			_act_six_boss_web_timer = 0.0
+			_act_six_boss_hit_timer = 0.0
+			_act_six_boss_feedback = ""
+			_act_six_boss_feedback_timer = 0.0
+			_act_six_boss_phase = 1
+			_act_six_boss_health = 900
+			_final_venom_boss = FinalVenomBossScript.new()
+			_final_venom_boss.call("reset")
+			_final_venom_boss.connect("health_changed", Callable(self, "_on_final_venom_health_changed"))
+			_final_venom_boss.connect("phase_changed", Callable(self, "_on_final_venom_phase_changed"))
+			_final_venom_boss.connect("transformation_finished", Callable(self, "_on_final_venom_transformation_finished"))
+			_final_venom_boss.connect("player_hit", Callable(self, "_on_final_venom_player_hit"))
+			_mission_label.visible = true
+			_mission_label.text = "ПОСЛЕДНИЙ БОЙ  |  ВЫБИРАЙ МОМЕНТ ДЛЯ КОНТРАТАКИ"
+			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПРЫЖОК    L / SHIFT — УКЛОНЕНИЕ    K — ПАУТИНА    J — УДАР"
+			_stealth_hint_label.visible = true
+			_play_story_sfx("venom_roar", 0.035, -3.0)
+		Stage.ACT_SIX_NIGHTMARE:
+			_set_story_ambience("lab")
+			_act_six_nightmare_timer = 0.0
+			_act_six_nightmare_wave_timer = 0.8
+			_act_six_nightmare_waves = 0
+			_act_six_boss_player_x = 620.0
+			_act_six_boss_player_y = 560.0
+			_act_six_boss_player_vx = 0.0
+			_act_six_boss_player_hp = maxi(_act_six_boss_player_hp, 45)
+			_act_six_player_trapped = false
+			_mission_label.visible = true
+			_mission_label.text = "КОШМАР  |  ЩУПАЛЬЦА ЗАПОЛНЯЮТ ЗАЛ — ДЕРЖИСЬ"
+			_stealth_hint_label.text = "A / D — ПОСЛЕДНИЕ ПОПЫТКИ УЙТИ    L / SHIFT — УКЛОНЕНИЕ"
+			_stealth_hint_label.visible = true
+		Stage.ACT_SIX_TRAPPED:
+			_set_story_ambience("none")
+			_play_story_sfx("metal_crash", 0.04, -4.0)
+			_begin_dialogue(Stage.ACT_SIX_TRAPPED, ACT_SIX_TRAPPED_LINES, Stage.ACT_SIX_PART_TWO_CARD)
+		Stage.ACT_SIX_PART_TWO_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "АКТ VI  •  НИЖНИЙ РЕЗОНАНСНЫЙ ЗАЛ"
+			_dialogue_full_text = "Веном перестал быть обычным противником. Симбиотическая масса охватила почти весь зал, а Питер оказался в ловушке. Гарри всё ещё на связи."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.text = "КОНЕЦ ЧАСТИ 2  •  ENTER — В ГОРОД"
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -3424,6 +3523,16 @@ func _draw() -> void:
 			_draw_act_six_calibration()
 		Stage.ACT_SIX_READY:
 			_draw_act_six_ready()
+		Stage.ACT_SIX_RESPONSE:
+			_draw_act_six_response()
+		Stage.ACT_SIX_VENOM_ENTRY:
+			_draw_act_six_venom_entry()
+		Stage.ACT_SIX_CHASE:
+			_draw_act_six_chase()
+		Stage.ACT_SIX_BOSS_INTRO, Stage.ACT_SIX_BOSS_FIGHT:
+			_draw_act_six_boss_fight()
+		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_PART_TWO_CARD:
+			_draw_act_six_nightmare()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
