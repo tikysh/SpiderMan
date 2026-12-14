@@ -336,6 +336,32 @@ func _run_test() -> void:
 	if main._act_five_choice != "help" or not main._vibro_emitter_collected:
 		_fail("F10 must preserve the Act V branch choice and the collected vibro-emitter.")
 		return
+
+	# Re-enter Act VI at part two, then open F10 over the actual live continuation.
+	main._act_six_resume_part_two = true
+	main._act_six_intro_pending = true
+	main._act_six_intro_timer = 0.01
+	main._process(0.02)
+	await get_tree().process_frame
+	if not main._act_six_segment_active or not main._street_story._act_six_part_two_mode or main._street_story._stage != main._street_story.Stage.ACT_SIX_RESPONSE:
+		_fail("The re-armed Act VI campaign must resume at part two after F10, not restart on the rooftop.")
+		return
+	main._open_openworld_debug_panel()
+	if main._debug_paused_kind != "act_six":
+		_fail("F10 must recognize the active Act VI part-two campaign owner.")
+		return
+	preview = main._street_story
+	preview._debug_stage_picker.select(preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SIX_BOSS_FIGHT))
+	preview._on_debug_jump_pressed()
+	await get_tree().process_frame
+	if not main._debug_story_preview:
+		_fail("The F10 catalogue must allow an isolated final Venom preview.")
+		return
+	main._input(f10_exit)
+	await get_tree().process_frame
+	if main._act_six_segment_active or not main._act_six_resume_part_two or not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or main._city_events._enabled:
+		_fail("F10 must return to the same city and re-arm Act VI part two without losing the live campaign state.")
+		return
 	main.queue_free()
 	await get_tree().process_frame
 	print("ACT V CAMPAIGN TEST PASSED: branch choice, webbed emitter pickup, Shocker encounter, Act VI handoff and F10 live-city recovery.")

@@ -781,6 +781,7 @@ func _cancel_paused_campaign_content() -> void:
 	var kind := _debug_paused_kind
 	_debug_paused_kind = ""
 	var paused_story := _debug_paused_story
+	var paused_act_six_part_two := _debug_paused_kind == "act_six" and (bool(paused_story.get("_act_six_part_two_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_two")
 	_debug_paused_story = null
 	if is_instance_valid(paused_story):
 		paused_story.visible = false
@@ -818,7 +819,7 @@ func _cancel_paused_campaign_content() -> void:
 		"act_six":
 			# F10 destroys the isolated preview node, but the live campaign resumes at
 			# the exact Act VI part that was active when the overlay was opened.
-			_act_six_resume_part_two = bool(paused_story.get("_act_six_part_two_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_two"
+			_act_six_resume_part_two = paused_act_six_part_two
 			_act_six_segment_active = false
 			_act_six_active_part = ""
 			_act_six_return_watchdog = 0.0

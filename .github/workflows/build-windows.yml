@@ -2,7 +2,7 @@ name: Build Windows EXE
 
 on:
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part ]
   workflow_dispatch:
 
 jobs:
@@ -91,6 +91,9 @@ jobs:
 
       - name: Test Act VI First Story Part
         run: timeout 60s godot --headless --path . res://tests/act_six_part_one_smoke.tscn
+
+      - name: Test Act VI Second Story Part
+        run: timeout 60s godot --headless --path . res://tests/act_six_part_two_smoke.tscn
 
       - name: Test F10 Overlay Over Live Campaign
         run: timeout 60s godot --headless --path . res://tests/f10_campaign_overlay_smoke.tscn

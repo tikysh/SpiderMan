@@ -13,7 +13,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	story.start_act_six_story("chase", true)
 
-	if story.DEBUG_STAGE_LABELS.size() != 86 or story.DEBUG_STAGE_ORDER.size() != 86:
+	if story.DEBUG_STAGE_LABELS.size() != 94 or story.DEBUG_STAGE_ORDER.size() != 94:
 		_fail("F10 must expose 78 original stages and append 8 Act VI stages.")
 		return
 	if story.DEBUG_STAGE_ORDER[77] != story.Stage.ACT_FIVE_CARD or story.DEBUG_STAGE_ORDER[78] != story.Stage.ACT_SIX_ROOFTOP:
@@ -87,8 +87,8 @@ func _run_test() -> void:
 		_fail("The calibration checkpoint must confirm that the safety limiter remains installed.")
 		return
 	_press_action(story, "confirm")
-	if not story._act_six_finished_emitted:
-		_fail("Confirming the frequency-locked checkpoint must emit the Act VI part-one handoff.")
+	if story._stage != story.Stage.ACT_SIX_RESPONSE or not story._act_six_part_two_mode or not story._dialogue_active:
+		_fail("Confirming the frequency-locked checkpoint must continue directly into the new Act VI response scene.")
 		return
 
 	story.queue_free()

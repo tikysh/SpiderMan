@@ -3472,6 +3472,34 @@ func _draw_k7_backdrop(archive_powered: bool = false) -> void:
 		var cable_y := 410.0 + float(j) * 17.0
 		draw_line(Vector2(0.0, cable_y), Vector2(1280.0, cable_y + 10.0 * sin(_clock * 0.7 + float(j))), Color(0.012, 0.018, 0.025), 8.0)
 		draw_line(Vector2(0.0, cable_y - 1.0), Vector2(1280.0, cable_y + 8.0), Color(0.24, 0.32, 0.36, 0.52), 2.0)
+	# Overhead trusses, fractured bracing and cold utility lamps add depth to the archive.
+	for i in range(7):
+		var brace_x := 72.0 + float(i) * 190.0
+		var brace_y := 74.0 + float((i * 29) % 46)
+		draw_line(Vector2(brace_x - 76.0, brace_y), Vector2(brace_x + 78.0, brace_y + 66.0), Color(0.003, 0.008, 0.014), 15.0)
+		draw_line(Vector2(brace_x - 76.0, brace_y - 1.0), Vector2(brace_x + 78.0, brace_y + 65.0), Color(0.21, 0.30, 0.35, 0.62), 3.0)
+		draw_line(Vector2(brace_x + 80.0, brace_y), Vector2(brace_x - 72.0, brace_y + 68.0), Color(0.003, 0.008, 0.014), 13.0)
+		draw_line(Vector2(brace_x + 80.0, brace_y - 1.0), Vector2(brace_x - 72.0, brace_y + 67.0), Color(0.16, 0.25, 0.30, 0.58), 2.5)
+	for i in range(9):
+		var lamp_x := 74.0 + float(i) * 145.0
+		var flicker := 0.38 + 0.16 * sin(_clock * (2.4 + float(i % 3)) + float(i))
+		draw_rect(Rect2(lamp_x, 86.0, 76.0, 8.0), Color(0.003, 0.008, 0.014))
+		draw_rect(Rect2(lamp_x + 6.0, 87.0, 64.0, 4.0), Color(0.38, 0.68, 0.72, flicker))
+		draw_rect(Rect2(lamp_x - 12.0, 96.0, 100.0, 26.0), Color(0.24, 0.55, 0.63, 0.045 + flicker * 0.035))
+	# Broken consoles and snapped cable runs sit at different depths.
+	for i in range(6):
+		var console_x := 104.0 + float(i) * 214.0
+		var console_y := 540.0 + float(i % 2) * 22.0
+		draw_polygon(PackedVector2Array([Vector2(console_x, console_y), Vector2(console_x + 54.0, console_y - 18.0), Vector2(console_x + 94.0, console_y - 7.0), Vector2(console_x + 82.0, console_y + 24.0), Vector2(console_x + 18.0, console_y + 28.0)]), PackedColorArray([Color(0.024, 0.042, 0.052)]))
+		draw_line(Vector2(console_x + 8.0, console_y + 1.0), Vector2(console_x + 68.0, console_y + 10.0), Color(0.31, 0.42, 0.45, 0.54), 2.0)
+		for led in range(3):
+			draw_circle(Vector2(console_x + 18.0 + float(led) * 14.0, console_y + 12.0), 2.0, Color(0.68, 0.16, 0.11, 0.62) if led == 0 else Color(0.28, 0.44, 0.47, 0.45))
+	for i in range(8):
+		var cable_x := fposmod(float(i) * 181.0 + _clock * (5.0 + float(i % 3)), 1460.0) - 90.0
+		var sag := 24.0 + float(i % 3) * 13.0
+		var line := PackedVector2Array([Vector2(cable_x, 354.0), Vector2(cable_x + 32.0, 354.0 + sag), Vector2(cable_x + 90.0, 360.0 + sag), Vector2(cable_x + 148.0, 346.0)])
+		draw_polyline(line, Color(0.003, 0.008, 0.014), 7.0)
+		draw_polyline(line, Color(0.24, 0.34, 0.38, 0.48), 1.8)
 	# The three Act IV acoustic sockets remain deactivated and visibly severed.
 	for socket_x in [210.0, 640.0, 1070.0]:
 		draw_circle(Vector2(socket_x, 296.0), 27.0, Color(0.012, 0.025, 0.035))

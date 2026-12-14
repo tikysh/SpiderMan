@@ -51,8 +51,8 @@ func _run_test() -> void:
 	if not is_instance_valid(story) or not main._act_four_segment_active or story._stage != story.Stage.ACT_FOUR_BRIEFING:
 		_fail("The ECHO briefing should begin as a live Act IV campaign segment.")
 		return
-	if story.DEBUG_STAGE_LABELS.size() != 86 or story.DEBUG_STAGE_ORDER.size() != 86:
-		_fail("The complete developer picker should now contain all 86 story stages.")
+	if story.DEBUG_STAGE_LABELS.size() != 94 or story.DEBUG_STAGE_ORDER.size() != 94:
+		_fail("The complete developer picker should now contain all 94 story stages.")
 		return
 	if main.player.visible or main.player.is_processing() or main.player.is_physics_processing():
 		_fail("The live hero must be safely hidden and frozen while the cinematic is active.")
@@ -185,8 +185,8 @@ func _run_test() -> void:
 	var saved_complete: bool = main._act_four_campaign_complete
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 86:
-		_fail("The live-city F10 panel should expose all 86 stages after Act IV.")
+	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 94:
+		_fail("The live-city F10 panel should expose all 94 stages after Act IV.")
 		return
 	preview._debug_stage_picker.select(preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_FOUR_VENOM_GATE))
 	preview._on_debug_jump_pressed()
