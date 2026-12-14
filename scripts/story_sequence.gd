@@ -11,6 +11,8 @@ signal act_four_story_finished
 signal act_four_boss_requested
 signal act_five_story_finished
 signal act_five_boss_requested
+signal act_five_choice_recorded(choice: String)
+signal vibro_emitter_collected
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -433,7 +435,10 @@ const ACT_FIVE_RAIDS_LINES := [
 	{"speaker":"БАНДИТ","text":"Он сказал... он сказал, что этого хватит даже на тебя."},
 	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Кто сказал?"},
 	{"speaker":"БАНДИТ","text":"Шульц. Герман Шульц. Он собирает перчатки из старых военных виброизлучателей."},
-	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Шульц... Надо проверить, где он берёт детали."}
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Шульц... Надо проверить, где он берёт детали."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты зачем это притащил?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Не знаю. Просто подумал, что нам может пригодиться."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Это самодельный резонатор. Причём довольно опасный. Я посмотрю, что с ним можно сделать."}
 ]
 
 const ACT_FIVE_INVESTIGATION_LINES := [
@@ -586,6 +591,11 @@ var _vibe_clock := 0.0
 var _vibe_pulse_timer := 0.0
 var _vibe_feedback := ""
 var _vibe_feedback_timer := 0.0
+var _vibe_pickup_phase := 0
+var _vibe_pickup_timer := 0.0
+var _vibe_pickup_x := 890.0
+var _vibe_emitter_collected := false
+var _act_five_choice_recorded := false
 var _clue_player_x := 160.0
 var _clue_found := 0
 var _clue_feedback := ""
@@ -1550,6 +1560,31 @@ func _process_vibe_raids(delta: float) -> void:
 	var direction := Input.get_axis("move_left", "move_right")
 	_update_act_five_hero_motion(direction)
 	_vibe_player_x = clampf(_vibe_player_x + direction * 235.0 * delta, 120.0, 1120.0)
+	if _vibe_pickup_phase > 0 and _vibe_pickup_phase < 3:
+		_vibe_pickup_timer += delta
+		if _vibe_pickup_phase == 1 and _vibe_pickup_timer >= 0.8:
+			_vibe_pickup_phase = 2
+			_vibe_feedback = "ИЗЛУЧАТЕЛЬ ЛЕЖИТ НА ЗЕМЛЕ"
+			_vibe_feedback_timer = 2.0
+		if _vibe_pickup_phase == 2:
+			if absf(_vibe_player_x - _vibe_pickup_x) <= 94.0 and (Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm")):
+				_vibe_pickup_phase = 3
+				_vibe_emitter_collected = true
+				_vibe_feedback = "ВИБРОИЗЛУЧАТЕЛЬ ЗАКРЕПЛЁН НА ПОЯСЕ"
+				_vibe_feedback_timer = 1.5
+				_stealth_hint_label.visible = false
+				_mission_label.visible = false
+				_play_story_sfx("web_snap", 0.02, -4.0)
+				_play_story_sfx("metal_clang", 0.03, -13.0)
+				vibro_emitter_collected.emit()
+				_begin_dialogue(Stage.ACT_FIVE_RAIDS, ACT_FIVE_RAIDS_LINES, Stage.ACT_FIVE_INVESTIGATION)
+			elif Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm"):
+				_vibe_feedback = "ПОДОЙДИ БЛИЖЕ К УПАВШЕМУ ИЗЛУЧАТЕЛЮ"
+				_vibe_feedback_timer = 1.0
+			queue_redraw()
+			return
+		queue_redraw()
+		return
 	if _vibe_pulse_timer > 0.0:
 		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("move_down"):
 			_vibe_pulse_timer = 0.0
@@ -1559,9 +1594,15 @@ func _process_vibe_raids(delta: float) -> void:
 			_vibe_feedback_timer = 0.9
 			_play_story_sfx("wind_rush", 0.03, -9.0)
 			if _vibe_dodges >= 3:
-				_mission_label.visible = false
-				_stealth_hint_label.visible = false
-				_begin_dialogue(Stage.ACT_FIVE_RAIDS, ACT_FIVE_RAIDS_LINES, Stage.ACT_FIVE_INVESTIGATION)
+				_vibe_pickup_phase = 1
+				_vibe_pickup_timer = 0.0
+				_vibe_emitter_collected = false
+				_vibe_feedback = "БАНДИТ ПОТЕРЯЛ РАВНОВЕСИЕ — ИЗЛУЧАТЕЛЬ УПАЛ"
+				_vibe_feedback_timer = 1.8
+				_mission_label.visible = true
+				_mission_label.text = "ЗАБЕРИ УПАВШИЙ НАРУЧНЫЙ ВИБРОИЗЛУЧАТЕЛЬ"
+				_stealth_hint_label.text = "A / D — ПОДОЙТИ К УСТРОЙСТВУ    K / ПКМ — ПОДЦЕПИТЬ ПАУТИНОЙ"
+				_stealth_hint_label.visible = true
 		else:
 			_vibe_pulse_timer -= delta
 			if _vibe_pulse_timer <= 0.0:
@@ -1658,6 +1699,9 @@ func _process_mistake_choice(delta: float) -> void:
 				_mistake_choice = "chase"
 				_mistake_feedback = "ШОКЕР ПОЧТИ СКРЫЛСЯ — ТЫ ПРОДОЛЖАЕШЬ ПОГОНЮ"
 			if not _mistake_choice.is_empty():
+				if not _act_five_choice_recorded:
+					_act_five_choice_recorded = true
+					act_five_choice_recorded.emit(_mistake_choice)
 				_mistake_hold = 0.0
 		if not _mistake_choice.is_empty():
 			_mistake_hold += delta
@@ -5180,11 +5224,11 @@ func _draw_act_five_city_night(time_phase: float = 0.55) -> void:
 		draw_rect(Rect2(stripe_x, 688.0, 78.0, 7.0), Color(0.78, 0.64, 0.28, 0.54).lerp(Color(0.28, 0.30, 0.34, 0.44), night))
 
 
-func _draw_act_five_bandit(position: Vector2, scale: float = 1.0, variant: int = 0, armed: bool = false) -> void:
+func _draw_act_five_bandit(position: Vector2, scale: float = 1.0, variant: int = 0, armed: bool = false, staggered: bool = false) -> void:
 	var ink := Color(0.004, 0.007, 0.014)
 	var jacket := Color(0.12, 0.17, 0.19) if variant == 0 else Color(0.24, 0.105, 0.11)
 	var trousers := Color(0.055, 0.075, 0.105) if variant == 0 else Color(0.16, 0.14, 0.12)
-	draw_set_transform(position, 0.0, Vector2(scale, scale))
+	draw_set_transform(position + (Vector2(7.0, -2.0) if staggered else Vector2.ZERO), -0.26 if staggered else 0.0, Vector2(scale, scale))
 	draw_line(Vector2(-9.0, -43.0), Vector2(-14.0, -22.0), trousers, 12.0)
 	draw_line(Vector2(-14.0, -22.0), Vector2(-17.0, -2.0), trousers, 9.0)
 	draw_line(Vector2(9.0, -43.0), Vector2(14.0, -22.0), trousers, 12.0)
@@ -5211,6 +5255,24 @@ func _draw_act_five_bandit(position: Vector2, scale: float = 1.0, variant: int =
 		var glow := 0.55 + 0.35 * sin(_clock * 9.0)
 		draw_circle(Vector2(58.0, -70.0), 9.0, Color(0.08, 0.18, 0.24))
 		draw_arc(Vector2(58.0, -70.0), 18.0 + glow * 2.0, 0.0, TAU, 22, Color(0.60, 0.95, 1.0, 0.75), 2.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_vibro_emitter(position: Vector2, rotation: float = 0.0, glow: float = 0.0) -> void:
+	draw_set_transform(position, rotation, Vector2.ONE)
+	var ink := Color(0.008, 0.014, 0.026)
+	draw_rect(Rect2(-30.0, -13.0, 60.0, 26.0), Color(0.12, 0.18, 0.22))
+	draw_rect(Rect2(-30.0, -13.0, 60.0, 26.0), ink, false, 2.0)
+	draw_rect(Rect2(-23.0, -8.0, 17.0, 16.0), Color(0.24, 0.29, 0.31))
+	draw_rect(Rect2(-23.0, -8.0, 17.0, 16.0), ink, false, 1.2)
+	for coil in range(3):
+		var x := -2.0 + float(coil) * 8.0
+		draw_arc(Vector2(x, 0.0), 5.0, -PI * 0.72, PI * 0.72, 12, Color(0.78, 0.49, 0.2), 2.4)
+	draw_circle(Vector2(20.0, 0.0), 7.0, Color(0.06, 0.13, 0.18))
+	draw_circle(Vector2(20.0, 0.0), 4.0, Color(0.38, 0.85, 0.96, 0.55 + glow * 0.45))
+	draw_arc(Vector2(20.0, 0.0), 12.0 + glow * 5.0, 0.0, TAU, 22, Color(0.52, 0.92, 1.0, 0.30 + glow * 0.55), 2.0)
+	draw_line(Vector2(-30.0, -9.0), Vector2(-40.0, -9.0), Color(0.38, 0.45, 0.48), 4.0)
+	draw_line(Vector2(-30.0, 9.0), Vector2(-40.0, 9.0), Color(0.38, 0.45, 0.48), 4.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -5317,8 +5379,16 @@ func _draw_act_five_patrol() -> void:
 
 func _draw_act_five_raids() -> void:
 	_draw_act_five_city_night(0.28)
-	_draw_act_five_bandit(Vector2(1000.0, 578.0), 1.04, 0, true)
+	var bandit_staggered := _vibe_pickup_phase >= 1
+	_draw_act_five_bandit(Vector2(1000.0, 578.0), 1.04, 0, not bandit_staggered, bandit_staggered)
 	_draw_act_five_bandit(Vector2(1124.0, 578.0), 0.92, 1, false)
+	if _vibe_pickup_phase >= 2 and _vibe_pickup_phase < 3:
+		_draw_vibro_emitter(Vector2(_vibe_pickup_x, 620.0), 0.0, 0.65 + 0.25 * sin(_clock * 8.0))
+		if absf(_vibe_player_x - _vibe_pickup_x) < 160.0:
+			var hand := Vector2(_vibe_player_x + float(_act_five_hero_facing) * 28.0, 532.0)
+			draw_line(hand, Vector2(_vibe_pickup_x, 610.0), Color(0.84, 0.96, 1.0, 0.72), 2.2)
+	elif _vibe_pickup_phase == 3:
+		_draw_vibro_emitter(Vector2(_vibe_player_x - 17.0, 524.0), -0.35, 0.15)
 	_draw_spider_person(Vector2(_vibe_player_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
 	if _vibe_pulse_timer > 0.0:
 		var travel := 1.0 - clampf(_vibe_pulse_timer / 0.75, 0.0, 1.0)
