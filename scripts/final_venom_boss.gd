@@ -237,26 +237,26 @@ func _resolve_telegraph() -> void:
 		State.TELEGRAPH_SWIPE:
 			state = State.SWIPE
 			_state_timer = 0.30
-			_emit_attack_if_hit(phase == 1 ? 18 : 22, 430.0, -290.0, 315.0, 145.0)
+			_emit_attack_if_hit(18 if phase == 1 else 22, 430.0, -290.0, 315.0, 145.0)
 		State.TELEGRAPH_TENDRIL:
 			state = State.TENDRIL
 			_state_timer = 0.38
-			_emit_attack_if_hit(phase == 1 ? 17 : 21, 390.0, -350.0, 555.0, 205.0)
+			_emit_attack_if_hit(17 if phase == 1 else 21, 390.0, -350.0, 555.0, 205.0)
 		State.TELEGRAPH_SLAM:
 			state = State.SLAM
 			_state_timer = 0.42
 			if absf(_player_x - _attack_target_x) <= 165.0 and absf(_player_y - 560.0) <= 190.0 and not _player_jumping and not _player_dodging:
-				player_hit.emit(phase == 1 ? 23 : 27, Vector2(float(_attack_facing) * 390.0, -420.0))
+				player_hit.emit(23 if phase == 1 else 27, Vector2(float(_attack_facing) * 390.0, -420.0))
 		State.TELEGRAPH_LUNGE:
 			state = State.LUNGE
 			_state_timer = 0.34
 			_boss_x = _attack_target_x - float(_attack_facing) * 460.0
-			_emit_attack_if_hit(phase == 1 ? 20 : 25, 560.0, -260.0, 150.0, 150.0)
+			_emit_attack_if_hit(20 if phase == 1 else 25, 560.0, -260.0, 150.0, 150.0)
 		State.TELEGRAPH_COMBO:
 			state = State.COMBO
 			_state_timer = 0.62
 			_combo_hit_index = 1
-			_emit_attack_if_hit(phase == 1 ? 16 : 20, 360.0, -230.0, 260.0, 140.0)
+			_emit_attack_if_hit(16 if phase == 1 else 20, 360.0, -230.0, 260.0, 140.0)
 
 
 func _emit_attack_if_hit(damage: int, knockback_x: float, knockback_y: float, range_x: float, range_y: float) -> void:
