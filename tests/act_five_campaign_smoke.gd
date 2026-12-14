@@ -53,8 +53,8 @@ func _run_test() -> void:
 	if not is_instance_valid(story) or not main._act_five_segment_active or story._stage != story.Stage.ACT_FIVE_PATROL:
 		_fail("The Act V patrol briefing should start as a live campaign segment.")
 		return
-	if story.DEBUG_STAGE_LABELS.size() != 86 or story.DEBUG_STAGE_ORDER.size() != 86:
-		_fail("The F10 picker should contain the original 78 stages followed by 8 Act VI stages.")
+	if story.DEBUG_STAGE_LABELS.size() != 94 or story.DEBUG_STAGE_ORDER.size() != 94:
+		_fail("The F10 picker should keep the original 86 stages and append 8 new Act VI part-two stages.")
 		return
 	if main.player.visible or main.player.is_processing() or main.player.is_physics_processing():
 		_fail("The live hero must be safely hidden and frozen during the Act V cinematic.")
@@ -263,8 +263,8 @@ func _run_test() -> void:
 	var saved_complete: bool = main._act_five_campaign_complete
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 86:
-		_fail("The live-city F10 panel should expose all 86 story stages after Act V.")
+	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 94:
+		_fail("The live-city F10 panel should expose all 94 story stages after Act V.")
 		return
 	preview._debug_stage_picker.select(preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_FIVE_SHOCKER_GATE))
 	preview._on_debug_jump_pressed()
