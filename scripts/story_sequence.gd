@@ -453,15 +453,76 @@ const ACT_FIVE_MEETING_LINES := [
 	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Он уходит. Но теперь я знаю его почерк."}
 ]
 
-const ACT_FIVE_MISTAKE_LINES := [
-	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, полицейская волна: в квартале рухнули строительные леса. Под ними люди."},
-	{"speaker":"ПИТЕР ПАРКЕР","text":"Я был в двух кварталах от него. Ещё секунда — и я бы его достал."},
-	{"speaker":"ГАРРИ ОСБОРН","text":"А потом?"},
-	{"speaker":"ПИТЕР ПАРКЕР","text":"А потом я услышал крики. И понял, что гнался за человеком, пока другим нужна была помощь."},
-	{"speaker":"ГАРРИ ОСБОРН","text":"Ты успел их вытащить?"},
-	{"speaker":"ПИТЕР ПАРКЕР","text":"Не всех. И Шокер ушёл. Я выбрал не то, что должен был выбрать."},
-	{"speaker":"ГАРРИ ОСБОРН","text":"И что теперь?"},
-	{"speaker":"ПИТЕР ПАРКЕР","text":"Теперь я сначала спасу их. А потом догоню его."}
+const ACT_FIVE_HELP_RESULT_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Полиция подтвердила: все трое выбрались. Ты успел освободить их до второго обрушения."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Шокер ушёл. Но эти люди сегодня вернутся домой."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты не жалеешь, что отпустил его?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Нет. Я чуть не забыл, ради кого вообще надеваю маску."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Тогда найдём его, пока он не ударил снова."}
+]
+
+const ACT_FIVE_CHASE_RESULT_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я догнал Шокера у грузового двора. Паутина вывела его перчатки из резонанса."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Но он всё-таки ушёл к подстанции. А люди под лесами?"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Спасатели добрались до них. Но им пришлось ждать, пока я закончу погоню."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты задержал его здесь. Теперь нужно остановить то, что он задумал."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И на этот раз я не потеряю из виду ни город, ни его."}
+]
+
+const ACT_FIVE_PREPARATION_HELP_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Пока ты освобождал людей, я отследил импульс перчаток. Он ведёт к старой подстанции на Вест-Сайде."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Шокер ушёл готовиться, но мы успели выиграть время."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Квартал уже эвакуируют. Ты дал спасателям время."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда я заберу у него возможность ударить снова."}
+]
+
+const ACT_FIVE_PREPARATION_CHASE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"После твоих ударов перчатки Шокера оставили цифровой след. Он ведёт к старой подстанции на Вест-Сайде."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, он хочет запитать их от городской сети."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Спасатели уже работают в квартале. Но нельзя дать ему перегрузить сеть."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я задержу Шокера. Ты поможешь эвакуировать остальных."}
+]
+
+const ACT_FIVE_AFTER_BOSS_HELP_LINES := [
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Перчатки сгорели. Подстанция стоит."},
+	{"speaker":"ШОКЕР","text":"Ты... знаешь, сколько это стоило..."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Знаю. Но люди, которых ты поставил под удар, теперь в безопасности."},
+	{"speaker":"ШОКЕР","text":"Их проблемы... не моя забота."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Вот в этом и разница между нами."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Питер, те трое, которых ты вытащил, уже в больнице. Все будут жить."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Хорошо. Значит, сегодня мы успели."}
+]
+
+const ACT_FIVE_AFTER_BOSS_CHASE_LINES := [
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Перчатки сгорели. Подстанция стоит."},
+	{"speaker":"ШОКЕР","text":"Ты... знаешь, сколько это стоило..."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Знаю. Ты использовал людей как помеху на пути к деньгам."},
+	{"speaker":"ШОКЕР","text":"Их проблемы... не моя забота."},
+	{"speaker":"ЧЕЛОВЕК-ПАУК","text":"Вот в этом и разница между нами."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Спасатели сообщили: все пострадавшие получили помощь. Но квартал ещё долго будет восстанавливаться."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я должен был увидеть их раньше. В следующий раз — увижу."}
+]
+
+const ACT_FIVE_EPILOGUE_HELP_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"В новостях пишут: подстанция выдержала, город почти не заметил."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"«Почти» — это уже победа."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Джеймсон уже выпустил заголовок."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Уверен, меня там опять в чём-то обвиняют."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не угадал. «Человек-паук спасает квартал — но кто заплатит за ремонт?»"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Главное, что люди, которых мы вытащили, снова дома."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты изменился, Питер."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Нет. Просто понял: герой — это тот, кто остаётся рядом, когда страшно."}
+]
+
+const ACT_FIVE_EPILOGUE_CHASE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"В новостях пишут: подстанция выдержала, город почти не заметил."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"«Почти» — это уже победа."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Джеймсон уже выпустил заголовок."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Уверен, меня там опять в чём-то обвиняют."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не угадал. «Человек-паук спасает квартал — но кто заплатит за ремонт?»"},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я догнал его. Но больше не хочу терять людей из виду."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Ты изменился, Питер."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Нет. Просто понял: герой — это тот, кто остаётся рядом, когда страшно."}
 ]
 
 const ACT_FIVE_PREPARATION_LINES := [
@@ -535,9 +596,18 @@ var _shock_feedback := ""
 var _shock_feedback_timer := 0.0
 var _shock_push_timer := 0.0
 var _mistake_timer := 0.0
-var _mistake_choice := ""
+var _mistake_choice := "help"
 var _mistake_hold := 0.0
 var _mistake_feedback := ""
+var _mistake_phase := "choice"
+var _branch_player_x := 560.0
+var _branch_rescue_count := 0
+var _branch_shocker_hits := 0
+var _branch_shocker_dodges := 0
+var _branch_pulse_clock := 0.0
+var _branch_pulse_timer := 0.0
+var _branch_feedback := ""
+var _branch_feedback_timer := 0.0
 var _act_five_hero_moving := false
 var _act_five_hero_facing := 1
 var _chase_step := 0
@@ -1572,28 +1642,120 @@ func _process_shocker_meeting(delta: float) -> void:
 
 
 func _process_mistake_choice(delta: float) -> void:
-	_mistake_timer = maxf(0.0, _mistake_timer - delta)
-	if _mistake_choice.is_empty():
-		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("move_down"):
-			_mistake_choice = "help"
-			_mistake_feedback = "ТЫ БРОСИЛСЯ К ЛЮДЯМ — ШОКЕР УШЁЛ"
-			_play_story_sfx("soft_transition", 0.03, -8.0)
-		elif Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack"):
-			_mistake_choice = "chase"
-			_mistake_feedback = "ТЫ ПРОДОЛЖИЛ ПОГОНЮ..."
-			_play_story_sfx("wind_rush", 0.03, -8.0)
-		elif _mistake_timer <= 0.0:
-			_mistake_choice = "chase"
-			_mistake_feedback = "ТЫ НЕ УСПЕЛ РЕШИТЬ..."
-	if not _mistake_choice.is_empty():
-		_mistake_hold += delta
-		if _mistake_hold >= 1.4:
-			_mistake_choice = ""
-			_mistake_hold = 0.0
-			_mission_label.visible = false
-			_stealth_hint_label.visible = false
-			_begin_dialogue(Stage.ACT_FIVE_MISTAKE, ACT_FIVE_MISTAKE_LINES, Stage.ACT_FIVE_PREPARATION)
+	_branch_feedback_timer = maxf(0.0, _branch_feedback_timer - delta)
+	if _mistake_phase == "choice":
+		_mistake_timer = maxf(0.0, _mistake_timer - delta)
+		if _mistake_choice.is_empty():
+			if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("move_down"):
+				_mistake_choice = "help"
+				_mistake_feedback = "ТЫ ВЫБРАЛ ЛЮДЕЙ — ШОКЕР УХОДИТ"
+				_play_story_sfx("soft_transition", 0.03, -8.0)
+			elif Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack"):
+				_mistake_choice = "chase"
+				_mistake_feedback = "ТЫ БРОСИЛСЯ ЗА ШОКЕРОМ"
+				_play_story_sfx("wind_rush", 0.03, -8.0)
+			elif _mistake_timer <= 0.0:
+				_mistake_choice = "chase"
+				_mistake_feedback = "ШОКЕР ПОЧТИ СКРЫЛСЯ — ТЫ ПРОДОЛЖАЕШЬ ПОГОНЮ"
+			if not _mistake_choice.is_empty():
+				_mistake_hold = 0.0
+		if not _mistake_choice.is_empty():
+			_mistake_hold += delta
+			if _mistake_hold >= 1.1:
+				_mistake_phase = "rescue" if _mistake_choice == "help" else "chase"
+				_branch_player_x = 150.0 if _mistake_choice == "help" else 850.0
+				_branch_rescue_count = 0
+				_branch_shocker_hits = 0
+				_branch_shocker_dodges = 0
+				_branch_pulse_clock = 0.90
+				_branch_pulse_timer = 0.0
+				_branch_feedback = ""
+				_branch_feedback_timer = 0.0
+				_act_five_hero_moving = false
+				_mission_label.visible = true
+				_stealth_hint_label.visible = true
+				if _mistake_phase == "rescue":
+					_mission_label.text = "СПАСЕНИЕ  |  ОСВОБОДИ ТРЁХ ЛЮДЕЙ ПОД ЗАВАЛОМ"
+					_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    K / ПКМ — ОСВОБОДИТЬ ПАУТИНОЙ"
+				else:
+					_mission_label.text = "ПОГОНЯ  |  УВЕРНИСЬ ОТ ДВУХ ВИБРОВОЛН И ВЫВЕДИ ПЕРЧАТКИ ИЗ СТРОЯ"
+					_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПРЫЖОК ЧЕРЕЗ ВОЛНУ    K / ЛКМ — ПАУТИНА"
+	elif _mistake_phase == "rescue":
+		_process_mistake_rescue(delta)
+	elif _mistake_phase == "chase":
+		_process_mistake_chase(delta)
 	queue_redraw()
+
+
+func _process_mistake_rescue(delta: float) -> void:
+	var direction := Input.get_axis("move_left", "move_right")
+	_update_act_five_hero_motion(direction)
+	_branch_player_x = clampf(_branch_player_x + direction * 285.0 * delta, 110.0, 1150.0)
+	if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("confirm"):
+		var rescue_targets := [222.0, 354.0, 478.0]
+		var target_x: float = rescue_targets[_branch_rescue_count]
+		if absf(_branch_player_x - target_x) <= 128.0:
+			_branch_rescue_count += 1
+			_branch_feedback = "ПАУТИНА ЗАКРЕПЛЕНА  •  ЧЕЛОВЕК %d / 3 ОСВОБОЖДЁН" % _branch_rescue_count
+			_branch_feedback_timer = 1.0
+			_play_story_sfx("web_snap", 0.03, -5.0)
+			_play_story_sfx("metal_clang", 0.025, -13.0)
+			if _branch_rescue_count >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_act_five_hero_moving = false
+				_begin_dialogue(Stage.ACT_FIVE_MISTAKE, ACT_FIVE_HELP_RESULT_LINES, Stage.ACT_FIVE_PREPARATION)
+		else:
+			_branch_feedback = "ПОДОЙДИ БЛИЖЕ К ЗАВАЛУ"
+			_branch_feedback_timer = 0.9
+			_play_story_sfx("security_alert", 0.03, -16.0)
+
+
+func _process_mistake_chase(delta: float) -> void:
+	var direction := Input.get_axis("move_left", "move_right")
+	_update_act_five_hero_motion(direction)
+	_branch_player_x = clampf(_branch_player_x + direction * 315.0 * delta, 110.0, 900.0)
+	if _branch_shocker_dodges < 2:
+		if _branch_pulse_timer > 0.0:
+			if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("web_zip") or Input.is_action_just_pressed("move_down"):
+				_branch_pulse_timer = 0.0
+				_branch_shocker_dodges += 1
+				_branch_pulse_clock = 0.0
+				_branch_feedback = "ВОЛНА ПРОЙДЕНА  •  %d / 2" % _branch_shocker_dodges
+				_branch_feedback_timer = 0.85
+				_play_story_sfx("wind_rush", 0.03, -8.0)
+			else:
+				_branch_pulse_timer = maxf(0.0, _branch_pulse_timer - delta)
+				if _branch_pulse_timer <= 0.0:
+					_branch_player_x = maxf(110.0, _branch_player_x - 76.0)
+					_branch_pulse_clock = 0.45
+					_branch_feedback = "УДАРНАЯ ВОЛНА! УХОДИ ВВЕРХ"
+					_branch_feedback_timer = 1.0
+					_play_story_sfx("vibration_shot", 0.04, -9.0)
+		else:
+			_branch_pulse_clock += delta
+			if _branch_pulse_clock >= 1.8:
+				_branch_pulse_timer = 0.78
+				_branch_pulse_clock = 0.0
+				_play_story_sfx("vibration_shot", 0.03, -7.0)
+	if Input.is_action_just_pressed("web_shot") or Input.is_action_just_pressed("attack"):
+		if _branch_shocker_dodges < 2:
+			_branch_feedback = "СНАЧАЛА УВЕРНИСЬ ОТ ДВУХ ВИБРОВОЛН"
+			_branch_feedback_timer = 0.9
+		elif absf(_branch_player_x - 1020.0) <= 190.0:
+			_branch_shocker_hits += 1
+			_branch_feedback = "ПЕРЧАТКИ ПОД ПАУТИНОЙ  •  %d / 3" % _branch_shocker_hits
+			_branch_feedback_timer = 0.9
+			_play_story_sfx("web_snap", 0.03, -5.0)
+			_play_story_sfx("gauntlet_hit", 0.03, -11.0)
+			if _branch_shocker_hits >= 3:
+				_mission_label.visible = false
+				_stealth_hint_label.visible = false
+				_act_five_hero_moving = false
+				_begin_dialogue(Stage.ACT_FIVE_MISTAKE, ACT_FIVE_CHASE_RESULT_LINES, Stage.ACT_FIVE_PREPARATION)
+		else:
+			_branch_feedback = "ШОКЕР СЛИШКОМ ДАЛЕКО — ДОГОНЯЙ"
+			_branch_feedback_timer = 0.9
 
 
 func _process_echo_scan() -> void:
@@ -2160,19 +2322,30 @@ func _enter_stage(next_stage: Stage) -> void:
 			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    K / ПКМ / J — БИТЬ ПО ПЕРЧАТКАМ"
 			_stealth_hint_label.visible = true
 		Stage.ACT_FIVE_MISTAKE:
-			_mistake_timer = 4.0
+			_mistake_timer = 5.0
 			_mistake_choice = ""
 			_mistake_hold = 0.0
 			_mistake_feedback = ""
+			_mistake_phase = "choice"
+			_branch_player_x = 560.0
+			_branch_rescue_count = 0
+			_branch_shocker_hits = 0
+			_branch_shocker_dodges = 0
+			_branch_pulse_clock = 0.0
+			_branch_pulse_timer = 0.0
+			_branch_feedback = ""
+			_branch_feedback_timer = 0.0
+			_act_five_hero_moving = false
 			_set_story_ambience("city")
 			_play_story_sfx("security_alert", 0.02, -6.0)
 			_mission_label.visible = true
 			_mission_label.text = "КВАРТАЛ  |  ЛЮДИ ПОД ЗАВАЛОМ — ШОКЕР УХОДИТ"
-			_stealth_hint_label.text = "SPACE — БРОСИТЬСЯ К ЛЮДЯМ    K / ЛКМ — ПРОДОЛЖИТЬ ПОГОНЮ"
+			_stealth_hint_label.text = "SPACE — СПАСТИ ЛЮДЕЙ    K / ЛКМ — ДОГНАТЬ ШОКЕРА"
 			_stealth_hint_label.visible = true
 		Stage.ACT_FIVE_PREPARATION:
 			_set_story_ambience("city")
-			_begin_dialogue(Stage.ACT_FIVE_PREPARATION, ACT_FIVE_PREPARATION_LINES, Stage.ACT_FIVE_SHOCKER_GATE)
+			var preparation_lines := ACT_FIVE_PREPARATION_HELP_LINES if _mistake_choice == "help" else ACT_FIVE_PREPARATION_CHASE_LINES
+			_begin_dialogue(Stage.ACT_FIVE_PREPARATION, preparation_lines, Stage.ACT_FIVE_SHOCKER_GATE)
 		Stage.ACT_FIVE_SHOCKER_GATE:
 			_set_story_ambience("none")
 			_mission_label.visible = true
@@ -2181,15 +2354,17 @@ func _enter_stage(next_stage: Stage) -> void:
 		Stage.ACT_FIVE_AFTER_BOSS:
 			_set_story_ambience("none")
 			_play_story_sfx("soft_transition", 0.02, -10.0)
-			_begin_dialogue(Stage.ACT_FIVE_AFTER_BOSS, ACT_FIVE_AFTER_BOSS_LINES, Stage.ACT_FIVE_EPILOGUE)
+			var aftermath_lines := ACT_FIVE_AFTER_BOSS_HELP_LINES if _mistake_choice == "help" else ACT_FIVE_AFTER_BOSS_CHASE_LINES
+			_begin_dialogue(Stage.ACT_FIVE_AFTER_BOSS, aftermath_lines, Stage.ACT_FIVE_EPILOGUE)
 		Stage.ACT_FIVE_EPILOGUE:
 			_set_story_ambience("city")
-			_begin_dialogue(Stage.ACT_FIVE_EPILOGUE, ACT_FIVE_EPILOGUE_LINES, Stage.ACT_FIVE_CARD)
+			var epilogue_lines := ACT_FIVE_EPILOGUE_HELP_LINES if _mistake_choice == "help" else ACT_FIVE_EPILOGUE_CHASE_LINES
+			_begin_dialogue(Stage.ACT_FIVE_EPILOGUE, epilogue_lines, Stage.ACT_FIVE_CARD)
 		Stage.ACT_FIVE_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
 			_speaker_label.text = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ"
-			_dialogue_full_text = "Шокер побеждён, подстанция устояла. Питер понял: настоящая победа — не только победить врага, но и защитить тех, кто рядом."
+			_dialogue_full_text = "Шокер побеждён, подстанция устояла. " + ("Питер спас людей, даже когда враг уходил." if _mistake_choice == "help" else "Питер догнал Шокера, но понял цену погони.") + " Настоящая победа — защитить тех, кто рядом."
 			_dialogue_label.text = _dialogue_full_text
 			_dialogue_label.visible_characters = 0
 			_title_type_progress = 0.0
@@ -5181,28 +5356,45 @@ func _draw_act_five_meeting() -> void:
 
 
 func _draw_act_five_mistake() -> void:
-	_draw_act_five_city_night(0.55)
-	for beam in range(4):
-		var bx := 90.0 + float(beam) * 92.0
-		draw_line(Vector2(bx, 576.0), Vector2(bx + 54.0 + float(beam) * 12.0, 486.0), Color(0.34, 0.26, 0.18), 9.0)
-		draw_line(Vector2(bx + 10.0, 486.0), Vector2(bx + 70.0, 570.0), Color(0.26, 0.20, 0.14), 7.0)
-	draw_rect(Rect2(60.0, 560.0, 420.0, 26.0), Color(0.14, 0.12, 0.10))
-	draw_circle(Vector2(250.0, 552.0), 66.0, Color(1.0, 0.28, 0.18, 0.10 + 0.06 * sin(_clock * 6.0)))
-	for person in range(3):
-		var px := 150.0 + float(person) * 96.0
-		draw_circle(Vector2(px, 548.0), 11.0, Color(0.82, 0.76, 0.70))
-		draw_line(Vector2(px, 558.0), Vector2(px, 578.0), Color(0.60, 0.56, 0.52), 7.0)
-	_draw_shocker_person(Vector2(1080.0, 578.0), 0.86, false, false)
-	draw_line(Vector2(1080.0, 500.0), Vector2(1210.0, 520.0), Color(0.5, 0.94, 1.0, 0.22), 6.0)
-	var time_ratio := clampf(_mistake_timer / 4.0, 0.0, 1.0)
-	draw_rect(Rect2(440.0, 176.0, 400.0, 16.0), Color(0.04, 0.05, 0.07, 0.9))
-	draw_rect(Rect2(444.0, 180.0, 392.0 * time_ratio, 8.0), Color(1.0, 0.34, 0.22) if time_ratio > 0.35 else Color(0.36, 0.92, 1.0))
-	draw_rect(Rect2(440.0, 176.0, 400.0, 16.0), Color(0.62, 0.72, 0.84, 0.6), false, 2.0)
-	if _mistake_choice.is_empty():
-		draw_string(ThemeDB.fallback_font, Vector2(380.0, 152.0), "ВЫБОР: ЛЮДИ ИЛИ ПОГОНЯ?", HORIZONTAL_ALIGNMENT_CENTER, 520.0, 20, Color(0.97, 0.94, 0.86))
-	else:
-		draw_string(ThemeDB.fallback_font, Vector2(330.0, 152.0), _mistake_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 20, Color(0.97, 0.94, 0.86))
-	_draw_act_five_frame("АКТ V  •  ОШИБКА")
+	_draw_act_five_city_night(0.64)
+	if _mistake_phase == "choice":
+		_draw_act_five_scaffold()
+		for person in range(3):
+			var px := 222.0 + float(person) * 128.0
+			_draw_act_five_civilian(Vector2(px, 578.0), person, false)
+		_draw_shocker_person(Vector2(1080.0, 578.0), 0.86, false, false)
+		_draw_spider_person(Vector2(620.0, 578.0), 1.0, false, false, false, false)
+		var time_ratio := clampf(_mistake_timer / 5.0, 0.0, 1.0)
+		draw_rect(Rect2(440.0, 176.0, 400.0, 16.0), Color(0.04, 0.05, 0.07, 0.9))
+		draw_rect(Rect2(444.0, 180.0, 392.0 * time_ratio, 8.0), Color(1.0, 0.34, 0.22) if time_ratio > 0.35 else Color(0.36, 0.92, 1.0))
+		draw_rect(Rect2(440.0, 176.0, 400.0, 16.0), Color(0.62, 0.72, 0.84, 0.6), false, 2.0)
+		if _mistake_choice.is_empty():
+			draw_string(ThemeDB.fallback_font, Vector2(365.0, 152.0), "ВЫБОР: СПАСТИ ЛЮДЕЙ ИЛИ ДОГНАТЬ ШОКЕРА?", HORIZONTAL_ALIGNMENT_CENTER, 550.0, 19, Color(0.97, 0.94, 0.86))
+		else:
+			draw_string(ThemeDB.fallback_font, Vector2(330.0, 152.0), _mistake_feedback, HORIZONTAL_ALIGNMENT_CENTER, 620.0, 19, Color(0.97, 0.94, 0.86))
+	elif _mistake_phase == "rescue":
+		_draw_act_five_scaffold()
+		for person in range(3):
+			var px := 222.0 + float(person) * 128.0
+			_draw_act_five_civilian(Vector2(px, 578.0), person, person < _branch_rescue_count)
+		_draw_spider_person(Vector2(_branch_player_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+		if _branch_feedback_timer > 0.0:
+			draw_string(ThemeDB.fallback_font, Vector2(270.0, 188.0), _branch_feedback, HORIZONTAL_ALIGNMENT_CENTER, 740.0, 18, Color(0.88, 0.97, 1.0))
+		draw_string(ThemeDB.fallback_font, Vector2(800.0, 520.0), "СПАСАТЕЛИ УЖЕ В ПУТИ", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, Color(0.90, 0.84, 0.68))
+	elif _mistake_phase == "chase":
+		_draw_shocker_person(Vector2(1020.0, 578.0), 0.96, _branch_pulse_timer > 0.0, false)
+		_draw_spider_person(Vector2(_branch_player_x, 578.0), 1.0, false, false, _act_five_hero_moving, false, _act_five_hero_facing)
+		for index in range(2):
+			draw_circle(Vector2(1120.0 - float(index) * 34.0, 150.0), 10.0, Color(0.5, 0.94, 1.0, 0.9) if index < _branch_shocker_dodges else Color(0.24, 0.36, 0.42, 0.9))
+		for hit in range(3):
+			draw_circle(Vector2(1120.0 - float(hit) * 34.0, 182.0), 7.0, Color(1.0, 0.76, 0.24, 0.9) if hit < _branch_shocker_hits else Color(0.32, 0.30, 0.20, 0.9))
+		if _branch_pulse_timer > 0.0:
+			var wave_x := lerpf(1020.0, _branch_player_x, 1.0 - clampf(_branch_pulse_timer / 0.78, 0.0, 1.0))
+			draw_line(Vector2(wave_x + 60.0, 560.0), Vector2(wave_x, 560.0), Color(0.5, 0.94, 1.0, 0.62), 9.0)
+			draw_arc(Vector2(wave_x, 560.0), 34.0 + sin(_clock * 28.0) * 4.0, 0.0, TAU, 28, Color(0.86, 0.99, 1.0, 0.9), 4.0)
+		if _branch_feedback_timer > 0.0:
+			draw_string(ThemeDB.fallback_font, Vector2(270.0, 188.0), _branch_feedback, HORIZONTAL_ALIGNMENT_CENTER, 740.0, 18, Color(0.88, 0.97, 1.0))
+	_draw_act_five_frame("АКТ V  •  ВЫБОР ПИТЕРА")
 
 
 func _draw_act_five_preparation() -> void:

@@ -403,3 +403,8 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
 ## Акт V — художественная доработка и развилки
 
 Уличные сцены используют общий фон сумерек/ночи/рассвета с тротуаром, бордюром и асфальтом. Человек-паук ходит на существующем процедурном цикле; его пропорции не изменять. В «Вибрационных налётах» отображаются два человека-бандита с самодельным виброизлучателем. В сцене выбора реализованы две ветки: освобождение трёх пострадавших паутиной или погоня за Шокером с уклонением от вибрационных волн и отключением перчаток. Обе ветки сходятся на Подстанции 9, но дальнейшие реплики и эпилог учитывают выбор. Не менять порядок 78 сцен F10 и бой с Шокером.
+
+
+## Act V branching follow-up
+
+Stage 73 contains two playable subroutes: free three trapped civilians with webbing, or pursue Shocker, dodge two vibration waves and short his gauntlets. Both converge at Substation 9 while preparation, aftermath and epilogue dialogue preserve the choice. Keep the 78 F10 labels/order, character proportions, and Shocker boss mechanics unchanged.
