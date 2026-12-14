@@ -251,8 +251,8 @@ func _run_test() -> void:
 	if main._act_five_segment_active or not main._act_five_campaign_complete:
 		_fail("The epilogue return should mark Act V complete exactly once.")
 		return
-	if not main.player.visible or not main.player.is_processing_input() or not main._city_events._enabled:
-		_fail("Finishing Act V must restore the same playable city and its dynamic events.")
+	if not main.player.visible or not main.player.is_processing_input() or main._city_events._enabled or not main._act_six_intro_pending:
+		_fail("Finishing Act V must restore the same playable city while gating random events for the queued Act VI opening.")
 		return
 	if bool(main.player.get("symbiote_suit")):
 		_fail("Peter must still patrol without the symbiote suit in Act V.")
@@ -283,8 +283,8 @@ func _run_test() -> void:
 	if main._act_five_events_completed != saved_event_count or main._act_five_campaign_complete != saved_complete:
 		_fail("F10's Act V sandbox must not modify campaign progress.")
 		return
-	if not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or not main._city_events._enabled:
-		_fail("Exiting the Shocker sandbox must restore the original playable city.")
+	if not main.player.visible or not main.player.is_processing_input() or not main.street_art.visible or main._city_events._enabled:
+		_fail("Exiting the Shocker sandbox must restore the original city while keeping its queued Act VI intro protected from random events.")
 		return
 
 	# F10 from an ordinary Act V stage must also return to the same city.
