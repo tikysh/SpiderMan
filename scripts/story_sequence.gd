@@ -4321,10 +4321,76 @@ func _draw_act_six_aftermath() -> void:
 	draw_circle(Vector2(55.0, 132.0), 4.0, Color(0.78, 0.19, 0.13, 0.55))
 
 
+
+func _draw_peter_seated_injured(position: Vector2, scale: float = 1.0) -> void:
+	# A stable seated pose for the paramedic scene. Each limb keeps the same
+	# relative thickness and length as the existing Spider-Man model.
+	var breath := sin(_clock * 2.3) * 0.7
+	draw_set_transform(position + Vector2(0.0, breath), -0.08 + sin(_clock * 1.6) * 0.012, Vector2(scale, scale))
+	var ink := Color(0.004, 0.009, 0.018)
+	var blue := Color(0.055, 0.22, 0.37)
+	var blue_shadow := Color(0.022, 0.10, 0.20)
+	var red := Color(0.80, 0.085, 0.13)
+	var red_shadow := Color(0.48, 0.035, 0.075)
+
+	var hip := Vector2(0.0, -30.0)
+	var left_knee := Vector2(-30.0, -11.0)
+	var right_knee := Vector2(29.0, -12.0)
+	var left_foot := Vector2(-48.0, -1.0)
+	var right_foot := Vector2(47.0, -1.0)
+	_draw_limb(hip + Vector2(-6.0, 0.0), left_knee, blue_shadow, ink, 10.0)
+	_draw_limb(left_knee, left_foot, red_shadow, ink, 8.2)
+	_draw_limb(hip + Vector2(6.0, 0.0), right_knee, blue, ink, 10.0)
+	_draw_limb(right_knee, right_foot, red, ink, 8.2)
+	draw_polygon(PackedVector2Array([left_foot + Vector2(-3.0, -7.0), left_foot + Vector2(14.0, -5.0), left_foot + Vector2(18.0, 1.0), left_foot + Vector2(-8.0, 2.0)]), PackedColorArray([ink]))
+	draw_polygon(PackedVector2Array([right_foot + Vector2(-14.0, -5.0), right_foot + Vector2(5.0, -7.0), right_foot + Vector2(9.0, 2.0), right_foot + Vector2(-18.0, 1.0)]), PackedColorArray([ink]))
+
+	var torso := PackedVector2Array([
+		Vector2(-14.0, -83.0), Vector2(14.0, -83.0), Vector2(19.0, -65.0),
+		Vector2(12.0, -31.0), Vector2(-12.0, -31.0), Vector2(-19.0, -65.0)
+	])
+	draw_polygon(torso, PackedColorArray([blue]))
+	draw_polyline(PackedVector2Array([torso[0], torso[1], torso[2], torso[3], torso[4], torso[5], torso[0]]), ink, 2.8)
+	draw_polygon(PackedVector2Array([Vector2(-7.0, -81.0), Vector2(7.0, -81.0), Vector2(5.0, -34.0), Vector2(-5.0, -34.0)]), PackedColorArray([red]))
+	draw_polygon(PackedVector2Array([Vector2(-17.0, -66.0), Vector2(-8.0, -72.0), Vector2(-7.0, -38.0), Vector2(-13.0, -34.0)]), PackedColorArray([blue_shadow]))
+	draw_line(Vector2(-11.0, -67.0), Vector2(-5.0, -38.0), Color(0.17, 0.34, 0.48), 1.4)
+	draw_line(Vector2(11.0, -67.0), Vector2(5.0, -38.0), Color(0.91, 0.24, 0.25), 1.2)
+	draw_circle(Vector2(0.0, -69.0), 3.1, ink)
+	for side in [-1.0, 1.0]:
+		draw_line(Vector2(0.0, -69.0), Vector2(side * 10.0, -76.0), ink, 1.7)
+		draw_line(Vector2(0.0, -69.0), Vector2(side * 12.0, -68.0), ink, 1.7)
+		draw_line(Vector2(0.0, -69.0), Vector2(side * 9.0, -60.0), ink, 1.7)
+
+	# Arms are bent down to support his weight; the left hand braces on the floor.
+	var left_elbow := Vector2(-28.0, -34.0)
+	var left_hand := Vector2(-38.0, -2.0)
+	var right_elbow := Vector2(26.0, -42.0)
+	var right_hand := Vector2(39.0, -8.0)
+	_draw_limb(Vector2(-13.0, -77.0), left_elbow, blue_shadow, ink, 8.5)
+	_draw_limb(left_elbow, left_hand, red_shadow, ink, 6.7)
+	_draw_limb(Vector2(13.0, -77.0), right_elbow, blue, ink, 8.5)
+	_draw_limb(right_elbow, right_hand, red, ink, 6.7)
+	draw_circle(left_hand, 4.0, red_shadow)
+	draw_circle(right_hand, 4.0, red)
+
+	# Head: familiar mask eyes, with a torn right side exposing Peter's face.
+	var head := Vector2(0.0, -99.0)
+	_draw_oval(head, 12.5, 15.0, red_shadow, ink, 2.3)
+	var eye_left := PackedVector2Array([head + Vector2(-1.0, -4.0), head + Vector2(-10.0, -8.0), head + Vector2(-9.0, 1.0), head + Vector2(-2.0, 3.0)])
+	draw_polygon(eye_left, PackedColorArray([Color(0.96, 0.98, 1.0)]))
+	draw_polyline(PackedVector2Array([eye_left[0], eye_left[1], eye_left[2], eye_left[3], eye_left[0]]), ink, 1.4)
+	draw_polygon(PackedVector2Array([head + Vector2(3.0, -6.0), head + Vector2(12.0, -6.0), head + Vector2(10.0, 2.0), head + Vector2(4.0, 4.0)]), PackedColorArray([Color(0.69, 0.46, 0.36)]))
+	draw_line(head + Vector2(3.0, -2.0), head + Vector2(9.0, -1.0), Color(0.28, 0.10, 0.09), 1.4)
+	# Charred chest and shoulder patches sit over the undistorted suit silhouette.
+	draw_polygon(PackedVector2Array([Vector2(-12.0, -72.0), Vector2(-3.0, -70.0), Vector2(3.0, -53.0), Vector2(-6.0, -49.0), Vector2(-15.0, -59.0)]), PackedColorArray([Color(0.004, 0.008, 0.014, 0.94)]))
+	draw_polyline(PackedVector2Array([Vector2(-13.0, -69.0), Vector2(-5.0, -59.0), Vector2(2.0, -63.0)]), Color(0.40, 0.34, 0.27), 1.7)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _draw_act_six_responders() -> void:
 	_draw_act_six_resonance_arena()
 	_draw_dead_symbiote()
-	_draw_injured_peter(Vector2(420.0, 626.0), 1.17, false)
+	_draw_peter_seated_injured(Vector2(420.0, 626.0), 1.17)
 	_draw_responder(Vector2(285.0, 586.0), 1.08, false)
 	_draw_responder(Vector2(535.0, 588.0), 1.08, false)
 	draw_rect(Rect2(700.0, 548.0, 340.0, 42.0), Color(0.13, 0.17, 0.18))
@@ -4421,7 +4487,8 @@ func _draw_act_six_limiter_closeup() -> void:
 	draw_arc(Vector2(22.0, 0.0), 12.4, 0.0, TAU, 28, Color(0.55, 0.92, 1.0, 0.55), 2.2)
 	var latch_t := clampf(_stage_timer / 2.8, 0.0, 1.0)
 	var latch_angle := lerpf(0.0, -0.95, latch_t)
-	draw_set_transform(Vector2(-23.0, -13.0), latch_angle, Vector2.ONE)
+	var latch_origin := Vector2(642.0, 387.0) + Vector2(-23.0, -13.0).rotated(-0.34) * 3.0
+	draw_set_transform(latch_origin, -0.34 + latch_angle, Vector2(3.0, 3.0))
 	draw_rect(Rect2(-7.0, -5.0, 17.0, 10.0), Color(0.74, 0.43, 0.18))
 	draw_rect(Rect2(-7.0, -5.0, 17.0, 10.0), Color(0.002, 0.006, 0.012), false, 1.5)
 	draw_line(Vector2(-2.0, 0.0), Vector2(5.0, 0.0), Color(0.98, 0.76, 0.41), 2.0)
