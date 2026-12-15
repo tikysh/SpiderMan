@@ -63,6 +63,9 @@ func get_max_population() -> int:
 
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(_main_scene):
+		_set_population_enabled(false)
+		return
 	_sync_player()
 	if not _is_city_context_allowed() or not is_instance_valid(_player):
 		_set_population_enabled(false)
@@ -266,12 +269,13 @@ func _update_neighbourhood_reactions() -> void:
 		return
 	var hero_airborne := _player.global_position.y < 540.0
 	var hero_position := _player.global_position
+	var nearby_enemies := get_tree().get_nodes_in_group("enemies")
 	for pedestrian in _pedestrians:
 		if not is_instance_valid(pedestrian):
 			continue
 		var nearest_threat: Node2D = null
 		var nearest_distance := 340.0
-		for enemy in get_tree().get_nodes_in_group("enemies"):
+		for enemy in nearby_enemies:
 			if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 				continue
 			if enemy.get("is_dead") != null and bool(enemy.get("is_dead")):
