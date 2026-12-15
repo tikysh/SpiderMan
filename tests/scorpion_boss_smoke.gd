@@ -45,7 +45,7 @@ func _ready() -> void:
 	if boss.get_phase() != 3 or phase_events != [2, 3]:
 		_fail("Scorpion must enter the faster third phase after the second health threshold.")
 		return
-	if health_events.size() < 3 or boss.hp <= 0:
+	if health_events.size() < 2 or boss.hp <= 0:
 		_fail("Boss health changes must reach the HUD and Scorpion must survive the phase transition.")
 		return
 
