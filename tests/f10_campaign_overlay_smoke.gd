@@ -389,7 +389,7 @@ func _test_act_seven_boss_gate_preview() -> void:
 	var preview = main._street_story
 	if not _require(main._debug_story_preview and is_instance_valid(preview), "F10 must open the real developer stage picker before the Act VII test."):
 		return
-	var boss_gate_index := preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SEVEN_BOSS_GATE)
+	var boss_gate_index: int = preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SEVEN_BOSS_GATE)
 	if not _require(boss_gate_index >= 0, "F10 must expose the Act VII Last Hunt boss-gate stage."):
 		return
 	preview._debug_stage_picker.select(boss_gate_index)
