@@ -1667,6 +1667,8 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_act_two_finished_emitted = false
 	_act_three_finished_emitted = false
 	_act_four_finished_emitted = false
+	_act_seven_part = "opening"
+	_act_seven_finished_emitted = false
 	_echo_scan_step = 0
 	_echo_beacons_disabled = 0
 	_aegis_hp = 5
@@ -1683,6 +1685,20 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	_ambush_dodged = false
 	_venom_birth_revealed = false
 	match next_stage:
+		Stage.ACT_SEVEN_OPENING:
+			_act_seven_part = "opening"
+		Stage.ACT_SEVEN_INVESTIGATION:
+			_act_seven_part = "investigation"
+		Stage.ACT_SEVEN_COUNTERMEASURE:
+			_act_seven_part = "countermeasure"
+		Stage.ACT_SEVEN_BOSS_GATE:
+			_act_seven_part = "boss_gate"
+		Stage.ACT_SEVEN_EPILOGUE:
+			_act_seven_part = "epilogue"
+		Stage.ACT_SEVEN_CARD:
+			# The standalone card has no preceding segment in the picker;
+			# make its only actionable continuation the final boss gate.
+			_act_seven_part = "boss_gate"
 		Stage.ACT_TWO_HOME:
 			_act_two_part = "home"
 		Stage.ACT_TWO_EDDIE:

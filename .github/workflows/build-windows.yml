@@ -2,7 +2,7 @@ name: Build Windows EXE
 
 on:
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff ]
   workflow_dispatch:
 
 jobs:
@@ -122,7 +122,7 @@ jobs:
       - name: Test Fisk Security and Stealth Systems
         run: timeout 45s godot --headless --path . res://tests/fisk_security_smoke.tscn
 
-      - name: Test Act VII Story and Campaign
+      - name: Test Act VII Campaign and Scorpion Handoff Recovery
         run: timeout 60s godot --headless --path . res://tests/act_seven_campaign_smoke.tscn
 
       - name: Test Act VII Narrative Stages
