@@ -50,6 +50,7 @@ var player: CharacterBody2D = null
 var _pause_menu: Control = null
 var _skill_tree_menu: Control = null
 var _playtime_accumulator := 0.0
+var _save_snapshot_refresh_timer := 0.0
 var current_hero_id: String = "spider_man"
 var score: int = 0
 var wave: int = 1
@@ -406,6 +407,9 @@ func _open_pause_menu() -> void:
 func _open_skill_tree() -> void:
 	if is_instance_valid(_skill_tree_menu) or _debug_story_preview or _debug_boss_preview:
 		return
+	# Skill purchases persist the latest safe world checkpoint with the profile.
+	if _can_save_now():
+		GameProgress.active_snapshot = _capture_save_state()
 	_skill_tree_menu = SkillTreeScene.instantiate() as Control
 	_skill_tree_menu.closed.connect(_on_skill_tree_closed)
 	hud_layer.add_child(_skill_tree_menu)
@@ -1484,10 +1488,15 @@ func _ensure_playable_city_player() -> void:
 func _process(delta: float) -> void:
 	if _game_started and GameProgress.has_active_slot():
 		_playtime_accumulator += delta
+		_save_snapshot_refresh_timer += delta
 		if _playtime_accumulator >= 1.0:
 			var whole_seconds := int(_playtime_accumulator)
 			GameProgress.profile["playtime_seconds"] = int(GameProgress.profile.get("playtime_seconds",0)) + whole_seconds
 			_playtime_accumulator -= float(whole_seconds)
+		if _save_snapshot_refresh_timer >= 2.0:
+			_save_snapshot_refresh_timer = 0.0
+			if _can_save_now():
+				GameProgress.active_snapshot = _capture_save_state()
 	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
 		Engine.time_scale = 1.0
 
@@ -3451,6 +3460,7 @@ func _on_shocker_boss_defeated(_boss_node: CharacterBody2D) -> void:
 		_ensure_playable_city_player()
 		return
 	SoundFX.set_music_theme("shocker_story")
+	GameProgress.add_experience(190)
 	_start_act_five_segment("epilogue")
 
 
@@ -3740,6 +3750,7 @@ func _on_scorpion_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	popup.setup(player.global_position + Vector2(0.0, -188.0), "SCORPION DEFEATED  •  +2500", Color(0.65, 1.0, 0.58), false, 1.4)
 	add_child(popup)
 	SoundFX.set_music_theme("shocker_story")
+	GameProgress.add_experience(300)
 	_start_act_seven_story("epilogue")
 
 
@@ -4011,6 +4022,9 @@ func _on_act_seven_story_finished() -> void:
 		_:
 			wave_label.text = "АКТ VII  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
 	SoundFX.set_music_theme("heroic_city")
+	if completed_part == "epilogue":
+		GameProgress.add_experience(260)
+		_autosave_checkpoint()
 
 
 func _on_act_seven_boss_requested() -> void:
