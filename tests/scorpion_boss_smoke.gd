@@ -77,7 +77,7 @@ func _ready() -> void:
 	if boss.state != boss.State.STAGGER or boss._barrage_shots_remaining != 0:
 		_fail("A well-timed web must interrupt and cancel the stinger barrage.")
 		return
-	var projectile := ScorpionProjectileScript.new()
+	var projectile = ScorpionProjectileScript.new()
 	add_child(projectile)
 	projectile.setup_shockwave(Vector2(620.0, 573.0), -1, 520.0, player, 18)
 	if not projectile.is_in_group("enemy_projectiles"):
