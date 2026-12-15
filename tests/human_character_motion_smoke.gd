@@ -41,18 +41,18 @@ func _run_test() -> void:
 
 	story._dialogue_active = false
 	story._clock = 0.0
-	var tie_at_rest := story._get_harry_tie_sway()
+	var tie_at_rest: float = float(story._get_harry_tie_sway())
 	story._clock = 0.83
-	var tie_in_motion := story._get_harry_tie_sway()
+	var tie_in_motion: float = float(story._get_harry_tie_sway())
 	if absf(tie_at_rest - tie_in_motion) < 0.35:
 		_fail("Harry's tie must visibly sway during idle breathing.")
 		return
 
 	story._clock = 0.2
-	var idle_tie := story._get_harry_tie_sway()
+	var idle_tie: float = float(story._get_harry_tie_sway())
 	story._dialogue_active = true
 	story._speaker_label.text = "ГАРРИ ОСБОРН"
-	var speaking_tie := story._get_harry_tie_sway()
+	var speaking_tie: float = float(story._get_harry_tie_sway())
 	if absf(idle_tie - speaking_tie) < 0.15:
 		_fail("Harry's tie must react more strongly while he is speaking.")
 		return
