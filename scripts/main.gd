@@ -435,7 +435,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_six_boss_started.connect(_on_act_six_boss_started)
 	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
 	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
-	_street_story.act_six_part_two_finished.connect(_on_debug_preview_finished)
+	_street_story.act_six_part_two_finished.connect(_on_debug_preview_act_six_part_two_finished)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
@@ -661,6 +661,15 @@ func _on_debug_preview_boss_requested(act_four_variant: bool = false, act_five_v
 func _on_debug_preview_finished() -> void:
 	# Kept as the one signal/watchdog entry point used by StorySequence.
 	exit_developer_preview("preview_finished")
+
+
+func _on_debug_preview_act_six_part_two_finished() -> void:
+	# "Peter surrounded" is a cliffhanger, not an end-of-preview signal.
+	# Keep the selected Act VI scene alive and advance to the limiter finale.
+	if not _debug_story_preview or not is_instance_valid(_street_story):
+		return
+	_street_story.call("start_act_six_part_three")
+	SoundFX.set_music_theme("echo")
 
 
 func exit_developer_preview(_reason: String = "") -> bool:
@@ -2387,14 +2396,60 @@ func _on_act_six_environment_changed(mode: String) -> void:
 	camera.zoom = Vector2.ONE
 	_act_six_environment.call("set_mode", mode)
 	_street_story.call("set_act_six_world_backdrop_enabled", true)
-	_street_story.call("set_act_six_world_space_active", mode in ["chase", "arena", "nightmare", "aftermath"])
+	var stage_is_part_three_cinematic := _street_story._stage in [
+		_street_story.Stage.ACT_SIX_LIMITER,
+		_street_story.Stage.ACT_SIX_EDDIE_REVEAL,
+		_street_story.Stage.ACT_SIX_UNLOCK,
+		_street_story.Stage.ACT_SIX_IMPULSE
+	]
+	var use_live_world_actors := mode in ["chase", "arena", "nightmare", "aftermath"] and not stage_is_part_three_cinematic
+	_street_story.call("set_act_six_world_space_active", use_live_world_actors)
 	if mode == "arena" and _act_six_world_phase != "arena":
 		# A normal chase hands the same Venom actor into the arena. A direct F9
 		# jump to Boss Intro/Fight has no chase phase to prepare that actor, so
 		# build the arena here as well; the following boss_started signal unfreezes it.
 		_setup_act_six_boss_arena()
+	elif mode == "nightmare" and _debug_story_preview:
+		if _street_story._stage == _street_story.Stage.ACT_SIX_NIGHTMARE:
+			_setup_act_six_nightmare_preview(false)
+		elif _street_story._stage == _street_story.Stage.ACT_SIX_TRAPPED:
+			_setup_act_six_nightmare_preview(true)
 	elif mode == "aftermath":
 		_act_six_world_gameplay_active = false
+
+
+func _setup_act_six_nightmare_preview(trapped: bool) -> void:
+	# F9 can jump straight to the transformation or the surrounded tableau.
+	# Build the same physical K-7 actors rather than leaving an empty backdrop.
+	if not is_instance_valid(player) or not is_instance_valid(_act_six_environment):
+		return
+	_setup_act_six_boss_arena()
+	_on_act_six_boss_started()
+	player.visible = true
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(3660.0, 560.0)
+	player.facing = 1
+	_act_six_world_venom.call(
+		"configure_nightmare_preview",
+		player,
+		self,
+		Vector2(4100.0, 560.0),
+		2380.0,
+		6650.0,
+		not trapped
+	)
+	if trapped:
+		_act_six_world_gameplay_active = false
+		_act_six_environment.call("trap_player_with_tendrils", player.global_position)
+		player.velocity = Vector2.ZERO
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
+		_act_six_world_venom.call("set_frozen", true)
+	else:
+		_act_six_world_gameplay_active = true
+		_act_six_world_venom.call("set_frozen", false)
+	camera.global_position = Vector2(3880.0, 360.0)
 
 
 func _hide_city_for_act_six_world() -> void:
@@ -2463,7 +2518,7 @@ func _on_act_six_chase_started() -> void:
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
 	wave_label.text = "K-7  •  НИЖНИЙ УРОВЕНЬ"
-	controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И КОРОТКО K/ПКМ — ЗАПЕЧАТАТЬ  |  УДЕРЖ. — КАЧАНИЕ  |  C — WEB ZIP  |  ЛКМ — УДАР"
+	controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И НАЖМИ Y — ЗАПЕЧАТАТЬ  |  K/ПКМ — ПАУТИНА  |  C — WEB ZIP  |  ЛКМ — УДАР"
 	camera.global_position = Vector2(640.0, 360.0)
 
 
@@ -2512,7 +2567,7 @@ func _on_act_six_boss_started() -> void:
 	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  K/ПКМ — ПАУТИНА  |  УДЕРЖ. ПКМ — КАЧАНИЕ  |  C — WEB ZIP  |  J/ЛКМ — КОМБО"
 
 
-func try_act_six_web_interaction() -> bool:
+func try_act_six_door_close() -> bool:
 	if not _act_six_world_gameplay_active or _act_six_world_phase != "chase" or not is_instance_valid(player) or not is_instance_valid(_act_six_environment):
 		return false
 	var door_states: Array = _act_six_environment.get("doors_succeeded")

@@ -152,6 +152,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		_symbiote_shield_extend = move_toward(_symbiote_shield_extend, 0.0, delta * 6.0)
 
+	if Input.is_action_just_pressed("act_six_close_door") and is_instance_valid(main_scene) and main_scene.has_method("try_act_six_door_close"):
+		main_scene.call("try_act_six_door_close")
+
 	if Input.is_action_just_pressed("web_shot") and _web_cooldown <= 0.0 and not _web_swing_active:
 		_web_press_pending = true
 		_web_press_timer = 0.0
@@ -166,10 +169,7 @@ func _physics_process(delta: float) -> void:
 					_perform_web_shot()
 		elif Input.is_action_just_released("web_shot"):
 			_web_press_pending = false
-			var used_world_interaction := false
-			if is_instance_valid(main_scene) and main_scene.has_method("try_act_six_web_interaction"):
-				used_world_interaction = bool(main_scene.try_act_six_web_interaction())
-			if not used_world_interaction and not _web_press_swing_attempted:
+			if not _web_press_swing_attempted:
 				_perform_web_shot()
 
 	if _web_swing_active:

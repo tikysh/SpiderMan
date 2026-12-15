@@ -1002,7 +1002,7 @@ func complete_act_six_chase() -> void:
 
 
 func complete_act_six_boss_fight() -> void:
-	if _stage != Stage.ACT_SIX_BOSS_FIGHT or _dialogue_active:
+	if _stage not in [Stage.ACT_SIX_BOSS_FIGHT, Stage.ACT_SIX_NIGHTMARE] or _dialogue_active:
 		return
 	_enter_stage(Stage.ACT_SIX_TRAPPED)
 
@@ -3295,7 +3295,7 @@ func _enter_stage(next_stage: Stage) -> void:
 			_act_six_chase_feedback_timer = 0.0
 			_mission_label.visible = true
 			_mission_label.text = "НИЖНИЙ УРОВЕНЬ  |  УВЕДИ ВЕНОМА ОТ АРХИВОВ"
-			_stealth_hint_label.text = "ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И КОРОТКО K/ПКМ — ЗАПЕЧАТАТЬ    УДЕРЖ. — КАЧАНИЕ"
+			_stealth_hint_label.text = "ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И НАЖМИ Y — ЗАПЕЧАТАТЬ    K/ПКМ — ПАУТИНА"
 			_stealth_hint_label.visible = not _act_six_world_space_active
 		Stage.ACT_SIX_BOSS_INTRO:
 			_set_story_ambience("none")
@@ -4354,8 +4354,8 @@ func _draw_injured_peter(position: Vector2, scale: float = 1.0, lying: bool = tr
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_responder(position: Vector2, scale: float, is_police: bool = false) -> void:
-	_draw_human(position, scale, 3)
+func _draw_responder(position: Vector2, scale: float, is_police: bool = false, hair_style: int = 0) -> void:
+	_draw_human(position, scale, 3, false, false, hair_style)
 	draw_set_transform(position, 0.0, Vector2(scale, scale))
 	var vest := Color(0.035, 0.16, 0.22) if is_police else Color(0.78, 0.79, 0.69)
 	draw_polygon(PackedVector2Array([Vector2(-13.0, -91.0), Vector2(13.0, -91.0), Vector2(19.0, -57.0), Vector2(10.0, -45.0), Vector2(-10.0, -45.0), Vector2(-19.0, -57.0)]), PackedColorArray([vest]))
@@ -4458,19 +4458,29 @@ func _draw_peter_seated_injured(position: Vector2, scale: float = 1.0) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+func _responder_hair_style(index: int) -> int:
+	return posmod(index, 4)
+
+
+func _human_head_anchor(position: Vector2, scale: float, bob: float = 0.0) -> Vector2:
+	# Torso and neck use the body scale; only the head's local size uses the
+	# 1.35 comic exaggeration. Scaling the offset too made heads float above necks.
+	return position + Vector2(0.0, bob) + Vector2(0.0, -108.0) * scale
+
+
 func _draw_act_six_responders() -> void:
 	_draw_act_six_resonance_arena()
 	_draw_dead_symbiote()
 	_draw_peter_seated_injured(Vector2(420.0, 626.0), 1.17)
-	_draw_responder(Vector2(285.0, 586.0), 1.08, false)
-	_draw_responder(Vector2(535.0, 588.0), 1.08, false)
+	_draw_responder(Vector2(285.0, 586.0), 1.08, false, _responder_hair_style(0))
+	_draw_responder(Vector2(535.0, 588.0), 1.08, false, _responder_hair_style(1))
 	draw_rect(Rect2(700.0, 548.0, 340.0, 42.0), Color(0.13, 0.17, 0.18))
 	draw_rect(Rect2(700.0, 548.0, 340.0, 42.0), Color(0.48, 0.55, 0.55), false, 2.0)
 	draw_line(Vector2(726.0, 590.0), Vector2(726.0, 655.0), Color(0.48, 0.56, 0.57), 5.0)
 	draw_line(Vector2(1014.0, 590.0), Vector2(1014.0, 655.0), Color(0.48, 0.56, 0.57), 5.0)
 	_draw_eddie(Vector2(865.0, 586.0), 1.03, true, true)
-	_draw_responder(Vector2(684.0, 574.0), 1.10, false)
-	_draw_responder(Vector2(1045.0, 570.0), 1.12, true)
+	_draw_responder(Vector2(684.0, 574.0), 1.10, false, _responder_hair_style(2))
+	_draw_responder(Vector2(1045.0, 570.0), 1.12, true, _responder_hair_style(3))
 	_draw_norman(Vector2(1170.0, 579.0), 1.03)
 	draw_rect(Rect2(1088.0, 420.0, 120.0, 76.0), Color(0.035, 0.055, 0.067))
 	draw_rect(Rect2(1088.0, 420.0, 120.0, 76.0), Color(0.52, 0.61, 0.61), false, 1.6)
@@ -6439,7 +6449,7 @@ func _draw_halftone(area: Rect2, dot_color: Color, spacing: float = 18.0, radius
 		x += spacing
 
 
-func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool = false, moving: bool = false) -> void:
+func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool = false, moving: bool = false, hair_style: int = -1) -> void:
 	var scene_scale := scale * 1.35
 	var speaker: String = ["НОРМАН ОСБОРН","ГАРРИ ОСБОРН","ПИТЕР ПАРКЕР","СЕКРЕТАРЬ OSCORP"][kind]
 	var talking := _is_speaking(speaker)
@@ -6562,23 +6572,54 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	if talking: head_tilt += sin(_clock*6.0)*0.055
 	var head_center := Vector2(0,-108)
 	draw_rect(Rect2(-6,-101,12,14),skin,true)
-	draw_set_transform(position+Vector2(0,bob)+head_center*scene_scale,head_tilt,Vector2(scene_scale,scene_scale))
+	draw_set_transform(_human_head_anchor(position, scale, bob),head_tilt,Vector2(scene_scale,scene_scale))
 	_draw_oval(Vector2.ZERO,12.0,14.5,skin,ink,2.3)
+	var selected_hair_style := hair_style
+	if selected_hair_style < 0:
+		selected_hair_style = 0 if kind == 0 else (1 if kind == 1 else 2)
 	var hair_pts := PackedVector2Array()
-	if kind==0:
-		hair_pts=PackedVector2Array([Vector2(-13,-3),Vector2(-12,-15),Vector2(-5,-19),Vector2(5,-19),Vector2(13,-12),Vector2(12,-5),Vector2(7,-9),Vector2(1,-10),Vector2(-7,-7)])
-	elif kind==1:
-		hair_pts=PackedVector2Array([Vector2(-13,-2),Vector2(-14,-13),Vector2(-8,-18),Vector2(-3,-15),Vector2(2,-20),Vector2(8,-16),Vector2(13,-10),Vector2(13,-2),Vector2(7,-7),Vector2(0,-9),Vector2(-8,-6)])
-	else:
-		hair_pts=PackedVector2Array([Vector2(-13,-2),Vector2(-13,-14),Vector2(-7,-19),Vector2(-1,-16),Vector2(4,-20),Vector2(10,-16),Vector2(13,-7),Vector2(8,-11),Vector2(2,-9),Vector2(-4,-6)])
+	match selected_hair_style:
+		0:
+			hair_pts = PackedVector2Array([
+				Vector2(-13,-2), Vector2(-12,-13), Vector2(-7,-18), Vector2(1,-18),
+				Vector2(7,-16), Vector2(13,-9), Vector2(12,-2), Vector2(7,-7),
+				Vector2(1,-9), Vector2(-6,-7)
+			])
+		1:
+			hair_pts = PackedVector2Array([
+				Vector2(-13,-2), Vector2(-14,-11), Vector2(-11,-17), Vector2(-7,-15),
+				Vector2(-4,-21), Vector2(0,-17), Vector2(4,-22), Vector2(8,-16),
+				Vector2(12,-15), Vector2(14,-7), Vector2(13,-2), Vector2(7,-7),
+				Vector2(0,-9), Vector2(-7,-6)
+			])
+		2:
+			hair_pts = PackedVector2Array([
+				Vector2(-13,-2), Vector2(-13,-13), Vector2(-7,-19), Vector2(-1,-16),
+				Vector2(3,-22), Vector2(7,-15), Vector2(13,-17), Vector2(14,-7),
+				Vector2(12,-2), Vector2(7,-7), Vector2(1,-10), Vector2(-6,-7)
+			])
+		_:
+			hair_pts = PackedVector2Array([
+				Vector2(-13,-2), Vector2(-12,-12), Vector2(-8,-17), Vector2(-5,-14),
+				Vector2(-2,-19), Vector2(2,-15), Vector2(6,-19), Vector2(9,-14),
+				Vector2(13,-12), Vector2(14,-3), Vector2(7,-7), Vector2(0,-9),
+				Vector2(-7,-6)
+			])
 	draw_polygon(hair_pts,PackedColorArray([hair]))
 	draw_polyline(hair_pts,ink,2.5)
-	if kind==1:
-		for curl in [Vector2(-9,-15),Vector2(-2,-17),Vector2(5,-16),Vector2(11,-10)]:
-			draw_arc(curl,3.5,PI,TAU,10,hair.lightened(0.18),1.8)
-	else:
-		draw_line(Vector2(-11,-12),Vector2(-4,-16),hair.lightened(0.16),1.6)
-		draw_line(Vector2(0,-16),Vector2(8,-14),hair.lightened(0.16),1.6)
+	match selected_hair_style:
+		0:
+			draw_line(Vector2(-9,-13),Vector2(-1,-17),hair.lightened(0.20),1.7)
+			draw_line(Vector2(1,-17),Vector2(8,-15),hair.lightened(0.12),1.4)
+		1:
+			for curl in [Vector2(-10,-13),Vector2(-5,-18),Vector2(1,-18),Vector2(7,-17),Vector2(11,-10)]:
+				draw_arc(curl,3.1,PI,TAU,10,hair.lightened(0.20),1.8)
+		2:
+			draw_line(Vector2(-7,-16),Vector2(2,-19),hair.lightened(0.18),1.7)
+			draw_line(Vector2(1,-10),Vector2(9,-14),hair.lightened(0.15),1.5)
+		_:
+			draw_line(Vector2(-8,-13),Vector2(-2,-16),hair.lightened(0.18),1.4)
+			draw_line(Vector2(3,-15),Vector2(9,-13),hair.lightened(0.16),1.3)
 	var blink := fposmod(_clock*0.46+float(kind)*0.7,4.8)<0.12
 	if blink:
 		draw_line(Vector2(-7,-2),Vector2(-2,-2),ink,1.7)

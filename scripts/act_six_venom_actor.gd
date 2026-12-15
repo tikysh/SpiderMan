@@ -101,6 +101,29 @@ func configure_boss(player: CharacterBody2D, host: Node, start_position: Vector2
 	health_changed.emit(hp, max_hp)
 
 
+func configure_nightmare_preview(player: CharacterBody2D, host: Node, start_position: Vector2, left_bound: float, right_bound: float, start_transformed: bool = true) -> void:
+	configure_boss(player, host, start_position, left_bound, right_bound)
+	if start_transformed:
+		_controller.set("phase", 2)
+		_controller.set("state", FinalVenomBossScript.State.TRANSFORMING)
+		_controller.set("_scale", 1.0)
+		_controller.set("_transform_progress", 0.0)
+		_was_phase_three = false
+	else:
+		_controller.set("phase", 3)
+		_controller.set("state", FinalVenomBossScript.State.PHASE_THREE)
+		_controller.set("_scale", 1.56)
+		_controller.set("_transform_progress", 1.0)
+		_was_phase_three = true
+	_controller.set("_mask_expression", "squint")
+	_controller.set("_mask_expression_timer", 2.0)
+	_phase_three_elapsed = 0.0
+	_phase_three_attack_cooldown = 1.0
+	health_changed.emit(hp, max_hp)
+	phase_changed.emit(3 if not start_transformed else 2)
+	queue_redraw()
+
+
 func advance_into_courtyard() -> void:
 	_courtward_movement = true
 	if is_instance_valid(_controller):

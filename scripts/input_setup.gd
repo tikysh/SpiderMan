@@ -14,6 +14,7 @@ func _setup_actions() -> void:
 	_bind_mouse("attack", MOUSE_BUTTON_LEFT)
 	_bind_keys("web_shot", [KEY_K, KEY_X])
 	_bind_mouse("web_shot", MOUSE_BUTTON_RIGHT)
+	_bind_keys("act_six_close_door", [KEY_Y])
 	_bind_keys("web_zip", [KEY_C, KEY_L, KEY_SHIFT])
 	_bind_keys("web_pull", [KEY_E, KEY_Q])
 	_bind_keys("ultimate", [KEY_F, KEY_U])
