@@ -1426,10 +1426,9 @@ func _process(delta: float) -> void:
 	if campaign_watchdogs and _act_seven_final_boss_pending and not _act_seven_final_boss_launched:
 		var boss_gate_finished := not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion()
 		if is_instance_valid(_street_story) and not _street_story.is_queued_for_deletion():
-			var story_part := str(_street_story.get("_act_seven_part"))
-			boss_gate_finished = story_part == "boss_gate" and (
-				bool(_street_story.get("_act_seven_finished_emitted")) or not _street_story.visible
-			)
+			# The pending flag is set only for this boss gate, so completion
+			# is determined by the story's terminal state, not its private label.
+			boss_gate_finished = bool(_street_story.get("_act_seven_finished_emitted")) or not _street_story.visible
 		if boss_gate_finished and not (_scorpion_boss_active and is_instance_valid(_scorpion_boss)):
 			_act_seven_final_boss_watchdog += delta
 			if _act_seven_final_boss_watchdog >= 0.55:
@@ -1469,7 +1468,7 @@ func _process(delta: float) -> void:
 		if _act_six_intro_timer <= 0.0:
 			_act_six_intro_pending = false
 			_start_act_six_segment()
-	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_seven_final_boss_pending and not (_act_seven_campaign_active and _act_seven_stage >= 4):
+	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_seven_final_boss_pending and not _act_seven_campaign_active:
 		_pending_city_story_timer = maxf(0.0, _pending_city_story_timer - delta)
 		if _pending_city_story_timer <= 0.0:
 			var queued_part := _pending_city_story_part
@@ -1910,7 +1909,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _act_seven_final_boss_pending or (_act_seven_campaign_active and _act_seven_stage >= 4) or not _pending_city_story_part.is_empty():
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _act_seven_campaign_active or _act_seven_final_boss_pending or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -1919,7 +1918,7 @@ func _on_city_event_status_changed(message: String) -> void:
 
 
 func _on_city_event_completed(title: String, reward: int, headline: String) -> void:
-	if _act_seven_final_boss_pending or _scorpion_boss_active or (_act_seven_campaign_active and _act_seven_stage >= 4):
+	if _act_seven_campaign_active or _act_seven_final_boss_pending or _scorpion_boss_active:
 		return
 	score += reward
 	city_reputation += 1
@@ -1979,7 +1978,7 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 func _queue_city_story_after_delay(part: String) -> void:
 	if part.is_empty() or not _pending_city_story_part.is_empty():
 		return
-	if _act_seven_final_boss_pending or _scorpion_boss_active or (_act_seven_campaign_active and _act_seven_stage >= 4):
+	if _act_seven_campaign_active or _act_seven_final_boss_pending or _scorpion_boss_active:
 		return
 	_pending_city_story_part = part
 	_pending_city_story_timer = CITY_STORY_DELAY_SECONDS
@@ -1993,7 +1992,7 @@ func _queue_city_story_after_delay(part: String) -> void:
 
 func _start_scheduled_city_story(part: String) -> void:
 	# No queued city chapter may interrupt Act VII's boss gate, final fight or epilogue.
-	if _act_seven_final_boss_pending or _scorpion_boss_active or (_act_seven_campaign_active and _act_seven_stage >= 4):
+	if _act_seven_campaign_active or _act_seven_final_boss_pending or _scorpion_boss_active:
 		_pending_city_story_part = ""
 		_pending_city_story_timer = 0.0
 		return
@@ -3577,10 +3576,16 @@ func _update_act_seven_security_route_hint() -> void:
 func _start_act_seven_story(part: String) -> void:
 	if _act_seven_story_active or not is_instance_valid(player):
 		return
-	if part == "boss_gate":
-		# The boss gate owns the next transition; discard any older delayed city beat.
+	if part in ["opening", "boss_gate"]:
+		# Act VII owns the narrative from its opening through the final boss.
 		_pending_city_story_part = ""
 		_pending_city_story_timer = 0.0
+	if part == "opening":
+		_act_seven_final_boss_pending = false
+		_act_seven_final_boss_launched = false
+		_act_seven_final_boss_watchdog = 0.0
+	elif part == "boss_gate":
+		_act_seven_stage = 4
 		_act_seven_final_boss_pending = true
 		_act_seven_final_boss_launched = false
 		_act_seven_final_boss_watchdog = 0.0
@@ -3635,9 +3640,12 @@ func _restore_act_seven_story_enemies() -> void:
 
 
 func _on_act_seven_story_finished() -> void:
+	# Any completion delivered while the reserved Act VII boss gate is at
+	# stage four must advance to Scorpion, even if a stale part label slipped.
+	if _act_seven_stage == 4 and _act_seven_campaign_active and not _act_seven_final_boss_launched:
+		_finish_act_seven_boss_gate_handoff("story_finished_signal")
+		return
 	if not _act_seven_story_active:
-		if _act_seven_final_boss_pending and _act_seven_stage == 4:
-			_finish_act_seven_boss_gate_handoff("story_finished_fallback")
 		return
 	var completed_part := _act_seven_active_story_part
 	if completed_part == "boss_gate":
@@ -3723,7 +3731,7 @@ func _finish_act_seven_boss_gate_handoff(reason: String) -> void:
 	# arrive after the StorySequence has already hidden itself.
 	if _act_seven_final_boss_launched:
 		return
-	if _scorpion_boss_active and not _scorpion_hunt_active and is_instance_valid(_scorpion_boss):
+	if _scorpion_boss_active and not _scorpion_hunt_active and is_instance_valid(_scorpion_boss) and is_instance_valid(_scorpion_arena_backdrop):
 		_act_seven_final_boss_pending = false
 		_act_seven_final_boss_launched = true
 		return
@@ -3771,7 +3779,7 @@ func _launch_act_seven_final_scorpion(reason: String = "campaign") -> void:
 	# Never tear down a live final boss because a duplicate signal/watchdog fired.
 	if _act_seven_final_boss_launched:
 		return
-	if _scorpion_boss_active and not _scorpion_hunt_active and is_instance_valid(_scorpion_boss):
+	if _scorpion_boss_active and not _scorpion_hunt_active and is_instance_valid(_scorpion_boss) and is_instance_valid(_scorpion_arena_backdrop):
 		_act_seven_final_boss_pending = false
 		_act_seven_final_boss_launched = true
 		return
