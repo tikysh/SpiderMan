@@ -398,7 +398,7 @@ func _fire_stinger() -> void:
 		fan_offset = float(shot_index - 1) * 72.0
 	var start := global_position + Vector2(float(_attack_facing) * 22.0, -207.0)
 	var aim := target_player.global_position + Vector2(fan_offset, -48.0)
-	var projectile := ScorpionProjectileScript.new() as Node2D
+	var projectile = ScorpionProjectileScript.new()
 	projectile.setup_stinger(start, aim, target_player, 12 if phase == 2 else 15, main_scene)
 	get_parent().add_child(projectile)
 	_tail_recoil = 0.72
@@ -408,7 +408,7 @@ func _fire_stinger() -> void:
 func _spawn_ground_shockwave(direction: int) -> void:
 	if not is_instance_valid(target_player):
 		return
-	var projectile := ScorpionProjectileScript.new() as Node2D
+	var projectile = ScorpionProjectileScript.new()
 	projectile.setup_shockwave(global_position + Vector2(float(direction) * 42.0, -7.0), direction, 470.0 + float(phase) * 55.0, target_player, 17 if phase == 2 else 21, main_scene)
 	get_parent().add_child(projectile)
 
