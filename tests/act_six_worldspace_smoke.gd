@@ -65,16 +65,26 @@ func _run_test() -> void:
 		_fail("Peter must stand on the actual K-7 floor collision, not a drawn floor.")
 		return
 
-	# Run through each door first, then turn around and web it shut behind Peter.
+	# Run through each door first, then turn around and press Y to seal it.
 	var door_positions: Array[float] = [560.0, 1160.0, 1760.0]
+	if not InputMap.has_action("act_six_close_door"):
+		_fail("The Act VI door-seal action must be registered in the input map.")
+		return
+	var y_key_mapped := false
+	for event in InputMap.action_get_events("act_six_close_door"):
+		if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_Y:
+			y_key_mapped = true
+	if not y_key_mapped:
+		_fail("The Act VI door-seal action must be bound to the physical Y key.")
+		return
 	for x in door_positions:
 		player.global_position = Vector2(x + 76.0, 560.0)
 		player.velocity = Vector2.ZERO
 		player.facing = -1
-		if not bool(main.call("try_act_six_web_interaction")):
-			_fail("A passed blast door must be web-lockable from its far side.")
-			return
-	await get_tree().physics_frame
+		Input.action_press("act_six_close_door")
+		await get_tree().physics_frame
+		Input.action_release("act_six_close_door")
+		await get_tree().physics_frame
 	var closed: Array = environment.get("doors_closed")
 	if closed.size() != 3 or not bool(closed[0]) or not bool(closed[1]) or not bool(closed[2]):
 		_fail("All three blast doors must be registered as webbed shut.")
@@ -162,7 +172,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	main.queue_free()
 	await get_tree().process_frame
-	print("ACT VI WORLD-SPACE TEST PASSED: real Peter and Venom actors, corridor physics, webbed blast doors, live three-phase boss, physical breach, physical tendril cage and final destruction.")
+	print("ACT VI WORLD-SPACE TEST PASSED: real Peter and Venom actors, corridor physics, Y-key blast doors, live three-phase boss, physical breach, physical tendril cage and final destruction.")
 	get_tree().quit(0)
 
 

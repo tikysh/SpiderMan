@@ -6374,7 +6374,6 @@ func _draw_eddie(position: Vector2, scale: float = 1.0, injured: bool = false, c
 	_draw_limb(elbow_r,hand_r,jacket,ink,7.0)
 	draw_circle(hand_l,4.0,skin)
 	draw_circle(hand_r,4.0,skin)
-	var head_center := Vector2(0,-108)
 	draw_set_transform(position+Vector2(0,bob)+head_center.rotated(body_angle)*scale,body_angle+gesture*0.022,Vector2(scale,scale))
 	_draw_oval(Vector2.ZERO,12.5,15.0,skin,ink,2.8)
 	var hair := PackedVector2Array([Vector2(-13,-3),Vector2(-15,-11),Vector2(-11,-15),Vector2(-12,-22),Vector2(-6,-18),Vector2(-2,-25),Vector2(2,-18),Vector2(7,-24),Vector2(9,-17),Vector2(14,-18),Vector2(14,-9),Vector2(12,-2),Vector2(6,-7),Vector2(0,-9),Vector2(-7,-6)])

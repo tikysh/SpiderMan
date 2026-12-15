@@ -56,6 +56,35 @@ func _run_test() -> void:
 		_fail("A directly selected Venom boss scene must create its health HUD.")
 		return
 
+	story.call("_debug_jump_to_stage", story.Stage.ACT_SIX_NIGHTMARE)
+	await get_tree().physics_frame
+	venom = main.get("_act_six_world_venom") as CharacterBody2D
+	environment = main.get("_act_six_environment") as Node2D
+	if venom == null or venom.get("mode") != "boss" or not venom.visible or int(venom.get("phase")) != 2:
+		_fail("The direct nightmare-transformation scene must show the real Venom actor entering its third-form transformation.")
+		return
+	if not player.visible or not player.is_physics_processing():
+		_fail("Peter must remain a live world actor while Venom transforms in the nightmare preview.")
+		return
+
+	story.call("_debug_jump_to_stage", story.Stage.ACT_SIX_TRAPPED)
+	await get_tree().physics_frame
+	if not bool(environment.get("trap_active")) or player.is_physics_processing():
+		_fail("The direct Peter-surrounded scene must place him in the real physical tendril cage.")
+		return
+	if not bool(main.get("_debug_story_preview")):
+		_fail("The Peter-surrounded scene must not auto-exit to the city.")
+		return
+
+	story.emit_signal("act_six_part_two_finished")
+	await get_tree().process_frame
+	if not bool(main.get("_debug_story_preview")) or story.get("_stage") != story.Stage.ACT_SIX_LIMITER:
+		_fail("The Act VI nightmare cliffhanger must continue into the limiter finale, not return to the city.")
+		return
+	if bool(story.get("_act_six_world_space_active")):
+		_fail("The part-three close-up must draw over the persistent K-7 world instead of leaving a blank overlay.")
+		return
+
 	main.call("exit_developer_preview", "act_six_f9_worldspace_test")
 	await get_tree().process_frame
 	if bool(main.get("_act_six_world_scene_active")) or not player.visible:
