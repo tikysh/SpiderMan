@@ -46,6 +46,10 @@ var _hit_combo_expire: float = 0.0
 var _quip_cooldown: float = 0.0
 var _sense_active: bool = false
 var _sense_sfx_cooldown: float = 0.0
+var _mask_blink_timer: float = 0.0
+var _mask_blink_cooldown: float = 2.1
+var _mask_expression_timer: float = 0.0
+var _mask_expression: String = "neutral"
 var _counter_buff: bool = false
 var _ult_timer: float = 0.0
 var _ult_web_targets: Array[Vector2] = []
@@ -123,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta)
 	_update_symbiote_rage(delta)
 	_check_spider_sense()
+	_update_mask_expression(delta)
 	if symbiote_suit:
 		var shield_wanted := Input.is_action_pressed("symbiote_shield")
 		if Input.is_action_just_pressed("symbiote_shield"):
@@ -141,6 +146,7 @@ func _physics_process(delta: float) -> void:
 			_jumps_left = 1
 		elif Input.is_action_just_pressed("web_zip"):
 			_release_web_swing(true)
+			_perform_web_zip()
 		elif Input.is_action_just_released("web_shot"):
 			_release_web_swing(false)
 		else:
@@ -149,7 +155,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _zip_timer > 0.0:
-		move_and_slide()
+		var zip_offset := _zip_anchor - (global_position + Vector2(float(facing) * 18.0, -58.0))
+		if zip_offset.length() <= 38.0:
+			_zip_timer = 0.0
+			velocity *= 0.62
+		else:
+			velocity = zip_offset.normalized() * 1040.0
+			move_and_slide()
+			if global_position.distance_to(_zip_anchor) <= 42.0:
+				_zip_timer = 0.0
+				velocity *= 0.62
 		queue_redraw()
 		return
 
@@ -178,7 +193,10 @@ func _physics_process(delta: float) -> void:
 		_perform_attack()
 
 	if Input.is_action_just_pressed("web_shot") and _web_cooldown <= 0.0:
-		if not _try_attach_web_swing():
+		var used_world_interaction := false
+		if is_instance_valid(main_scene) and main_scene.has_method("try_act_six_web_interaction"):
+			used_world_interaction = bool(main_scene.try_act_six_web_interaction())
+		if not used_world_interaction and not _try_attach_web_swing():
 			_perform_web_shot()
 
 	if Input.is_action_just_pressed("web_zip") and _zip_cooldown <= 0.0:
@@ -558,10 +576,16 @@ func _perform_web_shot() -> void:
 
 func _perform_web_zip() -> void:
 	_zip_cooldown = 0.68
-	_zip_timer = 0.22
-	_zip_anchor = global_position + Vector2(facing * 280.0, -220.0)
-	velocity = Vector2(facing * 880.0, -260.0)
-	_invuln_timer = 0.26
+	var anchor := Vector2.ZERO
+	if is_instance_valid(main_scene) and main_scene.has_method("get_web_zip_anchor"):
+		anchor = main_scene.get_web_zip_anchor(global_position, facing)
+	if anchor == Vector2.ZERO:
+		anchor = global_position + Vector2(float(facing) * 450.0, -220.0)
+	_zip_anchor = anchor
+	_zip_timer = 0.42
+	var zip_direction := (_zip_anchor - (global_position + Vector2(float(facing) * 18.0, -58.0))).normalized()
+	velocity = zip_direction * 1040.0
+	_invuln_timer = 0.24
 	SoundFX.play_sfx("thwip")
 	if _sense_active:
 		_counter_buff = true
@@ -909,24 +933,35 @@ func _draw() -> void:
 	draw_line(head_c + Vector2(9, -10), head_c + Vector2(-9, 8), Color(0, 0, 0, 0.3), 1.0)
 
 	# Sharp Angled Comic Eyes
-	var squint := 0.65 if _attack_timer > 0.0 else 1.0
+	var eye_open := 1.0
+	if _mask_expression == "squint" or _attack_timer > 0.0:
+		eye_open = 0.62
+	elif _mask_expression == "fear":
+		eye_open = 1.24
+	if _mask_blink_timer > 0.0:
+		eye_open = lerpf(eye_open, 0.06, clampf(_mask_blink_timer / 0.12, 0.0, 1.0))
 	var eye_f := PackedVector2Array([
 		head_c + Vector2(2.5 * f, -2.5),
-		head_c + Vector2(11.5 * f, -8.5 * squint),
-		head_c + Vector2(10.5 * f, 2.5 * squint),
+		head_c + Vector2(11.5 * f, -8.5 * eye_open),
+		head_c + Vector2(10.5 * f, 2.5 * eye_open),
 		head_c + Vector2(3.5 * f, 3.0),
 	])
-	draw_polygon(eye_f, PackedColorArray([Color.WHITE]))
-	draw_polyline(PackedVector2Array([eye_f[0], eye_f[1], eye_f[2], eye_f[3], eye_f[0]]), ink, 2.0)
-
 	var eye_b := PackedVector2Array([
 		head_c + Vector2(-1.0 * f, -2.5),
-		head_c + Vector2(-8.0 * f, -8.0 * squint),
-		head_c + Vector2(-7.5 * f, 2.0 * squint),
+		head_c + Vector2(-8.0 * f, -8.0 * eye_open),
+		head_c + Vector2(-7.5 * f, 2.0 * eye_open),
 		head_c + Vector2(-2.0 * f, 2.5),
 	])
+	if _mask_expression == "fear":
+		eye_f = _scale_eye_shape(eye_f, head_c + Vector2(7.0 * f, -2.5), 1.12, 1.12)
+		eye_b = _scale_eye_shape(eye_b, head_c + Vector2(-5.0 * f, -2.5), 1.12, 1.12)
+	draw_polygon(eye_f, PackedColorArray([Color.WHITE]))
+	draw_polyline(PackedVector2Array([eye_f[0], eye_f[1], eye_f[2], eye_f[3], eye_f[0]]), ink, 2.0)
 	draw_polygon(eye_b, PackedColorArray([Color(0.92, 0.94, 0.98)]))
 	draw_polyline(PackedVector2Array([eye_b[0], eye_b[1], eye_b[2], eye_b[3], eye_b[0]]), ink, 1.8)
+	if _mask_blink_timer > 0.0:
+		draw_line(head_c + Vector2(-9.0 * f, -2.0), head_c + Vector2(-1.0 * f, -2.0), ink, 2.6)
+		draw_line(head_c + Vector2(3.0 * f, -2.0), head_c + Vector2(12.0 * f, -2.0), ink, 2.6)
 
 	# Articulated Front Arm (Attack / Web / Idle)
 	var f_elbow := shoulder_f + Vector2((9.0 - stride * 8.0) * f, 11.0)
@@ -965,6 +1000,42 @@ func _draw() -> void:
 			var p3 := head_c + Vector2(side * 33.0, -44.0)
 			draw_polyline(PackedVector2Array([p0, p1, p2, p3]), ink, 5.0)
 			draw_polyline(PackedVector2Array([p0, p1, p2, p3]), z_col, 2.5)
+
+
+func set_mask_expression(expression: String, duration: float = 0.7) -> void:
+	_mask_expression = expression if expression in ["neutral", "squint", "fear"] else "neutral"
+	_mask_expression_timer = maxf(0.0, duration)
+
+
+func _update_mask_expression(delta: float) -> void:
+	_mask_blink_cooldown = maxf(0.0, _mask_blink_cooldown - delta)
+	if _mask_blink_cooldown <= 0.0 and _mask_blink_timer <= 0.0:
+		_mask_blink_timer = 0.12
+		_mask_blink_cooldown = randf_range(2.4, 4.6)
+	_mask_blink_timer = maxf(0.0, _mask_blink_timer - delta)
+	_mask_expression_timer = maxf(0.0, _mask_expression_timer - delta)
+	if _mask_expression_timer > 0.0:
+		return
+	var near_final_venom := false
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not enemy.has_method("is_final_venom"):
+			continue
+		if global_position.distance_to(enemy.global_position) <= 680.0 and int(enemy.get("phase")) >= 3:
+			near_final_venom = true
+			break
+	if near_final_venom or hp <= int(float(max_hp) * 0.22):
+		_mask_expression = "fear"
+	elif _sense_active or _attack_timer > 0.0:
+		_mask_expression = "squint"
+	else:
+		_mask_expression = "neutral"
+
+
+func _scale_eye_shape(points: PackedVector2Array, center: Vector2, x_scale: float, y_scale: float) -> PackedVector2Array:
+	var adjusted := PackedVector2Array()
+	for point in points:
+		adjusted.append(center + Vector2((point.x - center.x) * x_scale, (point.y - center.y) * y_scale))
+	return adjusted
 
 
 func _draw_segment(a: Vector2, b: Vector2, col: Color, ink: Color, width: float) -> void:

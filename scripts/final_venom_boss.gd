@@ -57,6 +57,10 @@ var _scale := 1.0
 var _transform_progress := 0.0
 var _combo_hit_index := 0
 var _last_hit_was_heavy := false
+var _mask_blink_timer := 0.0
+var _mask_blink_cooldown := 2.4
+var _mask_expression_timer := 0.0
+var _mask_expression := "neutral"
 
 
 func reset() -> void:
@@ -94,6 +98,21 @@ func update(delta: float) -> void:
 	_web_timer = maxf(0.0, _web_timer - delta)
 	_exposed_timer = maxf(0.0, _exposed_timer - delta)
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	_mask_blink_cooldown = maxf(0.0, _mask_blink_cooldown - delta)
+	if _mask_blink_cooldown <= 0.0 and _mask_blink_timer <= 0.0:
+		_mask_blink_timer = 0.13
+		_mask_blink_cooldown = randf_range(2.5, 4.4)
+	_mask_blink_timer = maxf(0.0, _mask_blink_timer - delta)
+	_mask_expression_timer = maxf(0.0, _mask_expression_timer - delta)
+	if _mask_expression_timer <= 0.0:
+		if phase == 3:
+			_mask_expression = "squint"
+		elif hp <= int(float(max_hp) * 0.22):
+			_mask_expression = "fear"
+		elif state in [State.TELEGRAPH_SWIPE, State.TELEGRAPH_TENDRIL, State.TELEGRAPH_SLAM, State.TELEGRAPH_LUNGE, State.TELEGRAPH_COMBO, State.SWIPE, State.TENDRIL, State.SLAM, State.LUNGE, State.COMBO]:
+			_mask_expression = "squint"
+		else:
+			_mask_expression = "neutral"
 
 	match state:
 		State.APPROACH:
@@ -272,7 +291,12 @@ func _enter_recovery() -> void:
 	SoundFX.play_story_sfx("wind_rush", 0.02, -13.0)
 
 
-func draw_into(canvas: CanvasItem) -> void:
+func set_mask_expression(expression: String, duration: float = 0.7) -> void:
+	_mask_expression = expression if expression in ["neutral", "squint", "fear"] else "neutral"
+	_mask_expression_timer = maxf(0.0, duration)
+
+
+func draw_into(canvas: CanvasItem, world_origin: Vector2 = Vector2.ZERO) -> void:
 	var breathing := sin(_anim_time * 3.2) * 1.8
 	var bob := sin(_anim_time * 2.4) * 1.3
 	var lean := 0.0
@@ -283,7 +307,7 @@ func draw_into(canvas: CanvasItem) -> void:
 	elif state == State.SLAM:
 		lean = 0.10
 	var facing_scale := -_scale if _facing < 0 else _scale
-	canvas.draw_set_transform(Vector2(_boss_x, 560.0 + bob + breathing), lean, Vector2(facing_scale, _scale))
+	canvas.draw_set_transform(Vector2(_boss_x - world_origin.x, 560.0 - world_origin.y + bob + breathing), lean, Vector2(facing_scale, _scale))
 	_draw_telegraph(canvas)
 	if state == State.PHASE_THREE:
 		_draw_final_mass(canvas)
@@ -386,10 +410,22 @@ func _draw_body(canvas: CanvasItem) -> void:
 	_draw_oval(canvas, Vector2(0.0, -197.0), 31.0, 34.0, BODY, INK, 4.5)
 	var eye_left := PackedVector2Array([Vector2(-29.0, -203.0), Vector2(-13.0, -219.0), Vector2(-2.0, -213.0), Vector2(-7.0, -193.0), Vector2(-25.0, -187.0)])
 	var eye_right := PackedVector2Array([Vector2(29.0, -203.0), Vector2(13.0, -219.0), Vector2(2.0, -213.0), Vector2(7.0, -193.0), Vector2(25.0, -187.0)])
+	var eye_open := 1.0
+	if _mask_expression == "squint":
+		eye_open = 0.62
+	elif _mask_expression == "fear":
+		eye_open = 1.24
+	if _mask_blink_timer > 0.0:
+		eye_open = lerpf(eye_open, 0.055, clampf(_mask_blink_timer / 0.13, 0.0, 1.0))
+	eye_left = _shape_mask_eye(eye_left, Vector2(-15.0, -203.0), eye_open)
+	eye_right = _shape_mask_eye(eye_right, Vector2(15.0, -203.0), eye_open)
 	canvas.draw_polygon(eye_left, PackedColorArray([WEB_WHITE]))
 	canvas.draw_polygon(eye_right, PackedColorArray([WEB_WHITE]))
 	canvas.draw_polyline(PackedVector2Array([eye_left[0], eye_left[1], eye_left[2]]), EDGE, 2.0)
 	canvas.draw_polyline(PackedVector2Array([eye_right[0], eye_right[1], eye_right[2]]), EDGE, 2.0)
+	if _mask_blink_timer > 0.0:
+		canvas.draw_line(Vector2(-28.0, -202.0), Vector2(-3.0, -202.0), INK, 4.0)
+		canvas.draw_line(Vector2(28.0, -202.0), Vector2(3.0, -202.0), INK, 4.0)
 	var jaw_drop := 12.0 + sin(_anim_time * 3.6) * 2.5
 	var mouth := PackedVector2Array([Vector2(-23.0, -187.0), Vector2(-13.0, -180.0), Vector2(0.0, -181.0), Vector2(13.0, -180.0), Vector2(23.0, -187.0), Vector2(19.0, -158.0 - jaw_drop * 0.1), Vector2(8.0, -153.0 - jaw_drop * 0.1), Vector2(-7.0, -154.0 - jaw_drop * 0.1), Vector2(-19.0, -161.0 - jaw_drop * 0.1)])
 	canvas.draw_polygon(mouth, PackedColorArray([Color(0.001, 0.001, 0.004)]))
@@ -484,3 +520,11 @@ func _draw_oval(canvas: CanvasItem, center: Vector2, rx: float, ry: float, fill:
 	if outline > 0.0:
 		points.append(points[0])
 		canvas.draw_polyline(points, ink, outline)
+
+
+func _shape_mask_eye(points: PackedVector2Array, center: Vector2, openness: float) -> PackedVector2Array:
+	var adjusted := PackedVector2Array()
+	for point in points:
+		var width_scale := 1.10 if _mask_expression == "fear" else 1.0
+		adjusted.append(Vector2(center.x + (point.x - center.x) * width_scale, center.y + (point.y - center.y) * openness))
+	return adjusted
