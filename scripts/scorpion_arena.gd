@@ -1,6 +1,7 @@
 extends Node2D
 
-const STRUCTURE_X := [620.0, 1180.0, 1770.0]
+const INK := Color(0.008, 0.014, 0.021)
+const STRUCTURE_X: Array[float] = [620.0, 1180.0, 1770.0]
 const STRUCTURE_HP := [2, 2, 3]
 
 var _broken: Array[bool] = [false, false, false]
@@ -90,7 +91,7 @@ func _draw() -> void:
 			var height := 150.0 + float((building * 47 + layer * 31) % 205)
 			var top := 474.0 - height - float(layer) * 22.0
 			var width := 116.0 + float((building * 13) % 25)
-			var shade := [Color(0.022, 0.045, 0.078), Color(0.035, 0.060, 0.095), Color(0.055, 0.073, 0.108)][layer]
+			var shade: Color = [Color(0.022, 0.045, 0.078), Color(0.035, 0.060, 0.095), Color(0.055, 0.073, 0.108)][layer]
 			draw_rect(Rect2(bx, top, width, height), shade)
 			draw_rect(Rect2(bx + 5.0, top + 8.0, width - 10.0, 3.0), Color(0.22, 0.31, 0.42, 0.4))
 			for row in range(5):
@@ -118,7 +119,7 @@ func _draw() -> void:
 		draw_circle(Vector2(rx, 470.0), 4.0, Color(0.64, 0.76, 0.75))
 	# Three supports are drawn as actual foreground structures with warning stripes.
 	for i in range(STRUCTURE_X.size()):
-		var x := STRUCTURE_X[i]
+		var x: float = STRUCTURE_X[i]
 		var flash := _impact_flash[i] > 0.0
 		var color := Color(1.0, 0.62, 0.24) if flash else Color(0.24, 0.30, 0.32)
 		if _broken[i]:
@@ -128,7 +129,7 @@ func _draw() -> void:
 				Vector2(x + 41.0, 578.0)
 			]), PackedColorArray([Color(0.17, 0.20, 0.21)]))
 			for fragment in range(5):
-				var fx := x - 46.0 + float(fragment) * 21.0
+				var fx: float = x - 46.0 + float(fragment) * 21.0
 				draw_polygon(PackedVector2Array([
 					Vector2(fx, 572.0), Vector2(fx + 8.0, 552.0 - float(fragment % 2) * 8.0),
 					Vector2(fx + 20.0, 578.0)

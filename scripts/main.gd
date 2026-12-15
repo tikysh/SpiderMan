@@ -1828,7 +1828,7 @@ func _update_open_world_gangs(_delta: float) -> void:
 			if _act_seven_zone_triggered[i]:
 				continue
 			if absf(player.global_position.x - _act_seven_zone_positions[i]) <= 390.0:
-				_spawn_act_seven_security_encounter(i)
+				_start_act_seven_security_encounter(i)
 				return
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
