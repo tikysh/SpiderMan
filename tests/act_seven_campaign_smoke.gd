@@ -213,6 +213,16 @@ func _run_test() -> void:
 		_fail("The watchdog scenario must reach the same final story card.")
 		return
 	recovery_story._complete_act_seven_card()
+	var watchdog_story_valid := is_instance_valid(recovery_main._street_story)
+	var watchdog_story_visible := watchdog_story_valid and recovery_main._street_story.visible
+	var watchdog_story_finished := watchdog_story_valid and bool(recovery_main._street_story.get("_act_seven_finished_emitted"))
+	print("ACT VII WATCHDOG BEFORE WAIT: game=%s paused=%s debug_story=%s debug_boss=%s pending=%s launched=%s campaign=%s story_active=%s story_valid=%s story_visible=%s story_finished=%s timer=%s scale=%s" % [
+		recovery_main._game_started, get_tree().paused, recovery_main._debug_story_preview,
+		recovery_main._debug_boss_preview, recovery_main._act_seven_final_boss_pending,
+		recovery_main._act_seven_final_boss_launched, recovery_main._act_seven_campaign_active,
+		recovery_main._act_seven_story_active, watchdog_story_valid, watchdog_story_visible,
+		watchdog_story_finished, recovery_main._act_seven_final_boss_watchdog, Engine.time_scale
+	])
 	for frame_index in range(60):
 		await get_tree().process_frame
 		if is_instance_valid(recovery_main._scorpion_boss):
