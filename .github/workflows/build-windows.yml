@@ -98,6 +98,9 @@ jobs:
       - name: Test K-7 World-Space Chase and Boss Arena
         run: timeout 30s godot --headless --path . res://tests/k7_sequence_environment_smoke.tscn
 
+      - name: Test Act VI F9 Scene Preview Uses Real World Actors
+        run: timeout 60s godot --headless --path . res://tests/act_six_f9_worldspace_smoke.tscn
+
       - name: Test Act VI True World-Space Gameplay
         run: timeout 90s godot --headless --path . res://tests/act_six_worldspace_smoke.tscn
 

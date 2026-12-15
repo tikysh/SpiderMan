@@ -428,6 +428,13 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_five_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_six_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_six_environment_changed.connect(_on_act_six_environment_changed)
+	# F9's standalone story preview uses the same real K-7 actors as campaign play.
+	# Without these connections, Main built the corridor but left Peter hidden and
+	# never instantiated the world-space Venom chase/boss actors.
+	_street_story.act_six_chase_started.connect(_on_act_six_chase_started)
+	_street_story.act_six_boss_started.connect(_on_act_six_boss_started)
+	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
+	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
 	_street_story.act_six_part_two_finished.connect(_on_debug_preview_finished)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
@@ -2381,7 +2388,10 @@ func _on_act_six_environment_changed(mode: String) -> void:
 	_act_six_environment.call("set_mode", mode)
 	_street_story.call("set_act_six_world_backdrop_enabled", true)
 	_street_story.call("set_act_six_world_space_active", mode in ["chase", "arena", "nightmare", "aftermath"])
-	if mode == "arena" and _act_six_world_phase == "chase":
+	if mode == "arena" and _act_six_world_phase != "arena":
+		# A normal chase hands the same Venom actor into the arena. A direct F9
+		# jump to Boss Intro/Fight has no chase phase to prepare that actor, so
+		# build the arena here as well; the following boss_started signal unfreezes it.
 		_setup_act_six_boss_arena()
 	elif mode == "aftermath":
 		_act_six_world_gameplay_active = false
