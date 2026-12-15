@@ -190,7 +190,7 @@ func _spawn_one(world_right: float) -> bool:
 			return false
 		add_child(pedestrian)
 		pedestrian.configure(_rng.randi(), Vector2(spawn_x, spawn_y), bounds)
-		pedestrian.z_index = 11 + clampi(int(round((spawn_y - 574.0) / 2.0)), -2, 3)
+		pedestrian.z_index = 10 + clampi(int(round((spawn_y - 574.0) / 2.0)), -2, 3)
 		_pedestrians.append(pedestrian)
 		return true
 	return false
@@ -208,7 +208,7 @@ func _reposition_pedestrian(pedestrian: Pedestrian, world_right: float) -> void:
 		return
 	var spawn_y := _rng.randf_range(568.0, 580.0)
 	pedestrian.configure(_rng.randi(), Vector2(spawn_x, spawn_y), bounds)
-	pedestrian.z_index = 11 + clampi(int(round((spawn_y - 574.0) / 2.0)), -2, 3)
+	pedestrian.z_index = 10 + clampi(int(round((spawn_y - 574.0) / 2.0)), -2, 3)
 
 
 func _resolve_blocked_x(value: float, min_x: float, max_x: float) -> float:

@@ -183,14 +183,18 @@ func _chase_logic(delta: float) -> void:
 	if _vault_cooldown <= 0.0 and _try_start_vault():
 		return
 
-	if absf(dx) <= 68.0 and dy <= 60.0 and _attack_cooldown <= 0.0:
-		if EnemyTactics.can_start_melee_attack(self, target_player, 2):
-			_state = State.WINDUP
-			_state_timer = 0.52
+	if _attack_cooldown <= 0.0 and absf(dx) <= 285.0 and not EnemyTactics.can_start_melee_attack(self, target_player, 2):
+		var staging_x := EnemyTactics.get_staging_x(self, target_player, 150.0)
+		var staging_offset := staging_x - global_position.x
+		if absf(staging_offset) > 18.0:
+			velocity.x = move_toward(velocity.x, signf(staging_offset) * MOVE_SPEED * 0.62, 960.0 * delta)
 		else:
-			var staging_x := EnemyTactics.get_staging_x(self, target_player, 150.0)
-			var staging_direction := signf(staging_x - global_position.x)
-			velocity.x = move_toward(velocity.x, staging_direction * MOVE_SPEED * 0.62, 960.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+		return
+
+	if absf(dx) <= 68.0 and dy <= 60.0 and _attack_cooldown <= 0.0:
+		_state = State.WINDUP
+		_state_timer = 0.52
 		return
 
 	if absf(dx) > 58.0:
