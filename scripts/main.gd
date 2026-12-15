@@ -3313,6 +3313,10 @@ func _start_scorpion_boss_encounter(debug_preview: bool = false) -> void:
 	if _scorpion_boss_active or not is_instance_valid(player):
 		return
 	_scorpion_hunt_active = false
+	if not debug_preview:
+		# The final encounter is a clean one-on-one. Never freeze and later
+		# restore city thugs on the arena floor (especially after an F10 jump).
+		_clear_city_enemies_for_scorpion_finale()
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
@@ -3388,6 +3392,46 @@ func _start_scorpion_boss_encounter(debug_preview: bool = false) -> void:
 	add_child(intro)
 	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
 	camera.reset_smoothing()
+
+
+func _clear_city_enemies_for_scorpion_finale() -> int:
+	var removed_enemies := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or enemy == player:
+			continue
+		if enemy is CharacterBody2D:
+			(enemy as CharacterBody2D).velocity = Vector2.ZERO
+		if enemy is CanvasItem:
+			(enemy as CanvasItem).visible = false
+		enemy.set_process(false)
+		enemy.set_physics_process(false)
+		enemy.set_process_input(false)
+		var enemy_parent := enemy.get_parent()
+		if enemy_parent != null:
+			enemy_parent.remove_child(enemy)
+		enemy.queue_free()
+		removed_enemies += 1
+
+	var removed_projectiles := 0
+	for projectile in get_tree().get_nodes_in_group("enemy_projectiles"):
+		if not is_instance_valid(projectile):
+			continue
+		if projectile is CanvasItem:
+			(projectile as CanvasItem).visible = false
+		projectile.set_process(false)
+		projectile.set_physics_process(false)
+		var projectile_parent := projectile.get_parent()
+		if projectile_parent != null:
+			projectile_parent.remove_child(projectile)
+		projectile.queue_free()
+		removed_projectiles += 1
+
+	_scorpion_frozen_enemies.clear()
+	if removed_enemies > 0 or removed_projectiles > 0:
+		var clear_popup := ComicPopupScript.new()
+		clear_popup.setup(player.global_position + Vector2(0.0, -184.0), "АРЕНА ОЧИЩЕНА  •  УЛИЧНАЯ ОХРАНА УДАЛЕНА", Color(0.62, 1.0, 0.58), false, 1.0)
+		add_child(clear_popup)
+	return removed_enemies + removed_projectiles
 
 
 func scorpion_damage_environment(world_x: float) -> void:
