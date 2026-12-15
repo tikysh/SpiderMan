@@ -25,6 +25,8 @@ const StreetCivilianScene := preload("res://scenes/street_civilian.tscn")
 const K7SequenceEnvironmentScene := preload("res://scenes/k7_sequence_environment.tscn")
 const ActSixVenomScene := preload("res://scenes/act_six_venom.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
+const SkillTreeScene := preload("res://scenes/skill_tree.tscn")
+const PauseMenuScene := preload("res://scenes/pause_menu.tscn")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -45,6 +47,9 @@ const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", 
 @onready var hud_layer: CanvasLayer = $HUD
 
 var player: CharacterBody2D = null
+var _pause_menu: Control = null
+var _skill_tree_menu: Control = null
+var _playtime_accumulator := 0.0
 var current_hero_id: String = "spider_man"
 var score: int = 0
 var wave: int = 1
@@ -243,6 +248,7 @@ var _act_two_frozen_enemies: Array[Node2D] = []
 
 
 func _ready() -> void:
+	add_to_group("main_game")
 	game_over_panel.visible = false
 	hero_select_panel.visible = true
 	btn_spider.pressed.connect(_on_pick_spider)
@@ -251,6 +257,175 @@ func _ready() -> void:
 	street_art.set("camera_ref", camera)
 	_spawn_street_props()
 	_build_extra_hud()
+	if not GameProgress.experience_gained.is_connected(_on_experience_gained):
+		GameProgress.experience_gained.connect(_on_experience_gained)
+	var session_action := GameProgress.consume_session_action()
+	if session_action == "new_game" or session_action == "load_game":
+		hero_select_panel.visible = false
+		call_deferred("_start_from_front_end", session_action)
+
+
+func _start_from_front_end(action: String) -> void:
+	if action == "new_game":
+		_game_started = false
+		wave = 1
+		score = 0
+		_boss_completed = false
+		_start_with_hero("spider_man")
+		return
+	_restore_from_progress()
+
+
+func _restore_from_progress() -> void:
+	var snapshot: Dictionary = GameProgress.active_snapshot
+	_game_started = true
+	hero_select_panel.visible = false
+	var hero_id := str(snapshot.get("hero_id", GameProgress.profile.get("hero_id", "spider_man")))
+	var position := Vector2(float(snapshot.get("position_x", 400.0)), float(snapshot.get("position_y", 580.0)))
+	var max_hp_saved := maxi(1, int(snapshot.get("max_hp", 100)))
+	var hp_saved := clampi(int(snapshot.get("hp", max_hp_saved)), 1, max_hp_saved)
+	var hp_ratio := float(hp_saved) / float(max_hp_saved)
+	_spawn_hero(hero_id, position, hp_ratio, int(snapshot.get("hype", 0)))
+	wave = maxi(1, int(snapshot.get("wave", 1)))
+	score = maxi(0, int(snapshot.get("score", 0)))
+	city_reputation = clampi(int(snapshot.get("city_reputation", 0)), 0, 100)
+	_boss_completed = bool(snapshot.get("boss_completed", false))
+	score_label.text = "ОЧКИ: %d" % score
+	if bool(snapshot.get("open_world", false)):
+		_activate_open_world()
+		_restore_campaign_flags(snapshot)
+		if bool(snapshot.get("symbiote_suit", false)) and is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(true)
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+		var restored := ComicPopupScript.new()
+		restored.setup(player.global_position + Vector2(0.0, -142.0), "ПРОГРЕСС ВОССТАНОВЛЕН", Color(0.34,0.93,1.0), false, 1.0)
+		add_child(restored)
+	else:
+		_spawn_wave(wave)
+
+
+func _restore_campaign_flags(snapshot: Dictionary) -> void:
+	var flags: Dictionary = snapshot.get("act_flags", {})
+	for property in get_property_list():
+		var property_name := str(property.get("name", ""))
+		if flags.has(property_name):
+			set(property_name, flags[property_name])
+	if snapshot.has("gang_zone_triggered"):
+		_gang_zone_triggered.clear()
+		for value in snapshot["gang_zone_triggered"]:
+			_gang_zone_triggered.append(bool(value))
+	if snapshot.has("act_seven_zone_triggered"):
+		_act_seven_zone_triggered.clear()
+		for value in snapshot["act_seven_zone_triggered"]:
+			_act_seven_zone_triggered.append(bool(value))
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+		_city_events.set_enabled(not _act_seven_campaign_active)
+
+
+func _capture_save_state() -> Dictionary:
+	var position := player.global_position if is_instance_valid(player) else Vector2(400.0, 580.0)
+	var hp_value := player.hp if is_instance_valid(player) else 100
+	var max_hp_value := player.max_hp if is_instance_valid(player) else 100
+	var hype_value := player.hype if is_instance_valid(player) else 0
+	var symbiote := bool(player.get("symbiote_suit")) if is_instance_valid(player) else false
+	var flags: Dictionary = {}
+	for property in get_property_list():
+		var property_name := str(property.get("name", ""))
+		var property_type := int(property.get("type", TYPE_NIL))
+		if property_name.begins_with("_act_") and property_type in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]:
+			flags[property_name] = get(property_name)
+	flags["_first_venom_scene_done"] = _first_venom_scene_done
+	return {
+		"mission": _current_mission_label(),
+		"hero_id": current_hero_id,
+		"position_x": position.x,
+		"position_y": position.y,
+		"hp": hp_value,
+		"max_hp": max_hp_value,
+		"hype": hype_value,
+		"wave": wave,
+		"score": score,
+		"city_reputation": city_reputation,
+		"open_world": _open_world_active,
+		"boss_completed": _boss_completed,
+		"symbiote_suit": symbiote,
+		"act_flags": flags,
+		"gang_zone_triggered": _gang_zone_triggered.duplicate(),
+		"act_seven_zone_triggered": _act_seven_zone_triggered.duplicate()
+	}
+
+
+func _current_mission_label() -> String:
+	if _act_seven_campaign_active:
+		return "АКТ VII  •  ЭТАП %d" % _act_seven_stage
+	if _act_six_campaign_started and not _act_six_campaign_complete:
+		return "АКТ VI  •  ГОРОД ПОМНИТ"
+	if _act_five_campaign_started and not _act_five_campaign_complete:
+		return "АКТ V  •  ЦЕНА ГЕРОИЗМА"
+	if _act_four_campaign_started and not _act_four_campaign_complete:
+		return "АКТ IV  •  ECHO"
+	if _act_three_started and not _act_three_campaign_complete:
+		return "АКТ III  •  ОХОТА"
+	if _act_two_progress > 0:
+		return "АКТ II  •  СИМБИОТ"
+	return "НЬЮ-ЙОРК  •  СВОБОДНЫЙ ГОРОД" if _open_world_active else "АКТ I  •  ЧЁРНЫЙ ПРИЛИВ"
+
+
+func _can_save_now() -> bool:
+	if not GameProgress.has_active_slot() or not _game_started or not is_instance_valid(player) or player.is_dead:
+		return false
+	if _gang_encounter_active or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active:
+		return false
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active or _act_seven_infiltration_active:
+		return false
+	if _act_six_world_scene_active or _first_venom_scene_started:
+		return false
+	if is_instance_valid(_street_story) and _street_story.visible:
+		return false
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead and not enemy.is_queued_for_deletion():
+			return false
+	return true
+
+
+func _autosave_checkpoint() -> void:
+	if _can_save_now():
+		GameProgress.save_game(_capture_save_state())
+
+
+func _open_pause_menu() -> void:
+	if is_instance_valid(_pause_menu) or _debug_story_preview or _debug_boss_preview:
+		return
+	_pause_menu = PauseMenuScene.instantiate() as Control
+	_pause_menu.main_scene = self
+	hud_layer.add_child(_pause_menu)
+	get_tree().paused = true
+
+
+func _open_skill_tree() -> void:
+	if is_instance_valid(_skill_tree_menu) or _debug_story_preview or _debug_boss_preview:
+		return
+	_skill_tree_menu = SkillTreeScene.instantiate() as Control
+	_skill_tree_menu.closed.connect(_on_skill_tree_closed)
+	hud_layer.add_child(_skill_tree_menu)
+
+
+func _on_skill_tree_closed() -> void:
+	_skill_tree_menu = null
+
+
+func _on_experience_gained(amount: int, levelled_up: bool) -> void:
+	if not is_instance_valid(player) or not _game_started:
+		return
+	if levelled_up:
+		var popup := ComicPopupScript.new()
+		popup.setup(player.global_position + Vector2(0.0,-172.0), "УРОВЕНЬ ПОВЫШЕН!  •  +1 ОЧКО НАВЫКОВ", Color(0.35,0.94,1.0), false, 1.25)
+		add_child(popup)
+	else:
+		var popup := ComicPopupScript.new()
+		popup.setup(player.global_position + Vector2(0.0,-112.0), "+%d XP" % amount, Color(0.68,0.86,1.0), false, 0.55)
+		add_child(popup)
 
 
 func _build_extra_hud() -> void:
@@ -380,6 +555,14 @@ func _input(event: InputEvent) -> void:
 		return
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == KEY_N and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
+		_open_skill_tree()
+		get_viewport().set_input_as_handled()
+		return
+	if key_event.keycode == KEY_ESCAPE and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
+		_open_pause_menu()
+		get_viewport().set_input_as_handled()
 		return
 	if key_event.keycode == KEY_F10:
 		if _debug_story_preview or _debug_boss_preview:
@@ -1299,6 +1482,12 @@ func _ensure_playable_city_player() -> void:
 
 
 func _process(delta: float) -> void:
+	if _game_started and GameProgress.has_active_slot():
+		_playtime_accumulator += delta
+		if _playtime_accumulator >= 1.0:
+			var whole_seconds := int(_playtime_accumulator)
+			GameProgress.profile["playtime_seconds"] = int(GameProgress.profile.get("playtime_seconds",0)) + whole_seconds
+			_playtime_accumulator -= float(whole_seconds)
 	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
 		Engine.time_scale = 1.0
 
@@ -1642,6 +1831,7 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 	score += int(enemy.score_value)
 	score_label.text = "ОЧКИ: %d" % score
 	_alive_enemies -= 1
+	GameProgress.add_experience(28)
 
 	if randf() < 0.45:
 		var pizza := PizzaPickupScript.new()
@@ -1670,12 +1860,14 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 			else:
 				wave = cleared_wave + 1
 				_spawn_street_props()
+				_autosave_checkpoint()
 				_spawn_wave(wave)
 		elif cleared_wave >= 3:
 			_start_boss_encounter()
 		else:
 			wave = cleared_wave + 1
 			_spawn_street_props()
+			_autosave_checkpoint()
 			_spawn_wave(wave)
 
 
@@ -1788,6 +1980,7 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	if is_instance_valid(_boss_hud):
 		_boss_hud.visible = false
 
+	GameProgress.add_experience(220)
 	_start_act_one_story()
 
 
@@ -4235,10 +4428,12 @@ func _finish_gang_encounter() -> void:
 		add_child(popup)
 		if _act_seven_stage == 1 and _act_seven_encounters_cleared >= 2:
 			_act_seven_stage = 2
+			_autosave_checkpoint()
 			_start_act_seven_story("investigation")
 			return
 		if _act_seven_stage == 3 and _act_seven_encounters_cleared >= 2:
 			_act_seven_stage = 4
+			_autosave_checkpoint()
 			_start_act_seven_story("boss_gate")
 			return
 		wave_label.text = "АКТ VII  •  ОХРАНА ФИСКА: РАЙОН ОЧИЩЕН"
@@ -4246,6 +4441,7 @@ func _finish_gang_encounter() -> void:
 			_world_event_label.text = "ЕЩЁ ОДИН КОНТРАКТ ФИСКА ПРЕРВАН"
 			_world_event_label.visible = true
 			_world_event_timer = 3.2
+		_autosave_checkpoint()
 		return
 	wave_label.text = "РАЙОН ОЧИЩЕН  •  ИССЛЕДУЙ ГОРОД"
 	var popup := ComicPopupScript.new()
@@ -4364,6 +4560,7 @@ func _on_symbiote_patrol_started() -> void:
 	_activate_open_world()
 	_update_hero_ui()
 	camera.global_position = player.global_position + Vector2(0.0, -110.0)
+	_autosave_checkpoint()
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:
