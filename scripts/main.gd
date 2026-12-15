@@ -301,6 +301,13 @@ func _restore_from_progress() -> void:
 		var restored := ComicPopupScript.new()
 		restored.setup(player.global_position + Vector2(0.0, -142.0), "ПРОГРЕСС ВОССТАНОВЛЕН", Color(0.34,0.93,1.0), false, 1.0)
 		add_child(restored)
+		# Some Act VII cutscenes are intentionally non-saveable. Their safe
+		# checkpoints are saved immediately before the cutscene, so replay the
+		# matching handoff after restoring the city rather than leaving stage 2/4 idle.
+		if _act_seven_campaign_active and _act_seven_stage == 2:
+			call_deferred("_start_act_seven_story", "investigation")
+		elif _act_seven_campaign_active and _act_seven_stage == 4:
+			call_deferred("_start_act_seven_story", "boss_gate")
 	else:
 		_spawn_wave(wave)
 
