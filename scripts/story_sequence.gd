@@ -3772,15 +3772,14 @@ func _draw() -> void:
 		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_PART_TWO_CARD:
 			if _should_draw_act_six_screen_simulation():
 				_draw_act_six_nightmare()
+		# Part three is a deliberate cinematic handoff. Keep its close-up
+		# artwork (including Eddie) while the physical arena is held behind it.
 		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_IMPULSE:
-			if _should_draw_act_six_screen_simulation():
-				_draw_act_six_final_chamber()
+			_draw_act_six_final_chamber()
 		Stage.ACT_SIX_UNLOCK:
-			if _should_draw_act_six_screen_simulation():
-				_draw_act_six_limiter_closeup()
+			_draw_act_six_limiter_closeup()
 		Stage.ACT_SIX_AFTER_SILENCE:
-			if _should_draw_act_six_screen_simulation():
-				_draw_act_six_aftermath()
+			_draw_act_six_aftermath()
 		Stage.ACT_SIX_RESPONDERS:
 			_draw_act_six_responders()
 		Stage.ACT_SIX_HOSPITAL:
