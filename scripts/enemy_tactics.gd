@@ -16,9 +16,11 @@ static func can_start_melee_attack(
 			continue
 		if enemy.get("is_dead") != null and bool(enemy.get("is_dead")):
 			continue
+		if not enemy.has_method("is_committing_attack"):
+			continue
 		if str(enemy.get("combat_role")) == "ranged":
 			continue
-		if not enemy.has_method("is_committing_attack") or not enemy.is_committing_attack():
+		if not enemy.is_committing_attack():
 			continue
 		if enemy.global_position.distance_to(target.global_position) <= radius:
 			active_count += 1
@@ -37,9 +39,11 @@ static func can_start_ranged_attack(
 	for enemy in attacker.get_tree().get_nodes_in_group("enemies"):
 		if enemy == attacker or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 			continue
+		if not enemy.has_method("is_committing_attack"):
+			continue
 		if str(enemy.get("combat_role")) != "ranged":
 			continue
-		if not enemy.has_method("is_committing_attack") or not enemy.is_committing_attack():
+		if not enemy.is_committing_attack():
 			continue
 		if enemy.global_position.distance_to(target.global_position) <= radius:
 			active_count += 1

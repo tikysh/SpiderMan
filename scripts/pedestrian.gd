@@ -107,6 +107,7 @@ var _body_scale: float = 1.0
 
 func _ready() -> void:
 	z_index = 12
+	add_to_group("pedestrians")
 	queue_redraw()
 
 
@@ -501,10 +502,10 @@ func _draw_front_arm(shoulder_half: float, stride: float) -> void:
 
 
 func _draw_head(head: Vector2) -> void:
-	_draw_oval(head, 11.6, 14.2, _skin_color, INK, 2.3)
-	# Neck sits inside the collar; its shadow ties the head into the torso.
+	# Neck sits inside the collar and tucks underneath the jaw.
 	draw_rect(Rect2(-4.0, -89.0, 8.0, 11.0), _skin_shadow, true)
 	draw_line(Vector2(-4.0, -90.0), Vector2(4.0, -90.0), INK, 1.2)
+	_draw_oval(head, 11.6, 14.2, _skin_color, INK, 2.3)
 	var eye_direction := _direction
 	var eye_y := head.y - 1.8
 	draw_line(Vector2(-5.4, eye_y), Vector2(-2.0, eye_y - 0.6), INK, 1.45)
