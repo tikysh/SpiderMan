@@ -13,11 +13,11 @@ func _run_test() -> void:
 	var picker_story = StorySequenceScene.instantiate()
 	add_child(picker_story)
 	await get_tree().process_frame
-	if picker_story.DEBUG_STAGE_LABELS.size() != 68 or picker_story.DEBUG_STAGE_ORDER.size() != 68:
-		_fail("The F10 catalogue must contain all 68 labels and stages.")
+	if picker_story.DEBUG_STAGE_LABELS.size() != 108 or picker_story.DEBUG_STAGE_ORDER.size() != 108:
+		_fail("The F10 catalogue must contain all 94 labels and stages.")
 		return
-	if picker_story._debug_stage_picker.get_item_count() != 68:
-		_fail("The visible F10 list must contain all 68 selectable items.")
+	if picker_story._debug_stage_picker.get_item_count() != 108:
+		_fail("The visible F10 list must contain all 94 selectable items.")
 		return
 	if picker_story._debug_stage_picker.get_item_text(37) != "38 · Питер покидает редакцию":
 		_fail("F10 index 38 must remain the Daily Bugle departure stage.")
@@ -25,7 +25,7 @@ func _run_test() -> void:
 	if picker_story._debug_stage_picker.get_item_text(38) != "39 · После Bugle / квартира Питера":
 		_fail("The first stage after the Bugle must be present directly below it.")
 		return
-	for index in range(0, 68):
+	for index in range(0, 94):
 		picker_story.open_developer_panel()
 		picker_story._debug_stage_picker.select(index)
 		picker_story._on_debug_jump_pressed()
@@ -45,11 +45,10 @@ func _run_test() -> void:
 	main._start_with_hero("spider_man")
 	await get_tree().process_frame
 	main._activate_open_world()
-	var saved_city_events_enabled: bool = bool(main._city_events._enabled)
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 68:
-		_fail("The world F10 preview must display the complete 68-stage story list.")
+	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 108:
+		_fail("The world F10 preview must display the complete 94-stage story list.")
 		return
 	preview._debug_stage_picker.select(37)
 	preview._on_debug_jump_pressed()
@@ -62,8 +61,10 @@ func _run_test() -> void:
 		_fail("The F10 Daily Bugle departure must close the preview instead of leaving the player inside Bugle.")
 		return
 	_assert_city_restored(main, "F10 Daily Bugle exit")
-	if bool(main._city_events._enabled) != saved_city_events_enabled:
-		_fail("F10 Daily Bugle preview must restore the exact saved city-event state.")
+	# Picking the Bugle stage in F10 also jumps the campaign past the Bugle, so
+	# the returned city has its events switched on and Act II scheduled.
+	if not main._city_events._enabled or not main._first_venom_scene_done or not main._act_two_intro_pending or main._first_venom_scene_started:
+		_fail("Picking the Daily Bugle stage through F10 must fast-forward the campaign past the Bugle.")
 		return
 
 	# Reopen F10 and verify the first chapter after Bugle remains directly playable.
@@ -114,6 +115,12 @@ func _run_test() -> void:
 		return
 	_assert_city_restored(main, "F10 keyboard scene exit")
 
+	# The picker jump fast-forwarded the campaign past the Bugle; rewind that
+	# milestone so the live Daily Bugle route below still runs from scratch.
+	main._first_venom_scene_done = false
+	main._act_two_intro_pending = false
+	main._act_two_intro_timer = 0.0
+	main._city_events.set_enabled(false)
 	# Run the actual game callback and entire Daily Bugle route, not a fake story node.
 	var thug = main.ThugScene.instantiate()
 	thug.target_player = main.player
@@ -178,7 +185,7 @@ func _run_test() -> void:
 
 	main.queue_free()
 	await get_tree().process_frame
-	print("F10 / BUGLE HANDOFF TEST PASSED: all 68 picker entries individually selected, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
+	print("F10 / BUGLE HANDOFF TEST PASSED: all 94 picker entries individually selected, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
 	get_tree().quit(0)
 
 

@@ -15,6 +15,17 @@ const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
 const VenomBossScene := preload("res://scenes/venom_boss.tscn")
 const VenomHarborBackdropScene := preload("res://scenes/venom_harbor_backdrop.tscn")
 const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.tscn")
+const ShockerBossScene := preload("res://scenes/shocker_boss.tscn")
+const EnergyPlantBackdropScene := preload("res://scenes/energy_plant_backdrop.tscn")
+const ScorpionBossScene := preload("res://scenes/scorpion_boss.tscn")
+const ScorpionArenaScene := preload("res://scenes/scorpion_arena.tscn")
+const FiskSecurityGuardScene := preload("res://scenes/fisk_security_guard.tscn")
+const FiskFacilityScene := preload("res://scenes/fisk_facility.tscn")
+const StreetCivilianScene := preload("res://scenes/street_civilian.tscn")
+const K7SequenceEnvironmentScene := preload("res://scenes/k7_sequence_environment.tscn")
+const ActSixVenomScene := preload("res://scenes/act_six_venom.tscn")
+const StorySequenceScript := preload("res://scripts/story_sequence.gd")
+const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
 @onready var street_art: Node2D = $StreetArt
@@ -46,6 +57,22 @@ var _boss_active: bool = false
 var _boss_completed: bool = false
 var _boss: CharacterBody2D = null
 var _boss_arena: Node2D = null
+var _act_six_environment: Node2D = null
+var _act_six_saved_camera_position := Vector2.ZERO
+var _act_six_saved_camera_zoom := Vector2.ONE
+var _act_six_camera_state_saved := false
+var _act_six_environment_hidden_nodes: Array[CanvasItem] = []
+var _act_six_world_scene_active := false
+var _act_six_world_gameplay_active := false
+var _act_six_world_phase := ""
+var _act_six_world_venom: CharacterBody2D = null
+var _act_six_door_count := 0
+var _act_six_city_visibility: Dictionary = {}
+var _act_six_city_collision_states: Dictionary = {}
+var _act_six_saved_camera_limits := Vector4i.ZERO
+var _act_six_boss_hud: Control = null
+var _act_six_boss_fill: ColorRect = null
+var _act_six_boss_title: Label = null
 var _boss_hud: Control = null
 var _boss_bar_fill: ColorRect = null
 var _boss_title_label: Label = null
@@ -71,6 +98,9 @@ var _debug_boss_return_watchdog := 0.0
 var _city_controls_watchdog := 0.0
 var _debug_boss_saved_city_events_enabled: bool = true
 var _debug_boss_saved_symbiote_mode: bool = false
+var _debug_paused_story: Control = null
+var _debug_paused_kind := ""
+var _debug_paused_part := ""
 var _city_events = null
 var _world_event_label: Label
 var _news_headline_label: Label
@@ -103,6 +133,91 @@ var _act_four_active_part := ""
 var _act_four_return_watchdog := 0.0
 var _act_four_frozen_enemies: Array[Node2D] = []
 var _venom_boss_act_four := false
+var _act_five_segment_active := false
+var _act_five_campaign_started := false
+var _act_five_choice := ""
+var _vibro_emitter_collected := false
+var _act_five_campaign_complete := false
+var _act_five_events_completed := 0
+var _act_five_active_part := ""
+var _act_five_return_watchdog := 0.0
+var _act_five_frozen_enemies: Array[Node2D] = []
+var _act_six_intro_pending := false
+var _act_six_intro_timer := 0.0
+var _act_six_segment_active := false
+var _act_six_campaign_started := false
+var _act_six_campaign_complete := false
+var _act_six_part_one_complete := false
+var _act_six_resume_part_two := false
+var _act_six_resume_part_three := false
+var _act_six_part_two_complete := false
+var _act_six_active_part := ""
+var _act_six_return_watchdog := 0.0
+var _act_six_frozen_enemies: Array[Node2D] = []
+var _shocker_boss_active := false
+var _shocker_boss: CharacterBody2D = null
+var _shocker_boss_hud: Control = null
+var _shocker_boss_bar_fill: ColorRect = null
+var _shocker_boss_title_label: Label = null
+var _shocker_arena_backdrop: Node2D = null
+var _shocker_frozen_enemies: Array[Node2D] = []
+var _shocker_frozen_props: Array[Node2D] = []
+var _shocker_saved_street_art_visible := true
+var _shocker_saved_pizza_sign_visible := true
+var _shocker_saved_taxi_visible := true
+var _shocker_saved_dumpster_visible := true
+var _shocker_saved_taxi_collision_disabled := false
+var _shocker_saved_dumpster_collision_disabled := false
+var _shocker_saved_player_position := Vector2(720.0, 580.0)
+var _shocker_arena_origin_x := 0.0
+var _scorpion_boss_active := false
+var _scorpion_hunt_active := false
+var _scorpion_boss: CharacterBody2D = null
+var _scorpion_boss_hud: Control = null
+var _scorpion_boss_bar_fill: ColorRect = null
+var _scorpion_boss_title_label: Label = null
+var _scorpion_arena_backdrop: Node2D = null
+var _scorpion_frozen_enemies: Array[Node2D] = []
+var _scorpion_frozen_props: Array[Node2D] = []
+var _scorpion_saved_street_art_visible := true
+var _scorpion_saved_pizza_sign_visible := true
+var _scorpion_saved_taxi_visible := true
+var _scorpion_saved_dumpster_visible := true
+var _scorpion_saved_taxi_collision_disabled := false
+var _scorpion_saved_dumpster_collision_disabled := false
+var _scorpion_saved_player_position := Vector2(720.0, 580.0)
+var _scorpion_arena_origin_x := 0.0
+var _act_seven_intro_pending := false
+var _act_seven_intro_timer := 0.0
+var _act_seven_campaign_active := false
+var _act_seven_campaign_complete := false
+var _act_seven_story_active := false
+var _act_seven_active_story_part := ""
+var _act_seven_story_return_watchdog := 0.0
+var _act_seven_stage := 0
+var _act_seven_encounters_cleared := 0
+var _act_seven_bystander: Node2D = null
+var _act_seven_civilians_rescued := 0
+var _act_seven_civilians_lost := 0
+var _act_seven_zone_positions: Array[float] = [1540.0, 3320.0, 5260.0]
+var _act_seven_zone_triggered: Array[bool] = [false, false, false]
+var _act_seven_story_frozen_enemies: Array[Node2D] = []
+var _act_seven_facility: Node2D = null
+var _act_seven_infiltration_active := false
+var _act_seven_infiltration_origin_x := 0.0
+var _act_seven_saved_player_position := Vector2(720.0, 580.0)
+var _act_seven_saved_street_art_visible := true
+var _act_seven_saved_pizza_sign_visible := true
+var _act_seven_saved_taxi_visible := true
+var _act_seven_saved_dumpster_visible := true
+var _act_seven_saved_taxi_collision_disabled := false
+var _act_seven_saved_dumpster_collision_disabled := false
+var _act_seven_frozen_enemies: Array[Node2D] = []
+var _act_seven_frozen_props: Array[Node2D] = []
+var _act_seven_infiltration_guards: Array[Node2D] = []
+var _act_seven_evidence_collected := 0
+var _act_seven_alarm := 0.0
+var _act_seven_alarm_triggered := false
 var _venom_boss_active := false
 var _venom_boss: CharacterBody2D = null
 var _venom_boss_hud: Control = null
@@ -269,13 +384,12 @@ func _input(event: InputEvent) -> void:
 			# gone (Venom boss gate) or its signal never reached Main.
 			exit_developer_preview("F10")
 			get_viewport().set_input_as_handled()
-		elif _open_world_active and not _first_venom_scene_started and not _act_two_segment_active and not _act_three_segment_active and not _venom_boss_active:
+		elif _game_started and is_instance_valid(player):
+			# F10 is a city-level tool and works in every live state: free city,
+			# campaign story and boss fight. Whatever owns the screen is paused
+			# underneath and the campaign is re-armed on exit, so a developer
+			# jump can never strand the story.
 			_open_openworld_debug_panel()
-			get_viewport().set_input_as_handled()
-		elif _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _venom_boss_active:
-			# Do not let an attached cutscene open its private debug panel.
-			# F10 is a city-level tool; it must not replace the live story node
-			# and silently disconnect the campaign's completion signal.
 			get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_ESCAPE and (_debug_story_preview or _debug_boss_preview):
 		# Keyboard fallback in case the preview node cannot receive input.
@@ -302,10 +416,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_openworld_debug_panel() -> void:
-	if not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview or _venom_boss_active:
+	if not _game_started or not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview:
 		return
 	# F10 is a sandbox overlay. Preserve every pending campaign beat and the
 	# current city-event/music state; Main's timers are paused while previewing.
+	# It can be opened from the free city, from a live campaign story and from a
+	# boss fight: the campaign content that owns the screen is paused (never
+	# detached) and the exit path cancels and re-arms it.
 	_debug_saved_city_events_enabled = is_instance_valid(_city_events) and bool(_city_events.get("_enabled"))
 	_debug_saved_music_theme = "heroic_city"
 	var sound_node := get_node_or_null("/root/SoundFX")
@@ -313,6 +430,22 @@ func _open_openworld_debug_panel() -> void:
 		var active_theme: Variant = sound_node.get("_current_music")
 		if active_theme is String and not active_theme.is_empty():
 			_debug_saved_music_theme = active_theme
+	_debug_paused_kind = _detect_debug_interruption()
+	_debug_paused_story = null
+	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else (_act_six_active_part if _debug_paused_kind == "act_six" else "")
+	if _debug_paused_kind == "act_one_story":
+		var legacy_story := hud_layer.get_node_or_null("StorySequence")
+		if legacy_story is Control and not legacy_story.is_queued_for_deletion():
+			_debug_paused_story = legacy_story as Control
+	elif _debug_paused_kind in ["first_venom", "act_two", "act_three", "act_four", "act_five", "act_six"] and is_instance_valid(_street_story):
+		_debug_paused_story = _street_story
+	if is_instance_valid(_debug_paused_story):
+		_debug_paused_story.visible = false
+		_debug_paused_story.set_process(false)
+		_debug_paused_story.set_process_input(false)
+	# F10 starts a separate sandbox scene. Remove a campaign-owned K-7 setpiece
+	# first so it cannot leak into an unrelated preview stage.
+	_clear_act_six_environment()
 	_debug_return_watchdog = 0.0
 	_debug_story_preview = true
 	_debug_frozen_enemies.clear()
@@ -325,6 +458,9 @@ func _open_openworld_debug_panel() -> void:
 			_debug_frozen_enemies.append(enemy)
 			enemy.set_process(false)
 			enemy.set_physics_process(false)
+	for boss_hud in [_boss_hud, _venom_boss_hud, _shocker_boss_hud]:
+		if is_instance_valid(boss_hud):
+			(boss_hud as Control).visible = false
 	$HUD/TopLeft.visible = false
 	$HUD/TopRight.visible = false
 	$HUD/TopCenter.visible = false
@@ -342,9 +478,53 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_three_boss_requested.connect(_on_debug_preview_boss_requested)
 	_street_story.act_four_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_four_boss_requested.connect(_on_debug_preview_boss_requested.bind(true))
+	_street_story.act_five_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_six_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_six_environment_changed.connect(_on_act_six_environment_changed)
+	# F9's standalone story preview uses the same real K-7 actors as campaign play.
+	# Without these connections, Main built the corridor but left Peter hidden and
+	# never instantiated the world-space Venom chase/boss actors.
+	_street_story.act_six_chase_started.connect(_on_act_six_chase_started)
+	_street_story.act_six_boss_started.connect(_on_act_six_boss_started)
+	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
+	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
+	_street_story.act_six_part_two_finished.connect(_on_debug_preview_act_six_part_two_finished)
+	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
 	_street_story.open_developer_panel()
+
+
+func _detect_debug_interruption() -> String:
+	# Which campaign owner (if any) has to be cancelled and re-armed when the
+	# developer overlay closes. Bosses are checked first: they hide the hero and
+	# the HUD too, so they must win over the segment flags.
+	if _boss_active:
+		return "doc_ock"
+	if _shocker_boss_active:
+		return "act_five_boss"
+	if _venom_boss_active:
+		return "act_four_boss" if _venom_boss_act_four else "act_three_boss"
+	if _first_venom_scene_started:
+		return "first_venom"
+	if _act_two_segment_active:
+		return "act_two"
+	if _act_three_segment_active:
+		return "act_three"
+	if _act_four_segment_active:
+		return "act_four"
+	if _act_six_segment_active:
+		return "act_six"
+	if _act_five_segment_active:
+		return "act_five"
+	if _act_one_story_active():
+		return "act_one_story"
+	return ""
+
+
+func _act_one_story_active() -> bool:
+	var story := hud_layer.get_node_or_null("StorySequence")
+	return is_instance_valid(story) and not story.is_queued_for_deletion()
 
 func _clear_boss_arena_backdrops() -> void:
 	# Remove every lingering copy, including nodes left behind by an earlier
@@ -450,7 +630,7 @@ func _restore_interactive_city_state() -> void:
 	if is_instance_valid(_city_events):
 		_city_events.player = player
 		if _open_world_active:
-			_city_events.set_enabled(_pending_city_story_part.is_empty() and not _debug_story_preview)
+			_city_events.set_enabled(_pending_city_story_part.is_empty() and not _debug_story_preview and not _act_six_intro_pending)
 	if is_instance_valid(player):
 		camera.enabled = true
 		camera.make_current()
@@ -511,20 +691,24 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 	_world_event_timer = 8.0
 
 
-func _on_debug_preview_boss_requested(act_four_variant: bool = false) -> void:
+func _on_debug_preview_boss_requested(act_four_variant: bool = false, act_five_variant: bool = false) -> void:
 	if not _debug_story_preview:
 		return
-	# F10 boss access is a combat sandbox, not an Act III campaign milestone.
+	# F10 boss access is a combat sandbox, not a campaign milestone.
 	# Preserve the live city state, close the story overlay through the same
 	# universal exit, then build the arena beside the untouched city.
-	_debug_boss_saved_city_events_enabled = _debug_saved_city_events_enabled
 	_debug_boss_saved_symbiote_mode = is_instance_valid(player) and current_hero_id == "spider_man" and bool(player.get("symbiote_suit"))
 	exit_developer_preview("boss_requested")
+	_debug_boss_saved_city_events_enabled = is_instance_valid(_city_events) and bool(_city_events.get("_enabled"))
 	_debug_boss_preview = true
 	_debug_boss_arena_started = false
 	_debug_boss_return_watchdog = 0.0
-	_start_venom_boss_encounter(act_four_variant)
-	_debug_boss_arena_started = _venom_boss_active
+	if act_five_variant:
+		_start_shocker_boss_encounter(true)
+		_debug_boss_arena_started = _shocker_boss_active
+	else:
+		_start_venom_boss_encounter(act_four_variant)
+		_debug_boss_arena_started = _venom_boss_active
 
 
 func _on_debug_preview_finished() -> void:
@@ -532,30 +716,48 @@ func _on_debug_preview_finished() -> void:
 	exit_developer_preview("preview_finished")
 
 
+func _on_debug_preview_act_six_part_two_finished() -> void:
+	# "Peter surrounded" is a cliffhanger, not an end-of-preview signal.
+	# Keep the selected Act VI scene alive and advance to the limiter finale.
+	if not _debug_story_preview or not is_instance_valid(_street_story):
+		return
+	_street_story.call("start_act_six_part_three")
+	SoundFX.set_music_theme("echo")
+
+
 func exit_developer_preview(_reason: String = "") -> bool:
-	# ONE universal exit for the F10 sandbox, valid for all 68 stages:
-	# ordinary, interactive, never-ending, lost-signal and the Venom boss gate.
-	# The city below is never reloaded and no campaign flag is advanced.
-	# Idempotent: completion signal + F10 + watchdog may all call it safely.
+	# ONE universal exit for the F10 sandbox, valid for every story stage:
+	# ordinary, interactive, never-ending, lost-signal and the boss gates.
+	# The city below is never reloaded. Idempotent: completion signal + F10 +
+	# watchdog may all call it safely.
 	var had_story_preview := _debug_story_preview
 	var had_boss_preview := _debug_boss_preview
 	if not had_story_preview and not had_boss_preview:
 		return false
+	var interrupted_kind := _debug_paused_kind
+	var picked_stage := _picked_debug_stage()
+	_clear_act_six_environment()
 	_debug_story_preview = false
 	_debug_boss_preview = false
 	_debug_return_watchdog = 0.0
 	_debug_boss_return_watchdog = 0.0
 	_return_debug_boss_to_city(had_boss_preview)
+	_cancel_paused_campaign_content()
 	_detach_developer_preview_story()
 	_restore_city_after_debug_preview()
 	_restore_debug_frozen_enemies()
 	_restore_city_hud_after_debug_preview()
-	_restore_debug_city_state()
+	_restore_debug_city_state(not interrupted_kind.is_empty())
 	_ensure_playable_city_player()
 	_force_city_controls()
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector2(0.0, -110.0)
 		camera.reset_smoothing()
+	_rearm_campaign_after_debug_exit(interrupted_kind, picked_stage >= 0)
+	# Picking a stage in the F10 list is a developer jump: the campaign
+	# fast-forwards to that stage, so the returned city continues with the next
+	# chapter instead of replaying the prologue.
+	_apply_debug_stage_progress(picked_stage)
 	_write_debug_log("exit reason=%s story=%s boss=%s hud=%s player_visible=%s" % [
 		_reason,
 		str(had_story_preview),
@@ -618,10 +820,10 @@ func _watch_city_controls(delta: float) -> void:
 	if not is_instance_valid(player) or player.is_dead or get_tree().paused:
 		_city_controls_watchdog = 0.0
 		return
-	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _boss_active:
+	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _boss_active or _act_seven_story_active or _act_seven_infiltration_active:
 		_city_controls_watchdog = 0.0
 		return
-	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active:
+	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active:
 		_city_controls_watchdog = 0.0
 		return
 	if is_instance_valid(_street_story):
@@ -658,11 +860,310 @@ func _detach_developer_preview_story() -> void:
 
 func _restore_debug_frozen_enemies() -> void:
 	for enemy in _debug_frozen_enemies:
-		if is_instance_valid(enemy) and not enemy.is_dead:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and not enemy.is_dead:
 			enemy.target_player = player
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_debug_frozen_enemies.clear()
+
+
+func _cancel_paused_campaign_content() -> void:
+	# F10 may be opened over a live campaign story or a boss fight. The campaign
+	# node is paused at open; here it is cancelled for good and the campaign
+	# owner is put back into a state that its normal trigger can restart.
+	var kind := _debug_paused_kind
+	_debug_paused_kind = ""
+	var paused_story := _debug_paused_story
+	var paused_act_six_part_two := kind == "act_six" and (bool(paused_story.get("_act_six_part_two_mode")) and not bool(paused_story.get("_act_six_part_three_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_two")
+	var paused_act_six_part_three := kind == "act_six" and (bool(paused_story.get("_act_six_part_three_mode")) if is_instance_valid(paused_story) else _act_six_active_part == "part_three")
+	_debug_paused_story = null
+	if is_instance_valid(paused_story):
+		paused_story.visible = false
+		paused_story.set_process(false)
+		paused_story.set_process_input(false)
+		var story_parent := paused_story.get_parent()
+		if story_parent != null:
+			story_parent.remove_child(paused_story)
+		paused_story.queue_free()
+	match kind:
+		"first_venom":
+			_first_venom_scene_started = false
+			_first_venom_frozen_enemies.clear()
+			_bugle_exit_watchdog = 0.0
+		"act_two":
+			_act_two_segment_active = false
+			_act_two_part = ""
+			_act_two_return_watchdog = 0.0
+			_act_two_frozen_enemies.clear()
+		"act_three":
+			_act_three_segment_active = false
+			_act_three_active_part = ""
+			_act_three_return_watchdog = 0.0
+			_act_three_frozen_enemies.clear()
+		"act_four":
+			_act_four_segment_active = false
+			_act_four_active_part = ""
+			_act_four_return_watchdog = 0.0
+			_act_four_frozen_enemies.clear()
+		"act_five":
+			_act_five_segment_active = false
+			_act_five_active_part = ""
+			_act_five_return_watchdog = 0.0
+			_act_five_frozen_enemies.clear()
+		"act_six":
+			# F10 destroys the isolated preview node, but the live campaign resumes at
+			# the exact Act VI part that was active when the overlay was opened.
+			_act_six_resume_part_two = paused_act_six_part_two
+			_act_six_resume_part_three = paused_act_six_part_three
+			_act_six_segment_active = false
+			_act_six_active_part = ""
+			_act_six_return_watchdog = 0.0
+			_act_six_frozen_enemies.clear()
+			_act_six_intro_pending = false
+		"doc_ock":
+			_abort_doc_ock_encounter()
+		"act_three_boss", "act_four_boss":
+			_return_debug_boss_to_city(true)
+		"act_five_boss":
+			_return_debug_shocker_to_city()
+
+
+func _abort_doc_ock_encounter() -> void:
+	# The Oscorp fight belongs to the wave mode: clearing it must put the
+	# street back (the open-world restore path is not active this early).
+	_boss_active = false
+	if is_instance_valid(_boss):
+		_boss.set_process(false)
+		_boss.set_physics_process(false)
+		var boss_parent := _boss.get_parent()
+		if boss_parent != null:
+			boss_parent.remove_child(_boss)
+		_boss.queue_free()
+	_boss = null
+	if is_instance_valid(_boss_hud):
+		_boss_hud.visible = false
+		_boss_hud.queue_free()
+	_boss_hud = null
+	_boss_bar_fill = null
+	_boss_title_label = null
+	_clear_boss_arena_backdrops()
+	street_art.visible = true
+	$PizzaSign.visible = true
+	$TaxiPlatform.visible = true
+	$DumpsterPlatform.visible = true
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", false)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", false)
+	_spawn_street_props()
+
+
+func _picked_debug_stage() -> int:
+	# The stage the developer selected in the F10 picker, or -1 when the
+	# overlay was only opened and closed.
+	if not is_instance_valid(_street_story):
+		return -1
+	if not bool(_street_story.get("_debug_selected_stage")):
+		return -1
+	var value: Variant = _street_story.get("_debug_selected_stage_value")
+	if value == null:
+		return -1
+	return int(value)
+
+
+func _debug_progress_after_stage(stage: int) -> String:
+	# Act VI finale stages were appended to preserve all previous stage indices.
+	# Only the explicit end card completes the campaign; earlier finale checkpoints
+	# re-arm from the Act VI milestone instead of fast-forwarding past the ending.
+	if stage == StorySequenceScript.Stage.ACT_SIX_FINAL_CARD:
+		return "act_six_complete"
+	if stage >= StorySequenceScript.Stage.ACT_SIX_LIMITER:
+		return "act_five_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FIVE_AFTER_BOSS:
+		return "act_five_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FIVE_PATROL:
+		return "act_four_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FOUR_AFTER_BOSS:
+		return "act_four_complete"
+	if stage >= StorySequenceScript.Stage.ACT_FOUR_BRIEFING:
+		return "act_three_complete"
+	if stage >= StorySequenceScript.Stage.ACT_THREE_SEGMENT_DONE:
+		return "act_three_complete"
+	if stage >= StorySequenceScript.Stage.ACT_THREE_HUNT:
+		return "act_two_complete"
+	if stage >= StorySequenceScript.Stage.ACT_TWO_CARD:
+		return "act_two_complete"
+	if stage >= StorySequenceScript.Stage.ACT_TWO_HOME:
+		return "bugle"
+	if stage >= StorySequenceScript.Stage.VENOM_LAST_STAND:
+		return "bugle"
+	return "act_one"
+
+
+func _current_debug_campaign_level() -> String:
+	if _act_six_campaign_complete:
+		return "act_six_complete"
+	if _act_five_campaign_complete:
+		return "act_five_complete"
+	if _act_four_campaign_complete:
+		return "act_four_complete"
+	if _act_three_campaign_complete:
+		return "act_three_complete"
+	if _act_two_progress >= 4:
+		return "act_two_complete"
+	if _first_venom_scene_done:
+		return "bugle"
+	if _open_world_active:
+		return "act_one"
+	return "none"
+
+
+func _apply_debug_stage_progress(selected_stage: int) -> void:
+	# A developer jump through F10 also moves the campaign to the milestone of
+	# the selected stage: the returned city then triggers the next chapter (for
+	# example stage 67 means Act IV is complete and the city events lead into
+	# Act V). Selecting an earlier stage never rolls the campaign back.
+	if selected_stage < 0:
+		return
+	var target := _debug_progress_after_stage(selected_stage)
+	var target_index := DEBUG_CAMPAIGN_LEVELS.find(target)
+	var current_index := DEBUG_CAMPAIGN_LEVELS.find(_current_debug_campaign_level())
+	if target_index <= current_index:
+		return
+	if not _open_world_active:
+		_on_symbiote_patrol_started()
+	if target == "act_one":
+		_debug_refresh_city_events_after_advance()
+		return
+	_first_venom_scene_started = false
+	_first_venom_scene_done = true
+	_first_venom_frozen_enemies.clear()
+	_bugle_exit_watchdog = 0.0
+	if target == "bugle":
+		if not _act_two_intro_pending and not _act_two_segment_active and _act_two_progress == 0:
+			_act_two_intro_pending = true
+			_act_two_intro_timer = 24.0
+		_debug_refresh_city_events_after_advance()
+		return
+	# Act II is over: the symbiote left Peter in the church chapter.
+	_act_two_intro_pending = false
+	_act_two_intro_timer = 0.0
+	_act_two_segment_active = false
+	_act_two_part = ""
+	_act_two_return_watchdog = 0.0
+	_act_two_progress = 4
+	_act_two_events_completed = 3
+	_act_three_segment_active = false
+	_act_three_active_part = ""
+	_act_three_return_watchdog = 0.0
+	_act_three_started = false
+	_act_three_events_completed = 0
+	_act_three_campaign_complete = false
+	_act_four_segment_active = false
+	_act_four_active_part = ""
+	_act_four_return_watchdog = 0.0
+	_act_four_campaign_started = false
+	_act_four_events_completed = 0
+	_act_four_campaign_complete = false
+	_act_five_segment_active = false
+	_act_five_active_part = ""
+	_act_five_return_watchdog = 0.0
+	_act_five_campaign_started = false
+	_act_five_events_completed = 0
+	_act_five_campaign_complete = false
+	_pending_city_story_part = ""
+	_pending_city_story_timer = 0.0
+	if is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+	if target == "act_two_complete":
+		_debug_refresh_city_events_after_advance()
+		return
+	_act_three_started = true
+	_act_three_events_completed = 2
+	_act_three_campaign_complete = true
+	if target == "act_three_complete":
+		_debug_refresh_city_events_after_advance()
+		return
+	_act_four_campaign_started = true
+	_act_four_events_completed = 2
+	_act_four_campaign_complete = true
+	if target == "act_four_complete":
+		_debug_refresh_city_events_after_advance()
+		return
+	_act_five_campaign_started = true
+	_act_five_events_completed = 2
+	_act_five_campaign_complete = true
+	if target == "act_six_complete":
+		_act_six_campaign_started = false
+		_act_six_campaign_complete = true
+		_act_six_part_one_complete = true
+		_act_six_part_two_complete = true
+		_act_six_resume_part_two = false
+		_act_six_resume_part_three = false
+		_act_six_intro_pending = false
+		_act_six_segment_active = false
+	_debug_refresh_city_events_after_advance()
+
+
+func _debug_refresh_city_events_after_advance() -> void:
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+		_city_events.set_enabled(_open_world_active and _pending_city_story_part.is_empty() and not _debug_story_preview and not _debug_boss_preview)
+
+
+func _rearm_campaign_after_debug_exit(kind: String, skip_boss_restart: bool = false) -> void:
+	# Put the interrupted campaign step back on its natural track. Chapters with
+	# a city-event trigger simply re-arm (two fresh events replay them). The two
+	# cutscene gates (Act I and the Daily Bugle) hand over their city right away:
+	# a developer jumping around with F10 wants the free city back, not the same
+	# cutscene replayed on top of it.
+	var part := _debug_paused_part
+	_debug_paused_part = ""
+	if kind.is_empty():
+		return
+	match kind:
+		"act_one_story":
+			# Same handoff the Act I cinematic performs when it ends.
+			var keep_position := Vector2(720.0, 580.0)
+			if is_instance_valid(player):
+				keep_position = Vector2(clampf(player.global_position.x, 120.0, 6900.0), 580.0)
+			_on_symbiote_patrol_started()
+			if is_instance_valid(player):
+				player.global_position = keep_position
+				player.velocity = Vector2.ZERO
+			if is_instance_valid(_city_events):
+				_city_events.player = player
+				_city_events.set_enabled(_pending_city_story_part.is_empty())
+		"first_venom":
+			# Same handoff the Daily Bugle scene performs when it ends.
+			_first_venom_scene_started = true
+			_on_venom_bugle_story_finished()
+		"act_two":
+			# Eddie/Harry/Church re-arm themselves: progress only advances on
+			# completion, so the next city event queues the same chapter again.
+			# The Act II intro (Peter at home) has no city-event trigger.
+			if part == "home":
+				_act_two_intro_pending = true
+				_act_two_intro_timer = 2.0
+		"act_three", "act_three_boss":
+			# Two fresh city events replay the trail and the harbor chapter.
+			_act_three_events_completed = 0
+		"act_four", "act_four_boss":
+			_act_four_campaign_started = false
+			_act_four_events_completed = 0
+		"act_five", "act_five_boss":
+			_act_five_campaign_started = false
+			_act_five_events_completed = 0
+		"act_six":
+			# Keep the persistent campaign facts; only re-arm the Act VI scene.
+			_act_six_campaign_started = false
+			_act_six_intro_pending = true
+			_act_six_intro_timer = 2.0
+			if is_instance_valid(_city_events):
+				_city_events.set_enabled(false)
+		"doc_ock":
+			# A picked stage moves the campaign forward instead of restarting
+			# the fight the developer just jumped away from.
+			if not skip_boss_restart:
+				_start_boss_encounter()
 
 
 func _restore_city_hud_after_debug_preview() -> void:
@@ -678,11 +1179,16 @@ func _restore_city_hud_after_debug_preview() -> void:
 	_update_hero_ui()
 
 
-func _restore_debug_city_state() -> void:
+func _restore_debug_city_state(force_city_events: bool = false) -> void:
 	# Restore exactly the city-event and music state saved when F10 was opened.
+	# When a campaign step was interrupted its events must come back, because
+	# they are the natural trigger that re-arms the chapter.
 	if is_instance_valid(_city_events):
 		_city_events.player = player
-		_city_events.set_enabled(_debug_saved_city_events_enabled and _pending_city_story_part.is_empty())
+		var events_enabled := _debug_saved_city_events_enabled and _pending_city_story_part.is_empty()
+		if force_city_events and _open_world_active and _pending_city_story_part.is_empty():
+			events_enabled = true
+		_city_events.set_enabled(events_enabled)
 	SoundFX.set_music_theme(_debug_saved_music_theme if not _debug_saved_music_theme.is_empty() else "heroic_city")
 	var sound_node := get_node_or_null("/root/SoundFX")
 	if sound_node != null and sound_node.has_method("set_story_ambience"):
@@ -690,8 +1196,11 @@ func _restore_debug_city_state() -> void:
 
 
 func _return_debug_boss_to_city(boss_preview_active: bool) -> void:
-	# Abort the F10 Venom sandbox: campaign flags are untouched.
+	# Abort the F10 boss sandbox: campaign flags are untouched.
 	if not boss_preview_active:
+		return
+	if _return_debug_shocker_to_city():
+		_debug_boss_arena_started = false
 		return
 	_venom_boss_act_four = false
 	_venom_boss_active = false
@@ -792,6 +1301,8 @@ func _process(delta: float) -> void:
 				or bool(_street_story.get("_act_two_finished_emitted"))
 				or bool(_street_story.get("_act_three_finished_emitted"))
 				or bool(_street_story.get("_act_four_finished_emitted"))
+				or bool(_street_story.get("_act_five_finished_emitted"))
+				or bool(_street_story.get("_act_six_finished_emitted"))
 			)
 		if preview_handoff_started:
 			_debug_return_watchdog += delta
@@ -802,7 +1313,8 @@ func _process(delta: float) -> void:
 	else:
 		_debug_return_watchdog = 0.0
 	if _debug_boss_preview:
-		if _venom_boss_active and is_instance_valid(_venom_boss):
+		var preview_boss_alive := (_venom_boss_active and is_instance_valid(_venom_boss)) or (_shocker_boss_active and is_instance_valid(_shocker_boss)) or (_scorpion_boss_active and is_instance_valid(_scorpion_boss))
+		if preview_boss_alive:
 			_debug_boss_return_watchdog = 0.0
 		else:
 			_debug_boss_return_watchdog += delta
@@ -811,7 +1323,10 @@ func _process(delta: float) -> void:
 				exit_developer_preview("boss_watchdog")
 	else:
 		_debug_boss_return_watchdog = 0.0
-	if _first_venom_scene_started:
+	# A paused campaign story under the developer overlay owns `_street_story`
+	# through the preview node; its watchdogs must stay quiet until exit.
+	var campaign_watchdogs := not _debug_story_preview and not _debug_boss_preview
+	if campaign_watchdogs and _first_venom_scene_started:
 		if not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion():
 			# If the story node vanished before its signal reached Main, recover
 			# the player and city instead of leaving a permanent empty scene.
@@ -830,7 +1345,7 @@ func _process(delta: float) -> void:
 			_bugle_exit_watchdog = 0.0
 	else:
 		_bugle_exit_watchdog = 0.0
-	if _act_two_segment_active:
+	if campaign_watchdogs and _act_two_segment_active:
 		if not is_instance_valid(_street_story):
 			_act_two_return_watchdog += delta
 			if _act_two_return_watchdog >= 1.0:
@@ -845,7 +1360,7 @@ func _process(delta: float) -> void:
 			_act_two_return_watchdog = 0.0
 	else:
 		_act_two_return_watchdog = 0.0
-	if _act_three_segment_active:
+	if campaign_watchdogs and _act_three_segment_active:
 		if is_instance_valid(_street_story):
 			if bool(_street_story.get("_act_three_finished_emitted")) or not _street_story.visible:
 				_act_three_return_watchdog += delta
@@ -866,7 +1381,7 @@ func _process(delta: float) -> void:
 				_on_act_three_hunt_finished()
 	else:
 		_act_three_return_watchdog = 0.0
-	if _act_four_segment_active:
+	if campaign_watchdogs and _act_four_segment_active:
 		if is_instance_valid(_street_story):
 			if bool(_street_story.get("_act_four_finished_emitted")) or not _street_story.visible:
 				_act_four_return_watchdog += delta
@@ -880,18 +1395,78 @@ func _process(delta: float) -> void:
 				_on_act_four_story_finished()
 	else:
 		_act_four_return_watchdog = 0.0
-	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active:
+	if campaign_watchdogs and _act_five_segment_active:
+		if is_instance_valid(_street_story):
+			if bool(_street_story.get("_act_five_finished_emitted")) or not _street_story.visible:
+				_act_five_return_watchdog += delta
+				if _act_five_return_watchdog >= 0.45:
+					_on_act_five_story_finished()
+			else:
+				_act_five_return_watchdog = 0.0
+		else:
+			_act_five_return_watchdog += delta
+			if _act_five_return_watchdog >= 1.0:
+				_on_act_five_story_finished()
+	else:
+		_act_five_return_watchdog = 0.0
+
+	if campaign_watchdogs and _act_six_segment_active:
+		if not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion():
+			_act_six_return_watchdog += delta
+			if _act_six_return_watchdog >= 1.0:
+				_on_act_six_story_node_lost()
+		else:
+			_act_six_return_watchdog = 0.0
+	else:
+		_act_six_return_watchdog = 0.0
+
+	if campaign_watchdogs and _act_seven_story_active:
+		if is_instance_valid(_street_story):
+			if bool(_street_story.get("_act_seven_finished_emitted")) or not _street_story.visible:
+				_act_seven_story_return_watchdog += delta
+				if _act_seven_story_return_watchdog >= 0.45:
+					if _act_seven_active_story_part == "boss_gate":
+						_on_act_seven_boss_requested()
+					else:
+						_on_act_seven_story_finished()
+		else:
+			_act_seven_story_return_watchdog += delta
+			if _act_seven_story_return_watchdog >= 1.0:
+				if _act_seven_active_story_part == "boss_gate":
+					_on_act_seven_boss_requested()
+				else:
+					_on_act_seven_story_finished()
+	else:
+		_act_seven_story_return_watchdog = 0.0
+
+	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active and not _shocker_boss_active:
 		_act_two_intro_timer -= delta
 		if _act_two_intro_timer <= 0.0:
 			_act_two_intro_pending = false
 			_start_act_two_segment("home")
-	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _venom_boss_active:
+	if _act_seven_intro_pending and _act_six_campaign_complete and _open_world_active and not _debug_story_preview and not _debug_boss_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_seven_story_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active:
+		_act_seven_intro_timer = maxf(0.0, _act_seven_intro_timer - delta)
+		if _act_seven_intro_timer <= 0.0:
+			_act_seven_intro_pending = false
+			_start_act_seven_story("opening")
+	if _act_six_intro_pending and not _act_six_campaign_complete and _open_world_active and not _act_six_segment_active and not _debug_story_preview and not _debug_boss_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _venom_boss_active and not _shocker_boss_active:
+		_act_six_intro_timer = maxf(0.0, _act_six_intro_timer - delta)
+		if _act_six_intro_timer <= 0.0:
+			_act_six_intro_pending = false
+			_start_act_six_segment()
+	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _venom_boss_active and not _shocker_boss_active:
 		_pending_city_story_timer = maxf(0.0, _pending_city_story_timer - delta)
 		if _pending_city_story_timer <= 0.0:
 			var queued_part := _pending_city_story_part
 			_pending_city_story_part = ""
 			_start_scheduled_city_story(queued_part)
-	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active:
+	if _act_six_world_scene_active:
+		_process_act_six_world_camera(delta)
+	if _act_seven_infiltration_active:
+		_process_act_seven_infiltration(delta)
+	if campaign_watchdogs and _act_seven_campaign_active and _act_seven_stage == 3 and not _gang_encounter_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _scorpion_boss_active:
+		_update_act_seven_security_route_hint()
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active:
 		return
 
 	if _open_world_active and not _first_venom_scene_started and not _debug_story_preview:
@@ -908,6 +1483,15 @@ func _process(delta: float) -> void:
 				clampf(venom_center_x, _venom_arena_origin_x + 640.0, _venom_arena_origin_x + 1760.0),
 				360.0
 			)
+		elif _shocker_boss_active and is_instance_valid(_shocker_boss):
+			var shocker_center_x := (player.global_position.x + _shocker_boss.global_position.x) * 0.5
+			target_cam = Vector2(
+				clampf(shocker_center_x, _shocker_arena_origin_x + 640.0, _shocker_arena_origin_x + 1760.0),
+				360.0
+			)
+		elif _scorpion_boss_active and is_instance_valid(_scorpion_boss):
+			var scorpion_center_x := (player.global_position.x + _scorpion_boss.global_position.x) * 0.5
+			target_cam = Vector2(clampf(scorpion_center_x, _scorpion_arena_origin_x + 640.0, _scorpion_arena_origin_x + 1860.0), 360.0)
 		else:
 			target_cam = Vector2(player.global_position.x, clampf(player.global_position.y - 110.0, 260.0, 470.0))
 		camera.global_position = camera.global_position.lerp(target_cam, clampf(8.0 * delta, 0.0, 1.0))
@@ -918,7 +1502,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
@@ -1012,7 +1596,7 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 		add_child(pizza)
 
 	if _open_world_active and _gang_encounter_active:
-		if _alive_enemies == 1 and not _first_venom_scene_done and not _first_venom_scene_started:
+		if _alive_enemies == 1 and not _act_seven_campaign_active and not _first_venom_scene_done and not _first_venom_scene_started:
 			_start_first_venom_scene()
 		elif _alive_enemies <= 0:
 			_finish_gang_encounter()
@@ -1151,8 +1735,13 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	if is_instance_valid(_boss_hud):
 		_boss_hud.visible = false
 
+	_start_act_one_story()
+
+
+func _start_act_one_story() -> void:
 	# The new story chapter belongs to Peter Parker, regardless of the hero
 	# selected for the street/boss combat. Preserve the current health and hype.
+	# Also used to replay the cinematic when it was interrupted by F10.
 	var carry_hp_ratio := 1.0
 	var carry_hype := 0
 	if is_instance_valid(player):
@@ -1187,9 +1776,17 @@ func _on_story_act_one_started() -> void:
 
 
 func get_web_swing_anchors() -> Array[Vector2]:
+	if _act_six_world_scene_active and is_instance_valid(_act_six_environment) and _act_six_environment.has_method("get_web_swing_anchors"):
+		return _act_six_environment.get_web_swing_anchors()
 	if is_instance_valid(street_art) and street_art.has_method("get_web_swing_anchors"):
 		return street_art.get_web_swing_anchors()
 	return []
+
+
+func get_web_zip_anchor(player_position: Vector2, facing: int) -> Vector2:
+	if _act_six_world_scene_active and is_instance_valid(_act_six_environment) and _act_six_environment.has_method("get_web_zip_anchor"):
+		return _act_six_environment.get_web_zip_anchor(player_position, facing)
+	return Vector2.ZERO
 
 
 func _activate_open_world() -> void:
@@ -1228,7 +1825,17 @@ func _activate_open_world() -> void:
 
 
 func _update_open_world_gangs(_delta: float) -> void:
-	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
+	if not is_instance_valid(player) or player.is_dead or _gang_encounter_active or _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active or _act_seven_infiltration_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _act_seven_intro_pending or not _pending_city_story_part.is_empty():
+		return
+	if _act_seven_campaign_active:
+		if _act_seven_stage != 1 and _act_seven_stage != 3:
+			return
+		for i in range(_act_seven_zone_positions.size()):
+			if _act_seven_zone_triggered[i]:
+				continue
+			if absf(player.global_position.x - _act_seven_zone_positions[i]) <= 390.0:
+				_start_act_seven_security_encounter(i)
+				return
 		return
 	if is_instance_valid(_city_events) and _city_events.has_method("is_busy") and _city_events.is_busy():
 		return
@@ -1288,7 +1895,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _venom_boss_active or not _pending_city_story_part.is_empty():
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -1344,6 +1951,11 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 		if _act_four_events_completed >= 2:
 			_act_four_campaign_started = true
 			_queue_city_story_after_delay("act_four_echo")
+	elif _act_four_campaign_complete and not _act_five_campaign_started and not _act_five_segment_active and not _shocker_boss_active:
+		_act_five_events_completed += 1
+		if _act_five_events_completed >= 2:
+			_act_five_campaign_started = true
+			_queue_city_story_after_delay("act_five_raids")
 	elif not _act_three_started:
 		_act_two_events_completed += 1
 
@@ -1376,6 +1988,10 @@ func _start_scheduled_city_story(part: String) -> void:
 			_start_act_three_segment("harbor_intro")
 		"act_four_echo":
 			_start_act_four_segment("full")
+		"act_five_raids":
+			_start_act_five_segment("full")
+		"act_six_opening":
+			_start_act_six_segment()
 		_:
 			push_warning("Unknown delayed city story part: %s" % part)
 
@@ -1748,6 +2364,1569 @@ func _on_act_four_story_finished() -> void:
 	SoundFX.set_music_theme("heroic_city")
 
 
+func _start_act_five_segment(part: String = "full") -> void:
+	if _act_five_segment_active or _shocker_boss_active or not is_instance_valid(player):
+		return
+	_act_five_active_part = part
+	_act_five_return_watchdog = 0.0
+	_act_five_segment_active = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_five_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_five_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActFive_%s" % part
+	_street_story.act_five_story_finished.connect(_on_act_five_story_finished)
+	_street_story.act_five_boss_requested.connect(_start_shocker_boss_encounter)
+	_street_story.act_five_choice_recorded.connect(_on_act_five_choice_recorded)
+	_street_story.vibro_emitter_collected.connect(_on_vibro_emitter_collected)
+	hud_layer.add_child(_street_story)
+	_street_story.start_act_five_story(part)
+	SoundFX.set_music_theme("shocker_story")
+
+
+
+func _start_act_six_segment() -> void:
+	if _act_six_segment_active or _act_six_campaign_complete or not _act_five_campaign_complete or not is_instance_valid(player):
+		return
+	if current_hero_id != "spider_man":
+		var starting_ratio := float(player.hp) / float(maxi(1, player.max_hp))
+		_spawn_hero("spider_man", player.global_position, starting_ratio, int(player.hype))
+	var resume_part_three := _act_six_resume_part_three
+	var resume_part_two := _act_six_resume_part_two
+	_act_six_resume_part_three = false
+	_act_six_resume_part_two = false
+	_act_six_intro_pending = false
+	_act_six_active_part = "part_three" if resume_part_three else ("part_two" if resume_part_two else "opening")
+	_act_six_return_watchdog = 0.0
+	_act_six_segment_active = true
+	_act_six_campaign_started = true
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_six_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_six_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActSix_part_three" if resume_part_three else ("ActSix_part_two" if resume_part_two else "ActSix_opening")
+	_street_story.act_six_story_finished.connect(_on_act_six_story_finished)
+	_street_story.act_six_part_two_started.connect(_on_act_six_part_two_started)
+	_street_story.act_six_part_two_finished.connect(_on_act_six_part_two_finished)
+	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
+	_street_story.act_six_environment_changed.connect(_on_act_six_environment_changed)
+	_street_story.act_six_chase_started.connect(_on_act_six_chase_started)
+	_street_story.act_six_boss_started.connect(_on_act_six_boss_started)
+	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
+	hud_layer.add_child(_street_story)
+	if resume_part_three:
+		_street_story.start_act_six_part_three()
+	elif resume_part_two:
+		_street_story.start_act_six_part_two(_act_five_choice, _vibro_emitter_collected)
+	else:
+		_street_story.start_act_six_story(_act_five_choice, _vibro_emitter_collected)
+	SoundFX.set_music_theme("echo")
+
+
+func _on_act_six_environment_changed(mode: String) -> void:
+	if not is_instance_valid(_street_story):
+		return
+	if mode.is_empty():
+		_clear_act_six_environment()
+		_street_story.call("set_act_six_world_backdrop_enabled", false)
+		_street_story.call("set_act_six_world_space_active", false)
+		return
+	if not _act_six_world_scene_active:
+		_act_six_world_scene_active = true
+		_hide_city_for_act_six_world()
+		if _act_six_environment_hidden_nodes.is_empty():
+			for world_enemy in get_tree().get_nodes_in_group("enemies"):
+				if world_enemy is CanvasItem:
+					_act_six_environment_hidden_nodes.append(world_enemy as CanvasItem)
+					(world_enemy as CanvasItem).visible = false
+	if not is_instance_valid(_act_six_environment):
+		_act_six_saved_camera_position = camera.global_position
+		_act_six_saved_camera_zoom = camera.zoom
+		_act_six_saved_camera_limits = Vector4i(camera.limit_left, camera.limit_top, camera.limit_right, camera.limit_bottom)
+		_act_six_camera_state_saved = true
+		_act_six_environment = K7SequenceEnvironmentScene.instantiate() as Node2D
+		_act_six_environment.name = "K7SequenceEnvironment"
+		add_child(_act_six_environment)
+	camera.enabled = true
+	camera.make_current()
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = 7000
+	camera.limit_bottom = 720
+	camera.global_position = Vector2(640.0, 360.0)
+	camera.zoom = Vector2.ONE
+	_act_six_environment.call("set_mode", mode)
+	_street_story.call("set_act_six_world_backdrop_enabled", true)
+	var stage_is_part_three_cinematic: bool = _street_story._stage in [
+		_street_story.Stage.ACT_SIX_LIMITER,
+		_street_story.Stage.ACT_SIX_EDDIE_REVEAL,
+		_street_story.Stage.ACT_SIX_UNLOCK,
+		_street_story.Stage.ACT_SIX_IMPULSE
+	]
+	var use_live_world_actors: bool = mode in ["chase", "arena", "nightmare", "aftermath"] and not stage_is_part_three_cinematic
+	_street_story.call("set_act_six_world_space_active", use_live_world_actors)
+	if mode == "arena" and _act_six_world_phase != "arena":
+		# A normal chase hands the same Venom actor into the arena. A direct F9
+		# jump to Boss Intro/Fight has no chase phase to prepare that actor, so
+		# build the arena here as well; the following boss_started signal unfreezes it.
+		_setup_act_six_boss_arena()
+	elif mode == "nightmare" and _debug_story_preview:
+		if _street_story._stage == _street_story.Stage.ACT_SIX_NIGHTMARE:
+			_setup_act_six_nightmare_preview(false)
+		elif _street_story._stage == _street_story.Stage.ACT_SIX_TRAPPED:
+			_setup_act_six_nightmare_preview(true)
+	elif mode == "aftermath":
+		_act_six_world_gameplay_active = false
+
+
+func _setup_act_six_nightmare_preview(trapped: bool) -> void:
+	# F9 can jump straight to the transformation or the surrounded tableau.
+	# Build the same physical K-7 actors rather than leaving an empty backdrop.
+	if not is_instance_valid(player) or not is_instance_valid(_act_six_environment):
+		return
+	_setup_act_six_boss_arena()
+	_on_act_six_boss_started()
+	player.visible = true
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(3660.0, 560.0)
+	player.facing = 1
+	_act_six_world_venom.call(
+		"configure_nightmare_preview",
+		player,
+		self,
+		Vector2(4100.0, 560.0),
+		2380.0,
+		6650.0,
+		not trapped
+	)
+	if trapped:
+		_act_six_world_gameplay_active = false
+		_act_six_environment.call("trap_player_with_tendrils", player.global_position)
+		player.velocity = Vector2.ZERO
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
+		_act_six_world_venom.call("set_frozen", true)
+	else:
+		_act_six_world_gameplay_active = true
+		_act_six_world_venom.call("set_frozen", false)
+	camera.global_position = Vector2(3880.0, 360.0)
+
+
+func _hide_city_for_act_six_world() -> void:
+	for node in [street_art, $PizzaSign, $TaxiPlatform, $DumpsterPlatform]:
+		if is_instance_valid(node):
+			_act_six_city_visibility[node] = node.visible
+			node.visible = false
+	for shape in [$FloorBody/FloorShape, $FloorBody/LeftWall, $FloorBody/RightWall, $TaxiPlatform/TaxiShape, $DumpsterPlatform/DumpsterShape]:
+		if is_instance_valid(shape):
+			_act_six_city_collision_states[shape] = shape.disabled
+			shape.set_deferred("disabled", true)
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is CanvasItem:
+			_act_six_city_visibility[prop] = prop.visible
+			prop.visible = false
+			prop.set_process(false)
+			prop.set_physics_process(false)
+
+
+func _restore_act_six_city_world() -> void:
+	for node in _act_six_city_visibility.keys():
+		if is_instance_valid(node):
+			node.visible = bool(_act_six_city_visibility[node])
+			if node is Node:
+				(node as Node).set_process(true)
+				(node as Node).set_physics_process(true)
+	_act_six_city_visibility.clear()
+	for shape in _act_six_city_collision_states.keys():
+		if is_instance_valid(shape):
+			shape.set_deferred("disabled", bool(_act_six_city_collision_states[shape]))
+	_act_six_city_collision_states.clear()
+
+
+func _on_act_six_chase_started() -> void:
+	_act_six_world_phase = "chase"
+	_act_six_world_gameplay_active = true
+	_act_six_door_count = 0
+	if not is_instance_valid(_act_six_environment):
+		return
+	_act_six_environment.call("set_mode", "chase")
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+		player.global_position = Vector2(170.0, 560.0)
+		player.facing = 1
+		player.set("symbiote_suit", false)
+		player.set("_symbiote_shield_extend", 0.0)
+		player.set("symbiote_rage", 0.0)
+		if player.has_method("set_mask_expression"):
+			player.set_mask_expression("squint", 1.1)
+	_act_six_world_venom = ActSixVenomScene.instantiate() as CharacterBody2D
+	_act_six_world_venom.name = "ActSixFinalVenom"
+	_act_six_world_venom.global_position = Vector2(40.0, 560.0)
+	add_child(_act_six_world_venom)
+	_act_six_world_venom.call("configure_chase", player, self)
+	_act_six_world_venom.connect("health_changed", Callable(self, "_on_act_six_boss_health_changed"))
+	_act_six_world_venom.connect("phase_changed", Callable(self, "_on_act_six_boss_phase_changed"))
+	_act_six_world_venom.connect("wall_breach_requested", Callable(self, "_on_act_six_venom_wall_breached"))
+	_act_six_world_venom.connect("phase_three_started", Callable(self, "_on_act_six_venom_phase_three_started"))
+	_act_six_world_venom.connect("cliffhanger_reached", Callable(self, "_on_act_six_world_cliffhanger_reached"))
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "K-7  •  НИЖНИЙ УРОВЕНЬ"
+	controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И НАЖМИ Y — ЗАПЕЧАТАТЬ  |  K/ПКМ — ПАУТИНА  |  C — WEB ZIP  |  ЛКМ — УДАР"
+	camera.global_position = Vector2(640.0, 360.0)
+
+
+func _setup_act_six_boss_arena() -> void:
+	_act_six_world_phase = "arena"
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("set_mode", "arena")
+	if is_instance_valid(player):
+		player.velocity = Vector2.ZERO
+		player.global_position = Vector2(3660.0, 560.0)
+		player.facing = 1
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
+	if not is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom = ActSixVenomScene.instantiate() as CharacterBody2D
+		_act_six_world_venom.name = "ActSixFinalVenom"
+		add_child(_act_six_world_venom)
+		_act_six_world_venom.connect("health_changed", Callable(self, "_on_act_six_boss_health_changed"))
+		_act_six_world_venom.connect("phase_changed", Callable(self, "_on_act_six_boss_phase_changed"))
+		_act_six_world_venom.connect("wall_breach_requested", Callable(self, "_on_act_six_venom_wall_breached"))
+		_act_six_world_venom.connect("phase_three_started", Callable(self, "_on_act_six_venom_phase_three_started"))
+		_act_six_world_venom.connect("cliffhanger_reached", Callable(self, "_on_act_six_world_cliffhanger_reached"))
+	_act_six_world_venom.call("configure_boss", player, self, Vector2(4100.0, 560.0), 2380.0, 6650.0)
+	_act_six_world_venom.call("set_frozen", true)
+	_create_act_six_boss_hud()
+	_on_act_six_boss_health_changed(int(_act_six_world_venom.get("hp")), int(_act_six_world_venom.get("max_hp")))
+	camera.global_position = Vector2(3100.0, 360.0)
+
+
+func _on_act_six_boss_started() -> void:
+	_act_six_world_phase = "arena"
+	_act_six_world_gameplay_active = true
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+	if is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom.call("set_frozen", false)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "ФИНАЛЬНЫЙ БОЙ  •  ВЕНОМ"
+	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  K/ПКМ — ПАУТИНА  |  УДЕРЖ. ПКМ — КАЧАНИЕ  |  C — WEB ZIP  |  J/ЛКМ — КОМБО"
+
+
+func try_act_six_door_close() -> bool:
+	if not _act_six_world_gameplay_active or _act_six_world_phase != "chase" or not is_instance_valid(player) or not is_instance_valid(_act_six_environment):
+		return false
+	var door_states: Array = _act_six_environment.get("doors_succeeded")
+	for i in range(door_states.size()):
+		if bool(door_states[i]):
+			continue
+		var positions: Array[float] = [560.0, 1160.0, 1760.0]
+		if player.facing < 0 and player.global_position.x >= positions[i] + 58.0 and player.global_position.x <= positions[i] + 158.0:
+			if bool(_act_six_environment.call("close_blast_door", i)):
+				_act_six_door_count += 1
+				SoundFX.play_sfx("thwip", 0.025)
+				SoundFX.play_sfx("metal_clang", 0.025)
+				wave_label.text = "K-7  •  БАРЬЕРЫ %d / 3" % _act_six_door_count
+				return true
+	return false
+
+
+func _process_act_six_world_camera(delta: float) -> void:
+	if not _act_six_world_scene_active or not is_instance_valid(player):
+		return
+	var center_x := player.global_position.x
+	if is_instance_valid(_act_six_world_venom):
+		center_x = (player.global_position.x + _act_six_world_venom.global_position.x) * 0.5
+	var target := Vector2(clampf(center_x, 640.0, 6360.0), 360.0)
+	camera.global_position = camera.global_position.lerp(target, clampf(7.5 * delta, 0.0, 1.0))
+	if not _act_six_world_gameplay_active or _act_six_world_phase != "chase":
+		return
+	if player.global_position.x >= 2180.0:
+		if _act_six_door_count >= 3:
+			_act_six_world_gameplay_active = false
+			player.velocity = Vector2.ZERO
+			player.set_process(false)
+			player.set_physics_process(false)
+			player.set_process_input(false)
+			if is_instance_valid(_act_six_world_venom):
+				_act_six_world_venom.call("set_frozen", true)
+			if is_instance_valid(_street_story):
+				_street_story.call("complete_act_six_chase")
+		else:
+			player.global_position.x = 2160.0
+			player.velocity.x = 0.0
+			wave_label.text = "ЗАКРОЙ ВСЕ ТРИ ВЗРЫВОЗАЩИТНЫЕ ДВЕРИ ПАУТИНОЙ"
+
+
+func _on_act_six_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_act_six_boss_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_act_six_boss_fill.size.x = 584.0 * ratio
+
+
+func _on_act_six_boss_phase_changed(next_phase: int) -> void:
+	if is_instance_valid(_act_six_boss_title):
+		_act_six_boss_title.text = "ВЕНОМ  •  ФАЗА %d" % next_phase
+
+
+func _create_act_six_boss_hud() -> void:
+	if is_instance_valid(_act_six_boss_hud):
+		_act_six_boss_hud.queue_free()
+	_act_six_boss_hud = Control.new()
+	_act_six_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_act_six_boss_hud.offset_left = -300.0
+	_act_six_boss_hud.offset_top = 82.0
+	_act_six_boss_hud.offset_right = 300.0
+	_act_six_boss_hud.offset_bottom = 134.0
+	_act_six_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_act_six_boss_hud)
+	_act_six_boss_title = Label.new()
+	_act_six_boss_title.position = Vector2.ZERO
+	_act_six_boss_title.size = Vector2(600.0, 24.0)
+	_act_six_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_act_six_boss_title.text = "ВЕНОМ  •  ФАЗА 1"
+	_act_six_boss_title.add_theme_font_size_override("font_size", 19)
+	_act_six_boss_title.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	_act_six_boss_title.add_theme_color_override("font_outline_color", Color.BLACK)
+	_act_six_boss_title.add_theme_constant_override("outline_size", 5)
+	_act_six_boss_hud.add_child(_act_six_boss_title)
+	var bar_back := ColorRect.new()
+	bar_back.position = Vector2(0.0, 29.0)
+	bar_back.size = Vector2(600.0, 19.0)
+	bar_back.color = Color(0.02, 0.025, 0.035, 0.94)
+	_act_six_boss_hud.add_child(bar_back)
+	_act_six_boss_fill = ColorRect.new()
+	_act_six_boss_fill.position = Vector2(4.0, 4.0)
+	_act_six_boss_fill.size = Vector2(584.0, 11.0)
+	_act_six_boss_fill.color = Color(0.55, 0.07, 0.10)
+	bar_back.add_child(_act_six_boss_fill)
+
+
+func _on_act_six_venom_wall_breached() -> void:
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("breach_courtyard_wall")
+		_act_six_environment.call("set_mode", "nightmare")
+	if is_instance_valid(_act_six_world_venom) and _act_six_world_venom.has_method("advance_into_courtyard"):
+		_act_six_world_venom.call("advance_into_courtyard")
+	if is_instance_valid(player) and player.has_method("set_mask_expression"):
+		player.set_mask_expression("fear", 3.6)
+	SoundFX.play_sfx("metal_crash", 0.035)
+	add_shake(18.0)
+
+
+func _on_act_six_venom_phase_three_started() -> void:
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("set_mode", "nightmare")
+		_act_six_environment.call("set_nightmare_focus", player.global_position if is_instance_valid(player) else Vector2(4100.0, 560.0))
+	if is_instance_valid(player) and player.has_method("set_mask_expression"):
+		player.set_mask_expression("fear", 5.0)
+	if is_instance_valid(_act_six_boss_title):
+		_act_six_boss_title.text = "ВЕНОМ  •  ФАЗА 3  •  СИМБИОТИЧЕСКАЯ МАССА"
+
+
+func _on_act_six_world_cliffhanger_reached() -> void:
+	if not _act_six_world_gameplay_active:
+		return
+	_act_six_world_gameplay_active = false
+	if is_instance_valid(_act_six_environment) and is_instance_valid(player):
+		_act_six_environment.call("trap_player_with_tendrils", player.global_position)
+	if is_instance_valid(player):
+		player.velocity = Vector2.ZERO
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
+	if is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom.call("set_frozen", true)
+	if is_instance_valid(_street_story):
+		_street_story.call("complete_act_six_boss_fight")
+
+
+func _clear_act_six_environment() -> void:
+	if is_instance_valid(_street_story) and _street_story.has_method("set_act_six_world_backdrop_enabled"):
+		_street_story.call("set_act_six_world_backdrop_enabled", false)
+	if is_instance_valid(_street_story) and _street_story.has_method("set_act_six_world_space_active"):
+		_street_story.call("set_act_six_world_space_active", false)
+	_act_six_world_scene_active = false
+	_act_six_world_gameplay_active = false
+	_act_six_world_phase = ""
+	if is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom.queue_free()
+	_act_six_world_venom = null
+	if is_instance_valid(_act_six_boss_hud):
+		_act_six_boss_hud.queue_free()
+	_act_six_boss_hud = null
+	_act_six_boss_fill = null
+	_act_six_boss_title = null
+	for hidden_node in _act_six_environment_hidden_nodes:
+		if is_instance_valid(hidden_node):
+			hidden_node.visible = true
+	_act_six_environment_hidden_nodes.clear()
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.visible = false
+		var environment_parent := _act_six_environment.get_parent()
+		if environment_parent != null:
+			environment_parent.remove_child(_act_six_environment)
+		_act_six_environment.queue_free()
+	_act_six_environment = null
+	_restore_act_six_city_world()
+	if _act_six_camera_state_saved and is_instance_valid(camera):
+		camera.global_position = _act_six_saved_camera_position
+		camera.zoom = _act_six_saved_camera_zoom
+		camera.limit_left = _act_six_saved_camera_limits.x
+		camera.limit_top = _act_six_saved_camera_limits.y
+		camera.limit_right = _act_six_saved_camera_limits.z
+		camera.limit_bottom = _act_six_saved_camera_limits.w
+		camera.offset = Vector2.ZERO
+		camera.reset_smoothing()
+	_act_six_camera_state_saved = false
+
+
+func _on_act_six_part_two_started() -> void:
+	if _act_six_segment_active:
+		_act_six_part_one_complete = true
+		_act_six_active_part = "part_two"
+		_act_six_resume_part_two = false
+
+
+func _on_act_six_part_two_finished() -> void:
+	if not _act_six_segment_active or not is_instance_valid(_street_story):
+		return
+	# The cliffhanger card is a chapter break, not a city handoff. Keep the
+	# same StorySequence and the live third-form Venom state on screen.
+	_act_six_part_two_complete = true
+	_act_six_active_part = "part_three"
+	_act_six_resume_part_two = false
+	_act_six_resume_part_three = false
+	_street_story.start_act_six_part_three()
+	SoundFX.set_music_theme("echo")
+
+
+func _on_act_six_final_impulse() -> void:
+	if not is_instance_valid(player):
+		return
+	_act_six_world_gameplay_active = false
+	var remains_position := Vector2(player.global_position.x + 140.0, player.global_position.y)
+	if is_instance_valid(_act_six_world_venom):
+		remains_position = _act_six_world_venom.global_position
+		_act_six_world_venom.call("destroy_by_resonance")
+		_act_six_world_venom = null
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("mark_symbiote_destroyed", remains_position)
+		_act_six_environment.call("set_mode", "aftermath")
+	player.global_position = Vector2(remains_position.x - 260.0, 560.0)
+	player.velocity = Vector2.ZERO
+	player.hp = 1
+	player.emit_signal("stats_changed", 1, int(player.get("max_hp")), 0, int(player.get("hype")), int(player.get("max_hype")))
+	if player.has_method("set_mask_expression"):
+		player.set_mask_expression("fear", 2.8)
+	if player.has_method("set_cinematic_injured"):
+		player.set_cinematic_injured(true)
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(false)
+	if is_instance_valid(_act_six_boss_hud):
+		_act_six_boss_hud.visible = false
+
+
+func _on_act_six_final_finished() -> void:
+	if not _act_six_segment_active:
+		return
+	_clear_act_six_environment()
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_act_six_active_part = ""
+	_act_six_return_watchdog = 0.0
+	_restore_act_six_enemies()
+	_act_six_segment_active = false
+	_act_six_campaign_started = false
+	_act_six_campaign_complete = true
+	_act_six_part_one_complete = true
+	_act_six_part_two_complete = true
+	_act_six_resume_part_two = false
+	_act_six_resume_part_three = false
+	_act_six_intro_pending = false
+	wave_label.text = "АКТ VI ЗАВЕРШЁН  •  ПОСЛЕДНИЙ ОТКЛИК"
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		if player.has_method("set_cinematic_injured"):
+			player.set_cinematic_injured(false)
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+	_act_seven_intro_pending = true
+	_act_seven_intro_timer = 16.0
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+
+
+
+
+func _restore_act_six_enemies() -> void:
+	for enemy in _act_six_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_six_frozen_enemies.clear()
+
+
+func _on_act_six_story_finished() -> void:
+	if not _act_six_segment_active:
+		return
+	_clear_act_six_environment()
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_act_six_active_part = ""
+	_act_six_return_watchdog = 0.0
+	_restore_act_six_enemies()
+	_act_six_segment_active = false
+	_act_six_part_one_complete = true
+	_act_six_campaign_started = false
+	wave_label.text = "АКТ VI  •  ЧАСТОТА ЗАФИКСИРОВАНА"
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+
+
+func _on_act_six_story_node_lost() -> void:
+	if not _act_six_segment_active:
+		return
+	_clear_act_six_environment()
+	_act_six_resume_part_two = _act_six_active_part == "part_two"
+	_act_six_resume_part_three = _act_six_active_part == "part_three"
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_act_six_active_part = ""
+	_act_six_return_watchdog = 0.0
+	_restore_act_six_enemies()
+	_act_six_segment_active = false
+	_act_six_campaign_started = false
+	_act_six_intro_pending = true
+	_act_six_intro_timer = 2.0
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+
+
+func _restore_act_five_enemies() -> void:
+	for enemy in _act_five_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_five_frozen_enemies.clear()
+
+
+func _on_act_five_choice_recorded(choice: String) -> void:
+	if choice in ["help", "chase"]:
+		_act_five_choice = choice
+
+
+func _on_vibro_emitter_collected() -> void:
+	_vibro_emitter_collected = true
+
+
+func _on_act_five_story_finished() -> void:
+	if not _act_five_segment_active:
+		return
+	var completed_part := _act_five_active_part
+	if is_instance_valid(_street_story):
+		completed_part = "epilogue" if str(_street_story.get("_act_five_part")) == "epilogue" else completed_part
+		_street_story.queue_free()
+		_street_story = null
+	_act_five_active_part = ""
+	_act_five_return_watchdog = 0.0
+	_restore_act_five_enemies()
+	_act_five_segment_active = false
+	if completed_part == "epilogue":
+		_act_five_campaign_complete = true
+		_act_six_intro_pending = true
+		_act_six_intro_timer = 2.75
+		wave_label.text = "АКТ V  •  ГОРОД СПАСЁН"
+	else:
+		wave_label.text = "АКТ V  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
+	_restore_interactive_city_state()
+	SoundFX.set_music_theme("heroic_city")
+
+
+func _start_shocker_boss_encounter(debug_preview: bool = false) -> void:
+	if _shocker_boss_active or not is_instance_valid(player):
+		return
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	if not debug_preview:
+		_act_five_segment_active = false
+		_act_five_active_part = ""
+		_act_five_return_watchdog = 0.0
+		_restore_act_five_enemies()
+	_shocker_boss_active = true
+
+	# Save the live city and build a separate world-space substation beside it.
+	_shocker_saved_player_position = player.global_position
+	_shocker_arena_origin_x = clampf(player.global_position.x - 720.0, 0.0, 4600.0)
+	_shocker_saved_street_art_visible = street_art.visible
+	_shocker_saved_pizza_sign_visible = $PizzaSign.visible
+	_shocker_saved_taxi_visible = $TaxiPlatform.visible
+	_shocker_saved_dumpster_visible = $DumpsterPlatform.visible
+	_shocker_saved_taxi_collision_disabled = $TaxiPlatform/TaxiShape.disabled
+	_shocker_saved_dumpster_collision_disabled = $DumpsterPlatform/DumpsterShape.disabled
+	street_art.visible = false
+	$PizzaSign.visible = false
+	$TaxiPlatform.visible = false
+	$DumpsterPlatform.visible = false
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", true)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", true)
+
+	_shocker_frozen_props.clear()
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is Node2D:
+			var city_prop := prop as Node2D
+			_shocker_frozen_props.append(city_prop)
+			city_prop.visible = false
+			city_prop.set_process(false)
+
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_shocker_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_shocker_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(_shocker_saved_player_position.x, 580.0)
+	if player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  J — КОМБО  |  K / ПКМ — ПАУТИНА (КЗ ПЕРЧАТОК)  |  C / SHIFT — РЫВОК"
+
+	var arena_left := _shocker_arena_origin_x + 120.0
+	var arena_right := _shocker_arena_origin_x + 2280.0
+	var direction := 1.0 if player.global_position.x < _shocker_arena_origin_x + 1440.0 else -1.0
+	var boss := ShockerBossScene.instantiate() as CharacterBody2D
+	boss.global_position = Vector2(
+		clampf(player.global_position.x + direction * 520.0, arena_left + 120.0, arena_right - 120.0),
+		580.0
+	)
+	boss.set_arena_bounds(arena_left, arena_right)
+	boss.target_player = player
+	boss.main_scene = self
+	boss.health_changed.connect(_on_shocker_boss_health_changed)
+	boss.defeated.connect(_on_shocker_boss_defeated)
+	_shocker_boss = boss
+	add_child(boss)
+
+	_create_shocker_boss_hud()
+	_on_shocker_boss_health_changed(boss.hp, boss.max_hp)
+	wave_label.text = "АКТ V  •  ПОДСТАНЦИЯ 9"
+	_world_event_timer = 0.0
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	SoundFX.set_music_theme("shocker_battle")
+
+	var intro := ComicPopupScript.new()
+	intro.setup(boss.global_position + Vector2(0.0, -246.0), "SUBSTATION 9  •  SHOCKER", Color(1.0, 0.84, 0.34), true, 1.2)
+	add_child(intro)
+
+	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
+	_shocker_arena_backdrop = EnergyPlantBackdropScene.instantiate() as Node2D
+	_shocker_arena_backdrop.position = Vector2(_shocker_arena_origin_x, 0.0)
+	add_child(_shocker_arena_backdrop)
+
+
+func _create_shocker_boss_hud() -> void:
+	if is_instance_valid(_shocker_boss_hud):
+		_shocker_boss_hud.queue_free()
+	_shocker_boss_hud = Control.new()
+	_shocker_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_shocker_boss_hud.offset_left = -282.0
+	_shocker_boss_hud.offset_top = 72.0
+	_shocker_boss_hud.offset_right = 282.0
+	_shocker_boss_hud.offset_bottom = 148.0
+	_shocker_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_shocker_boss_hud)
+	_shocker_boss_title_label = Label.new()
+	_shocker_boss_title_label.position = Vector2(0.0, 0.0)
+	_shocker_boss_title_label.size = Vector2(564.0, 22.0)
+	_shocker_boss_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shocker_boss_title_label.add_theme_font_size_override("font_size", 18)
+	_shocker_boss_title_label.add_theme_color_override("font_color", Color(0.99, 0.94, 0.86))
+	_shocker_boss_title_label.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.01))
+	_shocker_boss_title_label.add_theme_constant_override("outline_size", 5)
+	_shocker_boss_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shocker_boss_hud.add_child(_shocker_boss_title_label)
+	var back := ColorRect.new()
+	back.position = Vector2(0.0, 27.0)
+	back.size = Vector2(564.0, 22.0)
+	back.color = Color(0.03, 0.024, 0.016, 0.94)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shocker_boss_hud.add_child(back)
+	_shocker_boss_bar_fill = ColorRect.new()
+	_shocker_boss_bar_fill.position = Vector2(4.0, 4.0)
+	_shocker_boss_bar_fill.size = Vector2(556.0, 14.0)
+	_shocker_boss_bar_fill.color = Color(0.95, 0.71, 0.18)
+	_shocker_boss_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_shocker_boss_bar_fill)
+	var boss_hint := Label.new()
+	boss_hint.position = Vector2(0.0, 54.0)
+	boss_hint.size = Vector2(564.0, 18.0)
+	boss_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_hint.text = "ПАУТИНА ЗАМЫКАЕТ ПЕРЧАТКИ  •  УКЛОНЯЙСЯ ОТ КРАСНЫХ МЕТОК  •  ПРЫГАЙ ЧЕРЕЗ ВОЛНУ"
+	boss_hint.add_theme_font_size_override("font_size", 11)
+	boss_hint.add_theme_color_override("font_color", Color(0.92, 0.84, 0.70))
+	boss_hint.add_theme_color_override("font_outline_color", Color(0.01, 0.01, 0.012))
+	boss_hint.add_theme_constant_override("outline_size", 3)
+	boss_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shocker_boss_hud.add_child(boss_hint)
+
+
+func _on_shocker_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_shocker_boss_bar_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_shocker_boss_bar_fill.size.x = 556.0 * ratio
+	if is_instance_valid(_shocker_boss_title_label):
+		_shocker_boss_title_label.text = "SHOCKER  •  %s" % ("ПЕРЕГРУЗКА" if ratio <= 0.5 else "ГЕРМАН ШУЛЬЦ")
+		_shocker_boss_bar_fill.color = Color(0.98, 0.32, 0.16) if ratio <= 0.5 else Color(0.95, 0.71, 0.18)
+
+
+func _on_shocker_boss_defeated(_boss_node: CharacterBody2D) -> void:
+	if not _shocker_boss_active:
+		return
+	_shocker_boss_active = false
+	score += 1500
+	score_label.text = "ОЧКИ: %d" % score
+	if is_instance_valid(_shocker_boss_hud):
+		_shocker_boss_hud.queue_free()
+	_shocker_boss_hud = null
+	_shocker_boss_bar_fill = null
+	_shocker_boss_title_label = null
+	if is_instance_valid(_shocker_arena_backdrop):
+		_shocker_arena_backdrop.visible = false
+		_shocker_arena_backdrop.queue_free()
+	_shocker_arena_backdrop = null
+	street_art.visible = _shocker_saved_street_art_visible
+	$PizzaSign.visible = _shocker_saved_pizza_sign_visible
+	_shocker_boss = null
+	_restore_shocker_frozen_enemies()
+	_restore_shocker_frozen_props()
+	$TaxiPlatform.visible = _shocker_saved_taxi_visible
+	$DumpsterPlatform.visible = _shocker_saved_dumpster_visible
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", _shocker_saved_taxi_collision_disabled)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _shocker_saved_dumpster_collision_disabled)
+	if is_instance_valid(player):
+		player.global_position = _shocker_saved_player_position
+		player.heal(16)
+		player.velocity = Vector2.ZERO
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -170.0), "SHOCKER DEFEATED!  +1500", Color(1.0, 0.86, 0.32), false, 1.1)
+	add_child(popup)
+	if _debug_boss_preview:
+		_debug_boss_preview = false
+		_debug_boss_arena_started = false
+		_debug_boss_return_watchdog = 0.0
+		if is_instance_valid(player) and current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
+		_restore_city_after_debug_preview()
+		_restore_city_hud_after_debug_preview()
+		_restore_debug_city_state()
+		_ensure_playable_city_player()
+		return
+	SoundFX.set_music_theme("shocker_story")
+	_start_act_five_segment("epilogue")
+
+
+func _start_scorpion_hunt_encounter() -> void:
+	if _scorpion_boss_active or not is_instance_valid(player):
+		return
+	_scorpion_hunt_active = true
+	_scorpion_boss_active = true
+	_scorpion_arena_origin_x = clampf(player.global_position.x - 620.0, 0.0, 5000.0)
+	var boss := ScorpionBossScene.instantiate() as CharacterBody2D
+	boss.global_position = Vector2(clampf(player.global_position.x + 520.0, _scorpion_arena_origin_x + 300.0, _scorpion_arena_origin_x + 1860.0), 580.0)
+	boss.target_player = player
+	boss.main_scene = self
+	boss.start_hunt_mode(24.0, 520)
+	boss.health_changed.connect(_on_scorpion_boss_health_changed)
+	boss.retreated.connect(_on_scorpion_hunt_retreated)
+	_scorpion_boss = boss
+	add_child(boss)
+	_create_scorpion_boss_hud()
+	_on_scorpion_boss_health_changed(boss.hp, boss.max_hp)
+	wave_label.text = "АКТ VII  •  ОХОТНИК"
+	controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
+	SoundFX.set_music_theme("shocker_battle")
+	var ambush := ComicPopupScript.new()
+	ambush.setup(boss.global_position + Vector2(0.0, -245.0), "SCORPION HAS FOUND YOU!", Color(0.72, 1.0, 0.62), true, 1.2)
+	add_child(ambush)
+	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
+	camera.reset_smoothing()
+
+
+func _on_scorpion_hunt_retreated(_boss_node: CharacterBody2D) -> void:
+	if not _scorpion_hunt_active:
+		return
+	_scorpion_hunt_active = false
+	_scorpion_boss_active = false
+	if is_instance_valid(_scorpion_boss_hud):
+		_scorpion_boss_hud.queue_free()
+	_scorpion_boss_hud = null
+	_scorpion_boss_bar_fill = null
+	_scorpion_boss_title_label = null
+	_scorpion_boss = null
+	wave_label.text = "АКТ VII  •  СКОРПИОН СКРЫЛСЯ"
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -170.0), "ОН УШЁЛ. НО ВЕРНЁТСЯ.", Color(1.0, 0.62, 0.32), false, 1.2)
+	add_child(popup)
+	SoundFX.set_music_theme("heroic_city")
+	_start_act_seven_story("countermeasure")
+
+
+
+
+func _start_scorpion_boss_encounter(debug_preview: bool = false) -> void:
+	if _scorpion_boss_active or not is_instance_valid(player):
+		return
+	_scorpion_hunt_active = false
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_act_seven_intro_pending = false
+	_scorpion_boss_active = true
+	_scorpion_saved_player_position = player.global_position
+	_scorpion_arena_origin_x = clampf(player.global_position.x - 390.0, 80.0, 4300.0)
+	_scorpion_saved_street_art_visible = street_art.visible
+	_scorpion_saved_pizza_sign_visible = $PizzaSign.visible
+	_scorpion_saved_taxi_visible = $TaxiPlatform.visible
+	_scorpion_saved_dumpster_visible = $DumpsterPlatform.visible
+	_scorpion_saved_taxi_collision_disabled = $TaxiPlatform/TaxiShape.disabled
+	_scorpion_saved_dumpster_collision_disabled = $DumpsterPlatform/DumpsterShape.disabled
+	street_art.visible = false
+	$PizzaSign.visible = false
+	$TaxiPlatform.visible = false
+	$DumpsterPlatform.visible = false
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", true)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", true)
+
+	_scorpion_frozen_props.clear()
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is Node2D:
+			var city_prop := prop as Node2D
+			_scorpion_frozen_props.append(city_prop)
+			city_prop.visible = false
+			city_prop.set_process(false)
+	_scorpion_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_scorpion_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(_scorpion_arena_origin_x + 390.0, 580.0)
+	if player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  J — КОМБО  |  K / ПКМ — ПАУТИНА  |  C / SHIFT — РЫВОК"
+	var arena := ScorpionArenaScene.instantiate() as Node2D
+	arena.name = "ScorpionWorldArena"
+	arena.global_position = Vector2(_scorpion_arena_origin_x, 0.0)
+	_scorpion_arena_backdrop = arena
+	add_child(arena)
+	var boss := ScorpionBossScene.instantiate() as CharacterBody2D
+	boss.global_position = Vector2(_scorpion_arena_origin_x + 1430.0, 580.0)
+	boss.target_player = player
+	boss.main_scene = self
+	boss.health_changed.connect(_on_scorpion_boss_health_changed)
+	boss.defeated.connect(_on_scorpion_boss_defeated)
+	_scorpion_boss = boss
+	add_child(boss)
+	_create_scorpion_boss_hud()
+	_on_scorpion_boss_health_changed(boss.hp, boss.max_hp)
+	wave_label.text = "АКТ VII  •  ПОСЛЕДНЯЯ ОХОТА"
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	SoundFX.set_music_theme("shocker_battle")
+	var intro := ComicPopupScript.new()
+	intro.setup(boss.global_position + Vector2(0.0, -258.0), "MAC GARGAN  •  SCORPION", Color(0.66, 1.0, 0.58), true, 1.4)
+	add_child(intro)
+	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
+	camera.reset_smoothing()
+
+
+func scorpion_damage_environment(world_x: float) -> void:
+	if not is_instance_valid(_scorpion_arena_backdrop):
+		return
+	if _scorpion_arena_backdrop.has_method("damage_near"):
+		var damaged_index: int = _scorpion_arena_backdrop.damage_near(world_x)
+		if damaged_index >= 0:
+			add_shake(8.5)
+			var debris := ComicPopupScript.new()
+			debris.setup(Vector2(world_x, 390.0), "STRUCTURE BREAK!", Color(1.0, 0.68, 0.26), false, 0.72)
+			add_child(debris)
+			if _scorpion_arena_backdrop.has_method("get_broken_count"):
+				var broken_count: int = _scorpion_arena_backdrop.get_broken_count()
+				if is_instance_valid(_world_event_label):
+					_world_event_label.text = "АРЕНА МЕНЯЕТСЯ  •  ПОВРЕЖДЕНО ОПОР: %d / 3" % broken_count
+					_world_event_label.visible = true
+					_world_event_timer = 2.5
+
+
+func _create_scorpion_boss_hud() -> void:
+	if is_instance_valid(_scorpion_boss_hud):
+		_scorpion_boss_hud.queue_free()
+	_scorpion_boss_hud = Control.new()
+	_scorpion_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_scorpion_boss_hud.offset_left = -304.0
+	_scorpion_boss_hud.offset_top = 72.0
+	_scorpion_boss_hud.offset_right = 304.0
+	_scorpion_boss_hud.offset_bottom = 150.0
+	_scorpion_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_scorpion_boss_hud)
+	_scorpion_boss_title_label = Label.new()
+	_scorpion_boss_title_label.position = Vector2(0.0, 0.0)
+	_scorpion_boss_title_label.size = Vector2(608.0, 23.0)
+	_scorpion_boss_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scorpion_boss_title_label.add_theme_font_size_override("font_size", 19)
+	_scorpion_boss_title_label.add_theme_color_override("font_color", Color(0.88, 1.0, 0.82))
+	_scorpion_boss_title_label.add_theme_color_override("font_outline_color", Color(0.01, 0.025, 0.02))
+	_scorpion_boss_title_label.add_theme_constant_override("outline_size", 5)
+	_scorpion_boss_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scorpion_boss_hud.add_child(_scorpion_boss_title_label)
+	var back := ColorRect.new()
+	back.position = Vector2(0.0, 29.0)
+	back.size = Vector2(608.0, 23.0)
+	back.color = Color(0.025, 0.045, 0.035, 0.96)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scorpion_boss_hud.add_child(back)
+	_scorpion_boss_bar_fill = ColorRect.new()
+	_scorpion_boss_bar_fill.position = Vector2(4.0, 4.0)
+	_scorpion_boss_bar_fill.size = Vector2(600.0, 15.0)
+	_scorpion_boss_bar_fill.color = Color(0.40, 0.88, 0.46)
+	_scorpion_boss_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_scorpion_boss_bar_fill)
+	var boss_hint := Label.new()
+	boss_hint.position = Vector2(0.0, 57.0)
+	boss_hint.size = Vector2(608.0, 18.0)
+	boss_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_hint.text = "ПАУТИНА ВЫВОДИТ ХВОСТ ИЗ СТРОЯ  •  УКЛОНЯЙСЯ ОТ КРАСНЫХ ТЕЛЕГРАФОВ"
+	boss_hint.add_theme_font_size_override("font_size", 11)
+	boss_hint.add_theme_color_override("font_color", Color(0.83, 0.91, 0.78))
+	boss_hint.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.01))
+	boss_hint.add_theme_constant_override("outline_size", 3)
+	boss_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scorpion_boss_hud.add_child(boss_hint)
+
+
+func _on_scorpion_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_scorpion_boss_bar_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_scorpion_boss_bar_fill.size.x = 600.0 * ratio
+	if is_instance_valid(_scorpion_boss_title_label):
+		var phase_label := "ФАЗА I" if ratio > 0.67 else ("ФАЗА II" if ratio > 0.34 else "ФАЗА III")
+		_scorpion_boss_title_label.text = "SCORPION  •  MAC GARGAN  •  %s" % phase_label
+		_scorpion_boss_bar_fill.color = Color(0.43, 0.92, 0.48) if ratio > 0.34 else Color(1.0, 0.34, 0.18)
+
+
+func _on_scorpion_boss_defeated(_boss_node: CharacterBody2D) -> void:
+	if not _scorpion_boss_active:
+		return
+	_scorpion_boss_active = false
+	score += 2500
+	score_label.text = "ОЧКИ: %d" % score
+	if is_instance_valid(_scorpion_boss_hud):
+		_scorpion_boss_hud.queue_free()
+	_scorpion_boss_hud = null
+	_scorpion_boss_bar_fill = null
+	_scorpion_boss_title_label = null
+	if is_instance_valid(_scorpion_arena_backdrop):
+		_scorpion_arena_backdrop.queue_free()
+	_scorpion_arena_backdrop = null
+	street_art.visible = _scorpion_saved_street_art_visible
+	$PizzaSign.visible = _scorpion_saved_pizza_sign_visible
+	$TaxiPlatform.visible = _scorpion_saved_taxi_visible
+	$DumpsterPlatform.visible = _scorpion_saved_dumpster_visible
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", _scorpion_saved_taxi_collision_disabled)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _scorpion_saved_dumpster_collision_disabled)
+	_restore_scorpion_frozen_enemies()
+	_restore_scorpion_frozen_props()
+	if is_instance_valid(player):
+		player.global_position = _scorpion_saved_player_position
+		player.velocity = Vector2.ZERO
+		player.heal(24)
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+	_scorpion_boss = null
+	var popup := ComicPopupScript.new()
+	popup.setup(player.global_position + Vector2(0.0, -188.0), "SCORPION DEFEATED  •  +2500", Color(0.65, 1.0, 0.58), false, 1.4)
+	add_child(popup)
+	SoundFX.set_music_theme("shocker_story")
+	_start_act_seven_story("epilogue")
+
+
+func _restore_scorpion_frozen_enemies() -> void:
+	for enemy in _scorpion_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_scorpion_frozen_enemies.clear()
+
+
+func _restore_scorpion_frozen_props() -> void:
+	for prop in _scorpion_frozen_props:
+		if is_instance_valid(prop) and not prop.is_queued_for_deletion():
+			prop.visible = true
+			prop.set_process(true)
+	_scorpion_frozen_props.clear()
+
+
+
+func _act_seven_bystanders_rescue_credit() -> void:
+	if not is_instance_valid(_act_seven_bystander):
+		return
+	_act_seven_civilians_rescued += 1
+	city_reputation = mini(100, city_reputation + 2)
+	if _act_seven_bystander.has_method("mark_rescued"):
+		_act_seven_bystander.call("mark_rescued")
+	var rescue_popup := ComicPopupScript.new()
+	rescue_popup.setup(_act_seven_bystander.global_position + Vector2(0.0, -164.0), "CIVILIAN SAFE  •  TRUST +2", Color(0.46, 1.0, 0.72), false, 1.0)
+	add_child(rescue_popup)
+
+
+
+
+func _start_act_seven_security_encounter(zone_index: int) -> void:
+	if not _act_seven_campaign_active or zone_index < 0 or zone_index >= _act_seven_zone_positions.size() or not is_instance_valid(player):
+		return
+	_act_seven_zone_triggered[zone_index] = true
+	_active_gang_zone = zone_index
+	_gang_encounter_active = true
+	var roles: Array[String] = []
+	if _act_seven_stage == 1:
+		if zone_index == 0:
+			roles.append("basic")
+			roles.append("basic")
+			roles.append("ranged")
+		else:
+			roles.append("basic")
+			roles.append("armored")
+			roles.append("ranged")
+			roles.append("basic")
+	else:
+		if zone_index == 0:
+			roles.append("armored")
+			roles.append("heavy")
+			roles.append("ranged")
+		else:
+			roles.append("heavy")
+			roles.append("armored")
+			roles.append("basic")
+			roles.append("ranged")
+	_alive_enemies = roles.size()
+	var center_x: float = _act_seven_zone_positions[zone_index]
+	var protected_civilian: Node2D = null
+	if _act_seven_stage == 1:
+		protected_civilian = StreetCivilianScene.instantiate() as Node2D
+		protected_civilian.name = "FiskAttackBystander_%d" % zone_index
+		protected_civilian.global_position = Vector2(center_x + (210.0 if zone_index % 2 == 0 else -210.0), 580.0)
+		_act_seven_bystander = protected_civilian
+		add_child(protected_civilian)
+	wave_label.text = "АКТ VII  •  ЧАСТНАЯ ОХРАНА ФИСКА"
+	if is_instance_valid(protected_civilian) and is_instance_valid(_world_event_label):
+		_world_event_label.text = "ЗАЩИТИ ПРОХОЖЕГО  •  НЕ ДАЙ ОХРАНЕ ФИСКА ДО НЕГО ДОБРАТЬСЯ"
+		_world_event_label.visible = true
+		_world_event_timer = 8.0
+	for index in range(roles.size()):
+		var guard := FiskSecurityGuardScene.instantiate() as CharacterBody2D
+		var civilian_target: Node2D = protected_civilian if index == 0 else null
+		guard.configure(roles[index], player, civilian_target)
+		guard.global_position = Vector2(clampf(center_x + (float(index) - float(roles.size() - 1) * 0.5) * 118.0, 120.0, 6900.0), 580.0)
+		guard.defeated.connect(_on_enemy_defeated)
+		add_child(guard)
+	var alert := ComicPopupScript.new()
+	alert.setup(player.global_position + Vector2(0.0, -160.0), "FISK PRIVATE SECURITY", Color(1.0, 0.72, 0.32), true, 1.05)
+	add_child(alert)
+
+
+func _update_act_seven_security_route_hint() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(_world_event_label):
+		return
+	var next_zone := -1
+	var closest_distance := 999999.0
+	for index in range(_act_seven_zone_positions.size()):
+		if _act_seven_zone_triggered[index]:
+			continue
+		var distance := absf(player.global_position.x - _act_seven_zone_positions[index])
+		if distance < closest_distance:
+			closest_distance = distance
+			next_zone = index
+	if next_zone < 0:
+		_world_event_label.text = "ЖАЛО  •  КОНТРАКТЫ ФИСКА: %d / 2  •  ИЩИ СЛЕДУЮЩИЙ РАЙОН" % _act_seven_encounters_cleared
+	else:
+		var direction := "ВПРАВО" if _act_seven_zone_positions[next_zone] > player.global_position.x else "ВЛЕВО"
+		_world_event_label.text = "ЖАЛО  •  КОНТРАКТЫ ФИСКА: %d / 2  •  РАЙОН %d — %s" % [_act_seven_encounters_cleared, next_zone + 1, direction]
+	_world_event_label.visible = true
+	_world_event_timer = maxf(_world_event_timer, 0.6)
+
+
+func _start_act_seven_story(part: String) -> void:
+	if _act_seven_story_active or not is_instance_valid(player):
+		return
+	if current_hero_id != "spider_man":
+		var hp_ratio := float(player.hp) / float(maxi(1, player.max_hp))
+		_spawn_hero("spider_man", player.global_position, hp_ratio, int(player.hype))
+	_act_seven_intro_pending = false
+	_act_seven_story_active = true
+	_act_seven_active_story_part = part
+	_act_seven_story_return_watchdog = 0.0
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	_act_seven_story_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_seven_story_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	player.visible = false
+	player.set_process(false)
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	$HUD/TopLeft.visible = false
+	$HUD/TopRight.visible = false
+	$HUD/TopCenter.visible = false
+	$HUD/ControlsHint.visible = false
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	if is_instance_valid(_news_headline_label):
+		_news_headline_label.visible = false
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+	_street_story = StorySequenceScene.instantiate() as Control
+	_street_story.name = "ActSeven_%s" % part
+	_street_story.act_seven_story_finished.connect(_on_act_seven_story_finished)
+	_street_story.act_seven_boss_requested.connect(_on_act_seven_boss_requested)
+	hud_layer.add_child(_street_story)
+	_street_story.start_act_seven_story(part)
+	SoundFX.set_music_theme("heroic_city")
+
+
+func _restore_act_seven_story_enemies() -> void:
+	for enemy in _act_seven_story_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_seven_story_frozen_enemies.clear()
+
+
+func _on_act_seven_story_finished() -> void:
+	if not _act_seven_story_active:
+		return
+	var completed_part := _act_seven_active_story_part
+	_act_seven_story_active = false
+	_act_seven_active_story_part = ""
+	_act_seven_story_return_watchdog = 0.0
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_restore_act_seven_story_enemies()
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+		player.set_symbiote_mode(false)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+		_city_events.set_enabled(false)
+	match completed_part:
+		"opening":
+			_act_seven_campaign_active = true
+			_act_seven_campaign_complete = false
+			_act_seven_stage = 1
+			_act_seven_encounters_cleared = 0
+			_act_seven_civilians_rescued = 0
+			_act_seven_civilians_lost = 0
+			_act_seven_bystander = null
+			_act_seven_zone_triggered = [false, false, false]
+			wave_label.text = "АКТ VII  •  ГОРОД ПОД КОНТРОЛЕМ"
+			controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
+		"investigation":
+			_start_act_seven_infiltration()
+			return
+		"countermeasure":
+			_act_seven_stage = 3
+			_act_seven_encounters_cleared = 0
+			_act_seven_zone_triggered = [false, false, false]
+			wave_label.text = "АКТ VII  •  ЖАЛО"
+			controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
+		"boss_gate":
+			# Both the dedicated signal and the generic story fallback converge
+			# on one guarded launch path below.
+			_launch_act_seven_final_scorpion()
+			return
+		"epilogue":
+			_act_seven_campaign_active = false
+			_act_seven_campaign_complete = true
+			_act_seven_stage = 5
+			_act_seven_intro_pending = false
+			city_reputation = mini(100, city_reputation + 12)
+			wave_label.text = "АКТ VII ЗАВЕРШЁН  •  ГОРОД ПОМНИТ"
+			controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
+			if is_instance_valid(_world_event_label):
+				_world_event_label.text = "АКТ VII ЗАВЕРШЁН  •  ДОКАЗАТЕЛЬСТВА ПЕРЕДАНЫ ПОЛИЦИИ"
+				_world_event_label.visible = true
+				_world_event_timer = 7.0
+			if is_instance_valid(_city_events):
+				_city_events.set_enabled(true)
+		_:
+			wave_label.text = "АКТ VII  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
+	SoundFX.set_music_theme("heroic_city")
+
+
+func _on_act_seven_boss_requested() -> void:
+	if not _act_seven_story_active:
+		return
+	_act_seven_story_active = false
+	_act_seven_active_story_part = ""
+	_act_seven_story_return_watchdog = 0.0
+	if is_instance_valid(_street_story):
+		_street_story.queue_free()
+		_street_story = null
+	_ensure_city_player()
+	_restore_act_seven_story_enemies()
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	_launch_act_seven_final_scorpion()
+
+
+func _launch_act_seven_final_scorpion() -> void:
+	# The first ambush and the final fight share the Scorpion controller. Reset
+	# every ambush-era flag/reference here so a stale hunt state cannot make the
+	# arena launch return early and silently drop Peter back into the city.
+	_act_seven_stage = 4
+	_scorpion_hunt_active = false
+	_scorpion_boss_active = false
+	if is_instance_valid(_scorpion_boss):
+		_scorpion_boss.queue_free()
+	_scorpion_boss = null
+	if is_instance_valid(_scorpion_boss_hud):
+		_scorpion_boss_hud.queue_free()
+	_scorpion_boss_hud = null
+	_scorpion_boss_bar_fill = null
+	_scorpion_boss_title_label = null
+	_ensure_city_player()
+	if not is_instance_valid(player):
+		push_error("ACT VII FINAL HUNT: player recovery failed; Scorpion arena was not launched.")
+		return
+	if is_instance_valid(_city_events):
+		_city_events.set_enabled(false)
+	_start_scorpion_boss_encounter(false)
+	if not _scorpion_boss_active or not is_instance_valid(_scorpion_boss) or not is_instance_valid(_scorpion_arena_backdrop):
+		push_error("ACT VII FINAL HUNT: boss or world arena failed to spawn.")
+
+
+func _start_act_seven_infiltration() -> void:
+	if _act_seven_infiltration_active or not is_instance_valid(player):
+		return
+	_act_seven_infiltration_active = true
+	_act_seven_evidence_collected = 0
+	_act_seven_alarm = 0.0
+	_act_seven_alarm_triggered = false
+	_act_seven_saved_player_position = player.global_position
+	_act_seven_infiltration_origin_x = clampf(player.global_position.x - 100.0, 0.0, 4200.0)
+	_act_seven_saved_street_art_visible = street_art.visible
+	_act_seven_saved_pizza_sign_visible = $PizzaSign.visible
+	_act_seven_saved_taxi_visible = $TaxiPlatform.visible
+	_act_seven_saved_dumpster_visible = $DumpsterPlatform.visible
+	_act_seven_saved_taxi_collision_disabled = $TaxiPlatform/TaxiShape.disabled
+	_act_seven_saved_dumpster_collision_disabled = $DumpsterPlatform/DumpsterShape.disabled
+	street_art.visible = false
+	$PizzaSign.visible = false
+	$TaxiPlatform.visible = false
+	$DumpsterPlatform.visible = false
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", true)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", true)
+	_act_seven_frozen_props.clear()
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is Node2D:
+			var city_prop := prop as Node2D
+			_act_seven_frozen_props.append(city_prop)
+			city_prop.visible = false
+			city_prop.set_process(false)
+	_act_seven_frozen_enemies.clear()
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			_act_seven_frozen_enemies.append(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
+		_city_events.set_enabled(false)
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(_act_seven_infiltration_origin_x + 120.0, 580.0)
+	_act_seven_facility = FiskFacilityScene.instantiate() as Node2D
+	_act_seven_facility.name = "FiskSecurityArchive"
+	_act_seven_facility.global_position = Vector2(_act_seven_infiltration_origin_x, 0.0)
+	add_child(_act_seven_facility)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  K / ПКМ — ПАУТИНА ПО КАМЕРАМ  |  G — ЗАБРАТЬ ДОКУМЕНТЫ"
+	wave_label.text = "АКТ VII  •  ОБЪЕКТ ФИСКА  •  ДОКАЗАТЕЛЬСТВА 0/3"
+	camera.global_position = Vector2(_act_seven_infiltration_origin_x + 640.0, 360.0)
+	camera.reset_smoothing()
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = "ОБЫСКАЙ АРХИВ. ПАУТИНА ВРЕМЕННО ОТКЛЮЧАЕТ КАМЕРЫ."
+		_world_event_label.visible = true
+		_world_event_timer = 8.0
+
+
+func _process_act_seven_infiltration(delta: float) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(_act_seven_facility):
+		return
+	var cameras := get_tree().get_nodes_in_group("fisk_cameras")
+	var detected := false
+	for camera_node in cameras:
+		if is_instance_valid(camera_node) and camera_node.has_method("is_player_detected") and camera_node.call("is_player_detected", player):
+			detected = true
+			break
+	if detected:
+		_act_seven_alarm = minf(2.4, _act_seven_alarm + delta)
+	else:
+		_act_seven_alarm = maxf(0.0, _act_seven_alarm - delta * 0.65)
+	if is_instance_valid(_world_event_label):
+		if _act_seven_alarm > 0.15:
+			_world_event_label.text = "ВНИМАНИЕ: КАМЕРА ВЕДЁТ ПОИСК  •  %d%%" % int(_act_seven_alarm / 2.4 * 100.0)
+			_world_event_label.visible = true
+			_world_event_timer = 0.35
+		elif _act_seven_evidence_collected < 3:
+			_world_event_label.text = "АРХИВ ФИСКА  •  НАЙДЕНО ДОКАЗАТЕЛЬСТВ: %d / 3  •  G — ВЗЯТЬ" % _act_seven_evidence_collected
+			_world_event_label.visible = true
+			_world_event_timer = 0.35
+
+	if _act_seven_alarm >= 2.25 and not _act_seven_alarm_triggered:
+		_act_seven_alarm_triggered = true
+		for index in range(2):
+			var guard := FiskSecurityGuardScene.instantiate() as CharacterBody2D
+			guard.configure("basic" if index == 0 else "ranged", player)
+			guard.global_position = Vector2(_act_seven_infiltration_origin_x + 2040.0 + float(index) * 120.0, 580.0)
+			add_child(guard)
+			_act_seven_infiltration_guards.append(guard)
+		if is_instance_valid(_world_event_label):
+			_world_event_label.text = "ТРЕВОГА! ОХРАНА ПРИБЫЛА — ПРОДОЛЖАЙ ПОИСК."
+			_world_event_label.visible = true
+			_world_event_timer = 3.0
+
+	if Input.is_action_just_pressed("investigate"):
+		for marker in get_tree().get_nodes_in_group("fisk_evidence"):
+			if is_instance_valid(marker) and marker.has_method("is_near") and marker.call("is_near", player):
+				if bool(marker.call("collect")):
+					_act_seven_evidence_collected += 1
+					var pickup := ComicPopupScript.new()
+					pickup.setup(marker.global_position + Vector2(0.0, -52.0), "EVIDENCE %d / 3" % _act_seven_evidence_collected, Color(0.61, 1.0, 0.81), false, 0.9)
+					add_child(pickup)
+					break
+	if _act_seven_evidence_collected >= 3:
+		_end_act_seven_infiltration()
+
+
+func _end_act_seven_infiltration() -> void:
+	if not _act_seven_infiltration_active:
+		return
+	_act_seven_infiltration_active = false
+	if is_instance_valid(_act_seven_facility):
+		_act_seven_facility.queue_free()
+	_act_seven_facility = null
+	for guard in _act_seven_infiltration_guards:
+		if is_instance_valid(guard):
+			guard.queue_free()
+	_act_seven_infiltration_guards.clear()
+	for enemy in _act_seven_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_act_seven_frozen_enemies.clear()
+	for prop in _act_seven_frozen_props:
+		if is_instance_valid(prop) and not prop.is_queued_for_deletion():
+			prop.visible = true
+			prop.set_process(true)
+	_act_seven_frozen_props.clear()
+	street_art.visible = _act_seven_saved_street_art_visible
+	$PizzaSign.visible = _act_seven_saved_pizza_sign_visible
+	$TaxiPlatform.visible = _act_seven_saved_taxi_visible
+	$DumpsterPlatform.visible = _act_seven_saved_dumpster_visible
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", _act_seven_saved_taxi_collision_disabled)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _act_seven_saved_dumpster_collision_disabled)
+	if is_instance_valid(player):
+		player.global_position = _act_seven_saved_player_position
+		player.velocity = Vector2.ZERO
+		player.heal(12)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "АКТ VII  •  ДОКАЗАТЕЛЬСТВА ПОЛУЧЕНЫ"
+	if is_instance_valid(_world_event_label):
+		_world_event_label.visible = false
+	camera.global_position = player.global_position + Vector2(0.0, -110.0)
+	camera.reset_smoothing()
+	_act_seven_alarm = 0.0
+	_act_seven_stage = 2
+	_start_scorpion_hunt_encounter()
+
+
+
+func _restore_shocker_frozen_enemies() -> void:
+	for enemy in _shocker_frozen_enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.target_player = player
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	_shocker_frozen_enemies.clear()
+
+
+func _restore_shocker_frozen_props() -> void:
+	for prop in _shocker_frozen_props:
+		if is_instance_valid(prop) and not prop.is_queued_for_deletion():
+			prop.visible = true
+			prop.set_process(true)
+	_shocker_frozen_props.clear()
+
+
+func _return_debug_shocker_to_city() -> bool:
+	# Abort the F10 Shocker sandbox without touching Act V campaign flags.
+	if not _shocker_boss_active and not is_instance_valid(_shocker_boss) and not is_instance_valid(_shocker_arena_backdrop):
+		return false
+	_shocker_boss_active = false
+	if is_instance_valid(_shocker_boss):
+		_shocker_boss.set_process(false)
+		_shocker_boss.set_physics_process(false)
+		var boss_parent := _shocker_boss.get_parent()
+		if boss_parent != null:
+			boss_parent.remove_child(_shocker_boss)
+		_shocker_boss.queue_free()
+	_shocker_boss = null
+	if is_instance_valid(_shocker_boss_hud):
+		_shocker_boss_hud.visible = false
+		_shocker_boss_hud.queue_free()
+	_shocker_boss_hud = null
+	_shocker_boss_bar_fill = null
+	_shocker_boss_title_label = null
+	if is_instance_valid(_shocker_arena_backdrop):
+		_shocker_arena_backdrop.visible = false
+		var backdrop_parent := _shocker_arena_backdrop.get_parent()
+		if backdrop_parent != null:
+			backdrop_parent.remove_child(_shocker_arena_backdrop)
+		_shocker_arena_backdrop.queue_free()
+	_shocker_arena_backdrop = null
+	_restore_shocker_frozen_enemies()
+	_restore_shocker_frozen_props()
+	if _debug_boss_arena_started:
+		street_art.visible = _shocker_saved_street_art_visible
+		$PizzaSign.visible = _shocker_saved_pizza_sign_visible
+		$TaxiPlatform.visible = _shocker_saved_taxi_visible
+		$DumpsterPlatform.visible = _shocker_saved_dumpster_visible
+		$TaxiPlatform/TaxiShape.set_deferred("disabled", _shocker_saved_taxi_collision_disabled)
+		$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _shocker_saved_dumpster_collision_disabled)
+		if is_instance_valid(player):
+			player.global_position = _shocker_saved_player_position
+			player.velocity = Vector2.ZERO
+			if current_hero_id == "spider_man" and player.has_method("set_symbiote_mode"):
+				player.set_symbiote_mode(_debug_boss_saved_symbiote_mode)
+	return true
+
+
 func _start_act_two_segment(part: String) -> void:
 	if _act_two_segment_active or not is_instance_valid(player):
 		return
@@ -1819,6 +3998,35 @@ func _on_act_two_segment_finished() -> void:
 func _finish_gang_encounter() -> void:
 	_gang_encounter_active = false
 	_active_gang_zone = -1
+	if _act_seven_campaign_active:
+		if is_instance_valid(_act_seven_bystander):
+			if _act_seven_bystander.has_method("is_safe") and bool(_act_seven_bystander.call("is_safe")):
+				_act_seven_bystanders_rescue_credit()
+			else:
+				_act_seven_civilians_lost += 1
+				city_reputation = maxi(0, city_reputation - 3)
+				var loss_popup := ComicPopupScript.new()
+				loss_popup.setup(_act_seven_bystander.global_position + Vector2(0.0, -164.0), "CIVILIAN LOST  •  TRUST -3", Color(1.0, 0.36, 0.28), false, 1.1)
+				add_child(loss_popup)
+			_act_seven_bystander = null
+		_act_seven_encounters_cleared += 1
+		var popup := ComicPopupScript.new()
+		popup.setup(player.global_position + Vector2(0.0, -128.0), "FISK CONTRACTORS DOWN", Color(0.54, 1.0, 0.76), false, 1.0)
+		add_child(popup)
+		if _act_seven_stage == 1 and _act_seven_encounters_cleared >= 2:
+			_act_seven_stage = 2
+			_start_act_seven_story("investigation")
+			return
+		if _act_seven_stage == 3 and _act_seven_encounters_cleared >= 2:
+			_act_seven_stage = 4
+			_start_act_seven_story("boss_gate")
+			return
+		wave_label.text = "АКТ VII  •  ОХРАНА ФИСКА: РАЙОН ОЧИЩЕН"
+		if is_instance_valid(_world_event_label):
+			_world_event_label.text = "ЕЩЁ ОДИН КОНТРАКТ ФИСКА ПРЕРВАН"
+			_world_event_label.visible = true
+			_world_event_timer = 3.2
+		return
 	wave_label.text = "РАЙОН ОЧИЩЕН  •  ИССЛЕДУЙ ГОРОД"
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -128.0), "AREA CLEAR!", Color(0.35, 1.0, 0.5), false, 0.9)

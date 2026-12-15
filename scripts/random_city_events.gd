@@ -59,7 +59,7 @@ func is_busy() -> bool:
 func _process(delta: float) -> void:
 	if not _enabled or not is_instance_valid(main_scene) or not is_instance_valid(player):
 		return
-	if bool(main_scene.get("_gang_encounter_active")) or bool(main_scene.get("_act_two_segment_active")) or bool(main_scene.get("_debug_story_preview")):
+	if bool(main_scene.get("_gang_encounter_active")) or bool(main_scene.get("_act_two_segment_active")) or bool(main_scene.get("_act_three_segment_active")) or bool(main_scene.get("_act_four_segment_active")) or bool(main_scene.get("_act_five_segment_active")) or bool(main_scene.get("_venom_boss_active")) or bool(main_scene.get("_shocker_boss_active")) or bool(main_scene.get("_debug_story_preview")) or bool(main_scene.get("_debug_boss_preview")):
 		return
 
 	if _event_active:
@@ -121,7 +121,8 @@ func _start_encounter(event_type_override: int = -1) -> void:
 	var enemy_types: Array[String] = []
 	var event_type := event_type_override
 	if event_type < 0:
-		event_type = _rng.randi_range(0, 3)
+		var shocker_raids := is_instance_valid(main_scene) and bool(main_scene.get("_act_four_campaign_complete"))
+		event_type = _rng.randi_range(0, 4) if shocker_raids else _rng.randi_range(0, 3)
 	_active_event_type = event_type
 	match event_type:
 		0:
@@ -139,12 +140,17 @@ func _start_encounter(event_type_override: int = -1) -> void:
 			_event_headline = "DAILY BUGLE: «ГЕРОЙ В ЧЁРНОМ СПАС НЕСКОЛЬКО ЖИТЕЛЕЙ»"
 			_event_reward = 450
 			enemy_types = ["bruiser", "thug", "thug"]
-		_:
+		3:
 			_event_title = "ПОГОНЯ ЗА ГРАБИТЕЛЕМ"
 			_event_headline = "ПОЛИЦИЯ: «ПОДОЗРЕВАЕМЫЙ ЗАДЕРЖАН ПОСЛЕ ПОГОНИ ЧЕЛОВЕКА-ПАУКА»"
 			_event_reward = 600
 			_event_timer = 56.0
 			enemy_types = ["runner", "shooter"]
+		_:
+			_event_title = "ВИБРАЦИОННЫЙ НАЛЁТ"
+			_event_headline = "DAILY BUGLE: «ВИБРАЦИОННОЕ ОРУЖИЕ НА УЛИЦАХ — КТО СТОИТ ЗА НАПАДЕНИЯМИ?»"
+			_event_reward = 650
+			enemy_types = ["shooter", "thug", "shooter"]
 
 	_event_enemies.clear()
 	_remove_civilian()
@@ -239,5 +245,9 @@ func _draw() -> void:
 	draw_circle(marker, 19.0, Color(0.98, 0.28, 0.18), false, 3.0)
 	draw_string(ThemeDB.fallback_font, marker + Vector2(-5.0, 8.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, Color.WHITE)
 	if _event_active:
-		var event_prompt := "ЗАЩИТИ ПРОХОЖЕГО!" if is_instance_valid(_civilian) else "ОСТАНОВИ НАПАДАВШИХ!"
+		var event_prompt := "ЗАЩИТИ ПРОХОЖЕГО!" if is_instance_valid(_civilian) else ("ОСТАНОВИ ВИБРАЦИОННЫЙ НАЛЁТ!" if _active_event_type == 4 else "ОСТАНОВИ НАПАДАВШИХ!")
 		draw_string(ThemeDB.fallback_font, marker + Vector2(-142.0, -42.0), event_prompt, HORIZONTAL_ALIGNMENT_LEFT, 290.0, 17, Color(1.0, 0.88, 0.72))
+	if _active_event_type == 4:
+		for ring in range(3):
+			var radius := 27.0 + float(ring) * 17.0 + fposmod(float(Time.get_ticks_msec()) * 0.02, 17.0)
+			draw_arc(marker, radius, 0.0, TAU, 30, Color(0.45, 0.92, 1.0, 0.34 - float(ring) * 0.08), 3.0)

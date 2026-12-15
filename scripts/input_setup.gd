@@ -14,7 +14,8 @@ func _setup_actions() -> void:
 	_bind_mouse("attack", MOUSE_BUTTON_LEFT)
 	_bind_keys("web_shot", [KEY_K, KEY_X])
 	_bind_mouse("web_shot", MOUSE_BUTTON_RIGHT)
-	_bind_keys("web_zip", [KEY_L, KEY_C, KEY_SHIFT])
+	_bind_keys("act_six_close_door", [KEY_Y])
+	_bind_keys("web_zip", [KEY_C, KEY_L, KEY_SHIFT])
 	_bind_keys("web_pull", [KEY_E, KEY_Q])
 	_bind_keys("ultimate", [KEY_F, KEY_U])
 	_bind_keys("symbiote_tendril", [KEY_V])
@@ -23,6 +24,7 @@ func _setup_actions() -> void:
 	_bind_keys("select_1", [KEY_1])
 	_bind_keys("select_2", [KEY_2])
 	_bind_keys("confirm", [KEY_ENTER, KEY_KP_ENTER])
+	_bind_keys("investigate", [KEY_G])
 	_bind_keys("restart_game", [KEY_R])
 
 

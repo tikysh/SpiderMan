@@ -57,6 +57,11 @@ func _ready() -> void:
 	_streams["web_snap"] = _make_sweep(1120.0, 460.0, 0.12, 0.22)
 	_streams["resonance"] = _make_sweep(320.0, 980.0, 0.42, 0.22)
 	_streams["pulse_hit"] = _make_sweep(190.0, 42.0, 0.26, 0.50)
+	_streams["vibration_shot"] = _make_sweep(1320.0, 280.0, 0.30, 0.18)
+	_streams["shockwave"] = _make_sweep(96.0, 28.0, 0.55, 0.55)
+	_streams["charge_up"] = _make_sweep(160.0, 1180.0, 0.46, 0.10)
+	_streams["gauntlet_hit"] = _make_sweep(240.0, 54.0, 0.20, 0.62)
+	_streams["energy_overload"] = _make_sweep(70.0, 900.0, 0.70, 0.35)
 
 	_ambience_player = AudioStreamPlayer.new()
 	_ambience_player.volume_db = -25.0
@@ -64,6 +69,7 @@ func _ready() -> void:
 	_ambience_streams["city"] = _make_ambient_loop("city")
 	_ambience_streams["lab"] = _make_ambient_loop("lab")
 	_ambience_streams["containment"] = _make_ambient_loop("containment")
+	_ambience_streams["power_plant"] = _make_ambient_loop("power_plant")
 	_music_player = AudioStreamPlayer.new()
 	_music_player.volume_db = -20.0
 	add_child(_music_player)
@@ -71,6 +77,8 @@ func _ready() -> void:
 	_music_streams["venom_hunt"] = _make_music_theme("venom_hunt")
 	_music_streams["venom_battle"] = _make_music_theme("venom_battle")
 	_music_streams["echo"] = _make_music_theme("echo")
+	_music_streams["shocker_story"] = _make_music_theme("shocker_story")
+	_music_streams["shocker_battle"] = _make_music_theme("shocker_battle")
 
 
 func play_sfx(sfx_name: String, pitch_jitter: float = 0.08) -> void:
@@ -121,7 +129,7 @@ func set_music_theme(theme_name: String) -> void:
 		_music_fade.kill()
 	_music_player.stop()
 	_music_player.stream = _music_streams[theme_name]
-	var target_volume := -20.0 if theme_name == "heroic_city" else (-22.0 if theme_name == "venom_hunt" else (-21.0 if theme_name == "echo" else -18.0))
+	var target_volume := -20.0 if theme_name == "heroic_city" else (-22.0 if theme_name == "venom_hunt" else (-21.0 if theme_name == "echo" else (-21.0 if theme_name == "shocker_story" else (-17.0 if theme_name == "shocker_battle" else -18.0))))
 	_music_player.volume_db = -36.0
 	_music_player.play()
 	_music_fade = create_tween()
@@ -130,13 +138,13 @@ func set_music_theme(theme_name: String) -> void:
 
 func _make_music_theme(theme_name: String) -> AudioStreamWAV:
 	# Original, loop-safe 8-bar comic action cue synthesized at runtime.
-	var tempo := 116.0 if theme_name == "heroic_city" else (100.0 if theme_name == "echo" else (108.0 if theme_name == "venom_hunt" else 126.0))
+	var tempo := 116.0 if theme_name == "heroic_city" else (100.0 if theme_name == "echo" else (112.0 if theme_name == "shocker_story" else (132.0 if theme_name == "shocker_battle" else (108.0 if theme_name == "venom_hunt" else 126.0))))
 	var duration := 32.0 * 60.0 / tempo
 	var count := int(float(MIX_RATE) * duration)
 	var pcm := PackedByteArray()
 	pcm.resize(count * 2)
 	var dark := theme_name != "heroic_city"
-	var roots: Array = [55.0, 65.41, 49.0, 73.42] if not dark else ([65.41, 58.27, 61.74, 55.0] if theme_name == "echo" else [55.0, 51.91, 49.0, 46.25])
+	var roots: Array = [55.0, 65.41, 49.0, 73.42] if not dark else ([65.41, 58.27, 61.74, 55.0] if theme_name == "echo" else ([73.42, 82.41, 65.41, 87.31] if theme_name == "shocker_battle" else ([61.74, 65.41, 58.27, 73.42] if theme_name == "shocker_story" else [55.0, 51.91, 49.0, 46.25])))
 	var melody := [1.0, 1.25, 1.5, 1.25, 1.78, 1.5, 1.25, 1.12]
 	var beat_duration := 60.0 / tempo
 	for i in range(count):
@@ -148,7 +156,7 @@ func _make_music_theme(theme_name: String) -> AudioStreamWAV:
 		var step := beat_index % 8
 		var bass := sin(TAU * root_hz * 0.5 * t) * 0.22
 		bass += sin(TAU * root_hz * t) * 0.10
-		var chord_third := root_hz * (1.26 if theme_name == "echo" else (1.20 if dark else 1.25))
+		var chord_third := root_hz * (1.26 if theme_name == "echo" else (1.25 if theme_name == "shocker_battle" else (1.22 if theme_name == "shocker_story" else (1.20 if dark else 1.25))))
 		var chord_fifth := root_hz * 1.50
 		var pad := sin(TAU * chord_third * t) * 0.055
 		pad += sin(TAU * chord_fifth * t) * 0.045
@@ -158,15 +166,19 @@ func _make_music_theme(theme_name: String) -> AudioStreamWAV:
 		var pluck := sin(TAU * note_hz * t) * note_env * (0.10 if not dark else 0.075)
 		pluck += sin(TAU * note_hz * 2.01 * t) * note_env * 0.018
 		var kick_env := exp(-beat_phase * 15.0)
-		var kick := sin(TAU * (58.0 - 20.0 * beat_phase) * beat_phase) * kick_env * (0.34 if theme_name == "venom_battle" else (0.18 if theme_name == "echo" else 0.25))
+		var kick := sin(TAU * (58.0 - 20.0 * beat_phase) * beat_phase) * kick_env * (0.34 if theme_name == "venom_battle" else (0.30 if theme_name == "shocker_battle" else (0.18 if theme_name == "echo" else 0.25)))
 		var snare := 0.0
 		if beat_index % 4 == 1 or beat_index % 4 == 3:
 			var snare_env := exp(-beat_phase * 24.0)
 			snare = (sin(TAU * 183.0 * beat_phase) + sin(TAU * 271.0 * beat_phase) * 0.45) * snare_env * 0.075
 		var hat_phase := fposmod(t / (beat_duration * 0.5), 1.0)
 		var hat := sin(TAU * (1900.0 + 140.0 * sin(t * 3.0)) * t) * exp(-hat_phase * 42.0) * 0.025
-		var accent := sin(TAU * root_hz * 4.0 * t) * (0.025 if theme_name == "venom_battle" else 0.012)
+		var accent := sin(TAU * root_hz * 4.0 * t) * (0.025 if theme_name == "venom_battle" else (0.028 if theme_name == "shocker_battle" else 0.012))
 		var raw := bass + pad + pluck + kick + snare + hat + accent
+		if theme_name == "shocker_battle":
+			raw += sin(TAU * note_hz * 3.0 * t) * exp(-beat_phase * 9.0) * 0.032
+		elif theme_name == "shocker_story":
+			raw += sin(TAU * root_hz * 6.0 * t) * (0.5 + 0.5 * sin(t * 7.0)) * 0.016
 		var seam := clampf(minf(t / 0.08, (duration - t) / 0.08), 0.0, 1.0)
 		var sample := int(clampf(raw * seam * 23500.0, -32768.0, 32767.0)) & 0xFFFF
 		pcm[i * 2] = sample & 0xFF
@@ -240,6 +252,13 @@ func _make_ambient_loop(kind: String) -> AudioStreamWAV:
 			raw += sin(phase * 193.0) * 0.018
 			raw += sin(phase * 0.17) * 0.025
 			raw += sin(phase * 0.37 + 0.8) * 0.012
+		elif kind == "power_plant":
+			raw = sin(phase * 50.0) * 0.14
+			raw += sin(phase * 100.0 + 0.4) * 0.09
+			raw += sin(phase * 150.0 + sin(phase * 0.3)) * 0.05
+			raw += sin(phase * 300.0) * 0.022
+			raw += sin(phase * 0.21) * 0.024
+			raw += sin(phase * 0.47 + 1.1) * 0.014
 		else:
 			raw = sin(phase * 60.0) * 0.13
 			raw += sin(phase * 120.0 + 0.8) * 0.055

@@ -132,7 +132,18 @@ func _run_test() -> void:
 		_fail("Aborting the F10 Venom sandbox must not award campaign score.")
 		return
 	_assert_city("venom gate")
-	_assert_campaign_unchanged("venom gate")
+	# Picking a stage in the F10 list is a developer jump: the Act III gate
+	# stage means Act II is complete and Act III is next. The jump must not
+	# touch score or reputation.
+	var advanced := _campaign_snapshot()
+	if advanced["act_two_progress"] != 4 or advanced["act_two_events"] != 3 or advanced["act_three_started"] or advanced["queued_story"] != "":
+		_fail("Picking the Act III gate in F10 must fast-forward the campaign to Act II complete.")
+		return
+	if advanced["score"] != _saved_campaign["score"] or advanced["city_reputation"] != _saved_campaign["city_reputation"]:
+		_fail("The F10 campaign fast-forward must not change score or reputation.")
+		return
+	# The rest of the run continues from that new milestone.
+	_saved_campaign = _campaign_snapshot()
 	if not is_instance_valid(main._street_story) and main.hud_layer.get_node_or_null("WorldDeveloperPreview") != null:
 		_fail("The F10 preview overlay must not remain attached to the HUD.")
 		return
@@ -174,8 +185,8 @@ func _run_test() -> void:
 	# 6. The stage picker stays reachable inside a scene (F9) and F10 still exits.
 	main._open_openworld_debug_panel()
 	story = main._street_story
-	if story._debug_stage_picker.get_item_count() != 68:
-		_fail("The F10 picker must expose all 68 stages after a return.")
+	if story._debug_stage_picker.get_item_count() != 108:
+		_fail("The F10 picker must expose all 108 stages after a return.")
 		return
 	story._debug_stage_picker.select(story.DEBUG_STAGE_ORDER.find(story.Stage.PLAZA))
 	story._on_debug_jump_pressed()

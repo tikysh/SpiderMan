@@ -201,9 +201,19 @@
 - Город после финальной карточки восстанавливается через `_restore_interactive_city_state()`. Новая песочница F10 для второго боя не изменяет кампанию и выходит через универсальный F10 recovery.
 - Существующие draw helpers Питера, Гарри, Эдди/Венома и боевых моделей не переписывались; новые силуэты ограничены AEGIS и окружением. Пропорции персонажей сохранены.
 
-### 68 debug stages — фактический порядок
+### Акт V — «Цена геройства» / Шокер (сцены 69–78)
 
-В `story_sequence.gd` есть Stage enum и DEBUG_STAGE_ORDER из 68 элементов. Поддерживать оба списка согласованно с DEBUG_STAGE_LABELS:
+- Акт запускается после завершения Акта IV и двух успешных городских событий; после Акта IV в пул случайных событий добавляется «вибрационный налёт» (`random_city_events.gd`, тип 4).
+- Сцены: ночной патруль (диалог Питера и Гарри), интерактивные «вибрационные нападения» (три телеграфированных импульса, уклонение прыжком), расследование (три следа, осмотр паутиной), первая встреча с Шокером (три попадания — он отступает), выбор «люди или погоня» с таймером, подготовка, финальная битва, последствия, эпилог с заголовком Daily Bugle и карточка возврата.
+- Новый босс `scripts/shocker_boss.gd` (`scenes/shocker_boss.tscn`): собственный процедурный образ (жёлтая стёганая куртка, маска, медные виброперчатки), 460 HP, две фазы, State-машина с телеграфами: снаряд, наземная волна, рывок, серия быстрых ударов и круговая область во второй фазе («Перегрузка»). Паутина замыкает перчатки и повышает получаемый урон. Победа — `defeated`, а не отступление.
+- Новая арена `scripts/energy_plant_backdrop.gd` (`scenes/energy_plant_backdrop.tscn`): world-space подстанция 2400×720 с границами, трансформаторами, изоляторами, пилонами, дугами и вывеской Substation 9. `main.gd` сохраняет и восстанавливает город (street art, props, платформы, враги, события, музыка) по тому же контракту, что и для Венома.
+- Звук: SFX `vibration_shot`, `shockwave`, `charge_up`, `gauntlet_hit`, `energy_overload`; эмбиент `power_plant`; музыкальные темы `shocker_story` и `shocker_battle`.
+- F10: `act_five_story_finished` и `act_five_boss_requested`; песочница Шокера строится через `_start_shocker_boss_encounter(true)` и сносится `_return_debug_shocker_to_city()` без изменения флагов кампании. Тексты и меню: 78 стадий.
+- Тест: `tests/act_five_campaign_smoke.tscn`.
+
+### 78 debug stages — фактический порядок (сцены 69–78 добавлены Актом V)
+
+В `story_sequence.gd` есть Stage enum и DEBUG_STAGE_ORDER из 78 элементов. Поддерживать оба списка согласованно с DEBUG_STAGE_LABELS:
 1–14: площадь Oscorp; полёт с площади; крыша/переодевание; обратный полёт; холл; кабинет; лаборатория; уход; ночное проникновение; stealth; разбитый резервуар; первое заражение; побег; карточка Акта I.
 15–30: ночной полёт домой; окно; комната; сон; утренний полёт; вход в школу; управляемый школьный коридор; разговор с Флэшем; уклонение; prompt удара; удар; реакция учеников; после драки; конец учебного дня; крыша/костюм; раскрытие чёрного костюма.
 31–38: симбиотический patrol; последний бандит/голос Венома; prompt «УБЕЙ ЕГО»; смертельный удар; осознание Питера; вход в Daily Bugle; Джеймсон и Эдди; выход из редакции.
@@ -217,7 +227,7 @@
 ### Ожидаемое поведение
 
 - В свободном городе F10 открывает developer scene picker.
-- Внутри выбранной сцены **F9** или кнопка «СПИСОК СЦЕН» снова открывает список из 68 этапов.
+- Внутри выбранной сцены **F9** или кнопка «СПИСОК СЦЕН» снова открывает список из 78 сцен.
 - **F10**, **ESC** или постоянная кнопка «ВЕРНУТЬСЯ В ГОРОД» завершают внешнюю F10-сессию и возвращают в тот же экземпляр города.
 - Возврат не должен перезагружать уровень и не должен менять сюжетный прогресс, score/reputation, очередь сюжетных сегментов или таймеры кампании.
 - F10/ESC должны работать и когда debug picker открыт, и когда этап интерактивный/бесконечно ждёт ввода, и когда StorySequence заменён отдельной ареной Венома — в том числе новой ECHO-ареной Акта IV.
@@ -234,10 +244,17 @@
 - Во время F10 запрещён Tab-switch; отложенный таймер интро Акта II не должен запускать сюжет поверх F10-боя.
 - Диагностический лог выхода: `user://f10_exit.log`.
 - Не возвращать старый F10-паттерн и не открывать список сцен на F10 внутри уже выбранного этапа.
+- F10 работает в любом живом состоянии: свободный город, идущая кампанийная сцена и бой с боссом (Доктор Осьминог, Веном Акта III/IV, Шокер). Раньше кампанийный StorySequence открывал свой приватный picker по F10 — через него можно было прыгнуть на чужой этап, и «вернуться в город» оставляло кампанию в тупике (например, после Октопуса мир оставался маленьким и без городских событий). Теперь `StorySequence._input` в кампании (узел внутри Main) не открывает приватную панель, а отдаёт F10 контроллеру.
+- `_open_openworld_debug_panel()` вызывает `_detect_debug_interruption()` и запоминает, кто владеет экраном (`_debug_paused_kind`: `act_one_story`, `first_venom`, `act_two`…`act_five`, `doc_ock`, `act_three_boss`, `act_four_boss`, `act_five_boss`). Кампанийный story node не уничтожается, а «ставится на паузу» (`visible=false`, `set_process(false)`, `set_process_input(false)`), HUD боссов скрывается, босс попадает в `_debug_frozen_enemies`.
+- `exit_developer_preview()` вызывает `_cancel_paused_campaign_content()` (освобождает приостановленный узел, abort-ит прерванного босса: `_abort_doc_ock_encounter`, `_return_debug_boss_to_city`, `_return_debug_shocker_to_city`) и в конце — `_rearm_campaign_after_debug_exit(kind)`: счётчики актов сбрасываются так, чтобы глава запустилась своим обычным триггером (2 городских события). Для двух катсцен-«ворот» выход из F10 **не перезапускает сцену**, а сразу отдаёт свободный город: `act_one_story` → `_on_symbiote_patrol_started()` (открытый мир 7100, чёрный костюм, городские события включены, позиция игрока сохраняется), `first_venom` → `_on_venom_bugle_story_finished()` (сцена Daily Bugle завершена, `_act_two_intro_pending = true`). Перезапуск сцены Акта I поверх города воспринимался как баг («после 67-й главы снова показывают 1-ю»), поэтому таймеров `_debug_rearm_*` больше нет.
+- **Выбор сцены в F10 перематывает кампанию к этой сцене.** `StorySequence._on_debug_jump_pressed()` сохраняет выбранную стадию в `_debug_selected_stage_value`; `exit_developer_preview()` читает её через `_picked_debug_stage()` и вызывает `_apply_debug_stage_progress(stage)`. `_debug_progress_after_stage()` отображает стадию в веху (`act_one`, `bugle`, `act_two_complete`, `act_three_complete`, `act_four_complete`, `act_five_complete`), `_current_debug_campaign_level()` — текущее состояние; веха применяется только вперёд (`DEBUG_CAMPAIGN_LEVELS`). Например, сцена 67 («После второго столкновения», `ACT_FOUR_AFTER_BOSS`) → `_act_four_campaign_complete = true`, `_act_five_campaign_started = false` → следующие 2 городских события запускают Акт V, а не Акт II. Прохождение промежуточной сцены акта оставляет предыдущий акт завершённым, а этот — ещё не начатым (события проиграют его с начала). Открытие F10 и выход без выбора стадии прогресс не меняют. `doc_ock`-рестарт боя пропускается, если стадия выбрана (`skip_boss_restart`).
+- `_restore_debug_city_state(force_city_events)` возвращает городские события, если кампанийная глава была прервана (они — её триггер).
+- Watchdogs кампании (`_first_venom_scene_started`, `_act_two…five_segment_active`) приглушены, пока открыт оверлей (`campaign_watchdogs`), иначе они реагировали бы на preview-узел в `_street_story`.
 
 ### Регрессионный тест
 
 `tests/f10_exit_smoke.gd/.tscn` отправляет клавиши через Viewport.push_input(), проверяя реальный порядок ввода. Проверяются ordinary stage, интерактивный SCHOOL_CORRIDOR по ESC, незавершающийся VENOM_PROMPT, ACT_THREE_BOSS_GATE → арена Венома → F10, смерть Питера, F9/picker open, отсутствие сдвига campaign state и полное восстановление города.
+- `tests/f10_campaign_overlay_smoke.gd/.tscn` проверяет F10 поверх живой кампании: сцена Акта I → F10 → этап 67 → «вернуться в город» → город сразу открытый (7100, симбиот, городские события), сцена Акта I не перезапускается; сцена Daily Bugle → F10 → выход → передача завершена (Акт II запланирован), сцена не повторяется; Акт V-глава, бой с Шокером, бой с Доктором Осьминогом и бой с Веномом Акта III открывают общий picker, ставят кампанию на паузу, а выход возвращает играбельный город и восстанавливает триггер главы.
 - `tests/act_four_campaign_smoke.gd/.tscn` проверяет полный переход Акта IV, интерактивные секции, AEGIS-7, 520 HP вариант Венома, ECHO-арену, эпилог, возврат в город и отдельный F10 exit из второй арены без изменения кампании.
 
 ## 10. Визуальный стиль и звук
@@ -279,7 +296,7 @@
 | Подтверждение / диалог | Enter / Numpad Enter; в сценарии также attack/jump используются как confirm |
 | Рестарт текущей сцены | R |
 | F10 | открыть F10-песочницу в свободном городе / выйти из неё |
-| F9 | открыть список 68 сцен внутри активной F10-песочницы |
+| F9 | открыть список 78 сцен внутри активной F10-песочницы |
 | ESC | выйти из F10-песочницы |
 
 Уточнять подсказки в HUD и README при изменении InputMap. Для паутины в свободном городе K/ПКМ нужно удерживать, чтобы зацепиться/раскачиваться; отпускание отцепляет с сохранением инерции.
@@ -327,7 +344,7 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
 ## 13. Документация и актуальные оговорки
 
 - README и DESIGN синхронизированы с фактическим открытием свободного города после раскрытия чёрного костюма; старое описание «после шестой волны» больше не является актуальным.
-- F10 picker содержит 68 сцен: 58 сцен пролога и Актов I–III плюс 10 сцен Акта IV.
+- F10 picker содержит 78 сцен: 58 сцен пролога и Актов I–III, 10 сцен Акта IV и 10 сцен Акта V.
 - CI workflow содержит 17 smoke test scenes; отдельный startup/script smoke также выполняется до них.
 - Полноценная финальная история Венома всё ещё не завершена. В конце Акта III и в конце Акта IV Веном отступает, а не погибает.
 - Документация остаётся подчинённой коду и текущему workflow. Если число тестов/сцен изменится, обновлять README, DESIGN и этот handoff одновременно.
@@ -349,7 +366,7 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
 1. **Арт-пайплайн:** решить, переводим ли персонажей с procedural _draw на рисованные sprite sheets. Для высокого качества нужны согласованные turnaround/модельные листы, размеры, pivots, анимационные состояния (idle/run/jump/fall/attack/hit/web/guard/death), синхронизация hitbox и единый outline/cel shade.
 2. **Сюжет и завершение:** спроектировать финальную многофазную историю/босс-бой Венома, исход Эдди и симбиота, последствия для Питера.
 3. **Архитектура:** постепенно уменьшить размеры Main/StorySequence, сначала вынести завершённые самостоятельные системы, не меняя внешние сигналы и состояния кампании.
-4. **Документация:** синхронизировать README, DESIGN и ARCHITECTURE с фактическим ранним открытием open city, 68 сценами и 17 тестами.
+4. **Документация:** синхронизировать README, DESIGN и ARCHITECTURE с фактическим ранним открытием open city, 78 сценами и 19 smoke-тестами.
 5. **Игровой баланс и ручная проверка:** проверить на реальном Windows build длительность событий, читабельность атак, паутину и камеру, сложность боссов, поведение после смерти и возврат в город.
 
 ## 15. Протокол работы для будущего чата
@@ -374,10 +391,20 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
 - [Architecture](https://github.com/tikysh/SpiderMan/blob/main/ARCHITECTURE.md)
 - [Game design / GDD](https://github.com/tikysh/SpiderMan/blob/main/DESIGN.md)
 - [Main coordinator](https://github.com/tikysh/SpiderMan/blob/main/scripts/main.gd)
-- [Story state machine and 68 stages](https://github.com/tikysh/SpiderMan/blob/main/scripts/story_sequence.gd)
+- [Story state machine and 78 stages](https://github.com/tikysh/SpiderMan/blob/main/scripts/story_sequence.gd)
 - [Spider-Man](https://github.com/tikysh/SpiderMan/blob/main/scripts/spider_man.gd)
 - [Iron Man](https://github.com/tikysh/SpiderMan/blob/main/scripts/iron_man.gd)
 - [Random city events](https://github.com/tikysh/SpiderMan/blob/main/scripts/random_city_events.gd)
 - [Venom boss](https://github.com/tikysh/SpiderMan/blob/main/scripts/venom_boss.gd)
 - [CI workflow](https://github.com/tikysh/SpiderMan/blob/main/.github/workflows/build-windows.yml)
 - [F10 exit regression test](https://github.com/tikysh/SpiderMan/blob/main/tests/f10_exit_smoke.gd)
+
+
+## Акт V — художественная доработка и развилки
+
+Уличные сцены используют общий фон сумерек/ночи/рассвета с тротуаром, бордюром и асфальтом. Человек-паук ходит на существующем процедурном цикле; его пропорции не изменять. В «Вибрационных налётах» отображаются два человека-бандита с самодельным виброизлучателем. В сцене выбора реализованы две ветки: освобождение трёх пострадавших паутиной или погоня за Шокером с уклонением от вибрационных волн и отключением перчаток. Обе ветки сходятся на Подстанции 9, но дальнейшие реплики и эпилог учитывают выбор. Не менять порядок 78 сцен F10 и бой с Шокером.
+
+
+## Act V branching follow-up
+
+Stage 73 contains two playable subroutes: free three trapped civilians with webbing, or pursue Shocker, dodge two vibration waves and short his gauntlets. Both converge at Substation 9 while preparation, aftermath and epilogue dialogue preserve the choice. Keep the 78 F10 labels/order, character proportions, and Shocker boss mechanics unchanged.

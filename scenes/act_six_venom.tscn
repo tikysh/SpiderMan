@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/act_six_venom_actor.gd" id="1_actor"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_act_six_venom"]
+size = Vector2(112, 224)
+
+[node name="ActSixVenom" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_actor")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -112)
+shape = SubResource("RectangleShape2D_act_six_venom")

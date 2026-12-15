@@ -2,7 +2,7 @@ name: Build Windows EXE
 
 on:
   push:
-    branches: [ main, act-iv-echo ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers ]
   workflow_dispatch:
 
 jobs:
@@ -85,6 +85,48 @@ jobs:
 
       - name: Test F10 Universal Sandbox Exit
         run: timeout 60s godot --headless --path . res://tests/f10_exit_smoke.tscn
+
+      - name: Test Act V Shocker Campaign
+        run: timeout 60s godot --headless --path . res://tests/act_five_campaign_smoke.tscn
+
+      - name: Test Act VI First Story Part
+        run: timeout 60s godot --headless --path . res://tests/act_six_part_one_smoke.tscn
+
+      - name: Test Act VI Second Story Part
+        run: timeout 60s godot --headless --path . res://tests/act_six_part_two_smoke.tscn
+
+      - name: Test K-7 World-Space Chase and Boss Arena
+        run: timeout 30s godot --headless --path . res://tests/k7_sequence_environment_smoke.tscn
+
+      - name: Test Act VI Responder Head Anchors and Hairstyles
+        run: timeout 30s godot --headless --path . res://tests/act_six_responder_model_smoke.tscn
+
+      - name: Test Act VI F9 Scene Preview Uses Real World Actors
+        run: timeout 60s godot --headless --path . res://tests/act_six_f9_worldspace_smoke.tscn
+
+      - name: Test Act VI True World-Space Gameplay
+        run: timeout 90s godot --headless --path . res://tests/act_six_worldspace_smoke.tscn
+
+      - name: Test Act VI Final Resonance and Epilogue
+        run: timeout 60s godot --headless --path . res://tests/act_six_part_three_smoke.tscn
+
+      - name: Test F10 Act VI Part Three Resume
+        run: timeout 60s godot --headless --path . res://tests/f10_act_six_part_three_smoke.tscn
+
+      - name: Test F10 Overlay Over Live Campaign
+        run: timeout 60s godot --headless --path . res://tests/f10_campaign_overlay_smoke.tscn
+
+      - name: Test Scorpion Three-Phase Boss
+        run: timeout 45s godot --headless --path . res://tests/scorpion_boss_smoke.tscn
+
+      - name: Test Fisk Security and Stealth Systems
+        run: timeout 45s godot --headless --path . res://tests/fisk_security_smoke.tscn
+
+      - name: Test Act VII Story and Campaign
+        run: timeout 60s godot --headless --path . res://tests/act_seven_campaign_smoke.tscn
+
+      - name: Test Act VII Narrative Stages
+        run: timeout 45s godot --headless --path . res://tests/act_seven_story_smoke.tscn
 
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe

@@ -51,6 +51,9 @@ var _echo_variant := false
 var _retreat_timer := 0.0
 var _escape_emitted := false
 var _tendril_wave := 0.0
+var _mask_blink_timer := 0.0
+var _mask_blink_cooldown := 2.6
+var _mask_expression := "neutral"
 var _arena_left_x := 130.0
 var _arena_right_x := 6950.0
 
@@ -85,6 +88,17 @@ func _process(delta: float) -> void:
 	_web_timer = maxf(0.0, _web_timer - delta)
 	_exposed_timer = maxf(0.0, _exposed_timer - delta)
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	_mask_blink_cooldown = maxf(0.0, _mask_blink_cooldown - delta)
+	if _mask_blink_cooldown <= 0.0 and _mask_blink_timer <= 0.0:
+		_mask_blink_timer = 0.14
+		_mask_blink_cooldown = randf_range(2.5, 4.5)
+	_mask_blink_timer = maxf(0.0, _mask_blink_timer - delta)
+	if hp <= int(float(max_hp) * 0.23):
+		_mask_expression = "fear"
+	elif state in [State.TELEGRAPH_SWIPE, State.TELEGRAPH_TENDRIL, State.TELEGRAPH_SLAM, State.TELEGRAPH_ECHO, State.SWIPE, State.TENDRIL, State.SLAM, State.ECHO]:
+		_mask_expression = "squint"
+	else:
+		_mask_expression = "neutral"
 	if state == State.RETREAT:
 		_retreat_timer += delta
 		modulate.a = clampf(1.0 - maxf(0.0, _retreat_timer - 0.72) / 1.8, 0.0, 1.0)
@@ -406,8 +420,22 @@ func _draw() -> void:
 	# Oversized head, blade-shaped eyes, jaw and rows of pointed teeth.
 	var head_center := Vector2(0.0, -145.0)
 	_draw_oval(head_center, 22.0, 24.0, BODY, INK, 3.8)
-	draw_polygon(PackedVector2Array([Vector2(-21.0, -151.0), Vector2(-10.0, -162.0), Vector2(0.0, -157.0), Vector2(-4.0, -145.0), Vector2(-17.0, -141.0)]), PackedColorArray([WEB_WHITE]))
-	draw_polygon(PackedVector2Array([Vector2(21.0, -151.0), Vector2(10.0, -162.0), Vector2(0.0, -157.0), Vector2(4.0, -145.0), Vector2(17.0, -141.0)]), PackedColorArray([WEB_WHITE]))
+	var eye_open := 1.0
+	if _mask_expression == "squint":
+		eye_open = 0.64
+	elif _mask_expression == "fear":
+		eye_open = 1.22
+	if _mask_blink_timer > 0.0:
+		eye_open = lerpf(eye_open, 0.06, clampf(_mask_blink_timer / 0.14, 0.0, 1.0))
+	var eye_left := _shape_mask_eye(PackedVector2Array([Vector2(-21.0, -151.0), Vector2(-10.0, -162.0), Vector2(0.0, -157.0), Vector2(-4.0, -145.0), Vector2(-17.0, -141.0)]), Vector2(-13.0, -151.0), eye_open)
+	var eye_right := _shape_mask_eye(PackedVector2Array([Vector2(21.0, -151.0), Vector2(10.0, -162.0), Vector2(0.0, -157.0), Vector2(4.0, -145.0), Vector2(17.0, -141.0)]), Vector2(13.0, -151.0), eye_open)
+	draw_polygon(eye_left, PackedColorArray([WEB_WHITE]))
+	draw_polygon(eye_right, PackedColorArray([WEB_WHITE]))
+	draw_polyline(PackedVector2Array([eye_left[0], eye_left[1], eye_left[2], eye_left[3], eye_left[4], eye_left[0]]), INK, 2.0)
+	draw_polyline(PackedVector2Array([eye_right[0], eye_right[1], eye_right[2], eye_right[3], eye_right[4], eye_right[0]]), INK, 2.0)
+	if _mask_blink_timer > 0.0:
+		draw_line(Vector2(-22.0, -150.0), Vector2(-2.0, -150.0), INK, 3.4)
+		draw_line(Vector2(22.0, -150.0), Vector2(2.0, -150.0), INK, 3.4)
 	draw_polyline(PackedVector2Array([Vector2(-21.0, -151.0), Vector2(-10.0, -162.0), Vector2(0.0, -157.0)]), Color(0.22, 0.28, 0.36), 1.4)
 	draw_polyline(PackedVector2Array([Vector2(21.0, -151.0), Vector2(10.0, -162.0), Vector2(0.0, -157.0)]), Color(0.22, 0.28, 0.36), 1.4)
 	var jaw_drop := 14.0 + sin(_anim_time * 3.8) * 3.5
@@ -434,6 +462,14 @@ func _draw() -> void:
 	if _hit_flash > 0.0:
 		draw_circle(head_center, 30.0, Color(0.80, 0.91, 1.0, clampf(_hit_flash * 3.0, 0.0, 0.55)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _shape_mask_eye(points: PackedVector2Array, center: Vector2, openness: float) -> PackedVector2Array:
+	var adjusted := PackedVector2Array()
+	for point in points:
+		var width_scale := 1.16 if _mask_expression == "fear" else 1.0
+		adjusted.append(Vector2(center.x + (point.x - center.x) * width_scale, center.y + (point.y - center.y) * openness))
+	return adjusted
 
 
 func _draw_limb(a: Vector2, b: Vector2, fill: Color, ink: Color, width: float) -> void:
