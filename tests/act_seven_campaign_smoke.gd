@@ -226,7 +226,9 @@ func _run_test() -> void:
 		recovery_main._act_seven_story_active, watchdog_story_valid, watchdog_story_visible,
 		watchdog_story_finished, recovery_main._act_seven_final_boss_watchdog, Engine.time_scale
 	])
-	for frame_index in range(60):
+	# Headless CI can advance 60 frames in less than the 0.55s watchdog
+	# threshold, so allow enough frames for actual elapsed time to exceed it.
+	for frame_index in range(180):
 		await get_tree().process_frame
 		if is_instance_valid(recovery_main._scorpion_boss):
 			break
