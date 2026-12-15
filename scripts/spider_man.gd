@@ -54,6 +54,7 @@ var _mask_blink_cooldown: float = 2.1
 var _mask_expression_timer: float = 0.0
 var _mask_expression: String = "neutral"
 var _cinematic_injured := false
+var menu_showcase_mode: bool = false
 var _counter_buff: bool = false
 var _ult_timer: float = 0.0
 var _ult_web_targets: Array[Vector2] = []
@@ -115,7 +116,31 @@ func set_symbiote_mode(enabled: bool) -> void:
 	queue_redraw()
 
 
+func configure_menu_showcase() -> void:
+	menu_showcase_mode = true
+	symbiote_suit = false
+	is_dead = false
+	hp = max_hp
+	velocity = Vector2.ZERO
+	facing = 1
+	collision_layer = 0
+	collision_mask = 0
+	_cinematic_injured = false
+	_mask_expression = "neutral"
+	_mask_expression_timer = 0.0
+	_mask_blink_cooldown = 1.7
+	set_process_input(false)
+	set_physics_process(true)
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
+	if menu_showcase_mode:
+		_anim_time += delta
+		_update_mask_expression(delta)
+		velocity = Vector2.ZERO
+		queue_redraw()
+		return
 	if _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0:
 		modulate.a = 0.45
 	else:
@@ -878,7 +903,7 @@ func _draw() -> void:
 		draw_circle(hand, 4.0, web_edge)
 
 	var f := float(facing)
-	var airborne := not is_on_floor()
+	var airborne := true if menu_showcase_mode else not is_on_floor()
 	var running := absf(velocity.x) > 40.0 and not airborne
 	var phase := _anim_time * 15.0
 	var stride := sin(phase) if running else 0.0
@@ -913,6 +938,10 @@ func _draw() -> void:
 	if airborne:
 		b_knee = Vector2(-13.0 * f, -22.0)
 		b_foot = Vector2(-21.0 * f, -6.0)
+	if menu_showcase_mode:
+		var swing := sin(_anim_time * 2.0) * 2.2
+		b_knee = Vector2(-18.0 * f, -25.0 + swing)
+		b_foot = Vector2(-35.0 * f, -5.0 + swing)
 	_draw_segment(hip + Vector2(-4 * f, 0), b_knee, blue_dark, ink, 10.5)
 	_draw_segment(b_knee, b_foot, red_dark, ink, 8.5)
 	_draw_boot(b_foot, f, red_dark, ink)
@@ -970,6 +999,10 @@ func _draw() -> void:
 	if airborne:
 		f_knee = Vector2(16.0 * f, -34.0)
 		f_foot = Vector2(9.0 * f, -16.0)
+	if menu_showcase_mode:
+		var swing := sin(_anim_time * 2.0 + 1.2) * 2.0
+		f_knee = Vector2(18.0 * f, -37.0 + swing)
+		f_foot = Vector2(31.0 * f, -22.0 + swing)
 	_draw_segment(hip + Vector2(4 * f, 0), f_knee, blue, ink, 11.0)
 	_draw_segment(f_knee, f_foot, red, ink, 8.8)
 	_draw_boot(f_foot, f, red, ink)
@@ -1031,11 +1064,26 @@ func _draw() -> void:
 	elif airborne:
 		f_elbow = shoulder_f + Vector2(12.0 * f, -3.0)
 		f_hand = f_elbow + Vector2(16.0 * f, -8.0)
+	if menu_showcase_mode:
+		var reach := sin(_anim_time * 1.55) * 2.6
+		f_elbow = shoulder_f + Vector2(20.0 * f, -13.0 + reach)
+		f_hand = f_elbow + Vector2(27.0 * f, -30.0 + reach)
 
 	_draw_segment(shoulder_f, f_elbow, blue, ink, 8.0)
 	_draw_segment(f_elbow, f_hand, red, ink, 7.2)
 	draw_circle(f_hand, 5.2, ink)
 	draw_circle(f_hand, 3.8, red)
+	if menu_showcase_mode:
+		# The title-screen web line uses the exact same player sprite as gameplay.
+		var web_anchor := Vector2(86.0, -184.0)
+		var web_control := (f_hand + web_anchor) * 0.5 + Vector2(0.0, -24.0)
+		var menu_rope := PackedVector2Array()
+		for i in range(19):
+			var t := float(i) / 18.0
+			menu_rope.append(f_hand.lerp(web_control, t).lerp(web_control.lerp(web_anchor, t), t))
+		draw_polyline(menu_rope, ink, 2.8)
+		draw_polyline(menu_rope, Color(0.96, 0.96, 1.0, 0.92), 1.0)
+		draw_circle(web_anchor, 2.0, Color(0.98, 0.98, 1.0))
 
 	# The shield grows out of the forearm while the key is held.
 	_draw_symbiote_shield()
