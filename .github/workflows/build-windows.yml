@@ -2,7 +2,7 @@ name: Build Windows EXE
 
 on:
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action ]
   workflow_dispatch:
 
 jobs:
@@ -113,7 +113,7 @@ jobs:
       - name: Test F10 Act VI Part Three Resume
         run: timeout 60s godot --headless --path . res://tests/f10_act_six_part_three_smoke.tscn
 
-      - name: Test F10 Overlay Over Live Campaign
+      - name: Test F10 Overlay, Scorpion Arena Cleanup and Boss Action Kit
         run: timeout 60s godot --headless --path . res://tests/f10_campaign_overlay_smoke.tscn
 
       - name: Test Scorpion Three-Phase Boss
