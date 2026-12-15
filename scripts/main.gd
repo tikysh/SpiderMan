@@ -1464,6 +1464,8 @@ func _process(delta: float) -> void:
 		_process_act_six_world_camera(delta)
 	if _act_seven_infiltration_active:
 		_process_act_seven_infiltration(delta)
+	if campaign_watchdogs and _act_seven_campaign_active and _act_seven_stage == 3 and not _gang_encounter_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _scorpion_boss_active:
+		_update_act_seven_security_route_hint()
 	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active:
 		return
 
@@ -3524,6 +3526,27 @@ func _start_act_seven_security_encounter(zone_index: int) -> void:
 	add_child(alert)
 
 
+func _update_act_seven_security_route_hint() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(_world_event_label):
+		return
+	var next_zone := -1
+	var closest_distance := 999999.0
+	for index in range(_act_seven_zone_positions.size()):
+		if _act_seven_zone_triggered[index]:
+			continue
+		var distance := absf(player.global_position.x - _act_seven_zone_positions[index])
+		if distance < closest_distance:
+			closest_distance = distance
+			next_zone = index
+	if next_zone < 0:
+		_world_event_label.text = "ЖАЛО  •  КОНТРАКТЫ ФИСКА: %d / 2  •  ИЩИ СЛЕДУЮЩИЙ РАЙОН" % _act_seven_encounters_cleared
+	else:
+		var direction := "ВПРАВО" if _act_seven_zone_positions[next_zone] > player.global_position.x else "ВЛЕВО"
+		_world_event_label.text = "ЖАЛО  •  КОНТРАКТЫ ФИСКА: %d / 2  •  РАЙОН %d — %s" % [_act_seven_encounters_cleared, next_zone + 1, direction]
+	_world_event_label.visible = true
+	_world_event_timer = maxf(_world_event_timer, 0.6)
+
+
 func _start_act_seven_story(part: String) -> void:
 	if _act_seven_story_active or not is_instance_valid(player):
 		return
@@ -3620,6 +3643,12 @@ func _on_act_seven_story_finished() -> void:
 			_act_seven_zone_triggered = [false, false, false]
 			wave_label.text = "АКТ VII  •  ЖАЛО"
 			controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
+		"boss_gate":
+			# Fallback for a generic story-finished handoff if the dedicated
+			# boss_requested signal is lost or the story node changes its route.
+			_act_seven_stage = 4
+			_start_scorpion_boss_encounter(false)
+			return
 		"epilogue":
 			_act_seven_campaign_active = false
 			_act_seven_campaign_complete = true

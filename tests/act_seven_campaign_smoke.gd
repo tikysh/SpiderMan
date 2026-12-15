@@ -109,9 +109,30 @@ func _run_test() -> void:
 		_fail("Scorpion's retreat must lead to Harry's tail countermeasure briefing.")
 		return
 	main._on_act_seven_story_finished()
-	main._start_scorpion_boss_encounter(false)
+	if not main._act_seven_campaign_active or main._act_seven_stage != 3:
+		_fail("Harry's countermeasure briefing must unlock the two remaining Fisk security contracts.")
+		return
+	main._start_act_seven_security_encounter(1)
+	for guard in get_tree().get_nodes_in_group("fisk_security"):
+		if is_instance_valid(guard):
+			guard.take_hit(9999, Vector2.ZERO, true)
+	await get_tree().process_frame
+	if main._act_seven_encounters_cleared != 1 or main._act_seven_story_active:
+		_fail("The first post-briefing security encounter must clear without starting the final fight early.")
+		return
+	main._start_act_seven_security_encounter(2)
+	for guard in get_tree().get_nodes_in_group("fisk_security"):
+		if is_instance_valid(guard):
+			guard.take_hit(9999, Vector2.ZERO, true)
+	await get_tree().process_frame
+	if not main._act_seven_story_active or not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_BOSS_GATE:
+		_fail("The second post-briefing contract must launch the Scorpion boss-gate story.")
+		return
+	var boss_gate_story = main._street_story
+	boss_gate_story.act_seven_boss_requested.emit()
+	await get_tree().process_frame
 	if main.player != original_player or not is_instance_valid(main._scorpion_boss):
-		_fail("The final fight must preserve the same Player while spawning Scorpion as a real CharacterBody2D.")
+		_fail("Completing the boss-gate story signal must preserve Player and spawn Scorpion.")
 		return
 	if not is_instance_valid(main._scorpion_arena_backdrop) or not main._scorpion_boss is CharacterBody2D:
 		_fail("The final hunt must use the open world-space arena and a physical Scorpion boss.")
