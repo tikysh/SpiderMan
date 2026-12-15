@@ -6340,6 +6340,7 @@ func _draw_eddie(position: Vector2, scale: float = 1.0, injured: bool = false, c
 	var bob := sin(_clock*2.6+1.0)*1.2 if not collapsed else 0.0
 	var body_angle := -0.50 if collapsed else 0.0
 	var gesture := sin(_clock*7.0+1.0) if talking else 0.0
+	var head_center := Vector2(0.0, -108.0)
 	draw_set_transform(position+Vector2(0,bob),body_angle,Vector2(scale,scale))
 	var ink := Color(0.006,0.011,0.022)
 	var jacket := Color(0.045,0.055,0.075)
@@ -6569,7 +6570,6 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 
 	var head_tilt := sin(_clock*2.1+float(kind))*0.035
 	if talking: head_tilt += sin(_clock*6.0)*0.055
-	var head_center := Vector2(0,-108)
 	draw_rect(Rect2(-6,-101,12,14),skin,true)
 	draw_set_transform(_human_head_anchor(position, scale, bob),head_tilt,Vector2(scene_scale,scene_scale))
 	_draw_oval(Vector2.ZERO,12.0,14.5,skin,ink,2.3)
