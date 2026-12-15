@@ -63,13 +63,11 @@ func get_max_population() -> int:
 
 
 func _process(delta: float) -> void:
-	if not _is_city_context_allowed():
+	_sync_player()
+	if not _is_city_context_allowed() or not is_instance_valid(_player):
 		_set_population_enabled(false)
 		return
 	_set_population_enabled(true)
-	_sync_player()
-	if not is_instance_valid(_player):
-		return
 
 	var world_right := 7100.0 if bool(_main_scene.get("_open_world_active")) else 2200.0
 	if not is_equal_approx(world_right, _last_world_right):
