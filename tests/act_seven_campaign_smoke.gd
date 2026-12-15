@@ -59,7 +59,7 @@ func _run_test() -> void:
 		return
 	main._scorpion_boss._retreat_from_hunt()
 	await get_tree().process_frame
-	if not main._act_seven_story_active or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_COUNTERMEASURE:
+	if not main._act_seven_story_active or not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_COUNTERMEASURE:
 		_fail("Scorpion's retreat must lead to Harry's tail countermeasure briefing.")
 		return
 	main._on_act_seven_story_finished()
@@ -72,7 +72,7 @@ func _run_test() -> void:
 		return
 	main._scorpion_boss.take_hit(3000, Vector2.ZERO, true)
 	await get_tree().process_frame
-	if not main._act_seven_story_active or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_EPILOGUE:
+	if not main._act_seven_story_active or not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_EPILOGUE:
 		_fail("A non-lethal Scorpion defeat must transition to the completed campaign epilogue.")
 		return
 	if main._act_seven_campaign_complete:

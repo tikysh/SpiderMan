@@ -2,6 +2,8 @@ extends Node2D
 
 signal disabled(camera: Node2D)
 
+var target_player: CharacterBody2D = null
+var is_dead := false
 var scan_phase := 0.0
 var disabled_timer := 0.0
 var is_disabled := false
