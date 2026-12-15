@@ -6658,6 +6658,35 @@ func _get_harry_tie_sway() -> float:
 	return sway
 
 
+func _human_face_shadow_color(skin: Color, skin_shadow: Color) -> Color:
+	# Keep the cel-shaded face shadow distinct from the darker outline and eye ink.
+	return skin_shadow.lerp(skin, 0.68)
+
+
+func _peter_hair_shape() -> PackedVector2Array:
+	# Keep Peter's loose fringe, but lower the silhouette so it does not tower above his head.
+	return PackedVector2Array([
+		Vector2(-14,-2), Vector2(-15,-10), Vector2(-11,-17), Vector2(-7,-15),
+		Vector2(-3,-22), Vector2(1,-19), Vector2(5,-23), Vector2(9,-17),
+		Vector2(14,-15), Vector2(15,-7), Vector2(12,-2), Vector2(7,-7),
+		Vector2(1,-10), Vector2(-6,-7)
+	])
+
+
+func _get_human_boot_outline(foot: Vector2) -> PackedVector2Array:
+	# Mirrored shoe silhouette: tapered ankle, instep and a projecting rounded toe.
+	var toe_direction := 1.0 if foot.x >= 0.0 else -1.0
+	var local_points := PackedVector2Array([
+		Vector2(-8.0,-1.0), Vector2(-6.0,-5.0), Vector2(-1.0,-6.0),
+		Vector2(4.0,-5.0), Vector2(7.0,-2.0), Vector2(10.0,1.0),
+		Vector2(8.0,4.0), Vector2(-6.0,4.0), Vector2(-9.0,2.0)
+	])
+	var outline := PackedVector2Array()
+	for point in local_points:
+		outline.append(foot + Vector2(point.x * toe_direction, point.y))
+	return outline
+
+
 func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool = false, moving: bool = false, hair_style: int = -1) -> void:
 	var scene_scale := scale * 1.35
 	var speaker: String = ["НОРМАН ОСБОРН","ГАРРИ ОСБОРН","ПИТЕР ПАРКЕР","СЕКРЕТАРЬ OSCORP"][kind]
@@ -6714,8 +6743,8 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	_draw_limb(lk,lf,suit,ink,leg_lower_width)
 	_draw_limb(hip+Vector2(5.5,0),rk,suit,ink,leg_upper_width)
 	_draw_limb(rk,rf,suit_light,ink,leg_lower_width)
-	_draw_boot(lf,ink)
-	_draw_boot(rf,ink)
+	_draw_boot(lf,ink,suit,suit_light,suit_shadow)
+	_draw_boot(rf,ink,suit,suit_light,suit_shadow)
 
 	var sy := -88.0
 	var shoulder_half := 12.5 if peter else 16.0
@@ -6840,16 +6869,19 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	draw_set_transform(_human_head_anchor(position, scale, bob),head_tilt,Vector2(scene_scale,scene_scale))
 	_draw_oval(Vector2.ZERO,12.0,14.5,skin,ink,2.3)
 	if peter or kind == 1:
-		# Soft cheek and jaw shadows give the flat face a lit, cel-shaded volume.
+		# Clean, restrained planes at the temple and jaw; avoid a diagonal muddy cheek mark.
+		var face_shadow := _human_face_shadow_color(skin, skin_shadow)
 		draw_polygon(PackedVector2Array([
-			Vector2(-11.0,-2.0),Vector2(-9.0,5.0),Vector2(-5.0,11.0),
-			Vector2(-0.5,13.2),Vector2(-3.2,7.0),Vector2(-6.5,1.0)
-		]),PackedColorArray([skin_shadow.lightened(0.10)]))
+			Vector2(-10.8,-4.5),Vector2(-9.0,-1.0),Vector2(-8.0,3.4),
+			Vector2(-5.6,7.8),Vector2(-7.8,7.0),Vector2(-10.0,3.0)
+		]),PackedColorArray([face_shadow]))
 		draw_polygon(PackedVector2Array([
-			Vector2(8.5,-4.5),Vector2(10.2,0.0),Vector2(7.5,7.5),
-			Vector2(4.0,11.0),Vector2(5.3,4.0)
-		]),PackedColorArray([skin.lightened(0.10)]))
-		draw_line(Vector2(-8.0,5.0),Vector2(-3.0,10.0),skin_shadow.darkened(0.06),1.2)
+			Vector2(-4.3,11.0),Vector2(-1.0,12.7),Vector2(2.2,11.0),
+			Vector2(0.8,13.2),Vector2(-2.2,13.2)
+		]),PackedColorArray([face_shadow.lightened(0.04)]))
+		draw_polygon(PackedVector2Array([
+			Vector2(8.8,-3.0),Vector2(10.2,0.2),Vector2(8.4,4.8),Vector2(7.0,2.2)
+		]),PackedColorArray([skin.lightened(0.08)]))
 	var selected_hair_style := hair_style
 	if selected_hair_style < 0:
 		selected_hair_style = 0 if kind == 0 else (1 if kind == 1 else 2)
@@ -6869,13 +6901,7 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 				Vector2(0,-9), Vector2(-7,-6)
 			])
 		2:
-			# Peter's messy, swept-up fringe and separated side spikes.
-			hair_pts = PackedVector2Array([
-				Vector2(-14,-2), Vector2(-15,-12), Vector2(-11,-20), Vector2(-7,-17),
-				Vector2(-3,-25), Vector2(1,-21), Vector2(5,-27), Vector2(9,-19),
-				Vector2(14,-17), Vector2(15,-7), Vector2(12,-2), Vector2(7,-7),
-				Vector2(1,-10), Vector2(-6,-7)
-			])
+			hair_pts = _peter_hair_shape()
 		_:
 			hair_pts = PackedVector2Array([
 				Vector2(-13,-2), Vector2(-12,-12), Vector2(-8,-17), Vector2(-5,-14),
@@ -6886,15 +6912,15 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	draw_polygon(hair_pts,PackedColorArray([hair]))
 	draw_polyline(hair_pts,ink,2.5)
 	if peter:
-		# Dark underside and warm top strands make the hairstyle read in profile.
+		# Compact underside and strand highlights follow the lowered hair silhouette.
 		draw_polygon(PackedVector2Array([
-			Vector2(-13,-7),Vector2(-9,-15),Vector2(-3,-19),
-			Vector2(2,-18),Vector2(8,-14),Vector2(14,-12),
-			Vector2(13,-6),Vector2(6,-10),Vector2(-1,-11),Vector2(-7,-8)
-		]),PackedColorArray([hair.darkened(0.28)]))
-		draw_line(Vector2(-11,-14),Vector2(-5,-21),hair.lightened(0.25),1.7)
-		draw_line(Vector2(-3,-20),Vector2(1,-24),hair.lightened(0.30),1.5)
-		draw_line(Vector2(5,-22),Vector2(9,-17),hair.lightened(0.22),1.5)
+			Vector2(-13,-6),Vector2(-9,-13),Vector2(-3,-17),
+			Vector2(2,-16),Vector2(8,-12),Vector2(14,-10),
+			Vector2(13,-5),Vector2(6,-9),Vector2(-1,-10),Vector2(-7,-7)
+		]),PackedColorArray([hair.darkened(0.24)]))
+		draw_line(Vector2(-11,-12),Vector2(-5,-18),hair.lightened(0.25),1.7)
+		draw_line(Vector2(-3,-17),Vector2(1,-21),hair.lightened(0.30),1.5)
+		draw_line(Vector2(5,-20),Vector2(9,-16),hair.lightened(0.22),1.5)
 	elif kind == 1:
 		draw_polygon(PackedVector2Array([
 			Vector2(-10,-10),Vector2(-6,-18),Vector2(0,-20),
@@ -7129,9 +7155,23 @@ func _draw_spider_mask(position: Vector2, scale: float) -> void:
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
-func _draw_boot(foot: Vector2, ink: Color) -> void:
-	draw_rect(Rect2(foot.x-8,-8,20,8),Color(0.025,0.035,0.05),true)
-	draw_rect(Rect2(foot.x-8,-8,20,8),ink,false,1.8)
+func _draw_boot(foot: Vector2, ink: Color, suit: Color, suit_light: Color, suit_shadow: Color) -> void:
+	var toe_direction := 1.0 if foot.x >= 0.0 else -1.0
+	var boot := _get_human_boot_outline(foot)
+	var shoe_color := suit_shadow.lerp(Color(0.025,0.035,0.055),0.58)
+	var shoe_panel := suit_light.lerp(Color(0.16,0.20,0.27),0.66)
+	var sole_color := Color(0.006,0.010,0.018)
+	draw_polygon(boot,PackedColorArray([shoe_color]))
+	draw_polyline(PackedVector2Array([boot[0],boot[1],boot[2],boot[3],boot[4],boot[5],boot[6],boot[7],boot[8],boot[0]]),ink,1.7)
+	# A separated sole and upper panel give each foot a planted, Spider-Man-like silhouette.
+	draw_line(foot+Vector2(-7.0*toe_direction,2.2),foot+Vector2(8.0*toe_direction,3.0),sole_color,2.0)
+	draw_polygon(PackedVector2Array([
+		foot+Vector2(-3.0*toe_direction,-4.2),foot+Vector2(-0.8*toe_direction,-5.1),
+		foot+Vector2(3.0*toe_direction,-4.0),foot+Vector2(6.0*toe_direction,-1.8),
+		foot+Vector2(2.0*toe_direction,-1.2),foot+Vector2(-2.0*toe_direction,-2.2)
+	]),PackedColorArray([shoe_panel]))
+	draw_line(foot+Vector2(-2.6*toe_direction,-3.9),foot+Vector2(4.2*toe_direction,-2.0),shoe_panel.lightened(0.22),1.0)
+	draw_line(foot+Vector2(-3.2,-7.0),foot+Vector2(3.2,-7.0),suit_shadow.lightened(0.18),1.5)
 
 
 func _draw_limb(a: Vector2, b: Vector2, color: Color, ink: Color, width: float) -> void:
