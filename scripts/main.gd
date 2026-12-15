@@ -3644,10 +3644,9 @@ func _on_act_seven_story_finished() -> void:
 			wave_label.text = "АКТ VII  •  ЖАЛО"
 			controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
 		"boss_gate":
-			# Fallback for a generic story-finished handoff if the dedicated
-			# boss_requested signal is lost or the story node changes its route.
-			_act_seven_stage = 4
-			_start_scorpion_boss_encounter(false)
+			# Both the dedicated signal and the generic story fallback converge
+			# on one guarded launch path below.
+			_launch_act_seven_final_scorpion()
 			return
 		"epilogue":
 			_act_seven_campaign_active = false
@@ -3677,20 +3676,39 @@ func _on_act_seven_boss_requested() -> void:
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
+	_ensure_city_player()
 	_restore_act_seven_story_enemies()
-	if is_instance_valid(player):
-		player.visible = true
-		player.set_process(true)
-		player.set_physics_process(true)
-		player.set_process_input(true)
 	$HUD/TopLeft.visible = true
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
+	_launch_act_seven_final_scorpion()
+
+
+func _launch_act_seven_final_scorpion() -> void:
+	# The first ambush and the final fight share the Scorpion controller. Reset
+	# every ambush-era flag/reference here so a stale hunt state cannot make the
+	# arena launch return early and silently drop Peter back into the city.
+	_act_seven_stage = 4
+	_scorpion_hunt_active = false
+	_scorpion_boss_active = false
+	if is_instance_valid(_scorpion_boss):
+		_scorpion_boss.queue_free()
+	_scorpion_boss = null
+	if is_instance_valid(_scorpion_boss_hud):
+		_scorpion_boss_hud.queue_free()
+	_scorpion_boss_hud = null
+	_scorpion_boss_bar_fill = null
+	_scorpion_boss_title_label = null
+	_ensure_city_player()
+	if not is_instance_valid(player):
+		push_error("ACT VII FINAL HUNT: player recovery failed; Scorpion arena was not launched.")
+		return
 	if is_instance_valid(_city_events):
 		_city_events.set_enabled(false)
-	_act_seven_stage = 4
 	_start_scorpion_boss_encounter(false)
+	if not _scorpion_boss_active or not is_instance_valid(_scorpion_boss) or not is_instance_valid(_scorpion_arena_backdrop):
+		push_error("ACT VII FINAL HUNT: boss or world arena failed to spawn.")
 
 
 func _start_act_seven_infiltration() -> void:
