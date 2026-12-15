@@ -60,7 +60,7 @@ static func get_staging_x(attacker: Node2D, target: Node2D, desired_distance: fl
 			continue
 		if enemy.get("is_dead") != null and bool(enemy.get("is_dead")):
 			continue
-		var dx := enemy.global_position.x - target.global_position.x
+		var dx: float = enemy.global_position.x - target.global_position.x
 		if absf(dx) > 280.0:
 			continue
 		if dx < -24.0:

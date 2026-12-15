@@ -151,7 +151,7 @@ func _maintain_population(target_count: int, world_right: float) -> void:
 			_pedestrians.remove_at(i)
 
 	while _pedestrians.size() > target_count:
-		var extra := _pedestrians.pop_back()
+		var extra: Pedestrian = _pedestrians.pop_back()
 		if is_instance_valid(extra):
 			extra.queue_free()
 
