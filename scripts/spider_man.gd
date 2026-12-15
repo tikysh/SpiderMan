@@ -25,6 +25,7 @@ var facing: int = 1
 
 var _jumps_left: int = 2
 var _combo_step: int = 0
+var _air_combo_step: int = 0
 var _combo_reset_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _attack_cooldown: float = 0.0
@@ -229,6 +230,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y += GRAVITY * delta
 	else:
 		_jumps_left = 3 if GameProgress.has_skill("acrobat_flow") else 2
+		_air_combo_step = 0
 
 	var dir := Input.get_axis("move_left", "move_right")
 	if _attack_timer <= 0.0:
@@ -282,6 +284,7 @@ func _update_timers(delta: float) -> void:
 		_combo_reset_timer -= delta
 		if _combo_reset_timer <= 0.0:
 			_combo_step = 0
+			_air_combo_step = 0
 	if _web_cooldown > 0.0:
 		_web_cooldown -= delta
 	if _zip_cooldown > 0.0:
@@ -331,9 +334,11 @@ func _check_spider_sense() -> void:
 func _perform_attack() -> void:
 	var in_air := not is_on_floor()
 	if not in_air:
+		_air_combo_step = 0
 		_combo_step = (_combo_step % 3) + 1
 	else:
-		_combo_step = 2
+		_air_combo_step = (_air_combo_step % 3) + 1
+		_combo_step = _air_combo_step
 
 	_attack_timer = 0.2
 	_attack_cooldown = 0.21
@@ -349,11 +354,26 @@ func _perform_attack() -> void:
 	var is_heavy := false
 
 	if in_air:
-		dmg = 25
-		kb = Vector2(facing * 320.0, -220.0)
-		word = "KICK!"
-		word_color = Color(0.35, 0.95, 1.0)
-		shake = 6.0
+		if _air_combo_step == 1:
+			dmg = 21
+			kb = Vector2(facing * 290.0, -250.0)
+			word = "UPPER!"
+			word_color = Color(0.35, 0.95, 1.0)
+			shake = 5.5
+		elif _air_combo_step == 2:
+			dmg = 27
+			kb = Vector2(facing * 360.0, -310.0)
+			word = "KICK!"
+			word_color = Color(0.42, 0.88, 1.0)
+			shake = 6.2
+		else:
+			dmg = 39
+			kb = Vector2(facing * 500.0, -470.0)
+			word = "SKY-SLAM!"
+			word_color = Color(1.0, 0.73, 0.20)
+			shake = 9.0
+			stop_dur = 0.055
+			is_heavy = true
 	elif _combo_step == 2:
 		dmg = 21
 		kb = Vector2(facing * 280.0, -170.0)
@@ -407,7 +427,7 @@ func _perform_attack() -> void:
 			get_parent().add_child(burst)
 			_spawn_popup(enemy_center + Vector2(randf_range(-16, 16), -32), final_word, word_color, false, 0.65)
 			if in_air:
-				velocity.y = -320.0
+				velocity.y = -430.0 if _air_combo_step == 3 else -320.0
 				_zip_cooldown = 0.0
 
 	if hit_any:

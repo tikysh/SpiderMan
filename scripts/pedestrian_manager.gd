@@ -1,0 +1,294 @@
+extends Node2D
+
+const PedestrianScene := preload("res://scenes/pedestrian.tscn")
+const MAX_POPULATION := 18
+const BASE_POPULATION := 13
+const OPEN_CITY_POPULATION := 16
+const SPAWN_RADIUS := 920.0
+const RECYCLE_RADIUS := 1320.0
+const BLOCKED_SPOTS := [
+	Vector2(880.0, 122.0),
+	Vector2(1460.0, 94.0),
+	Vector2(2700.0, 122.0),
+	Vector2(3300.0, 94.0),
+	Vector2(4540.0, 122.0),
+	Vector2(5140.0, 94.0),
+	Vector2(6380.0, 122.0),
+	Vector2(6980.0, 94.0),
+]
+
+var _main_scene: Node = null
+var _player: Node2D = null
+var _pedestrians: Array[Pedestrian] = []
+var _rng := RandomNumberGenerator.new()
+var _spawn_timer := 0.0
+var _reaction_timer := 0.0
+var _previous_player_x := 400.0
+var _population_enabled := false
+var _last_world_right := 2200.0
+
+
+func _ready() -> void:
+	z_index = 0
+	_rng.randomize()
+	set_process(true)
+
+
+func setup(main_scene: Node) -> void:
+	_main_scene = main_scene
+
+
+func get_population_count() -> int:
+	var count := 0
+	for pedestrian in _pedestrians:
+		if is_instance_valid(pedestrian):
+			count += 1
+	return count
+
+
+func get_population_visible() -> bool:
+	return _population_enabled
+
+
+func get_active_pedestrians() -> Array[Pedestrian]:
+	var result: Array[Pedestrian] = []
+	for pedestrian in _pedestrians:
+		if is_instance_valid(pedestrian):
+			result.append(pedestrian)
+	return result
+
+
+func get_max_population() -> int:
+	return MAX_POPULATION
+
+
+func _process(delta: float) -> void:
+	if not _is_city_context_allowed():
+		_set_population_enabled(false)
+		return
+	_set_population_enabled(true)
+	_sync_player()
+	if not is_instance_valid(_player):
+		return
+
+	var world_right := 7100.0 if bool(_main_scene.get("_open_world_active")) else 2200.0
+	if not is_equal_approx(world_right, _last_world_right):
+		_last_world_right = world_right
+		_recycle_all_to_near_player(world_right)
+
+	var target_count := OPEN_CITY_POPULATION if world_right > 2200.0 else BASE_POPULATION
+	if _main_scene != null and _main_scene.get("city_reputation") != null:
+		target_count = mini(MAX_POPULATION, target_count + clampi(int(_main_scene.get("city_reputation")) / 35, 0, 2))
+	_spawn_timer -= delta
+	_maintain_population(target_count, world_right)
+	_reaction_timer -= delta
+	if _reaction_timer <= 0.0:
+		_reaction_timer = 0.22
+		_update_neighbourhood_reactions()
+
+
+func _is_city_context_allowed() -> bool:
+	if not is_instance_valid(_main_scene):
+		return false
+	if not bool(_main_scene.get("_game_started")):
+		return false
+	var current_player := _main_scene.get("player") as Node2D
+	if not is_instance_valid(current_player):
+		return false
+	if current_player.get("is_dead") != null and bool(current_player.get("is_dead")):
+		return false
+
+	var forbidden_flags := [
+		"_debug_story_preview",
+		"_debug_boss_preview",
+		"_boss_active",
+		"_venom_boss_active",
+		"_shocker_boss_active",
+		"_scorpion_boss_active",
+		"_scorpion_hunt_active",
+		"_act_two_segment_active",
+		"_act_three_segment_active",
+		"_act_four_segment_active",
+		"_act_five_segment_active",
+		"_act_six_segment_active",
+		"_act_six_world_scene_active",
+		"_act_seven_story_active",
+		"_act_seven_infiltration_active",
+	]
+	for flag_name in forbidden_flags:
+		if bool(_main_scene.get(flag_name)):
+			return false
+	var story_node := _main_scene.get("_street_story") as CanvasItem
+	if is_instance_valid(story_node) and story_node.visible:
+		return false
+	return true
+
+
+func _sync_player() -> void:
+	var current_player := _main_scene.get("player") as Node2D
+	if current_player == _player:
+		return
+	_player = current_player
+	if is_instance_valid(_player):
+		_previous_player_x = _player.global_position.x
+
+
+func _set_population_enabled(enabled: bool) -> void:
+	if _population_enabled == enabled:
+		return
+	_population_enabled = enabled
+	for pedestrian in _pedestrians:
+		if is_instance_valid(pedestrian):
+			pedestrian.set_population_active(enabled)
+	if enabled and is_instance_valid(_player):
+		_recycle_all_to_near_player(7100.0 if bool(_main_scene.get("_open_world_active")) else 2200.0)
+
+
+func _maintain_population(target_count: int, world_right: float) -> void:
+	for i in range(_pedestrians.size() - 1, -1, -1):
+		if not is_instance_valid(_pedestrians[i]):
+			_pedestrians.remove_at(i)
+
+	while _pedestrians.size() > target_count:
+		var extra := _pedestrians.pop_back()
+		if is_instance_valid(extra):
+			extra.queue_free()
+
+	for pedestrian in _pedestrians:
+		if not is_instance_valid(pedestrian):
+			continue
+		if absf(pedestrian.global_position.x - _player.global_position.x) > RECYCLE_RADIUS:
+			_reposition_pedestrian(pedestrian, world_right)
+
+	if _pedestrians.size() < target_count and _spawn_timer <= 0.0:
+		if _spawn_one(world_right):
+			_spawn_timer = 0.075
+		else:
+			_spawn_timer = 0.20
+
+
+func _spawn_one(world_right: float) -> bool:
+	var player_x := _player.global_position.x
+	var movement := signf(player_x - _previous_player_x)
+	var min_x := 90.0
+	var max_x := world_right - 90.0
+	for attempt in range(24):
+		var spawn_x: float
+		if _pedestrians.is_empty():
+			spawn_x = clampf(player_x + _rng.randf_range(-SPAWN_RADIUS, SPAWN_RADIUS), min_x, max_x)
+		elif movement != 0.0 and attempt < 16:
+			spawn_x = clampf(player_x + movement * _rng.randf_range(760.0, 1120.0), min_x, max_x)
+		else:
+			spawn_x = clampf(player_x + _rng.randf_range(-SPAWN_RADIUS, SPAWN_RADIUS), min_x, max_x)
+		spawn_x = _resolve_blocked_x(spawn_x, min_x, max_x)
+		var bounds := _patrol_bounds(spawn_x, world_right)
+		if bounds.y - bounds.x < 190.0:
+			continue
+		if not _is_spawn_x_free(spawn_x):
+			continue
+		var spawn_y := _rng.randf_range(568.0, 580.0)
+		var pedestrian: Pedestrian = PedestrianScene.instantiate() as Pedestrian
+		if not is_instance_valid(pedestrian):
+			return false
+		add_child(pedestrian)
+		pedestrian.configure(_rng.randi(), Vector2(spawn_x, spawn_y), bounds)
+		pedestrian.z_index = 11 + clampi(int(round((spawn_y - 574.0) / 2.0)), -2, 3)
+		_pedestrians.append(pedestrian)
+		return true
+	return false
+
+
+func _reposition_pedestrian(pedestrian: Pedestrian, world_right: float) -> void:
+	var min_x := 90.0
+	var max_x := world_right - 90.0
+	var spawn_x := clampf(_player.global_position.x + _rng.randf_range(-SPAWN_RADIUS, SPAWN_RADIUS), min_x, max_x)
+	spawn_x = _resolve_blocked_x(spawn_x, min_x, max_x)
+	var bounds := _patrol_bounds(spawn_x, world_right)
+	if bounds.y - bounds.x < 190.0:
+		return
+	if not _is_spawn_x_free(spawn_x, pedestrian):
+		return
+	var spawn_y := _rng.randf_range(568.0, 580.0)
+	pedestrian.configure(_rng.randi(), Vector2(spawn_x, spawn_y), bounds)
+	pedestrian.z_index = 11 + clampi(int(round((spawn_y - 574.0) / 2.0)), -2, 3)
+
+
+func _resolve_blocked_x(value: float, min_x: float, max_x: float) -> float:
+	var result := value
+	for spot in BLOCKED_SPOTS:
+		var center: float = spot.x
+		var radius: float = spot.y
+		if absf(result - center) < radius:
+			var left_candidate := center - radius - 18.0
+			var right_candidate := center + radius + 18.0
+			if absf(result - left_candidate) <= absf(result - right_candidate):
+				result = clampf(left_candidate, min_x, max_x)
+			else:
+				result = clampf(right_candidate, min_x, max_x)
+	return result
+
+
+func _patrol_bounds(spawn_x: float, world_right: float) -> Vector2:
+	var left := 72.0
+	var right := world_right - 72.0
+	for spot in BLOCKED_SPOTS:
+		var left_edge: float = spot.x + spot.y + 12.0
+		var right_edge: float = spot.x - spot.y - 12.0
+		if left_edge < spawn_x:
+			left = maxf(left, left_edge)
+		elif right_edge > spawn_x:
+			right = minf(right, right_edge)
+			break
+	return Vector2(left, right)
+
+
+func _is_spawn_x_free(spawn_x: float, ignore: Pedestrian = null) -> bool:
+	for spot in BLOCKED_SPOTS:
+		if absf(spawn_x - spot.x) < spot.y:
+			return false
+	for pedestrian in _pedestrians:
+		if not is_instance_valid(pedestrian) or pedestrian == ignore:
+			continue
+		if absf(pedestrian.global_position.x - spawn_x) < 66.0:
+			return false
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and absf(prop.global_position.x - spawn_x) < 78.0:
+			return false
+	return true
+
+
+func _recycle_all_to_near_player(world_right: float) -> void:
+	for pedestrian in _pedestrians:
+		if is_instance_valid(pedestrian):
+			_reposition_pedestrian(pedestrian, world_right)
+
+
+func _update_neighbourhood_reactions() -> void:
+	if not is_instance_valid(_player):
+		return
+	var hero_airborne := _player.global_position.y < 540.0
+	var hero_position := _player.global_position
+	for pedestrian in _pedestrians:
+		if not is_instance_valid(pedestrian):
+			continue
+		var nearest_threat: Node2D = null
+		var nearest_distance := 340.0
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+				continue
+			if enemy.get("is_dead") != null and bool(enemy.get("is_dead")):
+				continue
+			var distance := pedestrian.global_position.distance_to(enemy.global_position)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_threat = enemy
+		if is_instance_valid(nearest_threat):
+			pedestrian.react_to_danger(nearest_threat)
+		else:
+			pedestrian.clear_danger(hero_position)
+			var horizontal_distance := absf(hero_position.x - pedestrian.global_position.x)
+			if hero_airborne and horizontal_distance <= 410.0:
+				pedestrian.react_to_hero(hero_position, true)
+			elif not hero_airborne and horizontal_distance <= 155.0:
+				pedestrian.react_to_hero(hero_position, false)
+	_previous_player_x = hero_position.x
