@@ -6,6 +6,7 @@ const GRAVITY := 1950.0
 const MOVE_SPEED := 112.0
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const EnemyVault := preload("res://scripts/enemy_vault.gd")
+const EnemyTactics := preload("res://scripts/enemy_tactics.gd")
 const ThrownBottleScript := preload("res://scripts/thrown_bottle.gd")
 const HitBurstScript := preload("res://scripts/hit_burst.gd")
 
@@ -16,6 +17,7 @@ var hp: int = 68
 var score_value: int = 145
 var is_dead: bool = false
 var facing: int = -1
+var combat_role: String = "ranged"
 var target_player: Node2D = null
 
 var _state: State = State.KEEP_DISTANCE
@@ -44,6 +46,10 @@ func is_webbed() -> bool:
 
 
 func is_winding_up() -> bool:
+	return _state == State.WINDUP
+
+
+func is_committing_attack() -> bool:
 	return _state == State.WINDUP
 
 
@@ -148,9 +154,12 @@ func _keep_distance_logic(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 850.0 * delta)
 	if absf(dx) <= 470.0 and _shoot_cooldown <= 0.0:
-		_state = State.WINDUP
-		_state_timer = 0.72
-		_aim_point = target_player.global_position + Vector2(0.0, -42.0)
+		if EnemyTactics.can_start_ranged_attack(self, target_player, 1):
+			_state = State.WINDUP
+			_state_timer = 0.72
+			_aim_point = target_player.global_position + Vector2(0.0, -42.0)
+		else:
+			_shoot_cooldown = 0.28
 
 
 func _throw_bottle() -> void:

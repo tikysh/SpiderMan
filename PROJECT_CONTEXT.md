@@ -408,3 +408,21 @@ Workflow: `.github/workflows/build-windows.yml`. На каждый push в main:
 ## Act V branching follow-up
 
 Stage 73 contains two playable subroutes: free three trapped civilians with webbing, or pursue Shocker, dodge two vibration waves and short his gauntlets. Both converge at Substation 9 while preparation, aftermath and epilogue dialogue preserve the choice. Keep the 78 F10 labels/order, character proportions, and Shocker boss mechanics unchanged.
+
+
+## Продолжение разработки: живой город и боевая тактика (ветка 2026-12-16)
+
+Работа ведётся в отдельной ветке `feature/living-city-combat-system`, созданной от актуального PR #7 (`feature/progression-menus-save-system`). `main` и предыдущие PR не меняются.
+
+### Население
+
+- `scripts/pedestrian.gd` / `scenes/pedestrian.tscn`: процедурный рисованный прохожий в пропорциях человеческих актёров проекта, с индивидуальными полом, возрастом, причёской, цветом волос, одеждой и аксессуарами. Пожилые персонажи получают отдельную седую/серебристую палитру.
+- `scripts/pedestrian_manager.gd` / `scenes/pedestrian_manager.tscn`: пул до 18 актёров рядом с игроком, маршруты на участках тротуара, исключение зон такси/контейнеров/props. У прохожих нет физических столкновений.
+- Поведение: ходьба, idle, разговор, телефон, взгляд вверх, приветствие, паника, укрытие и благодарность после исчезновения угрозы. Городская толпа скрывается в сюжетных и боссовых режимах.
+
+### Бой
+
+- `scripts/enemy_tactics.gd` координирует два места для одновременного ближнего давления и один слот для стрелка; ожидающие враги ищут менее занятый фланг.
+- Thug/Bruiser/Street Shooter используют единый контракт `is_committing_attack()` и роли `melee/heavy/ranged`.
+- Воздушное комбо Питера разбито на три разных шага (UPPER / KICK / SKY-SLAM) с усиленным третьим ударом; приобретённый навык воздушной серии сохраняет бонусы.
+- Добавлены отдельные smoke-тесты `pedestrian_system_smoke.tscn` и `combat_tactics_smoke.tscn`. Их прохождение и Windows export должны подтверждаться новым workflow; headless-проверки не заменяют ручную визуальную проверку Windows-сборки.

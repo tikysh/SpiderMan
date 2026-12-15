@@ -27,6 +27,7 @@ const ActSixVenomScene := preload("res://scenes/act_six_venom.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
 const SkillTreeScene := preload("res://scenes/skill_tree.tscn")
 const PauseMenuScene := preload("res://scenes/pause_menu.tscn")
+const PedestrianManagerScene := preload("res://scenes/pedestrian_manager.tscn")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -49,6 +50,7 @@ const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", 
 var player: CharacterBody2D = null
 var _pause_menu: Control = null
 var _skill_tree_menu: Control = null
+var _pedestrian_manager: Node2D = null
 var _playtime_accumulator := 0.0
 var _save_snapshot_refresh_timer := 0.0
 var current_hero_id: String = "spider_man"
@@ -258,6 +260,10 @@ func _ready() -> void:
 	street_art.set("camera_ref", camera)
 	_spawn_street_props()
 	_build_extra_hud()
+	_pedestrian_manager = PedestrianManagerScene.instantiate() as Node2D
+	_pedestrian_manager.name = "PedestrianManager"
+	add_child(_pedestrian_manager)
+	_pedestrian_manager.setup(self)
 	if not GameProgress.experience_gained.is_connected(_on_experience_gained):
 		GameProgress.experience_gained.connect(_on_experience_gained)
 	var session_action := GameProgress.consume_session_action()

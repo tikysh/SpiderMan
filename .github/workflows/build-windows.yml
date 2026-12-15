@@ -2,9 +2,9 @@ name: Build Windows EXE
 
 on:
   pull_request:
-    branches: [ feature/act-seven-scorpion-characters ]
+    branches: [ feature/act-seven-scorpion-characters, feature/progression-menus-save-system ]
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action, feature/act-seven-scorpion-characters, feature/progression-menus-save-system ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action, feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system ]
   workflow_dispatch:
 
 jobs:
@@ -126,6 +126,12 @@ jobs:
 
       - name: Test Cinematic Front End, Skill Tree and Pause Menu
         run: timeout 45s godot --headless --path . res://tests/front_end_menu_smoke.tscn
+
+      - name: Test Living City Pedestrians and Reactions
+        run: timeout 45s godot --headless --path . res://tests/pedestrian_system_smoke.tscn
+
+      - name: Test Coordinated Street Combat and Aerial Combos
+        run: timeout 45s godot --headless --path . res://tests/combat_tactics_smoke.tscn
 
       - name: Test Scorpion Three-Phase Boss
         run: timeout 45s godot --headless --path . res://tests/scorpion_boss_smoke.tscn

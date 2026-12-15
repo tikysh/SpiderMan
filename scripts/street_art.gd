@@ -253,7 +253,7 @@ func _draw() -> void:
 	for dumpster_x in [1460.0, 3300.0, 5140.0, 6980.0]:
 		_draw_dumpster(Vector2(dumpster_x, 543), shade_tint, outline)
 
-	for grp in ["player", "enemies", "props"]:
+	for grp in ["player", "enemies", "props", "pedestrians"]:
 		for n in get_tree().get_nodes_in_group(grp):
 			if is_instance_valid(n):
 				var shadow_y := 582.0

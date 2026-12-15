@@ -48,7 +48,9 @@ SpiderMan/
 │   ├── venom_harbor_backdrop.tscn  # камера-зависимая портовая арена
 │   ├── boss_arena.tscn            # арена Oscorp
 │   ├── story_sequence.tscn        # сюжетные эпизоды и F10 scene picker
-│   └── random_city_events.tscn    # менеджер событий свободного города
+│   ├── random_city_events.tscn    # менеджер событий свободного города
+│   ├── pedestrian.tscn            # обычный городской прохожий
+│   └── pedestrian_manager.tscn    # ограниченная толпа вокруг героя
 ├── scripts/
 │   ├── main.gd                    # composition root и координатор уровня
 │   ├── input_setup.gd             # InputMap (Autoload)
@@ -59,12 +61,15 @@ SpiderMan/
 │   ├── bruiser.gd                 # ИИ тяжёлого противника
 │   ├── street_shooter.gd          # ИИ противника дальнего боя
 │   ├── enemy_vault.gd             # общие правила перепрыгивания препятствий
+│   ├── enemy_tactics.gd           # очередь атак и позиции для флангов
 │   ├── doc_ock.gd                 # логика и атаки босса
 │   ├── venom_boss.gd               # ИИ, телеграфы, уязвимость и отступление Венома
 │   ├── venom_harbor_backdrop.gd    # портовая графика, дождь и halftone
 │   ├── boss_arena.gd              # процедурная отрисовка арены
 │   ├── story_sequence.gd          # кат-сцены, диалоги и сюжетные состояния
 │   ├── random_city_events.gd      # независимый менеджер уличных событий
+│   ├── pedestrian.gd              # внешний вид, анимация и реакции прохожего
+│   ├── pedestrian_manager.gd      # пул, плотность и события толпы
 │   ├── street_art.gd              # процедурный город, цикл суток и swing anchors
 │   ├── web_projectile.gd          # снаряд паутины
 │   ├── thrown_bottle.gd           # снаряд противника
@@ -99,6 +104,9 @@ SpiderMan/
 - **`scripts/main.gd`** — composition root уровня. Создаёт героя, запускает волны и босса, размещает крупные игровые системы, связывает сигналы с HUD, счётом и переходами. Не переносите в него самостоятельную логику ИИ, боевых действий или генератора случайных событий.
 - **Скрипты героев и врагов** владеют собственным движением, состояниями, атаками, получением урона и отрисовкой персонажа.
 - **`scripts/enemy_vault.gd`** централизует правила выбора препятствия и расчёта прыжка для уличных врагов.
+- **`scripts/enemy_tactics.gd`** ограничивает число одновременно атакующих ближних врагов и выбирает свободную сторону для следующего бойца.
+- **`scripts/pedestrian_manager.gd`** поддерживает ограниченный пул прохожих в радиусе игрока, исключает занятые такси/контейнеры и отключает население в сюжетных/боссовых режимах.
+- **`scripts/pedestrian.gd`** создаёт самостоятельные мужские и женские варианты взрослых и пожилых горожан с разными волосами, одеждой, пропорциями, аксессуарами и состояниями поведения.
 - **`scripts/story_sequence.gd`** управляет сюжетными этапами, диалогами, процедурными фонами и актёрами, интерактивными секциями и F10-панелью тестирования сцен.
 - **`scripts/random_city_events.gd`** независимо управляет предложениями случайных вызовов, появлением противников (включая убегающую цель погони), таймером, успешным/неуспешным завершением и сигналами результата. Он не должен напрямую менять глобальный HUD или сюжет.
 - **`scripts/spider_man.gd`** реализует физику раскачивания на паутине, боевые способности симбиота и его шкалу ярости. Значения ярости передаются координатору сигналом `rage_changed`; HUD рисуется в `main.gd`.
@@ -234,3 +242,13 @@ godot --headless --path . res://tests/act_five_campaign_smoke.tscn
 - Eddie traces Peter to the church by enlarging a photograph and spotting the bell tower reflected in a shop window. He hides in the church with his camera before the symbiote leaves Peter.
 - The symbiote birth is a timed cinematic sequence. `_venom_transform_phase_at()` separates the floor approach, leg coating, torso and arms, mask and full reveal. `_draw_venom_eddie()` draws the finished, muscular 2007-inspired silhouette with the white chest spider, sharp eyes and tooth-filled mouth.
 - After the first successful city event following the church, Act III begins with Venom stalking Peter, an interactive ambush and their first standoff. The final multi-phase boss fight remains a later story milestone.
+
+
+## Население города и тактика уличного боя
+
+- Обычные горожане — отдельные не-физические актёры `Pedestrian`, а не переиспользованные пострадавшие из ограблений или сюжетные статисты. Их высота и силуэт держатся в диапазоне модели Питера/людей из сюжетных сцен: около 115–125 мировых единиц от обуви до волос.
+- Внешность генерируется для каждого экземпляра: мужчины/женщины, взрослые/пожилые, разные тона кожи, волосы (тёмный брюнет, коричневый, каштановый, рыжеватый, светлый; седой/серебристый для пожилых), одежда, обувь и аксессуары. Визуал использует тёмный ink-контур и чистые cel-shading-плоскости.
+- `PedestrianManager` держит не более 18 активных прохожих вокруг игрока, повторно использует объекты при перемещении и не создаёт NPC поверх такси, контейнеров и уличных props. Прохожие не входят в физические collision layers и не блокируют игрока/врагов.
+- Прохожие могут идти, останавливаться, разговаривать, пользоваться телефонами, смотреть на летящего героя, махать ему, паниковать возле преступления и благодарить после снятия угрозы. Обычная толпа отключается в босс-аренах и сюжетных сценах.
+- `EnemyTactics` оставляет два одновременных окна для атак ближнего боя и одно для дальнего залпа; бойцы без окна смещаются к менее занятому флангу. Воздушное комбо Питера теперь имеет три разных шага с отдельным завершающим ударом.
+- Headless-регрессии: `tests/pedestrian_system_smoke.tscn` и `tests/combat_tactics_smoke.tscn`.

@@ -4,6 +4,7 @@ signal defeated(enemy: CharacterBody2D)
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const EnemyVault := preload("res://scripts/enemy_vault.gd")
+const EnemyTactics := preload("res://scripts/enemy_tactics.gd")
 
 const GRAVITY := 1950.0
 const MOVE_SPEED := 115.0
@@ -15,6 +16,7 @@ var hp: int = 160
 var score_value: int = 250
 var is_dead: bool = false
 var facing: int = -1
+var combat_role: String = "heavy"
 
 var _state: State = State.CHASE
 var _state_timer: float = 0.0
@@ -51,6 +53,10 @@ func is_webbed() -> bool:
 
 func is_winding_up() -> bool:
 	return _state == State.WINDUP
+
+
+func is_committing_attack() -> bool:
+	return _state == State.WINDUP or _state == State.ATTACK
 
 
 func apply_web(duration: float, symbiote: bool = false) -> void:
@@ -161,6 +167,15 @@ func _chase_logic(delta: float) -> void:
 	var dy := absf(target_player.global_position.y - global_position.y)
 	facing = 1 if dx >= 0.0 else -1
 	if _vault_cooldown <= 0.0 and _try_start_vault():
+		return
+
+	if _attack_cooldown <= 0.0 and absf(dx) <= 285.0 and not EnemyTactics.can_start_melee_attack(self, target_player, 2):
+		var staging_x := EnemyTactics.get_staging_x(self, target_player, 176.0)
+		var staging_offset := staging_x - global_position.x
+		if absf(staging_offset) > 18.0:
+			velocity.x = move_toward(velocity.x, signf(staging_offset) * MOVE_SPEED * 0.54, 780.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 1100.0 * delta)
 		return
 
 	if absf(dx) <= 84.0 and dy <= 70.0 and _attack_cooldown <= 0.0:
