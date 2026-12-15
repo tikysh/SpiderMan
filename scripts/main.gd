@@ -332,11 +332,11 @@ func _restore_campaign_flags(snapshot: Dictionary) -> void:
 
 
 func _capture_save_state() -> Dictionary:
-	var position := player.global_position if is_instance_valid(player) else Vector2(400.0, 580.0)
-	var hp_value := player.hp if is_instance_valid(player) else 100
-	var max_hp_value := player.max_hp if is_instance_valid(player) else 100
-	var hype_value := player.hype if is_instance_valid(player) else 0
-	var symbiote := bool(player.get("symbiote_suit")) if is_instance_valid(player) else false
+	var position: Vector2 = player.global_position if is_instance_valid(player) else Vector2(400.0, 580.0)
+	var hp_value: int = int(player.hp) if is_instance_valid(player) else 100
+	var max_hp_value: int = int(player.max_hp) if is_instance_valid(player) else 100
+	var hype_value: int = int(player.hype) if is_instance_valid(player) else 0
+	var symbiote: bool = bool(player.get("symbiote_suit")) if is_instance_valid(player) else false
 	var flags: Dictionary = {}
 	for property in get_property_list():
 		var property_name := str(property.get("name", ""))
