@@ -3479,9 +3479,25 @@ func _start_act_seven_security_encounter(zone_index: int) -> void:
 	_gang_encounter_active = true
 	var roles: Array[String] = []
 	if _act_seven_stage == 1:
-		roles = ["basic", "basic", "ranged"] if zone_index == 0 else ["basic", "armored", "ranged", "basic"]
+		if zone_index == 0:
+			roles.append("basic")
+			roles.append("basic")
+			roles.append("ranged")
+		else:
+			roles.append("basic")
+			roles.append("armored")
+			roles.append("ranged")
+			roles.append("basic")
 	else:
-		roles = ["armored", "heavy", "ranged"] if zone_index == 0 else ["heavy", "armored", "basic", "ranged"]
+		if zone_index == 0:
+			roles.append("armored")
+			roles.append("heavy")
+			roles.append("ranged")
+		else:
+			roles.append("heavy")
+			roles.append("armored")
+			roles.append("basic")
+			roles.append("ranged")
 	_alive_enemies = roles.size()
 	var center_x: float = _act_seven_zone_positions[zone_index]
 	var protected_civilian: Node2D = null
