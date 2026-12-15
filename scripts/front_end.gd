@@ -53,6 +53,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _build_base() -> void:
+	var marvel_badge := ColorRect.new()
+	marvel_badge.position = Vector2(86.0,205.0)
+	marvel_badge.size = Vector2(142.0,43.0)
+	marvel_badge.color = Color(0.88,0.02,0.08,0.98)
+	add_child(marvel_badge)
+
 	_logo_marvel = Label.new()
 	_logo_marvel.text = "MARVEL"
 	_logo_marvel.position = Vector2(86.0, 205.0)
@@ -139,7 +145,7 @@ func _draw() -> void:
 	for i in range(7):
 		var origin := Vector2(width * 0.81 + float(i) * 19.0, 0.0)
 		draw_line(origin, Vector2(width * 0.77 + float(i) * 26.0, height * 0.24), Color(0.91, 0.82, 0.75, 0.13), 1.0)
-	draw_arc(Rect2(width * 0.77, -34.0, 310.0, 260.0), 0.1, 1.65, 3.0, 42, Color(0.91, 0.82, 0.75, 0.11), 1.0)
+	draw_arc(Vector2(width * 0.925, 96.0), 155.0, 0.1, 1.65, 42, Color(0.91, 0.82, 0.75, 0.11), 1.0)
 	# A stylized, cel-shaded Spider-Man silhouette on the right, gently breathing.
 	_draw_menu_spider(Vector2(width * 0.79, height * 0.75), 1.55)
 	# Vignette brings the title forward without putting a panel behind it.
@@ -501,6 +507,7 @@ func _make_label(caption: String, x: float, y: float, width: float, height: floa
 	label.text = caption
 	label.position = Vector2(x,y)
 	label.size = Vector2(width,height)
+	label.custom_minimum_size = Vector2(width,height)
 	label.add_theme_font_size_override("font_size",font_size)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_color_override("font_outline_color",Color(0.015,0.02,0.035,0.85))
