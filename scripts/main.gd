@@ -21,6 +21,7 @@ const ScorpionBossScene := preload("res://scenes/scorpion_boss.tscn")
 const ScorpionArenaScene := preload("res://scenes/scorpion_arena.tscn")
 const FiskSecurityGuardScene := preload("res://scenes/fisk_security_guard.tscn")
 const FiskFacilityScene := preload("res://scenes/fisk_facility.tscn")
+const StreetCivilianScene := preload("res://scenes/street_civilian.tscn")
 const K7SequenceEnvironmentScene := preload("res://scenes/k7_sequence_environment.tscn")
 const ActSixVenomScene := preload("res://scenes/act_six_venom.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
@@ -195,6 +196,9 @@ var _act_seven_active_story_part := ""
 var _act_seven_story_return_watchdog := 0.0
 var _act_seven_stage := 0
 var _act_seven_encounters_cleared := 0
+var _act_seven_bystander: Node2D = null
+var _act_seven_civilians_rescued := 0
+var _act_seven_civilians_lost := 0
 var _act_seven_zone_positions: Array[float] = [1540.0, 3320.0, 5260.0]
 var _act_seven_zone_triggered: Array[bool] = [false, false, false]
 var _act_seven_story_frozen_enemies: Array[Node2D] = []
@@ -3453,6 +3457,20 @@ func _restore_scorpion_frozen_props() -> void:
 
 
 
+func _act_seven_bystanders_rescue_credit() -> void:
+	if not is_instance_valid(_act_seven_bystander):
+		return
+	_act_seven_civilians_rescued += 1
+	city_reputation = mini(100, city_reputation + 2)
+	if _act_seven_bystander.has_method("mark_rescued"):
+		_act_seven_bystander.call("mark_rescued")
+	var rescue_popup := ComicPopupScript.new()
+	rescue_popup.setup(_act_seven_bystander.global_position + Vector2(0.0, -164.0), "CIVILIAN SAFE  •  TRUST +2", Color(0.46, 1.0, 0.72), false, 1.0)
+	add_child(rescue_popup)
+
+
+
+
 func _start_act_seven_security_encounter(zone_index: int) -> void:
 	if not _act_seven_campaign_active or zone_index < 0 or zone_index >= _act_seven_zone_positions.size() or not is_instance_valid(player):
 		return
@@ -3466,10 +3484,22 @@ func _start_act_seven_security_encounter(zone_index: int) -> void:
 		roles = ["armored", "heavy", "ranged"] if zone_index == 0 else ["heavy", "armored", "basic", "ranged"]
 	_alive_enemies = roles.size()
 	var center_x: float = _act_seven_zone_positions[zone_index]
+	var protected_civilian: Node2D = null
+	if _act_seven_stage == 1:
+		protected_civilian = StreetCivilianScene.instantiate() as Node2D
+		protected_civilian.name = "FiskAttackBystander_%d" % zone_index
+		protected_civilian.global_position = Vector2(center_x + (210.0 if zone_index % 2 == 0 else -210.0), 580.0)
+		_act_seven_bystander = protected_civilian
+		add_child(protected_civilian)
 	wave_label.text = "АКТ VII  •  ЧАСТНАЯ ОХРАНА ФИСКА"
+	if is_instance_valid(protected_civilian) and is_instance_valid(_world_event_label):
+		_world_event_label.text = "ЗАЩИТИ ПРОХОЖЕГО  •  НЕ ДАЙ ОХРАНЕ ФИСКА ДО НЕГО ДОБРАТЬСЯ"
+		_world_event_label.visible = true
+		_world_event_timer = 8.0
 	for index in range(roles.size()):
 		var guard := FiskSecurityGuardScene.instantiate() as CharacterBody2D
-		guard.configure(roles[index], player)
+		var civilian_target: Node2D = protected_civilian if index == 0 else null
+		guard.configure(roles[index], player, civilian_target)
 		guard.global_position = Vector2(clampf(center_x + (float(index) - float(roles.size() - 1) * 0.5) * 118.0, 120.0, 6900.0), 580.0)
 		guard.defeated.connect(_on_enemy_defeated)
 		add_child(guard)
@@ -3559,6 +3589,9 @@ func _on_act_seven_story_finished() -> void:
 			_act_seven_campaign_complete = false
 			_act_seven_stage = 1
 			_act_seven_encounters_cleared = 0
+			_act_seven_civilians_rescued = 0
+			_act_seven_civilians_lost = 0
+			_act_seven_bystander = null
 			_act_seven_zone_triggered = [false, false, false]
 			wave_label.text = "АКТ VII  •  ГОРОД ПОД КОНТРОЛЕМ"
 			controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — УДАР  |  K / ПКМ — ПАУТИНА  |  SHIFT — РЫВОК"
@@ -3903,6 +3936,16 @@ func _finish_gang_encounter() -> void:
 	_gang_encounter_active = false
 	_active_gang_zone = -1
 	if _act_seven_campaign_active:
+		if is_instance_valid(_act_seven_bystander):
+			if _act_seven_bystander.has_method("is_safe") and bool(_act_seven_bystander.call("is_safe")):
+				_act_seven_bystanders_rescue_credit()
+			else:
+				_act_seven_civilians_lost += 1
+				city_reputation = maxi(0, city_reputation - 3)
+				var loss_popup := ComicPopupScript.new()
+				loss_popup.setup(_act_seven_bystander.global_position + Vector2(0.0, -164.0), "CIVILIAN LOST  •  TRUST -3", Color(1.0, 0.36, 0.28), false, 1.1)
+				add_child(loss_popup)
+			_act_seven_bystander = null
 		_act_seven_encounters_cleared += 1
 		var popup := ComicPopupScript.new()
 		popup.setup(player.global_position + Vector2(0.0, -128.0), "FISK CONTRACTORS DOWN", Color(0.54, 1.0, 0.76), false, 1.0)

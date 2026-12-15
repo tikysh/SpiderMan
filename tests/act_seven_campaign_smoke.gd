@@ -32,7 +32,53 @@ func _run_test() -> void:
 	if not main._act_seven_campaign_active or main._act_seven_stage != 1:
 		_fail("The opening must hand off into open-world Fisk security encounters.")
 		return
-	main._start_act_seven_infiltration()
+
+	main._start_act_seven_security_encounter(0)
+	var first_bystander = main._act_seven_bystander
+	if not is_instance_valid(first_bystander) or first_bystander.get_health() != 3:
+		_fail("Mission two must create a vulnerable civilian in the real city fight.")
+		return
+	var civilian_guard = null
+	for guard in get_tree().get_nodes_in_group("fisk_security"):
+		if guard.protected_civilian == first_bystander:
+			civilian_guard = guard
+			break
+	if not is_instance_valid(civilian_guard):
+		_fail("One Fisk contractor must actively target the bystander, not only Spider-Man.")
+		return
+	civilian_guard.global_position = first_bystander.global_position + Vector2(-58.0, 0.0)
+	civilian_guard._attack_cooldown = 0.0
+	civilian_guard._update_approach(0.016)
+	if not civilian_guard._attack_target_civilian:
+		_fail("A contractor in reach must telegraph an attack against the bystander.")
+		return
+	civilian_guard._resolve_attack()
+	if first_bystander.get_health() != 2 or not first_bystander.is_safe():
+		_fail("Civilian attack must reduce bystander health without instantly killing them.")
+		return
+	for guard in get_tree().get_nodes_in_group("fisk_security"):
+		if is_instance_valid(guard):
+			guard.take_hit(9999, Vector2.ZERO, true)
+	if not first_bystander.is_rescued() or main._act_seven_civilians_rescued != 1:
+		_fail("Clearing the first street encounter must safely evacuate the protected civilian.")
+		return
+
+	main._start_act_seven_security_encounter(1)
+	var second_bystander = main._act_seven_bystander
+	if not is_instance_valid(second_bystander):
+		_fail("The second Fisk street encounter must also include a civilian protection objective.")
+		return
+	for guard in get_tree().get_nodes_in_group("fisk_security"):
+		if is_instance_valid(guard):
+			guard.take_hit(9999, Vector2.ZERO, true)
+	await get_tree().process_frame
+	if main._act_seven_civilians_rescued != 2 or main._act_seven_civilians_lost != 0:
+		_fail("Rescuing civilians in both mission-two encounters must improve city trust.")
+		return
+	if not main._act_seven_story_active or not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_INVESTIGATION:
+		_fail("Clearing the two city-security encounters must advance to Fisk's investigation.")
+		return
+	main._on_act_seven_story_finished()
 	await get_tree().process_frame
 	if not main._act_seven_infiltration_active or not is_instance_valid(main._act_seven_facility):
 		_fail("Mission three must create a physical Fisk archive facility.")

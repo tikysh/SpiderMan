@@ -14,7 +14,9 @@ var hp := 84
 var score_value := 180
 var is_dead := false
 var target_player: CharacterBody2D = null
+var protected_civilian: Node2D = null
 var facing := -1
+var _attack_target_civilian := false
 
 var _state: State = State.APPROACH
 var _state_timer := 0.0
@@ -28,7 +30,8 @@ var _is_blinking := false
 var _move_speed := 138.0
 var _armor_strength := 1.0
 
-func configure(kind: String, target: CharacterBody2D) -> void:
+func configure(kind: String, target: CharacterBody2D, civilian: Node2D = null) -> void:
+	protected_civilian = civilian
 	role = kind if kind in ["basic", "armored", "heavy", "ranged"] else "basic"
 	target_player = target
 	match role:
@@ -58,6 +61,7 @@ func configure(kind: String, target: CharacterBody2D) -> void:
 func _ready() -> void:
 	z_index = 14
 	add_to_group("enemies")
+	add_to_group("fisk_security")
 	_blink_timer = randf_range(1.0, 3.2)
 	queue_redraw()
 
@@ -159,6 +163,22 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _update_approach(delta: float) -> void:
+	if is_instance_valid(protected_civilian) and protected_civilian.has_method("is_safe") and bool(protected_civilian.call("is_safe")):
+		var civilian_dx := protected_civilian.global_position.x - global_position.x
+		var civilian_dy := absf(protected_civilian.global_position.y - global_position.y)
+		facing = 1 if civilian_dx >= 0.0 else -1
+		_attack_target_civilian = false
+		if absf(civilian_dx) <= 76.0 and civilian_dy <= 90.0 and _attack_cooldown <= 0.0:
+			_state = State.WINDUP
+			_state_timer = 0.72
+			_attack_target_civilian = true
+			return
+		if absf(civilian_dx) > 62.0:
+			velocity.x = move_toward(velocity.x, float(facing) * _move_speed, 1000.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 1000.0 * delta)
+		return
+	_attack_target_civilian = false
 	if not is_instance_valid(target_player) or target_player.is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 		return
@@ -193,6 +213,14 @@ func _resolve_attack() -> void:
 	_attack_cooldown = 2.45 if role == "ranged" else (1.72 if role == "heavy" else 1.38)
 	_state = State.ATTACK
 	_state_timer = 0.28
+	if _attack_target_civilian:
+		_attack_target_civilian = false
+		if is_instance_valid(protected_civilian) and protected_civilian.has_method("is_safe") and bool(protected_civilian.call("is_safe")):
+			if absf(protected_civilian.global_position.x - global_position.x) <= 108.0:
+				protected_civilian.call("take_damage", 1)
+				_spawn_popup(protected_civilian.global_position + Vector2(0.0, -152.0), "CIVILIAN IN DANGER!", Color(1.0, 0.34, 0.24), false, 0.55)
+		SoundFX.play_sfx("heavy" if role == "heavy" else "punch", 0.04)
+		return
 	if role == "ranged":
 		var projectile := FiskProjectileScript.new()
 		projectile.setup(global_position + Vector2(float(facing) * 22.0, -74.0), _attack_aim, target_player)

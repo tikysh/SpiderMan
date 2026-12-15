@@ -3,6 +3,11 @@ class_name StreetCivilian
 
 const ART_STYLE_ID := "comic_chaos_cel_shaded_v2"
 
+signal downed(civilian: Node2D)
+
+var health := 3
+var is_dead := false
+var _rescued := false
 var _clock := 0.0
 var _tremor_seed := 1.7
 
@@ -17,6 +22,41 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func take_damage(amount: int = 1) -> void:
+	if _rescued or is_dead or amount <= 0:
+		return
+	health = maxi(0, health - amount)
+	if health <= 0:
+		is_dead = true
+		downed.emit(self)
+		var tween := create_tween()
+		tween.tween_property(self, "modulate:a", 0.0, 1.1)
+		tween.tween_callback(queue_free)
+	queue_redraw()
+
+
+func mark_rescued() -> void:
+	if is_dead or _rescued:
+		return
+	_rescued = true
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 1.8)
+	tween.tween_callback(queue_free)
+	queue_redraw()
+
+
+func is_safe() -> bool:
+	return not is_dead and not _rescued
+
+
+func is_rescued() -> bool:
+	return _rescued
+
+
+func get_health() -> int:
+	return health
+
+
 func is_robbery_victim() -> bool:
 	return true
 
@@ -26,8 +66,11 @@ func get_visual_style_id() -> String:
 
 
 func _draw() -> void:
-	var shake := sin(_clock * 18.0 + _tremor_seed) * 1.25
-	var breathing := sin(_clock * 3.0) * 1.1
+	var shake := 0.0 if _rescued or is_dead else sin(_clock * 18.0 + _tremor_seed) * 1.25
+	var breathing := sin(_clock * (2.2 if _rescued else 3.0)) * (0.55 if _rescued else 1.1)
+	if _rescued:
+		draw_circle(Vector2(0.0, -72.0), 62.0, Color(0.30, 0.95, 0.68, 0.075))
+		draw_arc(Vector2(0.0, -72.0), 58.0 + sin(_clock * 3.0) * 3.0, 0.0, TAU, 30, Color(0.52, 1.0, 0.76, 0.52), 2.5)
 	var ink := Color(0.012, 0.015, 0.026)
 	var skin := Color(0.88, 0.59, 0.43)
 	var skin_light := Color(0.98, 0.73, 0.55)
@@ -131,15 +174,23 @@ func _draw() -> void:
 	draw_line(head + Vector2(1.0, -15.0), head + Vector2(7.0, -17.0), Color(0.30, 0.18, 0.13), 1.5)
 
 	# Wide, worried eyes and an open, non-graphic mouth.
-	draw_line(head + Vector2(-9.0, -3.0), head + Vector2(-3.0, -5.0), ink, 2.2)
-	draw_line(head + Vector2(3.0, -5.0), head + Vector2(9.0, -3.0), ink, 2.2)
-	_draw_oval(head + Vector2(-5.0, 0.0), 3.0, 2.5, Color.WHITE, ink, 0.8)
-	_draw_oval(head + Vector2(5.0, 0.0), 3.0, 2.5, Color.WHITE, ink, 0.8)
-	draw_circle(head + Vector2(-4.0, 0.5), 1.2, Color(0.045, 0.06, 0.08))
-	draw_circle(head + Vector2(6.0, 0.5), 1.2, Color(0.045, 0.06, 0.08))
-	draw_line(head + Vector2(-1.0, 2.0), head + Vector2(-2.0, 6.0), skin_shadow, 1.4)
-	_draw_oval(head + Vector2(2.0, 9.0), 3.6, 2.8, Color(0.30, 0.075, 0.085), ink, 1.1)
-	_draw_oval(head + Vector2(9.0, 4.0), 3.0, 2.0, Color(0.57, 0.22, 0.21), ink, 0.8)
+	if _rescued:
+		draw_line(head + Vector2(-9.0, 0.0), head + Vector2(-3.0, 2.0), ink, 2.2)
+		draw_line(head + Vector2(3.0, 2.0), head + Vector2(9.0, 0.0), ink, 2.2)
+		draw_arc(head + Vector2(0.0, 5.0), 5.0, 0.18, PI - 0.18, 12, Color(0.28, 0.10, 0.09), 2.0)
+	elif is_dead:
+		draw_line(head + Vector2(-9.0, 0.0), head + Vector2(-3.0, 0.0), ink, 2.0)
+		draw_line(head + Vector2(3.0, 0.0), head + Vector2(9.0, 0.0), ink, 2.0)
+	else:
+		draw_line(head + Vector2(-9.0, -3.0), head + Vector2(-3.0, -5.0), ink, 2.2)
+		draw_line(head + Vector2(3.0, -5.0), head + Vector2(9.0, -3.0), ink, 2.2)
+		_draw_oval(head + Vector2(-5.0, 0.0), 3.0, 2.5, Color.WHITE, ink, 0.8)
+		_draw_oval(head + Vector2(5.0, 0.0), 3.0, 2.5, Color.WHITE, ink, 0.8)
+		draw_circle(head + Vector2(-4.0, 0.5), 1.2, Color(0.045, 0.06, 0.08))
+		draw_circle(head + Vector2(6.0, 0.5), 1.2, Color(0.045, 0.06, 0.08))
+		draw_line(head + Vector2(-1.0, 2.0), head + Vector2(-2.0, 6.0), skin_shadow, 1.4)
+		_draw_oval(head + Vector2(2.0, 9.0), 3.6, 2.8, Color(0.30, 0.075, 0.085), ink, 1.1)
+		_draw_oval(head + Vector2(9.0, 4.0), 3.0, 2.0, Color(0.57, 0.22, 0.21), ink, 0.8)
 
 	# Creases and edge-lighting keep the cel-shaded surfaces readable at game scale.
 	draw_line(Vector2(-25.0, -70.0), Vector2(-21.0, -57.0), Color(0.34, 0.59, 0.65), 1.8)
