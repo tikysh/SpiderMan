@@ -1,6 +1,7 @@
 extends Control
 
 const GAME_SCENE := "res://scenes/main.tscn"
+const SpiderManScene := preload("res://scenes/spider_man.tscn")
 const MENU_ACTIONS := [
 	{"id":"continue","label":"ПРОДОЛЖИТЬ"},
 	{"id":"new_game","label":"НОВАЯ ИГРА"},
@@ -21,18 +22,22 @@ var _logo_marvel: Label
 var _logo_title: Label
 var _fade_rect: ColorRect
 var _status_label: Label
+var _menu_spider_root: Node2D
+var _menu_spider: CharacterBody2D
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_base()
+	_layout_menu_spider()
 	SoundFX.set_music_theme("heroic_city")
 	grab_focus()
 
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_layout_menu_spider()
 	queue_redraw()
 
 
@@ -94,6 +99,16 @@ func _build_base() -> void:
 	_press_prompt.add_theme_constant_override("outline_size", 4)
 	add_child(_press_prompt)
 
+	# The title character is the real in-game player scene, not a second hand-drawn lookalike.
+	_menu_spider_root = Node2D.new()
+	_menu_spider_root.z_index = 8
+	add_child(_menu_spider_root)
+	_menu_spider = SpiderManScene.instantiate() as CharacterBody2D
+	_menu_spider.name = "TitleScreenSpiderMan"
+	_menu_spider.z_index = 1
+	_menu_spider_root.add_child(_menu_spider)
+	_menu_spider.configure_menu_showcase()
+
 	_content_root = Control.new()
 	_content_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_content_root.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -107,136 +122,149 @@ func _build_base() -> void:
 	add_child(_fade_rect)
 
 
+func _layout_menu_spider() -> void:
+	if not is_instance_valid(_menu_spider_root):
+		return
+	var viewport_size := get_viewport_rect().size
+	var responsive_scale := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	_menu_spider_root.position = Vector2(viewport_size.x * 0.70, viewport_size.y * 0.91 + sin(_clock * 1.65) * 2.2 * responsive_scale)
+	_menu_spider_root.scale = Vector2.ONE * (4.35 * responsive_scale)
+	_menu_spider_root.rotation = -0.055 + sin(_clock * 0.62) * 0.018
+
+
 func _draw() -> void:
 	var size := get_viewport_rect().size
 	var width := size.x
 	var height := size.y
-	# Sunset sky: smooth horizontal bands make the hand-painted skyline feel deep.
-	for band in range(36):
-		var ratio := float(band) / 35.0
-		var color := Color(0.045, 0.085, 0.15).lerp(Color(0.87, 0.46, 0.30), ratio)
-		color = color.lerp(Color(0.98, 0.72, 0.48), pow(ratio, 2.2) * 0.38)
-		draw_rect(Rect2(0.0, float(band) * height / 36.0, width, height / 36.0 + 2.0), color, true)
-	# Distant sun and atmospheric glow.
-	var sun := Vector2(width * 0.74, height * 0.31)
-	for ring in range(9, 0, -1):
-		var radius := float(ring) * 40.0 + 28.0
-		draw_circle(sun, radius, Color(1.0, 0.72, 0.48, 0.022))
-	draw_circle(sun, 66.0, Color(1.0, 0.86, 0.68, 0.84))
-	draw_circle(sun, 55.0, Color(1.0, 0.91, 0.78, 0.76))
-	# High clouds drift slowly behind the buildings.
-	for cloud in range(5):
-		var cloud_x := fposmod(float(cloud) * 310.0 + _clock * (7.0 + float(cloud)), width + 440.0) - 220.0
-		var cloud_y := 100.0 + float((cloud * 67) % 190)
-		var cloud_color := Color(0.98, 0.78, 0.68, 0.055 if cloud % 2 == 0 else 0.035)
-		draw_line(Vector2(cloud_x, cloud_y), Vector2(cloud_x + 165.0, cloud_y - 9.0), cloud_color, 13.0)
-		draw_line(Vector2(cloud_x + 55.0, cloud_y + 12.0), Vector2(cloud_x + 235.0, cloud_y + 3.0), cloud_color, 8.0)
-	# Distant Manhattan layers.
-	_draw_city_layer(width, height, 0.63, 0.25, 0.19, 0.26, 19, 0.18)
-	_draw_city_layer(width, height, 0.72, 0.16, 0.13, 0.22, 27, 0.36)
-	_draw_city_layer(width, height, 0.84, 0.105, 0.095, 0.19, 35, 0.62)
-	# Foreground roof and railing frame the character.
-	draw_rect(Rect2(0.0, height * 0.91, width, height * 0.09), Color(0.035, 0.042, 0.065))
-	draw_rect(Rect2(0.0, height * 0.91, width, 5.0), Color(0.19, 0.23, 0.30))
-	draw_line(Vector2(0.0, height * 0.89), Vector2(width, height * 0.89), Color(0.07, 0.09, 0.13), 4.0)
-	for x in [80.0, 390.0, 720.0, 1120.0]:
-		draw_line(Vector2(x, height * 0.89), Vector2(x, height), Color(0.025, 0.03, 0.05), 8.0)
-	# Subtle web strands in the upper-right corner.
-	for i in range(7):
-		var origin := Vector2(width * 0.81 + float(i) * 19.0, 0.0)
-		draw_line(origin, Vector2(width * 0.77 + float(i) * 26.0, height * 0.24), Color(0.91, 0.82, 0.75, 0.13), 1.0)
-	draw_arc(Vector2(width * 0.925, 96.0), 155.0, 0.1, 1.65, 42, Color(0.91, 0.82, 0.75, 0.11), 1.0)
-	# A stylized, cel-shaded Spider-Man silhouette on the right, gently breathing.
-	_draw_menu_spider(Vector2(width * 0.79, height * 0.75), 1.55)
-	# Vignette brings the title forward without putting a panel behind it.
-	for side in range(12):
-		var alpha := 0.016 * float(12 - side) / 12.0
-		draw_rect(Rect2(0.0, float(side) * 6.0, width, 2.0), Color(0.015, 0.025, 0.05, alpha), true)
-	draw_rect(Rect2(0.0, 0.0, width, height), Color(0.015, 0.02, 0.04, 0.07), false, 1.0)
+	var responsive_scale := minf(width / 1280.0, height / 720.0)
+
+	# Continuous dusk sky: cool blue above, plum midtone and warm light at the horizon.
+	var sky_top := Color(0.045, 0.075, 0.135)
+	var sky_mid := Color(0.22, 0.17, 0.235)
+	var sky_horizon := Color(0.79, 0.39, 0.265)
+	for band in range(112):
+		var ratio := float(band) / 111.0
+		var color := sky_top.lerp(sky_mid, smoothstep(0.0, 0.68, ratio))
+		if ratio > 0.52:
+			color = sky_mid.lerp(sky_horizon, smoothstep(0.52, 1.0, ratio))
+		draw_rect(Rect2(0.0, float(band) * height / 112.0, width, height / 112.0 + 1.0), color, true)
+
+	# Soft atmospheric light, placed to frame Peter rather than form a halo behind his head.
+	var sun := Vector2(width * 0.585, height * 0.345)
+	for ring in range(15, 0, -1):
+		var radius := float(ring) * 18.0 * responsive_scale + 24.0 * responsive_scale
+		draw_circle(sun, radius, Color(1.0, 0.59, 0.39, 0.012))
+	draw_circle(sun, 66.0 * responsive_scale, Color(1.0, 0.74, 0.53, 0.16))
+	draw_circle(sun, 55.0 * responsive_scale, Color(1.0, 0.83, 0.64, 0.95))
+	draw_circle(sun, 48.0 * responsive_scale, Color(1.0, 0.88, 0.73, 0.96))
+	for ray in range(9):
+		var angle := -1.02 + float(ray) * 0.25
+		var start := sun + Vector2(cos(angle), sin(angle)) * 78.0 * responsive_scale
+		var finish := sun + Vector2(cos(angle), sin(angle)) * (155.0 + float(ray % 3) * 24.0) * responsive_scale
+		draw_line(start, finish, Color(1.0, 0.75, 0.57, 0.045), 2.0 * responsive_scale)
+
+	# Soft, layered cloud bands replace the old hard horizontal streaks.
+	for cloud in range(7):
+		var cloud_x := fposmod(float(cloud) * 295.0 + _clock * (5.0 + float(cloud % 3)), width + 520.0) - 260.0
+		var cloud_y := height * (0.18 + float((cloud * 13) % 31) / 100.0)
+		var cloud_width := (145.0 + float((cloud * 37) % 100)) * responsive_scale
+		var cloud_tint := Color(0.97, 0.76, 0.70, 0.038 if cloud % 2 == 0 else 0.026)
+		draw_line(Vector2(cloud_x, cloud_y), Vector2(cloud_x + cloud_width, cloud_y - 4.0 * responsive_scale), cloud_tint, 15.0 * responsive_scale)
+		draw_line(Vector2(cloud_x + 28.0 * responsive_scale, cloud_y + 7.0 * responsive_scale), Vector2(cloud_x + cloud_width * 0.78, cloud_y + 4.0 * responsive_scale), cloud_tint, 8.0 * responsive_scale)
+
+	# Every building shares one street datum. The skyline reads as a connected city, not floating strips.
+	var skyline_base := 0.885
+	_draw_city_layer(width, height, skyline_base, 0.10, 0.22, 0.14, 43, 0.12)
+	_draw_signature_new_york_tower(width, height, skyline_base, responsive_scale)
+	_draw_city_layer(width, height, skyline_base, 0.15, 0.34, 0.31, 31, 0.28)
+	_draw_city_layer(width, height, skyline_base, 0.20, 0.47, 0.48, 21, 0.47)
+
+	# Connect the bases into one continuous lower city mass before the rooftop foreground.
+	var skyline_y := height * skyline_base
+	draw_rect(Rect2(0.0, skyline_y, width, height * 0.035), Color(0.075, 0.064, 0.079), true)
+	draw_line(Vector2(0.0, skyline_y), Vector2(width, skyline_y), Color(0.48, 0.30, 0.25, 0.42), 2.0 * responsive_scale)
+	for haze in range(7):
+		var alpha := 0.026 * (1.0 - float(haze) / 7.0)
+		draw_rect(Rect2(0.0, skyline_y - float(haze) * 7.0 * responsive_scale, width, 8.0 * responsive_scale), Color(1.0, 0.58, 0.40, alpha), true)
+
+	# Rooftop deck establishes a clear physical ground plane underneath Peter's feet.
+	var roof_y := height * 0.91
+	draw_rect(Rect2(0.0, roof_y, width, height - roof_y), Color(0.018, 0.024, 0.039), true)
+	draw_rect(Rect2(0.0, roof_y, width, 7.0 * responsive_scale), Color(0.095, 0.12, 0.16), true)
+	draw_line(Vector2(0.0, roof_y), Vector2(width, roof_y), Color(0.36, 0.39, 0.43, 0.88), 2.0 * responsive_scale)
+	draw_rect(Rect2(0.0, roof_y + 17.0 * responsive_scale, width, 2.0 * responsive_scale), Color(0.07, 0.085, 0.11, 0.9), true)
+	var rail_y := roof_y - 22.0 * responsive_scale
+	draw_line(Vector2(0.0, rail_y), Vector2(width, rail_y), Color(0.045, 0.055, 0.073, 0.98), 5.0 * responsive_scale)
+	draw_line(Vector2(0.0, rail_y - 3.0 * responsive_scale), Vector2(width, rail_y - 3.0 * responsive_scale), Color(0.30, 0.32, 0.36, 0.55), 1.2 * responsive_scale)
+	var rail_step := maxi(1, int(310.0 * responsive_scale))
+	for x in range(0, int(width) + 1, rail_step):
+		draw_line(Vector2(float(x) + 78.0 * responsive_scale, rail_y), Vector2(float(x) + 78.0 * responsive_scale, roof_y + 2.0 * responsive_scale), Color(0.035, 0.045, 0.06, 0.98), 6.0 * responsive_scale)
+
+	# Distant web filaments add depth without crossing the logo or the hero.
+	for i in range(5):
+		var origin := Vector2(width * 0.91 + float(i) * 17.0 * responsive_scale, 0.0)
+		var end := Vector2(width * 0.90 + float(i) * 14.0 * responsive_scale, height * 0.19)
+		draw_line(origin, end, Color(0.94, 0.83, 0.77, 0.075), 1.0 * responsive_scale)
+
+	# A quiet vignette and slow dust motes keep the title readable.
+	for side in range(18):
+		var alpha := 0.018 * float(18 - side) / 18.0
+		draw_rect(Rect2(0.0, float(side) * 3.0 * responsive_scale, width, 2.0 * responsive_scale), Color(0.012, 0.022, 0.045, alpha), true)
+	for dust in range(18):
+		var dx := fposmod(float(dust * 137) + _clock * (4.0 + float(dust % 4)), width)
+		var dy := fposmod(float(dust * 71), height * 0.74)
+		draw_circle(Vector2(dx, dy), 1.0 * responsive_scale, Color(1.0, 0.79, 0.62, 0.13))
 
 
 func _draw_city_layer(width: float, height: float, baseline: float, min_height: float, max_height: float, color_mix: float, count: int, parallax: float) -> void:
 	var base_y := height * baseline
+	var segment := (width + 170.0) / float(maxi(1, count))
 	for i in range(count):
 		var seed := float(i)
-		var building_width := 42.0 + float((i * 19) % 37)
+		var building_width := segment * (0.53 + fposmod(float(i * 19 + 7), 37.0) / 100.0)
 		var raw_height := min_height + fposmod(float(i * 37 + 13), 97.0) / 97.0 * (max_height - min_height)
 		var building_height := height * raw_height
-		var offset := fposmod(seed * 89.0 + _clock * parallax * 2.5, width + 140.0) - 70.0
-		var x := offset + float(i) * (width + 140.0) / float(count)
-		var building_color := Color(0.10, 0.12, 0.18).lerp(Color(0.12, 0.075, 0.085), color_mix)
-		draw_rect(Rect2(x, base_y - building_height, building_width, building_height), building_color)
-		draw_rect(Rect2(x, base_y - building_height, building_width, 4.0), Color(0.24, 0.19, 0.20, 0.72))
-		if i % 4 == 0:
-			draw_rect(Rect2(x + building_width * 0.42, base_y - building_height - 18.0, 8.0, 18.0), building_color.darkened(0.15))
-		var rows := int(building_height / 21.0)
+		var offset := fposmod(seed * 89.0 + _clock * parallax * 2.2, segment * 0.42) - segment * 0.21
+		var x := seed * segment - 50.0 + offset
+		var building_color := Color(0.055, 0.075, 0.12).lerp(Color(0.17, 0.085, 0.075), color_mix)
+		var body := Rect2(x, base_y - building_height, building_width, building_height)
+		draw_rect(body, building_color, true)
+		draw_rect(Rect2(x + building_width * 0.76, body.position.y, building_width * 0.24, building_height), building_color.darkened(0.32), true)
+		draw_rect(Rect2(x, body.position.y, building_width, 3.0 * height / 720.0), Color(0.38, 0.26, 0.24, 0.46), true)
+		if i % 5 == 0:
+			draw_rect(Rect2(x + building_width * 0.36, body.position.y - 13.0 * height / 720.0, 5.0 * height / 720.0, 13.0 * height / 720.0), building_color.darkened(0.24), true)
+		if i % 7 == 2:
+			draw_rect(Rect2(x + building_width * 0.18, body.position.y - 7.0 * height / 720.0, building_width * 0.64, 7.0 * height / 720.0), building_color.lightened(0.10), true)
+		var rows := maxi(1, int(building_height / (21.0 * height / 720.0)))
+		var columns := maxi(1, int(building_width / (13.0 * height / 720.0)))
 		for row in range(rows):
-			for column in range(int(building_width / 13.0)):
-				var light_phase := sin(_clock * 1.1 + float(i * 11 + row * 5 + column * 3))
-				var lit := fposmod(float(i * 13 + row * 7 + column * 3), 5.0) < 2.6
+			for column in range(columns):
+				var light_phase := sin(_clock * 0.7 + float(i * 11 + row * 5 + column * 3))
+				var lit := fposmod(float(i * 13 + row * 7 + column * 3), 6.0) < (2.1 if color_mix < 0.25 else 2.8)
 				if lit:
-					var light_alpha := 0.32 + maxf(0.0, light_phase) * 0.14
-					draw_rect(Rect2(x + 7.0 + float(column) * 13.0, base_y - building_height + 12.0 + float(row) * 21.0, 4.0, 7.0), Color(1.0, 0.65, 0.36, light_alpha))
-	# Low haze softens the transition between skyline and rooftop.
-	draw_rect(Rect2(0.0, base_y - 24.0, width, 50.0), Color(0.98, 0.62, 0.43, 0.055), true)
+					var light_alpha := (0.19 if color_mix < 0.25 else 0.32) + maxf(0.0, light_phase) * 0.12
+					var window_scale := height / 720.0
+					var window_pos := Vector2(x + 7.0 * window_scale + float(column) * 13.0 * window_scale, base_y - building_height + 12.0 * window_scale + float(row) * 21.0 * window_scale)
+					draw_rect(Rect2(window_pos, Vector2(4.0,7.0) * window_scale), Color(1.0, 0.65, 0.39, light_alpha), true)
 
 
-func _draw_menu_spider(anchor: Vector2, scale: float) -> void:
-	draw_set_transform(anchor + Vector2(0.0, sin(_clock * 1.7) * 2.8), -0.12 + sin(_clock * 0.65) * 0.018, Vector2(scale, scale))
-	var ink := Color(0.016, 0.018, 0.035)
-	var red := Color(0.67, 0.075, 0.105)
-	var red_light := Color(0.92, 0.18, 0.16)
-	var blue := Color(0.045, 0.075, 0.16)
-	var blue_light := Color(0.13, 0.20, 0.33)
-	# Back arm: hand catches an off-screen web line.
-	_draw_hero_limb(Vector2(10.0, -99.0), Vector2(76.0, -127.0), blue, ink, 19.0)
-	_draw_hero_limb(Vector2(76.0, -127.0), Vector2(142.0, -171.0), red, ink, 15.0)
-	draw_line(Vector2(142.0, -171.0), Vector2(204.0, -212.0), Color(0.95, 0.89, 0.82, 0.55), 1.4)
-	# Torso angled towards the camera.
-	var torso := PackedVector2Array([
-		Vector2(-27.0,-116.0), Vector2(12.0,-130.0), Vector2(43.0,-100.0),
-		Vector2(33.0,-33.0), Vector2(9.0,15.0), Vector2(-32.0,-7.0),
-		Vector2(-52.0,-58.0)
-	])
-	draw_polygon(torso, PackedColorArray([red]))
-	draw_polygon(PackedVector2Array([
-		Vector2(9.0,-126.0), Vector2(37.0,-101.0), Vector2(33.0,-33.0),
-		Vector2(9.0,15.0), Vector2(-4.0,-5.0), Vector2(6.0,-49.0)
-	]), PackedColorArray([red_light.darkened(0.20)]))
-	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[6],torso[0]]), ink, 4.0)
-	# Chest spider emblem.
-	draw_line(Vector2(-4,-75), Vector2(0,-54), Color(0.88,0.85,0.78), 3.0)
-	draw_line(Vector2(0,-54), Vector2(-18,-45), Color(0.88,0.85,0.78), 2.0)
-	draw_line(Vector2(0,-54), Vector2(18,-45), Color(0.88,0.85,0.78), 2.0)
-	# One leg is tucked in, the other extends into the foreground.
-	_draw_hero_limb(Vector2(-27.0, -2.0), Vector2(-72.0, 38.0), blue, ink, 22.0)
-	_draw_hero_limb(Vector2(-72.0, 38.0), Vector2(-35.0, 86.0), blue_light, ink, 19.0)
-	_draw_hero_limb(Vector2(18.0, -3.0), Vector2(63.0, 23.0), blue, ink, 23.0)
-	_draw_hero_limb(Vector2(63.0, 23.0), Vector2(121.0, 82.0), red, ink, 20.0)
-	# Near arm hangs down from the shoulder to the web-shooter hand.
-	_draw_hero_limb(Vector2(-35.0, -98.0), Vector2(-70.0, -49.0), blue, ink, 18.0)
-	_draw_hero_limb(Vector2(-70.0, -49.0), Vector2(-57.0, 14.0), red, ink, 14.0)
-	# Mask with bold white lenses.
-	draw_circle(Vector2(-7.0, -156.0), 34.0, ink)
-	draw_circle(Vector2(-7.0, -156.0), 30.0, red)
-	draw_polygon(PackedVector2Array([
-		Vector2(-30.0,-159.0),Vector2(-19.0,-174.0),Vector2(-7.0,-169.0),
-		Vector2(-10.0,-150.0),Vector2(-23.0,-145.0)
-	]), PackedColorArray([Color(0.95,0.91,0.83)]))
-	draw_polygon(PackedVector2Array([
-		Vector2(0.0,-169.0),Vector2(18.0,-177.0),Vector2(31.0,-163.0),
-		Vector2(22.0,-146.0),Vector2(7.0,-147.0)
-	]), PackedColorArray([Color(0.95,0.91,0.83)]))
-	# Subtle web tracery over the mask and chest.
-	for i in range(5):
-		draw_line(Vector2(-29.0 + float(i) * 11.0, -181.0), Vector2(-24.0 + float(i) * 12.0, -132.0), Color(0.08,0.025,0.035,0.55), 1.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-func _draw_hero_limb(a: Vector2, b: Vector2, color: Color, outline: Color, width: float) -> void:
-	draw_line(a, b, outline, width + 6.0)
-	draw_line(a, b, color, width)
-	draw_line(a + Vector2(-1.5,-2.0), b + Vector2(-1.5,-2.0), color.lightened(0.18), maxf(1.2, width * 0.12))
+func _draw_signature_new_york_tower(width: float, height: float, baseline: float, responsive_scale: float) -> void:
+	# Stepped Art Deco silhouette gives the Manhattan skyline a recognizable landmark shape.
+	var base_y := height * baseline
+	var tower_x := width * 0.405
+	var tower_w := 58.0 * responsive_scale
+	var tower_h := height * 0.47
+	var dark := Color(0.075, 0.075, 0.105)
+	draw_rect(Rect2(tower_x, base_y - tower_h, tower_w, tower_h), dark, true)
+	draw_rect(Rect2(tower_x + tower_w * 0.72, base_y - tower_h, tower_w * 0.28, tower_h), dark.darkened(0.3), true)
+	draw_rect(Rect2(tower_x + 8.0 * responsive_scale, base_y - tower_h - 24.0 * responsive_scale, tower_w - 16.0 * responsive_scale, 24.0 * responsive_scale), dark, true)
+	draw_rect(Rect2(tower_x + 17.0 * responsive_scale, base_y - tower_h - 43.0 * responsive_scale, tower_w - 34.0 * responsive_scale, 19.0 * responsive_scale), dark, true)
+	draw_rect(Rect2(tower_x + tower_w * 0.47, base_y - tower_h - 82.0 * responsive_scale, 3.0 * responsive_scale, 39.0 * responsive_scale), dark, true)
+	for row in range(14):
+		for column in range(4):
+			var x := tower_x + 8.0 * responsive_scale + float(column) * 12.0 * responsive_scale
+			var y := base_y - tower_h + 17.0 * responsive_scale + float(row) * 22.0 * responsive_scale
+			draw_rect(Rect2(x, y, 4.0 * responsive_scale, 7.0 * responsive_scale), Color(1.0, 0.64, 0.37, 0.30), true)
 
 
 func _reveal_main_menu() -> void:
