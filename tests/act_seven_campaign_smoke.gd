@@ -207,6 +207,9 @@ func _run_test() -> void:
 	var boss_callback := Callable(recovery_main, "_on_act_seven_boss_requested")
 	if recovery_story.act_seven_boss_requested.is_connected(boss_callback):
 		recovery_story.act_seven_boss_requested.disconnect(boss_callback)
+	var visibility_callback := Callable(recovery_main, "_on_act_seven_boss_gate_visibility_changed")
+	if recovery_story.visibility_changed.is_connected(visibility_callback):
+		recovery_story.visibility_changed.disconnect(visibility_callback)
 	recovery_story._dialogue_index = recovery_story._dialogue_lines.size() - 1
 	recovery_story._advance_dialogue()
 	if recovery_story._stage != recovery_story.Stage.ACT_SEVEN_CARD:
