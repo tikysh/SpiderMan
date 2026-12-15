@@ -2396,13 +2396,13 @@ func _on_act_six_environment_changed(mode: String) -> void:
 	camera.zoom = Vector2.ONE
 	_act_six_environment.call("set_mode", mode)
 	_street_story.call("set_act_six_world_backdrop_enabled", true)
-	var stage_is_part_three_cinematic := _street_story._stage in [
+	var stage_is_part_three_cinematic: bool = _street_story._stage in [
 		_street_story.Stage.ACT_SIX_LIMITER,
 		_street_story.Stage.ACT_SIX_EDDIE_REVEAL,
 		_street_story.Stage.ACT_SIX_UNLOCK,
 		_street_story.Stage.ACT_SIX_IMPULSE
 	]
-	var use_live_world_actors := mode in ["chase", "arena", "nightmare", "aftermath"] and not stage_is_part_three_cinematic
+	var use_live_world_actors: bool = mode in ["chase", "arena", "nightmare", "aftermath"] and not stage_is_part_three_cinematic
 	_street_story.call("set_act_six_world_space_active", use_live_world_actors)
 	if mode == "arena" and _act_six_world_phase != "arena":
 		# A normal chase hands the same Venom actor into the arena. A direct F9
