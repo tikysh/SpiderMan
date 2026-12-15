@@ -54,6 +54,7 @@ var _mask_blink_cooldown: float = 2.1
 var _mask_expression_timer: float = 0.0
 var _mask_expression: String = "neutral"
 var _cinematic_injured := false
+var menu_showcase_mode: bool = false
 var _counter_buff: bool = false
 var _ult_timer: float = 0.0
 var _ult_web_targets: Array[Vector2] = []
@@ -115,7 +116,31 @@ func set_symbiote_mode(enabled: bool) -> void:
 	queue_redraw()
 
 
+func configure_menu_showcase() -> void:
+	menu_showcase_mode = true
+	symbiote_suit = false
+	is_dead = false
+	hp = max_hp
+	velocity = Vector2.ZERO
+	facing = 1
+	collision_layer = 0
+	collision_mask = 0
+	_cinematic_injured = false
+	_mask_expression = "neutral"
+	_mask_expression_timer = 0.0
+	_mask_blink_cooldown = 1.7
+	set_process_input(false)
+	set_physics_process(true)
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
+	if menu_showcase_mode:
+		_anim_time += delta
+		_update_mask_expression(delta)
+		velocity = Vector2.ZERO
+		queue_redraw()
+		return
 	if _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0:
 		modulate.a = 0.45
 	else:
@@ -192,7 +217,7 @@ func _physics_process(delta: float) -> void:
 			_zip_timer = 0.0
 			velocity *= 0.62
 		else:
-			velocity = zip_offset.normalized() * 1040.0
+			velocity = zip_offset.normalized() * (1220.0 if GameProgress.has_skill("acrobat_web_zip") else 1040.0)
 			move_and_slide()
 			if global_position.distance_to(_zip_anchor) <= 42.0:
 				_zip_timer = 0.0
@@ -203,7 +228,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 	else:
-		_jumps_left = 2
+		_jumps_left = 3 if GameProgress.has_skill("acrobat_flow") else 2
 
 	var dir := Input.get_axis("move_left", "move_right")
 	if _attack_timer <= 0.0:
@@ -312,7 +337,7 @@ func _perform_attack() -> void:
 
 	_attack_timer = 0.2
 	_attack_cooldown = 0.21
-	_combo_reset_timer = 0.78
+	_combo_reset_timer = 0.94 if in_air and GameProgress.has_skill("acrobat_air_combo") else 0.78
 	velocity.x = facing * (220.0 if _combo_step == 3 else 140.0)
 
 	var dmg := 16
@@ -343,6 +368,14 @@ func _perform_attack() -> void:
 		shake = 10.0
 		stop_dur = 0.065
 		is_heavy = true
+
+	if in_air and GameProgress.has_skill("acrobat_air_combo"):
+		dmg = int(round(float(dmg) * 1.30))
+	if GameProgress.has_skill("fighter_impact"):
+		dmg = int(round(float(dmg) * 1.15))
+	if not in_air and _combo_step == 3 and GameProgress.has_skill("fighter_finisher"):
+		dmg = int(round(float(dmg) * 1.30))
+		kb *= 1.16
 
 	if symbiote_suit:
 		dmg = int(round(float(dmg) * 1.24 * get_symbiote_attack_multiplier()))
@@ -590,7 +623,7 @@ func is_web_swinging() -> bool:
 
 
 func _perform_web_shot() -> void:
-	_web_cooldown = 0.38
+	_web_cooldown = 0.27 if GameProgress.has_skill("inventor_rapid_web") else 0.38
 	SoundFX.play_sfx("thwip")
 	var proj := WebProjectileScript.new()
 	var start := global_position + Vector2(facing * 28.0, -56.0)
@@ -600,7 +633,7 @@ func _perform_web_shot() -> void:
 
 
 func _perform_web_zip() -> void:
-	_zip_cooldown = 0.68
+	_zip_cooldown = 0.50 if GameProgress.has_skill("acrobat_web_zip") else 0.68
 	var anchor := Vector2.ZERO
 	if is_instance_valid(main_scene) and main_scene.has_method("get_web_zip_anchor"):
 		anchor = main_scene.get_web_zip_anchor(global_position, facing)
@@ -609,7 +642,7 @@ func _perform_web_zip() -> void:
 	_zip_anchor = anchor
 	_zip_timer = 0.42
 	var zip_direction := (_zip_anchor - (global_position + Vector2(float(facing) * 18.0, -58.0))).normalized()
-	velocity = zip_direction * 1040.0
+	velocity = zip_direction * (1220.0 if GameProgress.has_skill("acrobat_web_zip") else 1040.0)
 	_invuln_timer = 0.24
 	SoundFX.play_sfx("thwip")
 	if _sense_active:
@@ -634,7 +667,7 @@ func _perform_web_action() -> void:
 			best_prop = prop
 
 	if best_prop:
-		_pull_cooldown = 0.6
+		_pull_cooldown = 0.42 if GameProgress.has_skill("inventor_web_control") else 0.6
 		_pull_line_timer = 0.2
 		_pull_target_pos = best_prop.global_position + Vector2(0, -24)
 		SoundFX.play_sfx("thwip")
@@ -655,7 +688,7 @@ func _perform_web_action() -> void:
 				best_enemy = enemy
 
 	if best_enemy:
-		_pull_cooldown = 0.9
+		_pull_cooldown = 0.63 if GameProgress.has_skill("inventor_web_control") else 0.9
 		_pull_line_timer = 0.22
 		_pull_target_pos = best_enemy.global_position + Vector2(0, -44)
 		SoundFX.play_sfx("thwip")
@@ -687,11 +720,13 @@ func _perform_ultimate() -> void:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var ec: Vector2 = enemy.global_position + Vector2(0, -44)
-		if global_position.distance_to(ec) <= 390.0:
+		var ultimate_range := 455.0 if GameProgress.has_skill("inventor_storm") else 390.0
+		var ultimate_damage := 70 if GameProgress.has_skill("inventor_storm") else 58
+		if global_position.distance_to(ec) <= ultimate_range:
 			_ult_web_targets.append(ec)
 			var push_x := 1.0 if ec.x >= global_position.x else -1.0
 			enemy.apply_web(3.0)
-			enemy.take_hit(58, Vector2(push_x * 460.0, -380.0), true)
+			enemy.take_hit(ultimate_damage, Vector2(push_x * 460.0, -380.0), true)
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(0.4, 0.95, 1.0), 54.0)
 			get_parent().add_child(burst)
@@ -714,7 +749,8 @@ func _add_hype(amount: int) -> void:
 func _register_combo_hit(hype_gain: int) -> void:
 	_hit_combo_count += 1
 	_hit_combo_expire = 2.8
-	hype = mini(max_hype, hype + hype_gain)
+	var adjusted_hype_gain := int(round(float(hype_gain) * 1.25)) if GameProgress.has_skill("fighter_focus") else hype_gain
+	hype = mini(max_hype, hype + adjusted_hype_gain)
 	if symbiote_suit:
 		_add_symbiote_rage(11.0)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
@@ -867,7 +903,7 @@ func _draw() -> void:
 		draw_circle(hand, 4.0, web_edge)
 
 	var f := float(facing)
-	var airborne := not is_on_floor()
+	var airborne := true if menu_showcase_mode else not is_on_floor()
 	var running := absf(velocity.x) > 40.0 and not airborne
 	var phase := _anim_time * 15.0
 	var stride := sin(phase) if running else 0.0
@@ -902,6 +938,10 @@ func _draw() -> void:
 	if airborne:
 		b_knee = Vector2(-13.0 * f, -22.0)
 		b_foot = Vector2(-21.0 * f, -6.0)
+	if menu_showcase_mode:
+		var swing := sin(_anim_time * 2.0) * 2.2
+		b_knee = Vector2(-18.0 * f, -25.0 + swing)
+		b_foot = Vector2(-35.0 * f, -5.0 + swing)
 	_draw_segment(hip + Vector2(-4 * f, 0), b_knee, blue_dark, ink, 10.5)
 	_draw_segment(b_knee, b_foot, red_dark, ink, 8.5)
 	_draw_boot(b_foot, f, red_dark, ink)
@@ -959,6 +999,10 @@ func _draw() -> void:
 	if airborne:
 		f_knee = Vector2(16.0 * f, -34.0)
 		f_foot = Vector2(9.0 * f, -16.0)
+	if menu_showcase_mode:
+		var swing := sin(_anim_time * 2.0 + 1.2) * 2.0
+		f_knee = Vector2(18.0 * f, -37.0 + swing)
+		f_foot = Vector2(31.0 * f, -22.0 + swing)
 	_draw_segment(hip + Vector2(4 * f, 0), f_knee, blue, ink, 11.0)
 	_draw_segment(f_knee, f_foot, red, ink, 8.8)
 	_draw_boot(f_foot, f, red, ink)
@@ -1020,11 +1064,26 @@ func _draw() -> void:
 	elif airborne:
 		f_elbow = shoulder_f + Vector2(12.0 * f, -3.0)
 		f_hand = f_elbow + Vector2(16.0 * f, -8.0)
+	if menu_showcase_mode:
+		var reach := sin(_anim_time * 1.55) * 2.6
+		f_elbow = shoulder_f + Vector2(20.0 * f, -13.0 + reach)
+		f_hand = f_elbow + Vector2(27.0 * f, -30.0 + reach)
 
 	_draw_segment(shoulder_f, f_elbow, blue, ink, 8.0)
 	_draw_segment(f_elbow, f_hand, red, ink, 7.2)
 	draw_circle(f_hand, 5.2, ink)
 	draw_circle(f_hand, 3.8, red)
+	if menu_showcase_mode:
+		# The title-screen web line uses the exact same player sprite as gameplay.
+		var web_anchor := Vector2(86.0, -184.0)
+		var web_control := (f_hand + web_anchor) * 0.5 + Vector2(0.0, -24.0)
+		var menu_rope := PackedVector2Array()
+		for i in range(19):
+			var t := float(i) / 18.0
+			menu_rope.append(f_hand.lerp(web_control, t).lerp(web_control.lerp(web_anchor, t), t))
+		draw_polyline(menu_rope, ink, 2.8)
+		draw_polyline(menu_rope, Color(0.96, 0.96, 1.0, 0.92), 1.0)
+		draw_circle(web_anchor, 2.0, Color(0.98, 0.98, 1.0))
 
 	# The shield grows out of the forearm while the key is held.
 	_draw_symbiote_shield()
