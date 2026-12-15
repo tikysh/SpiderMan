@@ -3589,7 +3589,10 @@ func _draw() -> void:
 		if _fade_alpha > 0.001:
 			draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.0, 0.0, 0.015, _fade_alpha))
 		return
-	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.004, 0.010, 0.019))
+	# In Act VI Part Three the K-7 world remains live behind the close-ups.
+	# Do not paint an opaque full-screen fill over that world-space setpiece.
+	if not _act_six_world_backdrop_enabled:
+		draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.004, 0.010, 0.019))
 
 	match _stage:
 		Stage.PLAZA, Stage.SWING_AWAY:
