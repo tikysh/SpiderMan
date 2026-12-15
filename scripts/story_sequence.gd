@@ -1926,12 +1926,7 @@ func _process(delta: float) -> void:
 			Stage.ACT_SEVEN_CARD:
 				_update_title_typewriter(delta)
 				if _is_story_confirm_just_pressed() and not _act_seven_finished_emitted:
-					_act_seven_finished_emitted = true
-					_hide_finished_story()
-					if _act_seven_part == "boss_gate":
-						act_seven_boss_requested.emit()
-					else:
-						act_seven_story_finished.emit()
+					_complete_act_seven_card()
 	queue_redraw()
 
 
@@ -2022,6 +2017,19 @@ func _hide_finished_story() -> void:
 	_stealth_hint_label.visible = false
 	_prompt_label.visible = false
 	visible = false
+
+func _complete_act_seven_card() -> void:
+	# Keep the boss-gate handoff in one callable path shared by real input and
+	# campaign smoke tests, so the final card cannot silently fall through to
+	# the ordinary city-return route.
+	if _stage != Stage.ACT_SEVEN_CARD or _act_seven_finished_emitted:
+		return
+	_act_seven_finished_emitted = true
+	_hide_finished_story()
+	if _act_seven_part == "boss_gate":
+		act_seven_boss_requested.emit()
+	else:
+		act_seven_story_finished.emit()
 
 
 func _finish_venom_bugle_story() -> void:
