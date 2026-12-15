@@ -1,6 +1,8 @@
 extends Node
 
 const MainScene := preload("res://scenes/main.tscn")
+const ThugScene := preload("res://scenes/thug.tscn")
+const FiskProjectileScript := preload("res://scripts/fisk_security_projectile.gd")
 
 
 func _ready() -> void:
@@ -378,6 +380,21 @@ func _test_act_seven_boss_gate_preview() -> void:
 	# Reproduce the developer-picker route and deliberately drop its dedicated
 	# boss signal so Main's F10 watchdog must hand off into the real arena.
 	var main = await _open_world_main()
+	# F10 boss selection must clear a real street encounter, not just the
+	# already-empty test city returned by _open_world_main().
+	var seeded_thugs: Array[Node] = []
+	for thug_index in range(4):
+		var thug := ThugScene.instantiate() as CharacterBody2D
+		thug.target_player = main.player
+		thug.global_position = Vector2(360.0 + float(thug_index) * 92.0, 580.0)
+		main.add_child(thug)
+		seeded_thugs.append(thug)
+	var street_shot := FiskProjectileScript.new()
+	street_shot.setup(Vector2(520.0, 500.0), Vector2(720.0, 535.0), main.player)
+	main.add_child(street_shot)
+	await get_tree().process_frame
+	if not _require(get_tree().get_nodes_in_group("enemies").size() >= 4 and get_tree().get_nodes_in_group("enemy_projectiles").size() >= 1, "The F10 boss test must begin with four active city thugs and a hostile street projectile."):
+		return
 	main._act_six_campaign_complete = true
 	main._act_six_part_one_complete = true
 	main._act_six_part_two_complete = true
@@ -418,11 +435,22 @@ func _test_act_seven_boss_gate_preview() -> void:
 		return
 	if not _require(is_instance_valid(main._scorpion_arena_backdrop) and is_instance_valid(main._scorpion_boss_hud), "The F10 transition must build the real world-space arena and boss HUD."):
 		return
+	var arena_enemies := get_tree().get_nodes_in_group("enemies")
+	if not _require(arena_enemies.size() == 1 and arena_enemies[0] == main._scorpion_boss, "The Scorpion arena must contain only Scorpion; all four pre-existing thugs must be removed, not frozen."):
+		return
+	if not _require(get_tree().get_nodes_in_group("enemy_projectiles").is_empty(), "Hostile city projectiles must be cleared before the boss fight starts."):
+		return
+	for old_thug in seeded_thugs:
+		if not _require(not is_instance_valid(old_thug) or old_thug.get_parent() == null, "A street thug must not remain attached to Main during the final hunt."):
+			return
 	# Ensure the normal Act VII epilogue still follows the developer-jump boss.
 	main._scorpion_boss.take_hit(3000, Vector2.ZERO, true)
 	await get_tree().process_frame
 	if not _require(main._act_seven_story_active and is_instance_valid(main._street_story) and main._street_story._stage == main._street_story.Stage.ACT_SEVEN_EPILOGUE, "Defeating the F10-launched Scorpion must lead into the normal Act VII epilogue."):
 		return
+	for old_thug in seeded_thugs:
+		if not _require(not is_instance_valid(old_thug) or old_thug.get_parent() == null, "The old city thugs must not be restored after the boss encounter."):
+			return
 	await _free_main(main)
 
 
