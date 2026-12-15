@@ -75,7 +75,7 @@ func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.002)
 	draw_circle(root,39.0 + pulse * 3.0,Color(0.10,0.75,0.91,0.07))
 	draw_circle(root,26.0,Color(0.03,0.18,0.27,0.92))
-	draw_arc(Rect2(root.x-27.0,root.y-27.0,54.0,54.0),0.0,TAU,48,Color(0.24,0.91,1.0,0.92),2.0)
+	draw_arc(root,27.0,0.0,TAU,48,Color(0.24,0.91,1.0,0.92),2.0)
 	draw_string(ThemeDB.fallback_font,root+Vector2(-10.0,6.0),"✦",HORIZONTAL_ALIGNMENT_LEFT,28.0,20,Color(0.68,0.98,1.0))
 	# Branch footers and category brackets.
 	for branch in range(3):
