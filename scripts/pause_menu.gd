@@ -190,6 +190,7 @@ func _label(caption: String, pos: Vector2, dimensions: Vector2, font_size: int, 
 	label.text = caption
 	label.position = pos
 	label.size = dimensions
+	label.custom_minimum_size = dimensions
 	label.add_theme_font_size_override("font_size",font_size)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_color_override("font_outline_color",Color(0.002,0.01,0.02,0.84))
