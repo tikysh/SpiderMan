@@ -45,6 +45,13 @@ func _run_test() -> void:
 	if story.get("_act_six_world_space_active") != true:
 		_fail("StorySequence must stop drawing screen-space Peter and Venom when Main owns the real world actors.")
 		return
+	if bool(story.call("_should_draw_act_six_screen_simulation")):
+		_fail("A live world-space sequence must not draw the full-screen simulated corridor over the actual actors.")
+		return
+	var chapter_label := story.get("_chapter_label") as Label
+	if chapter_label == null or not chapter_label.text.begins_with("АКТ VI"):
+		_fail("Act VI chase must show the correct Act VI chapter heading, not a stale Act I title.")
+		return
 
 	var start_position := player.global_position
 	Input.action_press("move_right")
@@ -87,8 +94,14 @@ func _run_test() -> void:
 	story.call("_enter_stage", story.Stage.ACT_SIX_BOSS_FIGHT)
 	await get_tree().physics_frame
 	venom = main.get("_act_six_world_venom") as CharacterBody2D
-	if venom == null or venom.get("mode") != "boss" or not venom.is_physics_processing():
-		_fail("Venom must become an active world-space boss with its own movement and attacks.")
+	if venom == null or venom.get("mode") != "boss" or not venom.visible or not venom.is_physics_processing():
+		_fail("Venom must become a visible, active world-space boss with its own movement and attacks.")
+		return
+	if not player.visible or not player.is_physics_processing():
+		_fail("Peter must remain visible and physically active during the real Venom boss fight.")
+		return
+	if bool(story.call("_should_draw_act_six_screen_simulation")):
+		_fail("The boss-fight story overlay must leave the live arena and both world actors unobscured.")
 		return
 	if not is_instance_valid(main.get("_act_six_boss_hud")):
 		_fail("The real boss fight must have a separate health HUD.")

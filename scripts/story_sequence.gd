@@ -987,6 +987,11 @@ func set_act_six_world_space_active(enabled: bool) -> void:
 	_act_six_world_space_active = enabled
 	queue_redraw()
 
+# When Main owns Act VI gameplay, this Control must not paint a full-screen
+# simulation over the real CharacterBody2D actors and their 3D-feeling world.
+func _should_draw_act_six_screen_simulation() -> bool:
+	return not _act_six_world_space_active
+
 
 func complete_act_six_chase() -> void:
 	if _stage != Stage.ACT_SIX_CHASE or _dialogue_active:
@@ -3484,7 +3489,7 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ IV  •  ЭХО"
 		Stage.ACT_FIVE_PATROL, Stage.ACT_FIVE_RAIDS, Stage.ACT_FIVE_INVESTIGATION, Stage.ACT_FIVE_MEETING, Stage.ACT_FIVE_MISTAKE, Stage.ACT_FIVE_PREPARATION, Stage.ACT_FIVE_SHOCKER_GATE, Stage.ACT_FIVE_AFTER_BOSS, Stage.ACT_FIVE_EPILOGUE, Stage.ACT_FIVE_CARD:
 			_chapter_label.text = "АКТ V  •  ЦЕНА ГЕРОЙСТВА"
-		Stage.ACT_SIX_ROOFTOP, Stage.ACT_SIX_TRAVEL, Stage.ACT_SIX_ARCHIVE, Stage.ACT_SIX_NORMAN, Stage.ACT_SIX_ECHO, Stage.ACT_SIX_CALIBRATION_INTRO, Stage.ACT_SIX_CALIBRATION, Stage.ACT_SIX_READY:
+		Stage.ACT_SIX_ROOFTOP, Stage.ACT_SIX_TRAVEL, Stage.ACT_SIX_ARCHIVE, Stage.ACT_SIX_NORMAN, Stage.ACT_SIX_ECHO, Stage.ACT_SIX_CALIBRATION_INTRO, Stage.ACT_SIX_CALIBRATION, Stage.ACT_SIX_READY, Stage.ACT_SIX_RESPONSE, Stage.ACT_SIX_VENOM_ENTRY, Stage.ACT_SIX_CHASE, Stage.ACT_SIX_BOSS_INTRO, Stage.ACT_SIX_BOSS_FIGHT, Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_PART_TWO_CARD:
 			_chapter_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК"
 		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE, Stage.ACT_SIX_AFTER_SILENCE:
 			_chapter_label.text = "АКТ VI  •  ПОСЛЕДНИЙ ОТКЛИК / K-7"
@@ -3759,19 +3764,23 @@ func _draw() -> void:
 		Stage.ACT_SIX_VENOM_ENTRY:
 			_draw_act_six_venom_entry()
 		Stage.ACT_SIX_CHASE:
-			_draw_act_six_chase()
+			if _should_draw_act_six_screen_simulation():
+				_draw_act_six_chase()
 		Stage.ACT_SIX_BOSS_INTRO, Stage.ACT_SIX_BOSS_FIGHT:
-			_draw_act_six_boss_fight()
+			if _should_draw_act_six_screen_simulation():
+				_draw_act_six_boss_fight()
 		Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_PART_TWO_CARD:
-			_draw_act_six_nightmare()
+			if _should_draw_act_six_screen_simulation():
+				_draw_act_six_nightmare()
 		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_IMPULSE:
-			_draw_act_six_final_chamber()
+			if _should_draw_act_six_screen_simulation():
+				_draw_act_six_final_chamber()
 		Stage.ACT_SIX_UNLOCK:
-			_draw_act_six_limiter_closeup()
-		Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE:
-			_draw_act_six_final_chamber()
+			if _should_draw_act_six_screen_simulation():
+				_draw_act_six_limiter_closeup()
 		Stage.ACT_SIX_AFTER_SILENCE:
-			_draw_act_six_aftermath()
+			if _should_draw_act_six_screen_simulation():
+				_draw_act_six_aftermath()
 		Stage.ACT_SIX_RESPONDERS:
 			_draw_act_six_responders()
 		Stage.ACT_SIX_HOSPITAL:
