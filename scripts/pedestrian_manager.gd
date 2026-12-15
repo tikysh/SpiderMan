@@ -278,12 +278,15 @@ func _update_neighbourhood_reactions() -> void:
 		for enemy in nearby_enemies:
 			if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 				continue
-			if enemy.get("is_dead") != null and bool(enemy.get("is_dead")):
+			var enemy_node := enemy as Node2D
+			if not is_instance_valid(enemy_node):
 				continue
-			var distance := pedestrian.global_position.distance_to(enemy.global_position)
+			if enemy_node.get("is_dead") != null and bool(enemy_node.get("is_dead")):
+				continue
+			var distance: float = pedestrian.global_position.distance_to(enemy_node.global_position)
 			if distance < nearest_distance:
 				nearest_distance = distance
-				nearest_threat = enemy
+				nearest_threat = enemy_node
 		if is_instance_valid(nearest_threat):
 			pedestrian.react_to_danger(nearest_threat)
 		else:
