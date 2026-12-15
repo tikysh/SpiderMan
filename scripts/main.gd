@@ -3625,6 +3625,10 @@ func _start_act_seven_story(part: String) -> void:
 	_street_story.name = "ActSeven_%s" % part
 	_street_story.act_seven_story_finished.connect(_on_act_seven_story_finished)
 	_street_story.act_seven_boss_requested.connect(_on_act_seven_boss_requested)
+	if part == "boss_gate":
+		# Independent fallback: a completed final card hides its StorySequence
+		# before emitting the dedicated signal. This survives a lost connection.
+		_street_story.visibility_changed.connect(_on_act_seven_boss_gate_visibility_changed)
 	hud_layer.add_child(_street_story)
 	_street_story.start_act_seven_story(part)
 	SoundFX.set_music_theme("heroic_city")
@@ -3637,6 +3641,18 @@ func _restore_act_seven_story_enemies() -> void:
 			enemy.set_process(true)
 			enemy.set_physics_process(true)
 	_act_seven_story_frozen_enemies.clear()
+
+
+func _on_act_seven_boss_gate_visibility_changed() -> void:
+	if not _act_seven_final_boss_pending or _act_seven_final_boss_launched:
+		return
+	if not is_instance_valid(_street_story) or _street_story.visible:
+		return
+	# F10 may temporarily hide a live story; only a terminal card completion
+	# can consume the pending boss gate.
+	if not bool(_street_story.get("_act_seven_finished_emitted")):
+		return
+	_finish_act_seven_boss_gate_handoff("visibility_changed")
 
 
 func _on_act_seven_story_finished() -> void:
