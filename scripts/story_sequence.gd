@@ -7155,7 +7155,7 @@ func _draw_spider_mask(position: Vector2, scale: float) -> void:
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
-func _draw_boot(foot: Vector2, ink: Color, suit: Color, suit_light: Color, suit_shadow: Color) -> void:
+func _draw_boot(foot: Vector2, ink: Color, suit: Color = Color(0.055,0.075,0.105), suit_light: Color = Color(0.19,0.25,0.32), suit_shadow: Color = Color(0.014,0.024,0.043)) -> void:
 	var toe_direction := 1.0 if foot.x >= 0.0 else -1.0
 	var boot := _get_human_boot_outline(foot)
 	var shoe_color := suit_shadow.lerp(Color(0.025,0.035,0.055),0.58)
