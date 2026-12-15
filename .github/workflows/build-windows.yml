@@ -119,6 +119,12 @@ jobs:
       - name: Test Human Character Faces and Harry Tie Animation
         run: timeout 45s godot --headless --path . res://tests/human_character_motion_smoke.tscn
 
+      - name: Test Game Progression, Skills and Save Slots
+        run: timeout 45s godot --headless --path . res://tests/game_progress_smoke.tscn
+
+      - name: Test Cinematic Front End, Skill Tree and Pause Menu
+        run: timeout 45s godot --headless --path . res://tests/front_end_menu_smoke.tscn
+
       - name: Test Scorpion Three-Phase Boss
         run: timeout 45s godot --headless --path . res://tests/scorpion_boss_smoke.tscn
 
