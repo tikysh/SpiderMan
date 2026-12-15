@@ -562,7 +562,7 @@ func _draw_hair_front(head: Vector2) -> void:
 		return
 	var points := PackedVector2Array()
 	match hair_style:
-		"short", "buzz":
+		"short", "buzz", "crop":
 			points = PackedVector2Array([
 				head + Vector2(-12.0, -1.0), head + Vector2(-12.0, -11.0),
 				head + Vector2(-7.0, -17.0), head + Vector2(-1.0, -14.0),
