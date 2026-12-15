@@ -38,7 +38,7 @@ func setup_shockwave(start_pos: Vector2, direction: int, speed: float, player: C
 	main_scene = owner
 	damage = hit_damage
 	life_timer = 2.4
-	velocity = Vector2(float(signi(direction)) * speed, 0.0)
+	velocity = Vector2((1.0 if direction >= 0 else -1.0) * speed, 0.0)
 	_spin = float(signi(direction))
 
 
