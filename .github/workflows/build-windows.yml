@@ -2,7 +2,7 @@ name: Build Windows EXE
 
 on:
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action, feature/act-seven-scorpion-characters ]
   workflow_dispatch:
 
 jobs:
@@ -115,6 +115,9 @@ jobs:
 
       - name: Test F10 Overlay, Scorpion Arena Cleanup and Boss Action Kit
         run: timeout 60s godot --headless --path . res://tests/f10_campaign_overlay_smoke.tscn
+
+      - name: Test Human Character Faces and Harry Tie Animation
+        run: timeout 45s godot --headless --path . res://tests/human_character_motion_smoke.tscn
 
       - name: Test Scorpion Three-Phase Boss
         run: timeout 45s godot --headless --path . res://tests/scorpion_boss_smoke.tscn

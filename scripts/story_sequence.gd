@@ -6613,6 +6613,80 @@ func _draw_halftone(area: Rect2, dot_color: Color, spacing: float = 18.0, radius
 		x += spacing
 
 
+func _get_human_expression(kind: int, talking: bool) -> String:
+	if not _dialogue_active:
+		return "neutral"
+	var line_text := _dialogue_full_text.to_lower()
+	if line_text.contains("страш") or line_text.contains("опас") or line_text.contains("осторож") or line_text.contains("погиб") or line_text.contains("угрож") or line_text.contains("монстр") or line_text.contains("убей") or line_text.contains("нет-нет") or line_text.contains("не знаю"):
+		return "worried"
+	# Check anger before the broader "потер" sadness stem ("не потерплю").
+	if line_text.contains("достал") or line_text.contains("ненавиж") or line_text.contains("предал") or line_text.contains("заплат") or line_text.contains("не потерплю"):
+		return "angry"
+	if line_text.contains("винов") or line_text.contains("потер") or line_text.contains("сожале") or line_text.contains("прости") or line_text.contains("не должен был") or line_text.contains("не уверен") or line_text.contains("не верю"):
+		return "sad"
+	if line_text.contains("я знаю") or line_text.contains("разберусь") or line_text.contains("согласен") or line_text.contains("сделаем") or line_text.contains("готов") or line_text.contains("план"):
+		return "confident"
+	if talking:
+		return "engaged"
+	# Harry reacts to the family revelations even while Peter is speaking.
+	if kind == 1 and (line_text.contains("отца") or line_text.contains("норман") or line_text.contains("фиск")):
+		return "worried"
+	return "neutral"
+
+
+func _human_eye_pose(expression: String) -> Vector2:
+	# x = eye opening, y = upper-eyelid drop. Negative drop raises the lid.
+	match expression:
+		"worried":
+			return Vector2(1.18, -0.85)
+		"angry":
+			return Vector2(0.56, 1.05)
+		"sad":
+			return Vector2(0.70, 0.72)
+		"confident":
+			return Vector2(0.84, 0.18)
+		"engaged":
+			return Vector2(0.91, -0.12)
+		_:
+			return Vector2(0.96, 0.0)
+
+
+func _get_harry_tie_sway() -> float:
+	var sway := sin(_clock * 3.1 + 0.7) * 1.75 + sin(_clock * 6.7 + 0.2) * 0.68
+	if _is_speaking("ГАРРИ ОСБОРН"):
+		sway += sin(_clock * 8.6) * 1.15
+	return sway
+
+
+func _human_face_shadow_color(skin: Color, skin_shadow: Color) -> Color:
+	# Keep the cel-shaded face shadow distinct from the darker outline and eye ink.
+	return skin_shadow.lerp(skin, 0.68)
+
+
+func _peter_hair_shape() -> PackedVector2Array:
+	# Keep Peter's loose fringe, but lower the silhouette so it does not tower above his head.
+	return PackedVector2Array([
+		Vector2(-14,-2), Vector2(-15,-10), Vector2(-11,-17), Vector2(-7,-15),
+		Vector2(-3,-22), Vector2(1,-19), Vector2(5,-23), Vector2(9,-17),
+		Vector2(14,-15), Vector2(15,-7), Vector2(12,-2), Vector2(7,-7),
+		Vector2(1,-10), Vector2(-6,-7)
+	])
+
+
+func _get_human_boot_outline(foot: Vector2) -> PackedVector2Array:
+	# Mirrored shoe silhouette: tapered ankle, instep and a projecting rounded toe.
+	var toe_direction := 1.0 if foot.x >= 0.0 else -1.0
+	var local_points := PackedVector2Array([
+		Vector2(-8.0,-1.0), Vector2(-6.0,-5.0), Vector2(-1.0,-6.0),
+		Vector2(4.0,-5.0), Vector2(7.0,-2.0), Vector2(10.0,1.0),
+		Vector2(8.0,4.0), Vector2(-6.0,4.0), Vector2(-9.0,2.0)
+	])
+	var outline := PackedVector2Array()
+	for point in local_points:
+		outline.append(foot + Vector2(point.x * toe_direction, point.y))
+	return outline
+
+
 func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool = false, moving: bool = false, hair_style: int = -1) -> void:
 	var scene_scale := scale * 1.35
 	var speaker: String = ["НОРМАН ОСБОРН","ГАРРИ ОСБОРН","ПИТЕР ПАРКЕР","СЕКРЕТАРЬ OSCORP"][kind]
@@ -6631,21 +6705,22 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	var shirt := Color(0.84,0.88,0.91)
 	var tie := Color(0.02,0.08,0.045)
 	if kind == 1:
-		suit=Color(0.065,0.075,0.14)
-		suit_light=Color(0.17,0.18,0.29)
-		suit_shadow=Color(0.025,0.03,0.075)
-		shirt=Color(0.76,0.79,0.88)
-		tie=Color(0.48,0.34,0.67)
-		hair=Color(0.13,0.065,0.045)
+		suit=Color(0.045,0.055,0.105)
+		suit_light=Color(0.17,0.19,0.30)
+		suit_shadow=Color(0.014,0.020,0.048)
+		shirt=Color(0.78,0.81,0.90)
+		tie=Color(0.43,0.15,0.76)
+		hair=Color(0.15,0.072,0.047)
 		skin=Color(0.83,0.62,0.49)
 		skin_shadow=Color(0.57,0.36,0.28)
 	elif kind == 2:
-		suit=Color(0.12,0.17,0.23)
-		suit_light=Color(0.23,0.30,0.38)
-		suit_shadow=Color(0.045,0.075,0.12)
-		shirt=Color(0.58,0.64,0.68)
-		hair=Color(0.16,0.085,0.045)
-		skin=Color(0.85,0.64,0.51)
+		# Peter's everyday look: a dark open jacket over a cool grey T-shirt.
+		suit=Color(0.055,0.075,0.105)
+		suit_light=Color(0.19,0.25,0.32)
+		suit_shadow=Color(0.014,0.024,0.043)
+		shirt=Color(0.52,0.60,0.66)
+		hair=Color(0.18,0.085,0.044)
+		skin=Color(0.87,0.65,0.52)
 		skin_shadow=Color(0.59,0.38,0.29)
 	elif kind == 3:
 		suit=Color(0.11,0.19,0.23)
@@ -6668,8 +6743,8 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	_draw_limb(lk,lf,suit,ink,leg_lower_width)
 	_draw_limb(hip+Vector2(5.5,0),rk,suit,ink,leg_upper_width)
 	_draw_limb(rk,rf,suit_light,ink,leg_lower_width)
-	_draw_boot(lf,ink)
-	_draw_boot(rf,ink)
+	_draw_boot(lf,ink,suit,suit_light,suit_shadow)
+	_draw_boot(rf,ink,suit,suit_light,suit_shadow)
 
 	var sy := -88.0
 	var shoulder_half := 12.5 if peter else 16.0
@@ -6687,6 +6762,7 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	draw_polyline(PackedVector2Array([torso[0],torso[1],torso[2],torso[3],torso[4],torso[5],torso[6],torso[7],torso[0]]),ink,3.3)
 	draw_polygon(PackedVector2Array([Vector2(-7,-91),Vector2(7,-91),Vector2(9,-48),Vector2(-9,-48)]),PackedColorArray([shirt]))
 	if kind==2:
+		# Asymmetric jacket panels and the shaded fold beneath the open lapels.
 		draw_polygon(PackedVector2Array([
 			Vector2(-shoulder_half-1.0,-91),Vector2(-6.0,-88),Vector2(-3.0,-49),
 			Vector2(-waist_half-4.0,-44),Vector2(-side_half-1.0,-61)
@@ -6695,15 +6771,64 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 			Vector2(shoulder_half+1.0,-91),Vector2(6.0,-88),Vector2(3.0,-49),
 			Vector2(waist_half+4.0,-44),Vector2(side_half+1.0,-61)
 		]),PackedColorArray([suit_light]))
-		draw_line(Vector2(-6,-89),Vector2(0,-46),Color(0.48,0.56,0.63),1.6)
+		draw_polygon(PackedVector2Array([
+			Vector2(-11.0,-88.0),Vector2(-5.5,-83.0),Vector2(-2.2,-51.0),
+			Vector2(-8.0,-48.0),Vector2(-14.0,-68.0)
+		]),PackedColorArray([suit_shadow.lightened(0.10)]))
+		draw_polygon(PackedVector2Array([
+			Vector2(11.0,-88.0),Vector2(5.5,-83.0),Vector2(2.2,-51.0),
+			Vector2(8.0,-48.0),Vector2(14.0,-68.0)
+		]),PackedColorArray([suit_light.darkened(0.10)]))
+		draw_line(Vector2(-6,-89),Vector2(0,-46),Color(0.68,0.74,0.78),1.6)
+		draw_line(Vector2(-10,-84),Vector2(-8,-55),suit_light,1.4)
+		draw_line(Vector2(10,-84),Vector2(8,-55),suit_shadow.lightened(0.20),1.4)
 	else:
 		draw_polygon(PackedVector2Array([Vector2(-13,-92),Vector2(-5,-83),Vector2(0,-72),Vector2(-10,-78)]),PackedColorArray([suit_shadow]))
 		draw_polygon(PackedVector2Array([Vector2(13,-92),Vector2(5,-83),Vector2(0,-72),Vector2(10,-78)]),PackedColorArray([suit_light]))
 		draw_polygon(PackedVector2Array([Vector2(-8,-92),Vector2(-2,-86),Vector2(0,-78),Vector2(-12,-88)]),PackedColorArray([shirt]))
 		draw_polygon(PackedVector2Array([Vector2(8,-92),Vector2(2,-86),Vector2(0,-78),Vector2(12,-88)]),PackedColorArray([shirt]))
-		draw_polygon(PackedVector2Array([Vector2(-4,-87),Vector2(4,-87),Vector2(6,-48),Vector2(0,-43),Vector2(-6,-48)]),PackedColorArray([tie]))
+		if kind == 1:
+			var tie_sway := _get_harry_tie_sway()
+			var tie_mid_sway := tie_sway * 0.48
+			var tie_points := PackedVector2Array([
+				Vector2(-4.2,-87.0),Vector2(4.2,-87.0),Vector2(5.0,-79.0),
+				Vector2(5.2+tie_mid_sway,-57.0),Vector2(6.2+tie_sway,-47.0),
+				Vector2(tie_sway,-42.5),Vector2(-6.2+tie_sway,-47.0),
+				Vector2(-5.2+tie_mid_sway,-57.0),Vector2(-5.0,-79.0)
+			])
+			draw_polygon(tie_points,PackedColorArray([tie]))
+			draw_polygon(PackedVector2Array([
+				Vector2(-4.2,-87.0),Vector2(-1.1,-85.0),
+				Vector2(-1.0+tie_mid_sway*0.4,-56.0),Vector2(-4.0+tie_sway,-47.0),
+				Vector2(-6.2+tie_sway,-47.0),Vector2(-5.2+tie_mid_sway,-57.0)
+			]),PackedColorArray([tie.darkened(0.30)]))
+			draw_polygon(PackedVector2Array([
+				Vector2(1.1,-85.0),Vector2(4.2,-87.0),Vector2(5.0,-79.0),
+				Vector2(5.2+tie_mid_sway,-57.0),Vector2(2.2+tie_sway,-47.0)
+			]),PackedColorArray([tie.lightened(0.28)]))
+			draw_polyline(PackedVector2Array([tie_points[0],tie_points[1],tie_points[2],tie_points[3],tie_points[4],tie_points[5],tie_points[6],tie_points[7],tie_points[8],tie_points[0]]),Color(0.025,0.018,0.055),1.8)
+			draw_polygon(PackedVector2Array([
+				Vector2(-4.0,-89.0),Vector2(4.0,-89.0),Vector2(3.5,-82.0),
+				Vector2(0.0,-79.0),Vector2(-3.5,-82.0)
+			]),PackedColorArray([tie.lightened(0.12)]))
+			draw_polyline(PackedVector2Array([
+				Vector2(-4.0,-89.0),Vector2(4.0,-89.0),Vector2(3.5,-82.0),
+				Vector2(0.0,-79.0),Vector2(-3.5,-82.0),Vector2(-4.0,-89.0)
+			]),Color(0.025,0.018,0.055),1.5)
+			draw_circle(Vector2(tie_mid_sway,-59.0),1.8,Color(0.92,0.77,0.40))
+		else:
+			draw_polygon(PackedVector2Array([Vector2(-4,-87),Vector2(4,-87),Vector2(6,-48),Vector2(0,-43),Vector2(-6,-48)]),PackedColorArray([tie]))
 		for y in [-70.0,-57.0]: draw_circle(Vector2(0,y),1.4,Color(0.75,0.65,0.38))
 	if kind==1:
+		# Tailored suit facets: deep armpit shadows, lapel edges and cool highlights.
+		draw_polygon(PackedVector2Array([
+			Vector2(-16,-90),Vector2(-7,-88),Vector2(-11,-70),Vector2(-21,-63)
+		]),PackedColorArray([suit_shadow]))
+		draw_polygon(PackedVector2Array([
+			Vector2(16,-90),Vector2(7,-88),Vector2(11,-70),Vector2(21,-63)
+		]),PackedColorArray([suit_light.darkened(0.14)]))
+		draw_line(Vector2(-13,-90),Vector2(-4,-76),Color(0.42,0.44,0.58),1.4)
+		draw_line(Vector2(13,-90),Vector2(4,-76),Color(0.42,0.44,0.58),1.4)
 		for y in [-82.0,-71.0,-60.0]:
 			draw_line(Vector2(-18,y),Vector2(-10,y+1),Color(0.34,0.35,0.47),1.0)
 			draw_line(Vector2(10,y+1),Vector2(18,y),Color(0.34,0.35,0.47),1.0)
@@ -6726,6 +6851,12 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	_draw_limb(fe,fh,suit,ink,arm_lower_width)
 	draw_circle(bh,4.0,skin_shadow)
 	draw_circle(fh,4.3,skin)
+	if kind == 1:
+		draw_line(sl+Vector2(-3.0,7.0),be+Vector2(1.0,6.0),suit_shadow,2.0)
+		draw_line(sr+Vector2(3.0,7.0),fe+Vector2(-1.0,6.0),suit_light,1.8)
+	elif kind == 2:
+		draw_line(sl+Vector2(1.0,7.0),be+Vector2(-1.0,9.0),suit_light,1.5)
+		draw_line(sr+Vector2(-1.0,8.0),fe+Vector2(0.0,10.0),suit_shadow.lightened(0.2),1.5)
 	if kind==0:
 		draw_rect(Rect2(-18,-46,36,5),suit_shadow,true)
 		draw_rect(Rect2(-4,-47,8,7),Color(0.75,0.59,0.28),true)
@@ -6737,6 +6868,20 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	draw_rect(Rect2(-6,-101,12,14),skin,true)
 	draw_set_transform(_human_head_anchor(position, scale, bob),head_tilt,Vector2(scene_scale,scene_scale))
 	_draw_oval(Vector2.ZERO,12.0,14.5,skin,ink,2.3)
+	if peter or kind == 1:
+		# Clean, restrained planes at the temple and jaw; avoid a diagonal muddy cheek mark.
+		var face_shadow := _human_face_shadow_color(skin, skin_shadow)
+		draw_polygon(PackedVector2Array([
+			Vector2(-10.8,-4.5),Vector2(-9.0,-1.0),Vector2(-8.0,3.4),
+			Vector2(-5.6,7.8),Vector2(-7.8,7.0),Vector2(-10.0,3.0)
+		]),PackedColorArray([face_shadow]))
+		draw_polygon(PackedVector2Array([
+			Vector2(-4.3,11.0),Vector2(-1.0,12.7),Vector2(2.2,11.0),
+			Vector2(0.8,13.2),Vector2(-2.2,13.2)
+		]),PackedColorArray([face_shadow.lightened(0.04)]))
+		draw_polygon(PackedVector2Array([
+			Vector2(8.8,-3.0),Vector2(10.2,0.2),Vector2(8.4,4.8),Vector2(7.0,2.2)
+		]),PackedColorArray([skin.lightened(0.08)]))
 	var selected_hair_style := hair_style
 	if selected_hair_style < 0:
 		selected_hair_style = 0 if kind == 0 else (1 if kind == 1 else 2)
@@ -6756,11 +6901,7 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 				Vector2(0,-9), Vector2(-7,-6)
 			])
 		2:
-			hair_pts = PackedVector2Array([
-				Vector2(-13,-2), Vector2(-13,-13), Vector2(-7,-19), Vector2(-1,-16),
-				Vector2(3,-22), Vector2(7,-15), Vector2(13,-17), Vector2(14,-7),
-				Vector2(12,-2), Vector2(7,-7), Vector2(1,-10), Vector2(-6,-7)
-			])
+			hair_pts = _peter_hair_shape()
 		_:
 			hair_pts = PackedVector2Array([
 				Vector2(-13,-2), Vector2(-12,-12), Vector2(-8,-17), Vector2(-5,-14),
@@ -6770,6 +6911,24 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 			])
 	draw_polygon(hair_pts,PackedColorArray([hair]))
 	draw_polyline(hair_pts,ink,2.5)
+	if peter:
+		# Compact underside and strand highlights follow the lowered hair silhouette.
+		draw_polygon(PackedVector2Array([
+			Vector2(-13,-6),Vector2(-9,-13),Vector2(-3,-17),
+			Vector2(2,-16),Vector2(8,-12),Vector2(14,-10),
+			Vector2(13,-5),Vector2(6,-9),Vector2(-1,-10),Vector2(-7,-7)
+		]),PackedColorArray([hair.darkened(0.24)]))
+		draw_line(Vector2(-11,-12),Vector2(-5,-18),hair.lightened(0.25),1.7)
+		draw_line(Vector2(-3,-17),Vector2(1,-21),hair.lightened(0.30),1.5)
+		draw_line(Vector2(5,-20),Vector2(9,-16),hair.lightened(0.22),1.5)
+	elif kind == 1:
+		draw_polygon(PackedVector2Array([
+			Vector2(-10,-10),Vector2(-6,-18),Vector2(0,-20),
+			Vector2(8,-15),Vector2(12,-9),Vector2(8,-7),Vector2(0,-12)
+		]),PackedColorArray([hair.darkened(0.20)]))
+		draw_line(Vector2(-9,-14),Vector2(-4,-19),hair.lightened(0.28),1.7)
+		draw_line(Vector2(-1,-18),Vector2(4,-20),hair.lightened(0.24),1.6)
+		draw_line(Vector2(5,-16),Vector2(10,-13),hair.lightened(0.30),1.5)
 	match selected_hair_style:
 		0:
 			draw_line(Vector2(-9,-13),Vector2(-1,-17),hair.lightened(0.20),1.7)
@@ -6783,15 +6942,42 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 		_:
 			draw_line(Vector2(-8,-13),Vector2(-2,-16),hair.lightened(0.18),1.4)
 			draw_line(Vector2(3,-15),Vector2(9,-13),hair.lightened(0.16),1.3)
-	var blink := fposmod(_clock*0.46+float(kind)*0.7,4.8)<0.12
-	if blink:
-		draw_line(Vector2(-7,-2),Vector2(-2,-2),ink,1.7)
-		draw_line(Vector2(3,-2),Vector2(8,-2),ink,1.7)
+	var expression := _get_human_expression(kind,talking)
+	var eye_pose := _human_eye_pose(expression)
+	var blink_phase := fposmod(_clock*0.46+float(kind)*0.7,4.8)
+	var blink_amount := 0.0
+	if blink_phase < 0.12:
+		blink_amount = sin((blink_phase/0.12)*PI)
+	var eye_open := lerpf(eye_pose.x,0.08,blink_amount)
+	var lid_drop := lerpf(eye_pose.y,2.45,blink_amount)
+	if eye_open < 0.28:
+		draw_line(Vector2(-7.5,-1.2+lid_drop),Vector2(-2.0,-1.2+lid_drop),ink,2.0)
+		draw_line(Vector2(3.0,-1.2+lid_drop),Vector2(8.2,-1.2+lid_drop),ink,2.0)
 	else:
-		draw_line(Vector2(-7,-3),Vector2(-2,-4),ink,1.8)
-		draw_line(Vector2(3,-4),Vector2(8,-3),ink,1.8)
+		draw_line(Vector2(-7.5,-3.0),Vector2(-2.0,-3.8),ink,1.8)
+		draw_line(Vector2(3.0,-3.8),Vector2(8.2,-3.0),ink,1.8)
 		draw_circle(Vector2(-5,0),1.5,Color(0.045,0.055,0.07))
 		draw_circle(Vector2(6,0),1.5,Color(0.045,0.055,0.07))
+	if peter or kind == 1:
+		# The upper eyelid is a separate shaded contour; it rises with surprise,
+		# lowers into a focused squint and closes naturally during a blink.
+		var lid_shadow := skin_shadow.darkened(0.08)
+		draw_line(Vector2(-8.0,-2.7+lid_drop),Vector2(-5.0,-4.4+lid_drop),lid_shadow,3.0)
+		draw_line(Vector2(-5.0,-4.4+lid_drop),Vector2(-1.3,-3.7+lid_drop),ink,2.0)
+		draw_line(Vector2(2.3,-3.7+lid_drop),Vector2(5.4,-4.4+lid_drop),ink,2.0)
+		draw_line(Vector2(5.4,-4.4+lid_drop),Vector2(8.4,-2.7+lid_drop),lid_shadow,3.0)
+		var brow_inner := 0.0
+		match expression:
+			"worried":
+				brow_inner = -1.55
+			"angry":
+				brow_inner = 1.45
+			"sad":
+				brow_inner = 0.75
+			"confident":
+				brow_inner = -0.35
+		draw_line(Vector2(-8.0,-7.2),Vector2(-2.0,-6.5+brow_inner),hair.darkened(0.08),2.5)
+		draw_line(Vector2(3.0,-6.5+brow_inner),Vector2(9.0,-7.2),hair.darkened(0.08),2.5)
 	draw_line(Vector2(-1,0),Vector2(1,4),skin_shadow,1.3)
 	if talking and sin(_clock*15.0)>0.0:
 		_draw_oval(Vector2(1,7.5),2.7,2.2,Color(0.24,0.075,0.065),ink,0.9)
@@ -6969,9 +7155,23 @@ func _draw_spider_mask(position: Vector2, scale: float) -> void:
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 
-func _draw_boot(foot: Vector2, ink: Color) -> void:
-	draw_rect(Rect2(foot.x-8,-8,20,8),Color(0.025,0.035,0.05),true)
-	draw_rect(Rect2(foot.x-8,-8,20,8),ink,false,1.8)
+func _draw_boot(foot: Vector2, ink: Color, suit: Color = Color(0.055,0.075,0.105), suit_light: Color = Color(0.19,0.25,0.32), suit_shadow: Color = Color(0.014,0.024,0.043)) -> void:
+	var toe_direction := 1.0 if foot.x >= 0.0 else -1.0
+	var boot := _get_human_boot_outline(foot)
+	var shoe_color := suit_shadow.lerp(Color(0.025,0.035,0.055),0.58)
+	var shoe_panel := suit_light.lerp(Color(0.16,0.20,0.27),0.66)
+	var sole_color := Color(0.006,0.010,0.018)
+	draw_polygon(boot,PackedColorArray([shoe_color]))
+	draw_polyline(PackedVector2Array([boot[0],boot[1],boot[2],boot[3],boot[4],boot[5],boot[6],boot[7],boot[8],boot[0]]),ink,1.7)
+	# A separated sole and upper panel give each foot a planted, Spider-Man-like silhouette.
+	draw_line(foot+Vector2(-7.0*toe_direction,2.2),foot+Vector2(8.0*toe_direction,3.0),sole_color,2.0)
+	draw_polygon(PackedVector2Array([
+		foot+Vector2(-3.0*toe_direction,-4.2),foot+Vector2(-0.8*toe_direction,-5.1),
+		foot+Vector2(3.0*toe_direction,-4.0),foot+Vector2(6.0*toe_direction,-1.8),
+		foot+Vector2(2.0*toe_direction,-1.2),foot+Vector2(-2.0*toe_direction,-2.2)
+	]),PackedColorArray([shoe_panel]))
+	draw_line(foot+Vector2(-2.6*toe_direction,-3.9),foot+Vector2(4.2*toe_direction,-2.0),shoe_panel.lightened(0.22),1.0)
+	draw_line(foot+Vector2(-3.2,-7.0),foot+Vector2(3.2,-7.0),suit_shadow.lightened(0.18),1.5)
 
 
 func _draw_limb(a: Vector2, b: Vector2, color: Color, ink: Color, width: float) -> void:
