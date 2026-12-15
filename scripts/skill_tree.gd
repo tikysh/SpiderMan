@@ -59,7 +59,7 @@ func _draw() -> void:
 	# Wide, low-opacity energy rings keep the backdrop technical rather than flat.
 	for ring in range(6):
 		var radius := 120.0 + float(ring) * 58.0
-		draw_arc(Rect2(430.0-radius,360.0-radius,radius*2.0,radius*2.0),0.0,TAU,100,Color(0.08,0.55,0.72,0.04),1.0)
+		draw_arc(Vector2(430.0,360.0),radius,0.0,TAU,100,Color(0.08,0.55,0.72,0.04),1.0)
 	# Root node and branch rails.
 	var root := Vector2(430.0,150.0)
 	draw_line(root,Vector2(185.0,242.0),Color(0.13,0.72,0.84,0.45),3.0)
@@ -247,6 +247,7 @@ func _label(caption: String, pos: Vector2, dimensions: Vector2, font_size: int, 
 	label.text = caption
 	label.position = pos
 	label.size = dimensions
+	label.custom_minimum_size = dimensions
 	label.add_theme_font_size_override("font_size",font_size)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_color_override("font_outline_color",Color(0.005,0.02,0.035,0.85))
