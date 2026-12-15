@@ -43,8 +43,8 @@ func _run_test() -> void:
 		_fail("F10 must detect and pause the live Act VI campaign segment.")
 		return
 	var preview = main._street_story
-	if preview._debug_stage_picker.get_item_count() != 102:
-		_fail("F10 must list all 102 Act VI and earlier story checkpoints.")
+	if preview._debug_stage_picker.get_item_count() != 108:
+		_fail("F10 must list all 108 story checkpoints through Act VII.")
 		return
 	var limiter_index: int = preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SIX_LIMITER)
 	if limiter_index < 0:

@@ -24,6 +24,7 @@ func _setup_actions() -> void:
 	_bind_keys("select_1", [KEY_1])
 	_bind_keys("select_2", [KEY_2])
 	_bind_keys("confirm", [KEY_ENTER, KEY_KP_ENTER])
+	_bind_keys("investigate", [KEY_G])
 	_bind_keys("restart_game", [KEY_R])
 
 

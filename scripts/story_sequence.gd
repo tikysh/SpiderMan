@@ -21,6 +21,8 @@ signal act_six_final_finished
 signal act_six_environment_changed(mode: String)
 signal act_six_chase_started
 signal act_six_boss_started
+signal act_seven_story_finished
+signal act_seven_boss_requested
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -48,7 +50,9 @@ enum Stage {
 	ACT_SIX_RESPONSE, ACT_SIX_VENOM_ENTRY, ACT_SIX_CHASE, ACT_SIX_BOSS_INTRO,
 	ACT_SIX_BOSS_FIGHT, ACT_SIX_NIGHTMARE, ACT_SIX_TRAPPED, ACT_SIX_PART_TWO_CARD,
 	ACT_SIX_LIMITER, ACT_SIX_EDDIE_REVEAL, ACT_SIX_UNLOCK, ACT_SIX_IMPULSE,
-	ACT_SIX_AFTER_SILENCE, ACT_SIX_RESPONDERS, ACT_SIX_HOSPITAL, ACT_SIX_FINAL_CARD
+	ACT_SIX_AFTER_SILENCE, ACT_SIX_RESPONDERS, ACT_SIX_HOSPITAL, ACT_SIX_FINAL_CARD,
+	ACT_SEVEN_OPENING, ACT_SEVEN_INVESTIGATION, ACT_SEVEN_COUNTERMEASURE,
+	ACT_SEVEN_BOSS_GATE, ACT_SEVEN_EPILOGUE, ACT_SEVEN_CARD
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -159,7 +163,13 @@ const DEBUG_STAGE_LABELS := [
 	"99 · После тишины",
 	"100 · K-7 / полиция и медики",
 	"101 · Больница / разговор с Гарри",
-	"102 · Конец Акта VI"
+	"102 · Конец Акта VI",
+	"103 · Акт VII / Возвращение домой",
+	"104 · Акт VII / Город под контролем",
+	"105 · Акт VII / Жало и контрмеры",
+	"106 · Акт VII / Последняя охота",
+	"107 · Акт VII / Город помнит",
+	"108 · Акт VII / Финальная карточка"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -264,7 +274,52 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_SIX_AFTER_SILENCE,
 	Stage.ACT_SIX_RESPONDERS,
 	Stage.ACT_SIX_HOSPITAL,
-	Stage.ACT_SIX_FINAL_CARD
+	Stage.ACT_SIX_FINAL_CARD,
+	Stage.ACT_SEVEN_OPENING,
+	Stage.ACT_SEVEN_INVESTIGATION,
+	Stage.ACT_SEVEN_COUNTERMEASURE,
+	Stage.ACT_SEVEN_BOSS_GATE,
+	Stage.ACT_SEVEN_EPILOGUE,
+	Stage.ACT_SEVEN_CARD
+]
+
+const ACT_SEVEN_OPENING_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Несколько недель после K-7. Город чинит крыши, Oscorp чинит репутацию, а я пытаюсь снова привыкнуть к обычному патрулю."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Я рад, что ты вернулся. Но люди до сих пор спорят о том, что произошло в K-7. Не все уверены, что Человеку-пауку можно доверять."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Я не могу заставить их поверить мне. Могу только продолжать помогать, даже когда они отворачиваются."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Тогда посмотри на новые патрули в центре. Частная охрана появляется сразу в нескольких районах. Все контракты ведут к компаниям Уилсона Фиска."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Кингпин решил продавать городу безопасность?"},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Похоже, он сначала создаёт проблему, а потом предлагает за деньги её решить. Эдди всё ещё под стражей. С делом K-7 разбираются следователи. Сейчас главное — не дать Фиску превратить город в свою собственность."}
+]
+const ACT_SEVEN_INVESTIGATION_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Три банды, одинаковые бронежилеты и один логотип на ящиках. Это не независимые охранные фирмы."},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Я сопоставил накладные. Деньги идут через подставные компании, а конечный получатель — фонд реконструкции Фиска."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"И что находится на закрытом объекте?"},
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Склад и офис управления контрактами. Камеры подключены к общей системе. Если доберёшься до архива и заберёшь оригиналы, у нас появятся доказательства."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Без шума. Не хочу, чтобы охрана успела уничтожить документы."}
+]
+const ACT_SEVEN_COUNTERMEASURE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я расшифровал запись с объекта. Фиск нанял Макса Гаргана. Прозвище — Скорпион."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Этот хвост не просто для устрашения. Он пробивает бетон."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Внутри сегментов — сервоприводы и общий силовой шарнир. После тяжёлого удара привод на мгновение сбрасывает нагрузку. Паутина может заблокировать соединение."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Значит, мне нужно пережить его выпад, поймать хвост паутиной и атаковать, пока он не восстановился."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Не геройствуй без плана, Пит. На этот раз Фиск хочет не напугать тебя. Он хочет доставить тебя ему."}
+]
+const ACT_SEVEN_BOSS_GATE_LINES := [
+	{"speaker":"ГАРРИ ОСБОРН (ПО СВЯЗИ)","text":"Скорпион ждёт тебя на строительном объекте Фиска у старой грузовой эстакады. Там же хранятся оригиналы контрактов."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Он хочет, чтобы я пришёл. Хорошо. Но документы уйдут полиции, а не Фиску."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я уже передал копии следователю. Будь осторожен с хвостом — датчики показывают очень большую дальность удара."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Тогда не буду стоять на месте. Увидимся после."}
+]
+const ACT_SEVEN_EPILOGUE_LINES := [
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Гарган жив. Полиция забрала его и всё оборудование. Я передал следователям оригиналы контрактов и записи с камер."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Теперь они могут доказать, что охрана Фиска работала вместе с преступными группировками. Несколько компаний уже лишились лицензий."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Я поговорил с отцом. Он подписывал документы, которые помогли Фиску получить доступ к городским проектам. Норман утверждает, что не знал всей схемы. Я пока не уверен, что верю ему."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Фиск всё ещё на свободе."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Но его операция раскрыта, а его люди больше не могут действовать так открыто. Это не конец его влияния, но сегодня город стал безопаснее."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Когда я вернулся, некоторые смотрели на меня так, будто я был ещё одной угрозой. Сегодня прохожая сказала спасибо. Иногда этого достаточно, чтобы продолжать."},
+	{"speaker":"ГАРРИ ОСБОРН","text":"Береги себя, Пит."},
+	{"speaker":"ПИТЕР ПАРКЕР","text":"Всегда. Увидимся на следующем патруле."}
 ]
 
 const PLAZA_LINES := [
@@ -883,6 +938,8 @@ var _act_six_part_two_mode := false
 var _act_six_part_two_finished_emitted := false
 var _act_six_part_three_mode := false
 var _act_six_final_finished_emitted := false
+var _act_seven_part := "opening"
+var _act_seven_finished_emitted := false
 var _act_six_symbiote_destroyed := false
 var _act_six_impulse_timer := 0.0
 var _act_six_resonance_charge := 0.0
@@ -1088,6 +1145,26 @@ func start_act_four_story(part: String = "full") -> void:
 	else:
 		_act_four_part = "full"
 		_enter_stage(Stage.ACT_FOUR_BRIEFING)
+
+
+func start_act_seven_story(part: String = "opening") -> void:
+	visible = true
+	_prompt_label.visible = true
+	_act_seven_part = part
+	_act_seven_finished_emitted = false
+	var next_stage: Stage = Stage.ACT_SEVEN_OPENING
+	match part:
+		"investigation":
+			next_stage = Stage.ACT_SEVEN_INVESTIGATION
+		"countermeasure":
+			next_stage = Stage.ACT_SEVEN_COUNTERMEASURE
+		"boss_gate":
+			next_stage = Stage.ACT_SEVEN_BOSS_GATE
+		"epilogue":
+			next_stage = Stage.ACT_SEVEN_EPILOGUE
+		_:
+			_act_seven_part = "opening"
+	_enter_stage(next_stage)
 
 
 func start_act_six_story(choice: String = "chase", emitter_collected: bool = false) -> void:
@@ -1846,6 +1923,15 @@ func _process(delta: float) -> void:
 				if _is_story_confirm_just_pressed() and not _act_six_final_finished_emitted:
 					_act_six_final_finished_emitted = true
 					act_six_final_finished.emit()
+			Stage.ACT_SEVEN_CARD:
+				_update_title_typewriter(delta)
+				if _is_story_confirm_just_pressed() and not _act_seven_finished_emitted:
+					_act_seven_finished_emitted = true
+					_hide_finished_story()
+					if _act_seven_part == "boss_gate":
+						act_seven_boss_requested.emit()
+					else:
+						act_seven_story_finished.emit()
 	queue_redraw()
 
 
@@ -3413,6 +3499,53 @@ func _enter_stage(next_stage: Stage) -> void:
 			_prompt_label.text = "КОНЕЦ АКТА VI  •  ENTER — В НЬЮ-ЙОРК"
 			_mission_label.visible = false
 			_stealth_hint_label.visible = false
+		Stage.ACT_SEVEN_OPENING:
+			_act_seven_part = "opening"
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_SEVEN_OPENING, ACT_SEVEN_OPENING_LINES, Stage.ACT_SEVEN_CARD)
+		Stage.ACT_SEVEN_INVESTIGATION:
+			_act_seven_part = "investigation"
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_SEVEN_INVESTIGATION, ACT_SEVEN_INVESTIGATION_LINES, Stage.ACT_SEVEN_CARD)
+		Stage.ACT_SEVEN_COUNTERMEASURE:
+			_act_seven_part = "countermeasure"
+			_set_story_ambience("lab")
+			_begin_dialogue(Stage.ACT_SEVEN_COUNTERMEASURE, ACT_SEVEN_COUNTERMEASURE_LINES, Stage.ACT_SEVEN_CARD)
+		Stage.ACT_SEVEN_BOSS_GATE:
+			_act_seven_part = "boss_gate"
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_SEVEN_BOSS_GATE, ACT_SEVEN_BOSS_GATE_LINES, Stage.ACT_SEVEN_CARD)
+		Stage.ACT_SEVEN_EPILOGUE:
+			_act_seven_part = "epilogue"
+			_set_story_ambience("city")
+			_begin_dialogue(Stage.ACT_SEVEN_EPILOGUE, ACT_SEVEN_EPILOGUE_LINES, Stage.ACT_SEVEN_CARD)
+		Stage.ACT_SEVEN_CARD:
+			_set_story_ambience("none")
+			_dialogue_panel.visible = true
+			_speaker_label.text = "АКТ VII  •  ГОРОД ПОМНИТ"
+			match _act_seven_part:
+				"opening":
+					_dialogue_full_text = "Питер снова выходит на патруль. Нью-Йорк ещё помнит K-7, а Уилсон Фиск начинает покупать контроль над районами под видом защиты."
+				"investigation":
+					_dialogue_full_text = "Документы связывают охранные компании с фондом Фиска. Следующая цель — найти оригиналы контрактов на закрытом объекте."
+				"countermeasure":
+					_dialogue_full_text = "Мак Гарган, прозванный Скорпионом, оснащён механическим хвостом. Паутина способна заклинить его привод после тяжёлой атаки."
+				"boss_gate":
+					_dialogue_full_text = "ПОСЛЕДНЯЯ ОХОТА. Скорпион ждёт на объекте Фиска. Переживи атаки хвоста, обездвижь его паутиной и передай полиции доказательства."
+				"epilogue":
+					_dialogue_full_text = "Скорпион арестован. Сеть частной охраны Фиска раскрыта. Кингпин остаётся на свободе, но город больше не принимает его обещания на веру."
+				_:
+					_dialogue_full_text = "Нью-Йорк помнит, кто остался рядом, когда было страшно."
+			_dialogue_label.text = _dialogue_full_text
+			_dialogue_label.visible_characters = 0
+			_title_type_progress = 0.0
+			_typewriter_last_tick = 0
+			_prompt_label.text = "ENTER — ПРОДОЛЖИТЬ"
+			_prompt_label.position = Vector2(24.0, 124.0)
+			_prompt_label.size = Vector2(760.0, 22.0)
+			_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_mission_label.visible = false
+			_stealth_hint_label.visible = false
 		Stage.ACT_TWO_CARD:
 			_set_story_ambience("none")
 			_dialogue_panel.visible = true
@@ -3497,6 +3630,8 @@ func _set_chapter_title() -> void:
 			_chapter_label.text = "АКТ VI  •  ПОСЛЕДСТВИЯ / K-7"
 		Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD:
 			_chapter_label.text = "АКТ VI  •  ИСТОРИЯ ЗАКОНЧИЛАСЬ"
+		Stage.ACT_SEVEN_OPENING, Stage.ACT_SEVEN_INVESTIGATION, Stage.ACT_SEVEN_COUNTERMEASURE, Stage.ACT_SEVEN_BOSS_GATE, Stage.ACT_SEVEN_EPILOGUE, Stage.ACT_SEVEN_CARD:
+			_chapter_label.text = "АКТ VII  •  ГОРОД ПОМНИТ"
 
 
 func _process_stealth(delta: float) -> void:
@@ -3789,6 +3924,8 @@ func _draw() -> void:
 			_draw_act_six_hospital()
 		Stage.ACT_SIX_FINAL_CARD:
 			_draw_act_six_final_card()
+		Stage.ACT_SEVEN_OPENING, Stage.ACT_SEVEN_INVESTIGATION, Stage.ACT_SEVEN_COUNTERMEASURE, Stage.ACT_SEVEN_BOSS_GATE, Stage.ACT_SEVEN_EPILOGUE, Stage.ACT_SEVEN_CARD:
+			_draw_act_seven_scene()
 	if _fade_alpha > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.0, 0.0, 0.015, _fade_alpha))
 
@@ -7492,6 +7629,161 @@ func _draw_act_five_epilogue() -> void:
 		draw_line(Vector2(880.0, 352.0 + float(line) * 16.0), Vector2(1170.0 - float(line % 2) * 40.0, 352.0 + float(line) * 16.0), Color(0.22, 0.20, 0.18, 0.6), 3.0)
 	draw_string(ThemeDB.fallback_font, Vector2(96.0, 676.0), "«ПОЧТИ НЕ ЗАМЕТИЛИ» — ЭТО ТОЖЕ ПОБЕДА.", HORIZONTAL_ALIGNMENT_LEFT, 620.0, 19, Color(0.98, 0.92, 0.78))
 	_draw_act_five_frame("АКТ V  •  ЭПИЛОГ")
+
+
+
+func _draw_act_seven_scene() -> void:
+	var night_top := Color(0.018, 0.030, 0.070)
+	var night_bottom := Color(0.19, 0.105, 0.15)
+	_draw_city_backdrop(night_top, night_bottom)
+	# Deeper Manhattan layers with varied silhouettes and window light.
+	for layer in range(2):
+		for building in range(17):
+			var x := float(building) * 86.0 - 20.0 + float(layer) * 32.0
+			var height := 130.0 + float((building * 47 + layer * 29) % 210)
+			var top := 520.0 - height - float(layer) * 20.0
+			var width := 68.0 + float((building * 11) % 18)
+			var facade := Color(0.025, 0.045, 0.080) if layer == 0 else Color(0.045, 0.055, 0.085)
+			draw_rect(Rect2(x, top, width, height), facade)
+			draw_rect(Rect2(x, top, width, height), Color(0.012, 0.020, 0.038), false, 2.0)
+			for row in range(5):
+				for col in range(3):
+					var lit := (building * 5 + row * 3 + col * 7 + layer) % 7 < 3
+					var window_color := Color(1.0, 0.72, 0.38, 0.58) if lit else Color(0.10, 0.20, 0.34, 0.45)
+					draw_rect(Rect2(x + 9.0 + float(col) * 19.0, top + 18.0 + float(row) * 29.0, 8.0, 13.0), window_color)
+	# Distant construction cranes mark the K-7 rebuilding work.
+	for crane in range(3):
+		var cx := 175.0 + float(crane) * 460.0
+		draw_line(Vector2(cx, 205.0), Vector2(cx, 490.0), Color(0.12, 0.18, 0.23), 6.0)
+		draw_line(Vector2(cx - 112.0, 226.0), Vector2(cx + 170.0, 226.0), Color(0.16, 0.23, 0.29), 5.0)
+		draw_line(Vector2(cx + 145.0, 226.0), Vector2(cx + 145.0, 350.0), Color(0.20, 0.27, 0.30), 2.0)
+		draw_line(Vector2(cx - 112.0, 226.0), Vector2(cx - 44.0, 205.0), Color(0.20, 0.27, 0.30), 2.0)
+	# Foreground roof: wet tar, railings, ventilation ducts and warning lights.
+	draw_rect(Rect2(0.0, 526.0, 1280.0, 194.0), Color(0.025, 0.035, 0.050))
+	draw_line(Vector2(0.0, 528.0), Vector2(1280.0, 528.0), Color(0.32, 0.39, 0.44), 5.0)
+	draw_line(Vector2(0.0, 539.0), Vector2(1280.0, 539.0), Color(0.10, 0.15, 0.19), 3.0)
+	for seam in range(14):
+		var sx := float(seam) * 102.0 + 26.0
+		draw_line(Vector2(sx, 544.0), Vector2(sx - 36.0, 714.0), Color(0.09, 0.14, 0.18, 0.65), 2.0)
+	for puddle in range(15):
+		var px := float(puddle) * 91.0 + 18.0
+		var shimmer := 0.12 + 0.08 * sin(_clock * 2.2 + float(puddle))
+		draw_line(Vector2(px, 626.0 + float(puddle % 3) * 22.0), Vector2(px + 36.0, 626.0 + float(puddle % 3) * 22.0), Color(0.34, 0.68, 0.86, shimmer), 3.0)
+	for vent in range(5):
+		var vx := 74.0 + float(vent) * 270.0
+		draw_rect(Rect2(vx, 468.0, 94.0, 58.0), Color(0.09, 0.12, 0.15))
+		draw_rect(Rect2(vx, 468.0, 94.0, 58.0), Color(0.30, 0.38, 0.41), false, 3.0)
+		for fin in range(5):
+			draw_line(Vector2(vx + 11.0 + float(fin) * 17.0, 476.0), Vector2(vx + 11.0 + float(fin) * 17.0, 518.0), Color(0.20, 0.29, 0.33), 3.0)
+	# Fisk Security branding is integrated into the rebuilt skyline.
+	draw_rect(Rect2(874.0, 262.0, 318.0, 86.0), Color(0.018, 0.030, 0.040, 0.94))
+	draw_rect(Rect2(874.0, 262.0, 318.0, 86.0), Color(0.62, 0.50, 0.32, 0.84), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(892.0, 297.0), "FISK  /  CITY PROTECTION", HORIZONTAL_ALIGNMENT_LEFT, 282.0, 19, Color(0.92, 0.81, 0.61))
+	draw_string(ThemeDB.fallback_font, Vector2(892.0, 326.0), "SAFER STREETS. STRONGER TOMORROW.", HORIZONTAL_ALIGNMENT_LEFT, 282.0, 10, Color(0.64, 0.75, 0.76))
+	for lamp in range(7):
+		var lx := 54.0 + float(lamp) * 188.0
+		var pulse := 0.65 + 0.2 * sin(_clock * 3.0 + float(lamp))
+		draw_circle(Vector2(lx, 500.0), 8.0, Color(1.0, 0.70, 0.34, pulse))
+		draw_circle(Vector2(lx, 500.0), 20.0, Color(1.0, 0.52, 0.18, 0.12 * pulse))
+
+	match _stage:
+		Stage.ACT_SEVEN_OPENING:
+			_draw_spider_person(Vector2(390.0, 578.0), 1.0, false, false, true)
+			_draw_harry(Vector2(920.0, 578.0), 1.0)
+			draw_rect(Rect2(830.0, 128.0, 346.0, 92.0), Color(0.012, 0.024, 0.043, 0.86))
+			draw_string(ThemeDB.fallback_font, Vector2(852.0, 165.0), "K-7  /  RECONSTRUCTION", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 18, Color(0.82, 0.90, 0.91))
+			draw_string(ThemeDB.fallback_font, Vector2(852.0, 193.0), "WEEKS LATER  •  NEW YORK", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 14, Color(0.91, 0.72, 0.46))
+		Stage.ACT_SEVEN_INVESTIGATION:
+			_draw_spider_person(Vector2(390.0, 578.0), 1.0, false, true, true)
+			_draw_harry(Vector2(918.0, 578.0), 1.0)
+			# Surveillance monitors and a city-contract board.
+			draw_rect(Rect2(792.0, 128.0, 410.0, 280.0), Color(0.012, 0.020, 0.030))
+			draw_rect(Rect2(792.0, 128.0, 410.0, 280.0), Color(0.30, 0.40, 0.44), false, 4.0)
+			for screen in range(3):
+				var sx := 812.0 + float(screen) * 122.0
+				draw_rect(Rect2(sx, 150.0, 108.0, 76.0), Color(0.045, 0.11, 0.12))
+				draw_rect(Rect2(sx, 150.0, 108.0, 76.0), Color(0.33, 0.67, 0.59, 0.72), false, 2.0)
+				draw_line(Vector2(sx + 10.0, 206.0), Vector2(sx + 94.0, 168.0), Color(0.42, 0.78, 0.69, 0.5), 2.0)
+				draw_circle(Vector2(sx + 54.0, 186.0), 7.0, Color(0.88, 0.35, 0.20, 0.8))
+			draw_string(ThemeDB.fallback_font, Vector2(816.0, 270.0), "FISK CONTRACTS / SHELL COMPANIES", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 14, Color(0.91, 0.78, 0.54))
+			for row in range(3):
+				draw_line(Vector2(816.0, 292.0 + float(row) * 26.0), Vector2(1168.0 - float(row % 2) * 44.0, 292.0 + float(row) * 26.0), Color(0.46, 0.61, 0.61, 0.7), 3.0)
+		Stage.ACT_SEVEN_COUNTERMEASURE:
+			_draw_spider_person(Vector2(390.0, 578.0), 1.0, false, false, false)
+			_draw_harry(Vector2(920.0, 578.0), 1.0)
+			draw_rect(Rect2(804.0, 116.0, 376.0, 304.0), Color(0.012, 0.032, 0.048, 0.9))
+			draw_rect(Rect2(804.0, 116.0, 376.0, 304.0), Color(0.29, 0.68, 0.72, 0.5), false, 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(824.0, 151.0), "SCORPION / MECHANICAL TAIL", HORIZONTAL_ALIGNMENT_LEFT, 340.0, 17, Color(0.78, 0.94, 0.90))
+			var tail_points := PackedVector2Array()
+			for segment in range(10):
+				var t := float(segment) / 9.0
+				tail_points.append(Vector2(850.0 + t * 280.0, 270.0 - sin(t * PI) * (112.0 + 9.0 * sin(_clock * 2.2))))
+			draw_polyline(tail_points, Color(0.02, 0.04, 0.05), 23.0)
+			draw_polyline(tail_points, Color(0.17, 0.46, 0.37), 16.0)
+			for joint in range(1, 9):
+				draw_circle(tail_points[joint], 7.0, Color(0.58, 0.80, 0.65))
+				draw_circle(tail_points[joint], 3.0, Color(0.78, 1.0, 0.67))
+			draw_polygon(PackedVector2Array([tail_points[9] + Vector2(25.0, 0.0), tail_points[9] + Vector2(-4.0, 11.0), tail_points[9] + Vector2(-4.0, -11.0)]), PackedColorArray([Color(0.12, 0.18, 0.15)]))
+			draw_string(ThemeDB.fallback_font, Vector2(832.0, 360.0), "SERVO RESET  •  WEBBING WINDOW: 0.8s", HORIZONTAL_ALIGNMENT_LEFT, 330.0, 13, Color(0.65, 0.94, 0.86))
+		Stage.ACT_SEVEN_BOSS_GATE:
+			_draw_spider_person(Vector2(420.0, 578.0), 1.0, false, false, true)
+			for gantry in range(4):
+				var gx := 160.0 + float(gantry) * 300.0
+				draw_line(Vector2(gx, 160.0), Vector2(gx - 38.0, 528.0), Color(0.14, 0.20, 0.24), 6.0)
+				draw_line(Vector2(gx, 160.0), Vector2(gx + 38.0, 528.0), Color(0.14, 0.20, 0.24), 6.0)
+				draw_line(Vector2(gx - 38.0, 290.0), Vector2(gx + 38.0, 290.0), Color(0.26, 0.34, 0.36), 4.0)
+			draw_rect(Rect2(846.0, 176.0, 320.0, 120.0), Color(0.015, 0.026, 0.033, 0.88))
+			draw_rect(Rect2(846.0, 176.0, 320.0, 120.0), Color(0.72, 0.55, 0.31, 0.8), false, 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(870.0, 222.0), "FISK REDEVELOPMENT", HORIZONTAL_ALIGNMENT_LEFT, 280.0, 19, Color(0.92, 0.79, 0.58))
+			draw_string(ThemeDB.fallback_font, Vector2(870.0, 257.0), "AUTHORIZED PERSONNEL ONLY", HORIZONTAL_ALIGNMENT_LEFT, 280.0, 13, Color(0.78, 0.85, 0.82))
+		Stage.ACT_SEVEN_EPILOGUE, Stage.ACT_SEVEN_CARD:
+			_draw_spider_person(Vector2(392.0, 578.0), 1.0, false, false, true)
+			_draw_harry(Vector2(700.0, 578.0), 1.0)
+			_draw_fisk_person(Vector2(1050.0, 580.0), 0.85)
+			draw_rect(Rect2(850.0, 120.0, 350.0, 86.0), Color(0.88, 0.87, 0.78))
+			draw_rect(Rect2(850.0, 120.0, 350.0, 86.0), Color(0.10, 0.10, 0.11), false, 4.0)
+			draw_rect(Rect2(862.0, 132.0, 326.0, 28.0), Color(0.65, 0.12, 0.13))
+			draw_string(ThemeDB.fallback_font, Vector2(878.0, 153.0), "DAILY BUGLE  /  CITY WATCH", HORIZONTAL_ALIGNMENT_LEFT, 290.0, 17, Color(0.97, 0.94, 0.86))
+			draw_string(ThemeDB.fallback_font, Vector2(878.0, 187.0), "FISK SECURITY NETWORK EXPOSED", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 13, Color(0.12, 0.12, 0.12))
+	_draw_act_five_frame("АКТ VII  •  ГОРОД ПОМНИТ")
+
+
+func _draw_fisk_person(position: Vector2, scale: float) -> void:
+	var bob := sin(_clock * 1.8) * 1.0
+	var blink := fposmod(_clock + 1.2, 4.1) < 0.12
+	draw_set_transform(position + Vector2(0.0, bob), 0.0, Vector2(scale, scale))
+	var ink := Color(0.008, 0.012, 0.020)
+	var suit := Color(0.94, 0.92, 0.84)
+	var shadow := Color(0.62, 0.65, 0.64)
+	# Broad shoulders and barrel chest distinguish Fisk's silhouette.
+	var coat := PackedVector2Array([
+		Vector2(-66.0, -150.0), Vector2(-88.0, -133.0), Vector2(-104.0, -61.0),
+		Vector2(-78.0, -34.0), Vector2(78.0, -34.0), Vector2(104.0, -61.0),
+		Vector2(88.0, -133.0), Vector2(66.0, -150.0)
+	])
+	draw_polygon(coat, PackedColorArray([suit]))
+	draw_polyline(PackedVector2Array([coat[0], coat[1], coat[2], coat[3], coat[4], coat[5], coat[6], coat[7], coat[0]]), ink, 5.0)
+	draw_polygon(PackedVector2Array([Vector2(-24.0, -148.0), Vector2(24.0, -148.0), Vector2(12.0, -38.0), Vector2(-12.0, -38.0)]), PackedColorArray([Color(0.08, 0.12, 0.17)]))
+	draw_polygon(PackedVector2Array([Vector2(-12.0, -143.0), Vector2(12.0, -143.0), Vector2(8.0, -90.0), Vector2(0.0, -75.0), Vector2(-8.0, -90.0)]), PackedColorArray([Color(0.70, 0.10, 0.12)]))
+	draw_line(Vector2(-61.0, -126.0), Vector2(-88.0, -72.0), shadow, 8.0)
+	draw_line(Vector2(61.0, -126.0), Vector2(88.0, -72.0), Color(0.96, 0.94, 0.87), 8.0)
+	draw_circle(Vector2(-88.0, -70.0), 8.0, Color(0.80, 0.66, 0.55))
+	draw_circle(Vector2(88.0, -70.0), 8.0, Color(0.80, 0.66, 0.55))
+	draw_set_transform(position + Vector2(0.0, -176.0 + bob), 0.0, Vector2(scale, scale))
+	draw_circle(Vector2.ZERO, 34.0, Color(0.76, 0.62, 0.52))
+	draw_arc(Vector2(0.0, 0.0), 34.0, 0.0, TAU, 28, ink, 4.0)
+	draw_arc(Vector2(0.0, -5.0), 31.0, PI, TAU, 20, Color(0.89, 0.91, 0.92), 8.0)
+	draw_line(Vector2(-23.0, -8.0), Vector2(-8.0, -10.0), ink, 3.0)
+	draw_line(Vector2(8.0, -10.0), Vector2(23.0, -8.0), ink, 3.0)
+	if blink:
+		draw_line(Vector2(-18.0, -2.0), Vector2(-7.0, -2.0), ink, 3.0)
+		draw_line(Vector2(7.0, -2.0), Vector2(18.0, -2.0), ink, 3.0)
+	else:
+		draw_circle(Vector2(-13.0, -2.0), 3.0, ink)
+		draw_circle(Vector2(13.0, -2.0), 3.0, ink)
+	draw_line(Vector2(-10.0, 16.0), Vector2(10.0, 16.0), Color(0.28, 0.12, 0.10), 2.5)
+	draw_line(Vector2(-5.0, 10.0), Vector2(5.0, 10.0), Color(0.58, 0.37, 0.30), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_act_five_card() -> void:
