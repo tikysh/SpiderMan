@@ -423,6 +423,8 @@ func _draw_body(canvas: CanvasItem) -> void:
 	canvas.draw_polygon(eye_right, PackedColorArray([WEB_WHITE]))
 	canvas.draw_polyline(PackedVector2Array([eye_left[0], eye_left[1], eye_left[2]]), EDGE, 2.0)
 	canvas.draw_polyline(PackedVector2Array([eye_right[0], eye_right[1], eye_right[2]]), EDGE, 2.0)
+	canvas.draw_polyline(PackedVector2Array([eye_left[0], eye_left[1], eye_left[2], eye_left[3], eye_left[4], eye_left[0]]), INK, 2.2)
+	canvas.draw_polyline(PackedVector2Array([eye_right[0], eye_right[1], eye_right[2], eye_right[3], eye_right[4], eye_right[0]]), INK, 2.2)
 	if _mask_blink_timer > 0.0:
 		canvas.draw_line(Vector2(-28.0, -202.0), Vector2(-3.0, -202.0), INK, 4.0)
 		canvas.draw_line(Vector2(28.0, -202.0), Vector2(3.0, -202.0), INK, 4.0)

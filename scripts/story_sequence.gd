@@ -19,6 +19,8 @@ signal act_six_part_two_finished
 signal act_six_final_impulse
 signal act_six_final_finished
 signal act_six_environment_changed(mode: String)
+signal act_six_chase_started
+signal act_six_boss_started
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -886,6 +888,7 @@ var _act_six_impulse_timer := 0.0
 var _act_six_resonance_charge := 0.0
 var _act_six_chase_x := 170.0
 var _act_six_world_backdrop_enabled := false
+var _act_six_world_space_active := false
 var _act_six_chase_health := 100
 var _act_six_chase_jump_timer := 0.0
 var _act_six_chase_dash_timer := 0.0
@@ -980,8 +983,25 @@ var _alert_back: ColorRect
 var _alert_fill: ColorRect
 var _stealth_hint_label: Label
 
+func set_act_six_world_space_active(enabled: bool) -> void:
+	_act_six_world_space_active = enabled
+	queue_redraw()
 
-func set_act_six_world_backdrop_enabled(enabled: bool) -> void:
+
+func complete_act_six_chase() -> void:
+	if _stage != Stage.ACT_SIX_CHASE or _dialogue_active:
+		return
+	_mission_label.visible = false
+	_stealth_hint_label.visible = false
+	_begin_dialogue(Stage.ACT_SIX_CHASE, ACT_SIX_CHASE_RADIO_LINES, Stage.ACT_SIX_BOSS_INTRO)
+
+
+func complete_act_six_boss_fight() -> void:
+	if _stage != Stage.ACT_SIX_BOSS_FIGHT or _dialogue_active:
+		return
+	_enter_stage(Stage.ACT_SIX_TRAPPED)
+
+
 	_act_six_world_backdrop_enabled = enabled
 	queue_redraw()
 
@@ -1790,11 +1810,14 @@ func _process(delta: float) -> void:
 				if _is_story_confirm_just_pressed() and not _act_six_part_two_mode:
 					_begin_act_six_part_two()
 			Stage.ACT_SIX_CHASE:
-				_process_act_six_chase(delta)
+				if not _act_six_world_space_active:
+					_process_act_six_chase(delta)
 			Stage.ACT_SIX_BOSS_FIGHT:
-				_process_act_six_boss_fight(delta)
+				if not _act_six_world_space_active:
+					_process_act_six_boss_fight(delta)
 			Stage.ACT_SIX_NIGHTMARE:
-				_process_act_six_nightmare(delta)
+				if not _act_six_world_space_active:
+					_process_act_six_nightmare(delta)
 			Stage.ACT_SIX_PART_TWO_CARD:
 				_update_title_typewriter(delta)
 				if _is_story_confirm_just_pressed() and not _act_six_part_two_finished_emitted:
@@ -2697,12 +2720,22 @@ func _enter_stage(next_stage: Stage) -> void:
 	_set_chapter_title()
 	if next_stage == Stage.ACT_SIX_CHASE:
 		act_six_environment_changed.emit("chase")
+		_act_six_world_space_active = _hosted_by_main()
+		if _act_six_world_space_active:
+			act_six_chase_started.emit()
 	elif next_stage == Stage.ACT_SIX_BOSS_INTRO or next_stage == Stage.ACT_SIX_BOSS_FIGHT:
 		act_six_environment_changed.emit("arena")
+		if next_stage == Stage.ACT_SIX_BOSS_FIGHT and _act_six_world_space_active:
+			act_six_boss_started.emit()
 	elif next_stage in [Stage.ACT_SIX_NIGHTMARE, Stage.ACT_SIX_TRAPPED, Stage.ACT_SIX_LIMITER, Stage.ACT_SIX_EDDIE_REVEAL, Stage.ACT_SIX_UNLOCK, Stage.ACT_SIX_IMPULSE]:
 		act_six_environment_changed.emit("nightmare")
-	elif next_stage in [Stage.ACT_SIX_PART_TWO_CARD, Stage.ACT_SIX_AFTER_SILENCE, Stage.ACT_SIX_RESPONDERS, Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD]:
+	elif next_stage == Stage.ACT_SIX_PART_TWO_CARD:
+		act_six_environment_changed.emit("nightmare" if _act_six_world_space_active else "")
+	elif next_stage == Stage.ACT_SIX_AFTER_SILENCE:
+		act_six_environment_changed.emit("aftermath" if _act_six_world_space_active else "")
+	elif next_stage in [Stage.ACT_SIX_RESPONDERS, Stage.ACT_SIX_HOSPITAL, Stage.ACT_SIX_FINAL_CARD]:
 		act_six_environment_changed.emit("")
+		_act_six_world_space_active = false
 	match _stage:
 		Stage.PLAZA:
 			_set_story_ambience("city")
@@ -3256,14 +3289,17 @@ func _enter_stage(next_stage: Stage) -> void:
 			_act_six_chase_feedback_timer = 0.0
 			_mission_label.visible = true
 			_mission_label.text = "НИЖНИЙ УРОВЕНЬ  |  УВЕДИ ВЕНОМА ОТ АРХИВОВ"
-			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПРЫЖОК    L / SHIFT — РЫВОК    K — ЗАКРЫТЬ ПРОХОД ПАУТИНОЙ"
-			_stealth_hint_label.visible = true
+			_stealth_hint_label.text = "ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И КОРОТКО K/ПКМ — ЗАПЕЧАТАТЬ    УДЕРЖ. — КАЧАНИЕ"
+			_stealth_hint_label.visible = not _act_six_world_space_active
 		Stage.ACT_SIX_BOSS_INTRO:
 			_set_story_ambience("none")
 			_play_story_sfx("venom_roar", 0.035, -1.0)
 			_begin_dialogue(Stage.ACT_SIX_BOSS_INTRO, ACT_SIX_BOSS_INTRO_LINES, Stage.ACT_SIX_BOSS_FIGHT)
 		Stage.ACT_SIX_BOSS_FIGHT:
 			_set_story_ambience("lab")
+			_mission_label.visible = true
+			_mission_label.text = "РЕЗОНАНСНЫЙ ЗАЛ  |  ИЩИ ОКНО ПОСЛЕ АТАКИ ВЕНОМА"
+			_stealth_hint_label.visible = false
 			_act_six_boss_player_x = 245.0
 			_act_six_boss_player_y = 560.0
 			_act_six_boss_player_vx = 0.0
@@ -3287,7 +3323,7 @@ func _enter_stage(next_stage: Stage) -> void:
 			_final_venom_boss.connect("player_hit", Callable(self, "_on_final_venom_player_hit"))
 			_mission_label.visible = true
 			_mission_label.text = "ПОСЛЕДНИЙ БОЙ  |  ВЫБИРАЙ МОМЕНТ ДЛЯ КОНТРАТАКИ"
-			_stealth_hint_label.text = "A / D — ДВИЖЕНИЕ    SPACE — ПРЫЖОК    L / SHIFT — УКЛОНЕНИЕ    K — ПАУТИНА    J — УДАР"
+			_stealth_hint_label.text = "A / D — БЕГ    SPACE — ПРЫЖОК    ПКМ (УДЕРЖ.) — ПОЛЁТ    C — WEB ZIP    ЛКМ — УДАР    F — ПАУТИННЫЙ ШКВАЛ"
 			_stealth_hint_label.visible = true
 			_play_story_sfx("venom_roar", 0.035, -3.0)
 		Stage.ACT_SIX_NIGHTMARE:
@@ -3543,6 +3579,12 @@ func _set_story_ambience(ambience_name: String) -> void:
 
 
 func _draw() -> void:
+	if _act_six_world_space_active:
+		if _fade_alpha > 0.001:
+			draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.0, 0.0, 0.015, _fade_alpha))
+		return
+	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.004, 0.010, 0.019))
+
 	match _stage:
 		Stage.PLAZA, Stage.SWING_AWAY:
 			_draw_plaza()
@@ -6233,7 +6275,7 @@ func _draw_jameson(position: Vector2, scale: float = 1.0) -> void:
 	var talking := _is_speaking("ДЖЕЙ ДЖОНА ДЖЕЙМСОН")
 	var bob := sin(_clock*2.8)*1.4
 	var gesture := sin(_clock*7.0) if talking else 0.0
-	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
+	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scene_scale,scene_scale))
 	var ink := Color(0.008,0.012,0.022)
 	var shirt := Color(0.55,0.69,0.76)
 	var vest := Color(0.20,0.19,0.18)
@@ -6389,6 +6431,7 @@ func _draw_halftone(area: Rect2, dot_color: Color, spacing: float = 18.0, radius
 
 
 func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool = false, moving: bool = false) -> void:
+	var scene_scale := scale * 1.35
 	var speaker: String = ["НОРМАН ОСБОРН","ГАРРИ ОСБОРН","ПИТЕР ПАРКЕР","СЕКРЕТАРЬ OSCORP"][kind]
 	var talking := _is_speaking(speaker)
 	var phase := _clock*2.7+float(kind)*1.15
@@ -6510,7 +6553,7 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 	if talking: head_tilt += sin(_clock*6.0)*0.055
 	var head_center := Vector2(0,-108)
 	draw_rect(Rect2(-6,-101,12,14),skin,true)
-	draw_set_transform(position+Vector2(0,bob)+head_center*scale,head_tilt,Vector2(scale,scale))
+	draw_set_transform(position+Vector2(0,bob)+head_center*scene_scale,head_tilt,Vector2(scene_scale,scene_scale))
 	_draw_oval(Vector2.ZERO,12.0,14.5,skin,ink,2.3)
 	var hair_pts := PackedVector2Array()
 	if kind==0:
@@ -6545,7 +6588,7 @@ func _draw_human(position: Vector2, scale: float, kind: int, holding_mask: bool 
 		draw_line(Vector2(-8,-6),Vector2(-2,-5),skin_shadow,1.3)
 		draw_line(Vector2(3,-5),Vector2(9,-6),skin_shadow,1.3)
 	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
-	if holding_mask: _draw_spider_mask(position+Vector2(42.0*scale,-65.0*scale),scale)
+	if holding_mask: _draw_spider_mask(position+Vector2(42.0*scene_scale,-65.0*scene_scale),scene_scale)
 
 
 func _draw_norman(position: Vector2, scale: float = 1.0) -> void:
@@ -6565,11 +6608,12 @@ func _draw_human_reception(position: Vector2, scale: float = 1.0) -> void:
 
 
 func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool = false, crouched: bool = false, moving: bool = false, symbiote: bool = false, facing: int = 1, pose_angle: float = 0.0) -> void:
+	var scene_scale := scale * 1.35
 	var y_scale := 0.72 if crouched else 1.0
 	var stride := sin(_clock*12.0) if moving else sin(_clock*3.1)*0.06
 	var bob := -absf(stride)*2.2 if moving else sin(_clock*3.6)*0.9
-	var facing_scale := -scale if facing < 0 else scale
-	draw_set_transform(position+Vector2(0,bob),pose_angle+sin(_clock*2.4)*0.012,Vector2(facing_scale,scale*y_scale))
+	var facing_scale := -scene_scale if facing < 0 else scene_scale
+	draw_set_transform(position+Vector2(0,bob),pose_angle+sin(_clock*2.4)*0.012,Vector2(facing_scale,scene_scale*y_scale))
 	var ink := Color(0.012,0.016,0.028)
 	var red := Color(0.84,0.11,0.16)
 	var red_dark := Color(0.54,0.05,0.1)
@@ -6651,7 +6695,8 @@ func _draw_spider_person(position: Vector2, scale: float = 1.0, infected: bool =
 
 
 func _draw_spider_swing_pose(position: Vector2, angle: float, scale: float, progress: float) -> void:
-	draw_set_transform(position,angle,Vector2(scale,scale))
+	var scene_scale := scale * 1.35
+	draw_set_transform(position,angle,Vector2(scene_scale,scene_scale))
 	var ink := Color(0.012,0.016,0.028)
 	var red := Color(0.84,0.11,0.16)
 	var blue := Color(0.08,0.29,0.48)

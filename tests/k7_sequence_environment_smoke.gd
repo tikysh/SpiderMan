@@ -24,10 +24,29 @@ func _run_test() -> void:
 		if shape_node == null or not shape_node.shape is RectangleShape2D:
 			_fail("K-7 world boundary must use an actual rectangular collision shape: " + node_name)
 			return
-	if (environment.get_node("K7Floor/CollisionShape2D").shape as RectangleShape2D).size.x < 1200.0:
+	if (environment.get_node("K7Floor/CollisionShape2D").shape as RectangleShape2D).size.x < 6800.0:
 		_fail("The arena floor must span the full playable room.")
 		return
 
+	for door_index in range(3):
+		var door := environment.get_node_or_null("BlastDoor%d" % (door_index + 1)) as StaticBody2D
+		if door == null:
+			_fail("Every chase blast door needs a real StaticBody2D.")
+			return
+		var door_shape := door.get_node("CollisionShape2D") as CollisionShape2D
+		if door_shape == null or not door_shape.disabled:
+			_fail("Blast doors must begin open so Peter can pass through before webbing them shut.")
+			return
+	if not bool(environment.call("close_blast_door", 0)):
+		_fail("Peter must be able to web-lock a blast door behind him.")
+		return
+	await get_tree().physics_frame
+	if (environment.get_node("BlastDoor1/CollisionShape2D") as CollisionShape2D).disabled:
+		_fail("Webbing a blast door must enable its solid collision shape.")
+		return
+	if not bool((environment.get("doors_succeeded") as Array)[0]):
+		_fail("A door must remain recorded as secured even after Venom smashes back through it.")
+		return
 	environment.call("set_mode", "chase")
 	if environment.get("mode") != "chase":
 		_fail("The dedicated K-7 environment must expose a static corridor mode.")

@@ -12,8 +12,14 @@ const ARENA_START := 2250.0
 const WALL_X := 4250.0
 const COURTYARD_END := 6900.0
 
-var mode := "chase"
+var mode := "arena"
+var nightmare_focus := Vector2(3220.0, FLOOR_TOP)
+var trap_active := false
+var trap_center := Vector2.ZERO
+var _trap_bodies: Array[StaticBody2D] = []
 var doors_closed: Array[bool] = [false, false, false]
+var doors_succeeded: Array[bool] = [false, false, false]
+var _door_hold_timer: Array[float] = [0.0, 0.0, 0.0]
 var wall_breached := false
 var symbiote_destroyed := false
 var symbiote_remains_position := Vector2(3650.0, FLOOR_TOP)
@@ -29,7 +35,7 @@ func _ready() -> void:
 
 
 func set_mode(next_mode: String) -> void:
-	if next_mode not in ["chase", "arena", "nightmare", "courtyard", "aftermath"]:
+	if next_mode not in ["archive", "calibration", "chase", "arena", "nightmare", "courtyard", "aftermath"]:
 		next_mode = "arena"
 	mode = next_mode
 	queue_redraw()
@@ -40,7 +46,7 @@ func _build_world_collision() -> void:
 	_add_static_box("K7LeftBoundary", Vector2(0.0, 330.0), Vector2(30.0, 660.0), 1, 0)
 	_add_static_box("K7RightBoundary", Vector2(WORLD_WIDTH, 330.0), Vector2(30.0, 660.0), 1, 0)
 	for i in range(DOOR_POSITIONS.size()):
-		var door := _add_static_box("BlastDoor%d" % (i + 1), Vector2(DOOR_POSITIONS[i], 340.0), Vector2(64.0, 440.0), 8, 0)
+		var door := _add_static_box("BlastDoor%d" % (i + 1), Vector2(DOOR_POSITIONS[i], 340.0), Vector2(64.0, 440.0), 1, 0)
 		var shape := door.get_node("CollisionShape2D") as CollisionShape2D
 		shape.disabled = true
 		_door_bodies.append(door)
@@ -65,9 +71,11 @@ func _add_static_box(node_name: String, center: Vector2, dimensions: Vector2, la
 
 
 func close_blast_door(index: int) -> bool:
-	if index < 0 or index >= _door_bodies.size() or doors_closed[index]:
+	if index < 0 or index >= _door_bodies.size() or doors_succeeded[index]:
 		return false
+	doors_succeeded[index] = true
 	doors_closed[index] = true
+	_door_hold_timer[index] = 2.15
 	var shape := _door_bodies[index].get_node("CollisionShape2D") as CollisionShape2D
 	shape.set_deferred("disabled", false)
 	queue_redraw()
@@ -80,6 +88,26 @@ func breach_courtyard_wall() -> void:
 	wall_breached = true
 	if is_instance_valid(_wall_shape):
 		_wall_shape.set_deferred("disabled", true)
+	queue_redraw()
+
+
+func set_nightmare_focus(world_position: Vector2) -> void:
+	nightmare_focus = world_position
+	queue_redraw()
+
+
+func trap_player_with_tendrils(world_position: Vector2) -> void:
+	if trap_active:
+		return
+	trap_active = true
+	trap_center = world_position
+	for body in _trap_bodies:
+		if is_instance_valid(body):
+			body.queue_free()
+	_trap_bodies.clear()
+	_trap_bodies.append(_add_static_box("TendrilTrapLeft", world_position + Vector2(-88.0, -94.0), Vector2(24.0, 188.0), 1, 0))
+	_trap_bodies.append(_add_static_box("TendrilTrapRight", world_position + Vector2(88.0, -94.0), Vector2(24.0, 188.0), 1, 0))
+	_trap_bodies.append(_add_static_box("TendrilTrapRoof", world_position + Vector2(0.0, -194.0), Vector2(196.0, 22.0), 1, 0))
 	queue_redraw()
 
 
@@ -117,6 +145,14 @@ func get_web_zip_anchor(player_position: Vector2, facing: int) -> Vector2:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	for i in range(_door_hold_timer.size()):
+		if not doors_closed[i]:
+			continue
+		_door_hold_timer[i] = maxf(0.0, _door_hold_timer[i] - delta)
+		if _door_hold_timer[i] <= 0.0:
+			doors_closed[i] = false
+			var shape := _door_bodies[i].get_node("CollisionShape2D") as CollisionShape2D
+			shape.set_deferred("disabled", true)
 	queue_redraw()
 
 
@@ -132,6 +168,8 @@ func _draw() -> void:
 	_draw_courtyard_wall()
 	if mode == "nightmare":
 		_draw_symbiote_overgrowth()
+	if trap_active:
+		_draw_tendril_trap()
 	if symbiote_destroyed:
 		_draw_dead_symbiote()
 
@@ -191,7 +229,7 @@ func _draw_resonance_hall() -> void:
 	for ring in range(6):
 		var radius := 136.0 + float(ring) * 48.0
 		var alpha := 0.54 - float(ring) * 0.065
-		draw_arc(Vector2(3220.0, 286.0), radius, 0.10, PI - 0.10, 72, Color(CYAN.r, CYAN.g, CYAN.b, alpha), 7.0 - float(ring) * 0.75)
+		draw_arc(Vector2(nightmare_focus.x, nightmare_focus.y - 274.0), radius, 0.10, PI - 0.10, 72, Color(CYAN.r, CYAN.g, CYAN.b, alpha), 7.0 - float(ring) * 0.75)
 		draw_arc(Vector2(3220.0, 286.0), radius, PI + 0.10, TAU - 0.10, 72, Color(CYAN.r, CYAN.g, CYAN.b, alpha), 7.0 - float(ring) * 0.75)
 	draw_rect(Rect2(3206.0, 226.0, 28.0, 142.0), Color(0.10, 0.20, 0.26))
 	draw_line(Vector2(3220.0, 210.0), Vector2(3220.0, 384.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.72), 3.0)
@@ -278,10 +316,11 @@ func _draw_blast_doors() -> void:
 		var x: float = DOOR_POSITIONS[i]
 		var closed := doors_closed[i]
 		draw_rect(Rect2(x - 74.0, 156.0, 148.0, 404.0), Color(0.018, 0.032, 0.044))
-		draw_rect(Rect2(x - 63.0, 168.0, 126.0, 380.0), Color(0.065, 0.095, 0.112))
+		var panel_y := 168.0 if closed else -248.0
+		draw_rect(Rect2(x - 63.0, panel_y, 126.0, 380.0), Color(0.065, 0.095, 0.112))
 		for rib in range(9):
 			var rx := x - 55.0 + float(rib) * 13.5
-			draw_line(Vector2(rx, 178.0), Vector2(rx, 540.0), Color(0.20, 0.29, 0.34), 3.0)
+			draw_line(Vector2(rx, panel_y + 10.0), Vector2(rx, panel_y + 372.0), Color(0.20, 0.29, 0.34), 3.0)
 		var light := Color(0.24, 0.92, 0.78) if closed else Color(ALARM.r, ALARM.g, ALARM.b, 0.42 + 0.36 * sin(_clock * 6.0))
 		draw_rect(Rect2(x - 66.0, 148.0, 132.0, 8.0), light)
 		if closed:
@@ -303,7 +342,7 @@ func _draw_courtyard_wall() -> void:
 		for i in range(24):
 			var x := WALL_X + float((i * 43) % 181) - 90.0
 			var y := 180.0 + float((i * 67) % 391)
-			draw_line(Vector2(x, y), Vector2(x + randf_range(-30.0, 30.0), y + randf_range(-20.0, 20.0)), Color(0.35, 0.43, 0.46, 0.62), 3.0)
+			draw_line(Vector2(x, y), Vector2(x + float((i * 17) % 61) - 30.0, y + float((i * 23) % 41) - 20.0), Color(0.35, 0.43, 0.46, 0.62), 3.0)
 	else:
 		draw_rect(Rect2(WALL_X - 24.0, 0.0, 48.0, FLOOR_TOP), Color(0.020, 0.039, 0.057))
 		draw_rect(Rect2(WALL_X - 13.0, 0.0, 26.0, FLOOR_TOP), Color(0.060, 0.088, 0.105))
@@ -316,7 +355,7 @@ func _draw_symbiote_overgrowth() -> void:
 	var pulse := 0.5 + 0.5 * sin(_clock * 2.1)
 	for side in [-1.0, 1.0]:
 		for i in range(8):
-			var root := Vector2(3220.0 + side * (28.0 + float(i % 3) * 18.0), FLOOR_TOP - float(i % 4) * 38.0)
+			var root := Vector2(nightmare_focus.x + side * (28.0 + float(i % 3) * 18.0), FLOOR_TOP - float(i % 4) * 38.0)
 			var reach := 330.0 + float(i % 4) * 150.0
 			var height := 120.0 + float(i % 3) * 150.0
 			var wave := sin(_clock * (1.5 + float(i % 4) * 0.24) + float(i)) * 34.0
@@ -325,6 +364,33 @@ func _draw_symbiote_overgrowth() -> void:
 			draw_polyline(curve, INK, 34.0 + float(i % 3) * 8.0)
 			draw_polyline(curve, Color(0.05, 0.075, 0.10), 13.0 + float(i % 3) * 2.0)
 			draw_polyline(PackedVector2Array([curve[1], curve[2], curve[3]]), Color(0.17, 0.23, 0.29, 0.70 + pulse * 0.15), 2.5)
+
+
+func _draw_tendril_trap() -> void:
+	var p := trap_center
+	var pulse := 0.5 + 0.5 * sin(_clock * 2.8)
+	for side in [-1.0, 1.0]:
+		var root := p + Vector2(side * 230.0, 0.0)
+		var points := PackedVector2Array([
+			root,
+			p + Vector2(side * 135.0, -72.0),
+			p + Vector2(side * 92.0, -146.0),
+			p + Vector2(side * 88.0, -188.0)
+		])
+		draw_polyline(points, INK, 31.0)
+		draw_polyline(points, Color(0.035, 0.052, 0.071), 23.0)
+		draw_polyline(PackedVector2Array([points[1], points[2], points[3]]), Color(0.20, 0.28, 0.34, 0.72), 2.5)
+	var roof := PackedVector2Array([
+		p + Vector2(-88.0, -194.0),
+		p + Vector2(-56.0, -232.0 + pulse * 8.0),
+		p + Vector2(18.0, -244.0 - pulse * 6.0),
+		p + Vector2(88.0, -194.0)
+	])
+	draw_polyline(roof, INK, 30.0)
+	draw_polyline(roof, Color(0.045, 0.065, 0.085), 21.0)
+	for i in range(7):
+		var x := p.x - 70.0 + float(i) * 23.0
+		draw_line(Vector2(x, p.y - 205.0), Vector2(x + 18.0, p.y - 184.0), Color(0.25, 0.34, 0.40, 0.54), 2.0)
 
 
 func _draw_dead_symbiote() -> void:

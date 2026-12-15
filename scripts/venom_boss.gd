@@ -431,6 +431,8 @@ func _draw() -> void:
 	var eye_right := _shape_mask_eye(PackedVector2Array([Vector2(21.0, -151.0), Vector2(10.0, -162.0), Vector2(0.0, -157.0), Vector2(4.0, -145.0), Vector2(17.0, -141.0)]), Vector2(13.0, -151.0), eye_open)
 	draw_polygon(eye_left, PackedColorArray([WEB_WHITE]))
 	draw_polygon(eye_right, PackedColorArray([WEB_WHITE]))
+	draw_polyline(PackedVector2Array([eye_left[0], eye_left[1], eye_left[2], eye_left[3], eye_left[4], eye_left[0]]), INK, 2.0)
+	draw_polyline(PackedVector2Array([eye_right[0], eye_right[1], eye_right[2], eye_right[3], eye_right[4], eye_right[0]]), INK, 2.0)
 	if _mask_blink_timer > 0.0:
 		draw_line(Vector2(-22.0, -150.0), Vector2(-2.0, -150.0), INK, 3.4)
 		draw_line(Vector2(22.0, -150.0), Vector2(2.0, -150.0), INK, 3.4)

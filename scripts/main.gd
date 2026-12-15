@@ -18,6 +18,7 @@ const EchoChamberBackdropScene := preload("res://scenes/echo_chamber_backdrop.ts
 const ShockerBossScene := preload("res://scenes/shocker_boss.tscn")
 const EnergyPlantBackdropScene := preload("res://scenes/energy_plant_backdrop.tscn")
 const K7SequenceEnvironmentScene := preload("res://scenes/k7_sequence_environment.tscn")
+const ActSixVenomScene := preload("res://scenes/act_six_venom.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
@@ -56,6 +57,17 @@ var _act_six_saved_camera_position := Vector2.ZERO
 var _act_six_saved_camera_zoom := Vector2.ONE
 var _act_six_camera_state_saved := false
 var _act_six_environment_hidden_nodes: Array[CanvasItem] = []
+var _act_six_world_scene_active := false
+var _act_six_world_gameplay_active := false
+var _act_six_world_phase := ""
+var _act_six_world_venom: CharacterBody2D = null
+var _act_six_door_count := 0
+var _act_six_city_visibility: Dictionary = {}
+var _act_six_city_collision_states: Dictionary = {}
+var _act_six_saved_camera_limits := Vector4i.ZERO
+var _act_six_boss_hud: Control = null
+var _act_six_boss_fill: ColorRect = null
+var _act_six_boss_title: Label = null
 var _boss_hud: Control = null
 var _boss_bar_fill: ColorRect = null
 var _boss_title_label: Label = null
@@ -1354,6 +1366,8 @@ func _process(delta: float) -> void:
 			var queued_part := _pending_city_story_part
 			_pending_city_story_part = ""
 			_start_scheduled_city_story(queued_part)
+	if _act_six_world_scene_active:
+		_process_act_six_world_camera(delta)
 	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active:
 		return
 
@@ -1661,9 +1675,17 @@ func _on_story_act_one_started() -> void:
 
 
 func get_web_swing_anchors() -> Array[Vector2]:
+	if _act_six_world_scene_active and is_instance_valid(_act_six_environment) and _act_six_environment.has_method("get_web_swing_anchors"):
+		return _act_six_environment.get_web_swing_anchors()
 	if is_instance_valid(street_art) and street_art.has_method("get_web_swing_anchors"):
 		return street_art.get_web_swing_anchors()
 	return []
+
+
+func get_web_zip_anchor(player_position: Vector2, facing: int) -> Vector2:
+	if _act_six_world_scene_active and is_instance_valid(_act_six_environment) and _act_six_environment.has_method("get_web_zip_anchor"):
+		return _act_six_environment.get_web_zip_anchor(player_position, facing)
+	return Vector2.ZERO
 
 
 func _activate_open_world() -> void:
@@ -2272,6 +2294,9 @@ func _start_act_five_segment(part: String = "full") -> void:
 func _start_act_six_segment() -> void:
 	if _act_six_segment_active or _act_six_campaign_complete or not _act_five_campaign_complete or not is_instance_valid(player):
 		return
+	if current_hero_id != "spider_man":
+		var starting_ratio := float(player.hp) / float(maxi(1, player.max_hp))
+		_spawn_hero("spider_man", player.global_position, starting_ratio, int(player.hype))
 	var resume_part_three := _act_six_resume_part_three
 	var resume_part_two := _act_six_resume_part_two
 	_act_six_resume_part_three = false
@@ -2308,6 +2333,8 @@ func _start_act_six_segment() -> void:
 	_street_story.act_six_part_two_finished.connect(_on_act_six_part_two_finished)
 	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
 	_street_story.act_six_environment_changed.connect(_on_act_six_environment_changed)
+	_street_story.act_six_chase_started.connect(_on_act_six_chase_started)
+	_street_story.act_six_boss_started.connect(_on_act_six_boss_started)
 	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
 	hud_layer.add_child(_street_story)
 	if resume_part_three:
@@ -2325,30 +2352,301 @@ func _on_act_six_environment_changed(mode: String) -> void:
 	if mode.is_empty():
 		_clear_act_six_environment()
 		_street_story.call("set_act_six_world_backdrop_enabled", false)
+		_street_story.call("set_act_six_world_space_active", false)
 		return
-	if _act_six_environment_hidden_nodes.is_empty():
-		for world_enemy in get_tree().get_nodes_in_group("enemies"):
-			if world_enemy is CanvasItem:
-				_act_six_environment_hidden_nodes.append(world_enemy as CanvasItem)
-				(world_enemy as CanvasItem).visible = false
+	if not _act_six_world_scene_active:
+		_act_six_world_scene_active = true
+		_hide_city_for_act_six_world()
+		if _act_six_environment_hidden_nodes.is_empty():
+			for world_enemy in get_tree().get_nodes_in_group("enemies"):
+				if world_enemy is CanvasItem:
+					_act_six_environment_hidden_nodes.append(world_enemy as CanvasItem)
+					(world_enemy as CanvasItem).visible = false
 	if not is_instance_valid(_act_six_environment):
 		_act_six_saved_camera_position = camera.global_position
 		_act_six_saved_camera_zoom = camera.zoom
+		_act_six_saved_camera_limits = Vector4i(camera.limit_left, camera.limit_top, camera.limit_right, camera.limit_bottom)
 		_act_six_camera_state_saved = true
 		_act_six_environment = K7SequenceEnvironmentScene.instantiate() as Node2D
 		_act_six_environment.name = "K7SequenceEnvironment"
 		add_child(_act_six_environment)
 	camera.enabled = true
 	camera.make_current()
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = 7000
+	camera.limit_bottom = 720
 	camera.global_position = Vector2(640.0, 360.0)
 	camera.zoom = Vector2.ONE
 	_act_six_environment.call("set_mode", mode)
 	_street_story.call("set_act_six_world_backdrop_enabled", true)
+	_street_story.call("set_act_six_world_space_active", mode in ["chase", "arena", "nightmare", "aftermath"])
+	if mode == "arena" and _act_six_world_phase == "chase":
+		_setup_act_six_boss_arena()
+	elif mode == "aftermath":
+		_act_six_world_gameplay_active = false
+
+
+func _hide_city_for_act_six_world() -> void:
+	for node in [street_art, $PizzaSign, $TaxiPlatform, $DumpsterPlatform]:
+		if is_instance_valid(node):
+			_act_six_city_visibility[node] = node.visible
+			node.visible = false
+	for shape in [$FloorBody/FloorShape, $FloorBody/LeftWall, $FloorBody/RightWall, $TaxiPlatform/TaxiShape, $DumpsterPlatform/DumpsterShape]:
+		if is_instance_valid(shape):
+			_act_six_city_collision_states[shape] = shape.disabled
+			shape.set_deferred("disabled", true)
+	for prop in get_tree().get_nodes_in_group("props"):
+		if is_instance_valid(prop) and prop is CanvasItem:
+			_act_six_city_visibility[prop] = prop.visible
+			prop.visible = false
+			prop.set_process(false)
+			prop.set_physics_process(false)
+
+
+func _restore_act_six_city_world() -> void:
+	for node in _act_six_city_visibility.keys():
+		if is_instance_valid(node):
+			node.visible = bool(_act_six_city_visibility[node])
+			if node is Node:
+				(node as Node).set_process(true)
+				(node as Node).set_physics_process(true)
+	_act_six_city_visibility.clear()
+	for shape in _act_six_city_collision_states.keys():
+		if is_instance_valid(shape):
+			shape.set_deferred("disabled", bool(_act_six_city_collision_states[shape]))
+	_act_six_city_collision_states.clear()
+
+
+func _on_act_six_chase_started() -> void:
+	_act_six_world_phase = "chase"
+	_act_six_world_gameplay_active = true
+	_act_six_door_count = 0
+	if not is_instance_valid(_act_six_environment):
+		return
+	_act_six_environment.call("set_mode", "chase")
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		player.velocity = Vector2.ZERO
+		player.global_position = Vector2(170.0, 560.0)
+		player.facing = 1
+		player.set("symbiote_suit", false)
+		player.set("_symbiote_shield_extend", 0.0)
+		player.set("symbiote_rage", 0.0)
+		if player.has_method("set_mask_expression"):
+			player.set_mask_expression("squint", 1.1)
+	_act_six_world_venom = ActSixVenomScene.instantiate() as CharacterBody2D
+	_act_six_world_venom.name = "ActSixFinalVenom"
+	_act_six_world_venom.global_position = Vector2(40.0, 560.0)
+	add_child(_act_six_world_venom)
+	_act_six_world_venom.call("configure_chase", player, self)
+	_act_six_world_venom.connect("health_changed", Callable(self, "_on_act_six_boss_health_changed"))
+	_act_six_world_venom.connect("phase_changed", Callable(self, "_on_act_six_boss_phase_changed"))
+	_act_six_world_venom.connect("wall_breach_requested", Callable(self, "_on_act_six_venom_wall_breached"))
+	_act_six_world_venom.connect("phase_three_started", Callable(self, "_on_act_six_venom_phase_three_started"))
+	_act_six_world_venom.connect("cliffhanger_reached", Callable(self, "_on_act_six_world_cliffhanger_reached"))
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "K-7  •  НИЖНИЙ УРОВЕНЬ"
+	controls_hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  ПОСЛЕ ДВЕРИ: РАЗВЕРНИСЬ И КОРОТКО K/ПКМ — ЗАПЕЧАТАТЬ  |  УДЕРЖ. — КАЧАНИЕ  |  C — WEB ZIP  |  ЛКМ — УДАР"
+	camera.global_position = Vector2(640.0, 360.0)
+
+
+func _setup_act_six_boss_arena() -> void:
+	_act_six_world_phase = "arena"
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("set_mode", "arena")
+	if is_instance_valid(player):
+		player.velocity = Vector2.ZERO
+		player.global_position = Vector2(3660.0, 560.0)
+		player.facing = 1
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
+	if not is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom = ActSixVenomScene.instantiate() as CharacterBody2D
+		_act_six_world_venom.name = "ActSixFinalVenom"
+		add_child(_act_six_world_venom)
+		_act_six_world_venom.connect("health_changed", Callable(self, "_on_act_six_boss_health_changed"))
+		_act_six_world_venom.connect("phase_changed", Callable(self, "_on_act_six_boss_phase_changed"))
+		_act_six_world_venom.connect("wall_breach_requested", Callable(self, "_on_act_six_venom_wall_breached"))
+		_act_six_world_venom.connect("phase_three_started", Callable(self, "_on_act_six_venom_phase_three_started"))
+		_act_six_world_venom.connect("cliffhanger_reached", Callable(self, "_on_act_six_world_cliffhanger_reached"))
+	_act_six_world_venom.call("configure_boss", player, self, Vector2(4100.0, 560.0), 2380.0, 6650.0)
+	_act_six_world_venom.call("set_frozen", true)
+	_create_act_six_boss_hud()
+	_on_act_six_boss_health_changed(int(_act_six_world_venom.get("hp")), int(_act_six_world_venom.get("max_hp")))
+	camera.global_position = Vector2(3100.0, 360.0)
+
+
+func _on_act_six_boss_started() -> void:
+	_act_six_world_phase = "arena"
+	_act_six_world_gameplay_active = true
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+	if is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom.call("set_frozen", false)
+	$HUD/TopLeft.visible = true
+	$HUD/TopRight.visible = true
+	$HUD/TopCenter.visible = true
+	$HUD/ControlsHint.visible = true
+	wave_label.text = "ФИНАЛЬНЫЙ БОЙ  •  ВЕНОМ"
+	controls_hint.text = "A/D — ДВИЖЕНИЕ  |  SPACE — ПРЫЖОК  |  K/ПКМ — ПАУТИНА  |  УДЕРЖ. ПКМ — КАЧАНИЕ  |  C — WEB ZIP  |  J/ЛКМ — КОМБО"
+
+
+func try_act_six_web_interaction() -> bool:
+	if not _act_six_world_gameplay_active or _act_six_world_phase != "chase" or not is_instance_valid(player) or not is_instance_valid(_act_six_environment):
+		return false
+	var door_states: Array = _act_six_environment.get("doors_succeeded")
+	for i in range(door_states.size()):
+		if bool(door_states[i]):
+			continue
+		var positions: Array[float] = [560.0, 1160.0, 1760.0]
+		if player.facing < 0 and player.global_position.x >= positions[i] + 58.0 and player.global_position.x <= positions[i] + 158.0:
+			if bool(_act_six_environment.call("close_blast_door", i)):
+				_act_six_door_count += 1
+				SoundFX.play_sfx("thwip", 0.025)
+				SoundFX.play_sfx("metal_clang", 0.025)
+				wave_label.text = "K-7  •  БАРЬЕРЫ %d / 3" % _act_six_door_count
+				return true
+	return false
+
+
+func _process_act_six_world_camera(delta: float) -> void:
+	if not _act_six_world_scene_active or not is_instance_valid(player):
+		return
+	var center_x := player.global_position.x
+	if is_instance_valid(_act_six_world_venom):
+		center_x = (player.global_position.x + _act_six_world_venom.global_position.x) * 0.5
+	var target := Vector2(clampf(center_x, 640.0, 6360.0), 360.0)
+	camera.global_position = camera.global_position.lerp(target, clampf(7.5 * delta, 0.0, 1.0))
+	if not _act_six_world_gameplay_active or _act_six_world_phase != "chase":
+		return
+	if player.global_position.x >= 2180.0:
+		if _act_six_door_count >= 3:
+			_act_six_world_gameplay_active = false
+			player.velocity = Vector2.ZERO
+			player.set_process(false)
+			player.set_physics_process(false)
+			player.set_process_input(false)
+			if is_instance_valid(_act_six_world_venom):
+				_act_six_world_venom.call("set_frozen", true)
+			if is_instance_valid(_street_story):
+				_street_story.call("complete_act_six_chase")
+		else:
+			player.global_position.x = 2160.0
+			player.velocity.x = 0.0
+			wave_label.text = "ЗАКРОЙ ВСЕ ТРИ ВЗРЫВОЗАЩИТНЫЕ ДВЕРИ ПАУТИНОЙ"
+
+
+func _on_act_six_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
+	if not is_instance_valid(_act_six_boss_fill):
+		return
+	var ratio := clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	_act_six_boss_fill.size.x = 584.0 * ratio
+
+
+func _on_act_six_boss_phase_changed(next_phase: int) -> void:
+	if is_instance_valid(_act_six_boss_title):
+		_act_six_boss_title.text = "ВЕНОМ  •  ФАЗА %d" % next_phase
+
+
+func _create_act_six_boss_hud() -> void:
+	if is_instance_valid(_act_six_boss_hud):
+		_act_six_boss_hud.queue_free()
+	_act_six_boss_hud = Control.new()
+	_act_six_boss_hud.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_act_six_boss_hud.offset_left = -300.0
+	_act_six_boss_hud.offset_top = 82.0
+	_act_six_boss_hud.offset_right = 300.0
+	_act_six_boss_hud.offset_bottom = 134.0
+	_act_six_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_act_six_boss_hud)
+	_act_six_boss_title = Label.new()
+	_act_six_boss_title.position = Vector2.ZERO
+	_act_six_boss_title.size = Vector2(600.0, 24.0)
+	_act_six_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_act_six_boss_title.text = "ВЕНОМ  •  ФАЗА 1"
+	_act_six_boss_title.add_theme_font_size_override("font_size", 19)
+	_act_six_boss_title.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	_act_six_boss_title.add_theme_color_override("font_outline_color", Color.BLACK)
+	_act_six_boss_title.add_theme_constant_override("outline_size", 5)
+	_act_six_boss_hud.add_child(_act_six_boss_title)
+	var bar_back := ColorRect.new()
+	bar_back.position = Vector2(0.0, 29.0)
+	bar_back.size = Vector2(600.0, 19.0)
+	bar_back.color = Color(0.02, 0.025, 0.035, 0.94)
+	_act_six_boss_hud.add_child(bar_back)
+	_act_six_boss_fill = ColorRect.new()
+	_act_six_boss_fill.position = Vector2(4.0, 33.0)
+	_act_six_boss_fill.size = Vector2(584.0, 11.0)
+	_act_six_boss_fill.color = Color(0.55, 0.07, 0.10)
+	bar_back.add_child(_act_six_boss_fill)
+
+
+func _on_act_six_venom_wall_breached() -> void:
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("breach_courtyard_wall")
+		_act_six_environment.call("set_mode", "nightmare")
+	if is_instance_valid(_act_six_world_venom) and _act_six_world_venom.has_method("advance_into_courtyard"):
+		_act_six_world_venom.call("advance_into_courtyard")
+	if is_instance_valid(player) and player.has_method("set_mask_expression"):
+		player.set_mask_expression("fear", 3.6)
+	SoundFX.play_sfx("metal_crash", 0.035)
+	add_shake(18.0)
+
+
+func _on_act_six_venom_phase_three_started() -> void:
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("set_mode", "nightmare")
+		_act_six_environment.call("set_nightmare_focus", player.global_position if is_instance_valid(player) else Vector2(4100.0, 560.0))
+	if is_instance_valid(player) and player.has_method("set_mask_expression"):
+		player.set_mask_expression("fear", 5.0)
+	if is_instance_valid(_act_six_boss_title):
+		_act_six_boss_title.text = "ВЕНОМ  •  ФАЗА 3  •  СИМБИОТИЧЕСКАЯ МАССА"
+
+
+func _on_act_six_world_cliffhanger_reached() -> void:
+	if not _act_six_world_gameplay_active:
+		return
+	_act_six_world_gameplay_active = false
+	if is_instance_valid(_act_six_environment) and is_instance_valid(player):
+		_act_six_environment.call("trap_player_with_tendrils", player.global_position)
+	if is_instance_valid(player):
+		player.velocity = Vector2.ZERO
+		player.set_process(false)
+		player.set_physics_process(false)
+		player.set_process_input(false)
+	if is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom.call("set_frozen", true)
+	if is_instance_valid(_street_story):
+		_street_story.call("complete_act_six_boss_fight")
 
 
 func _clear_act_six_environment() -> void:
 	if is_instance_valid(_street_story) and _street_story.has_method("set_act_six_world_backdrop_enabled"):
 		_street_story.call("set_act_six_world_backdrop_enabled", false)
+	if is_instance_valid(_street_story) and _street_story.has_method("set_act_six_world_space_active"):
+		_street_story.call("set_act_six_world_space_active", false)
+	_act_six_world_scene_active = false
+	_act_six_world_gameplay_active = false
+	_act_six_world_phase = ""
+	if is_instance_valid(_act_six_world_venom):
+		_act_six_world_venom.queue_free()
+	_act_six_world_venom = null
+	if is_instance_valid(_act_six_boss_hud):
+		_act_six_boss_hud.queue_free()
+	_act_six_boss_hud = null
+	_act_six_boss_fill = null
+	_act_six_boss_title = null
 	for hidden_node in _act_six_environment_hidden_nodes:
 		if is_instance_valid(hidden_node):
 			hidden_node.visible = true
@@ -2360,9 +2658,14 @@ func _clear_act_six_environment() -> void:
 			environment_parent.remove_child(_act_six_environment)
 		_act_six_environment.queue_free()
 	_act_six_environment = null
+	_restore_act_six_city_world()
 	if _act_six_camera_state_saved and is_instance_valid(camera):
 		camera.global_position = _act_six_saved_camera_position
 		camera.zoom = _act_six_saved_camera_zoom
+		camera.limit_left = _act_six_saved_camera_limits.x
+		camera.limit_top = _act_six_saved_camera_limits.y
+		camera.limit_right = _act_six_saved_camera_limits.z
+		camera.limit_bottom = _act_six_saved_camera_limits.w
 		camera.offset = Vector2.ZERO
 		camera.reset_smoothing()
 	_act_six_camera_state_saved = false
@@ -2389,12 +2692,30 @@ func _on_act_six_part_two_finished() -> void:
 
 
 func _on_act_six_final_impulse() -> void:
-	# The unshielded resonator leaves Peter barely alive, but does not trigger
-	# the ordinary death/game-over path. Preserve the 1 HP state immediately.
 	if not is_instance_valid(player):
 		return
+	_act_six_world_gameplay_active = false
+	var remains_position := Vector2(player.global_position.x + 140.0, player.global_position.y)
+	if is_instance_valid(_act_six_world_venom):
+		remains_position = _act_six_world_venom.global_position
+		_act_six_world_venom.call("destroy_by_resonance")
+		_act_six_world_venom = null
+	if is_instance_valid(_act_six_environment):
+		_act_six_environment.call("mark_symbiote_destroyed", remains_position)
+		_act_six_environment.call("set_mode", "aftermath")
+	player.global_position = Vector2(remains_position.x - 260.0, 560.0)
+	player.velocity = Vector2.ZERO
 	player.hp = 1
 	player.emit_signal("stats_changed", 1, int(player.get("max_hp")), 0, int(player.get("hype")), int(player.get("max_hype")))
+	if player.has_method("set_mask_expression"):
+		player.set_mask_expression("fear", 2.8)
+	if player.has_method("set_cinematic_injured"):
+		player.set_cinematic_injured(true)
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(false)
+	if is_instance_valid(_act_six_boss_hud):
+		_act_six_boss_hud.visible = false
 
 
 func _on_act_six_final_finished() -> void:
@@ -2416,6 +2737,13 @@ func _on_act_six_final_finished() -> void:
 	_act_six_resume_part_three = false
 	_act_six_intro_pending = false
 	wave_label.text = "АКТ VI ЗАВЕРШЁН  •  ПОСЛЕДНИЙ ОТКЛИК"
+	if is_instance_valid(player):
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+		if player.has_method("set_cinematic_injured"):
+			player.set_cinematic_injured(false)
 	_restore_interactive_city_state()
 	SoundFX.set_music_theme("heroic_city")
 

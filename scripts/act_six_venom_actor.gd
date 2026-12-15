@@ -23,6 +23,7 @@ var _frozen := false
 var _wall_breach_sent := false
 var _cliffhanger_sent := false
 var _was_phase_three := false
+var _courtward_movement := false
 
 
 var hp: int:
@@ -95,8 +96,15 @@ func configure_boss(player: CharacterBody2D, host: Node, start_position: Vector2
 	_wall_breach_sent = false
 	_cliffhanger_sent = false
 	_was_phase_three = false
+	_courtward_movement = false
 	_collision_shape.set_deferred("disabled", false)
 	health_changed.emit(hp, max_hp)
+
+
+func advance_into_courtyard() -> void:
+	_courtward_movement = true
+	if is_instance_valid(_controller):
+		_controller.set_mask_expression("squint", 2.0)
 
 
 func set_frozen(frozen: bool) -> void:
@@ -109,7 +117,7 @@ func set_frozen(frozen: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead or _frozen:
 		return
-	if not is_instance_valid(target_player) or target_player.is_dead:
+	if not is_instance_valid(target_player) or bool(target_player.get("is_dead")):
 		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 		velocity.y += GRAVITY * delta
 		move_and_slide()
@@ -139,7 +147,7 @@ func _process_chase(delta: float) -> void:
 	var dx := target_player.global_position.x - global_position.x
 	var direction := signf(dx)
 	if absf(dx) > 225.0:
-		var speed := 330.0 if _chase_web_timer <= 0.0 else 185.0
+		var speed := 520.0 if _chase_web_timer <= 0.0 else 260.0
 		velocity.x = move_toward(velocity.x, direction * speed, 1050.0 * delta)
 		_controller.set("state", 0)
 	else:
@@ -158,7 +166,7 @@ func _process_chase(delta: float) -> void:
 		if float(_controller.get("_state_timer")) <= 0.0:
 			var hit_range := absf(target_player.global_position.x - global_position.x) <= 520.0
 			if hit_range and target_player.is_on_floor():
-				target_player.take_damage(8, Vector2(float(_controller.get("_facing")) * 260.0, -240.0))
+				target_player.call("take_damage", 8, Vector2(float(_controller.get("_facing")) * 260.0, -240.0))
 			_controller.set("state", 11)
 			_controller.set("_state_timer", 0.55)
 	elif int(_controller.get("state")) == 11:
@@ -195,15 +203,18 @@ func _process_phase_three(delta: float) -> void:
 	_phase_three_elapsed += delta
 	_phase_three_attack_cooldown = maxf(0.0, _phase_three_attack_cooldown - delta)
 	var dx := target_player.global_position.x - global_position.x
-	if absf(dx) > 160.0:
+	if _courtward_movement and global_position.x < 4480.0:
+		velocity.x = move_toward(velocity.x, 205.0, 720.0 * delta)
+	elif absf(dx) > 160.0:
 		velocity.x = move_toward(velocity.x, signf(dx) * 205.0, 600.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 	if _phase_three_attack_cooldown <= 0.0:
 		_phase_three_attack_cooldown = 1.85
 		var reach := absf(dx) <= 640.0
-		if reach and target_player.is_on_floor() and float(target_player.get("_invuln_timer")) <= 0.0:
-			target_player.take_damage(9, Vector2(signf(dx) * 300.0, -280.0))
+		var safe_damage := maxi(0, int(target_player.get("hp")) - 1)
+		if reach and safe_damage > 0 and target_player.is_on_floor() and float(target_player.get("_invuln_timer")) <= 0.0:
+			target_player.call("take_damage", mini(9, safe_damage), Vector2(signf(dx) * 300.0, -280.0))
 			if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
 				main_scene.add_shake(8.0)
 	_controller.set("_anim_time", float(_controller.get("_anim_time")) + delta)
@@ -298,11 +309,12 @@ func _on_transformation_started() -> void:
 
 func _on_transformation_finished() -> void:
 	_was_phase_three = true
+	phase_three_started.emit()
 
 
 func _on_controller_player_hit(damage: int, knockback: Vector2) -> void:
-	if is_instance_valid(target_player) and not target_player.is_dead:
-		target_player.take_damage(damage, knockback)
+	if is_instance_valid(target_player) and not bool(target_player.get("is_dead")):
+		target_player.call("take_damage", damage, knockback)
 	if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
 		main_scene.add_shake(8.0 if damage < 22 else 12.0)
 
