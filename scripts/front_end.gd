@@ -2,6 +2,7 @@ extends Control
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const SpiderManScene := preload("res://scenes/spider_man.tscn")
+const SKYLINE_BASELINE := 0.885
 const MENU_ACTIONS := [
 	{"id":"continue","label":"ПРОДОЛЖИТЬ"},
 	{"id":"new_game","label":"НОВАЯ ИГРА"},
@@ -144,9 +145,9 @@ func _draw() -> void:
 	var sky_horizon := Color(0.79, 0.39, 0.265)
 	for band in range(112):
 		var ratio := float(band) / 111.0
-		var color := sky_top.lerp(sky_mid, smoothstep(0.0, 0.68, ratio))
+		var color := sky_top.lerp(sky_mid, _smoothstep(0.0, 0.68, ratio))
 		if ratio > 0.52:
-			color = sky_mid.lerp(sky_horizon, smoothstep(0.52, 1.0, ratio))
+			color = sky_mid.lerp(sky_horizon, _smoothstep(0.52, 1.0, ratio))
 		draw_rect(Rect2(0.0, float(band) * height / 112.0, width, height / 112.0 + 1.0), color, true)
 
 	# Soft atmospheric light, placed to frame Peter rather than form a halo behind his head.
@@ -173,7 +174,7 @@ func _draw() -> void:
 		draw_line(Vector2(cloud_x + 28.0 * responsive_scale, cloud_y + 7.0 * responsive_scale), Vector2(cloud_x + cloud_width * 0.78, cloud_y + 4.0 * responsive_scale), cloud_tint, 8.0 * responsive_scale)
 
 	# Every building shares one street datum. The skyline reads as a connected city, not floating strips.
-	var skyline_base := 0.885
+	var skyline_base := SKYLINE_BASELINE
 	_draw_city_layer(width, height, skyline_base, 0.10, 0.22, 0.14, 43, 0.12)
 	_draw_signature_new_york_tower(width, height, skyline_base, responsive_scale)
 	_draw_city_layer(width, height, skyline_base, 0.15, 0.34, 0.31, 31, 0.28)
@@ -214,6 +215,11 @@ func _draw() -> void:
 		var dx := fposmod(float(dust * 137) + _clock * (4.0 + float(dust % 4)), width)
 		var dy := fposmod(float(dust * 71), height * 0.74)
 		draw_circle(Vector2(dx, dy), 1.0 * responsive_scale, Color(1.0, 0.79, 0.62, 0.13))
+
+
+func _smoothstep(edge_a: float, edge_b: float, value: float) -> float:
+	var t := clampf((value - edge_a) / (edge_b - edge_a), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
 
 
 func _draw_city_layer(width: float, height: float, baseline: float, min_height: float, max_height: float, color_mix: float, count: int, parallax: float) -> void:
