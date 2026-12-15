@@ -73,7 +73,7 @@ func _run_test() -> void:
 	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SIX_LIMITER:
 		_fail("F10 must recreate the finale's opening checkpoint, not restart the city or Act VI opening.")
 		return
-	print("ACT VI F10 RESUME TEST PASSED: live campaign interruption, full 102-stage picker, city/HUD restoration and exact part-three re-arm.")
+	print("ACT VI F10 RESUME TEST PASSED: live campaign interruption, full 108-stage picker, city/HUD restoration and exact part-three re-arm.")
 	get_tree().quit(0)
 
 
