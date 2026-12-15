@@ -2,6 +2,9 @@ extends Control
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const SpiderManScene := preload("res://scenes/spider_man.tscn")
+const MENU_SKY_TOP := Color(0.68, 0.57, 0.59)
+const MENU_SKY_MID := Color(0.88, 0.59, 0.46)
+const MENU_SKY_HORIZON := Color(1.0, 0.68, 0.43)
 const SKYLINE_BASELINE := 0.885
 const MENU_ACTIONS := [
 	{"id":"continue","label":"ПРОДОЛЖИТЬ"},
@@ -139,25 +142,28 @@ func _draw() -> void:
 	var height := size.y
 	var responsive_scale := minf(width / 1280.0, height / 720.0)
 
-	# Continuous dusk sky: cool blue above, plum midtone and warm light at the horizon.
-	var sky_top := Color(0.045, 0.075, 0.135)
-	var sky_mid := Color(0.22, 0.17, 0.235)
-	var sky_horizon := Color(0.79, 0.39, 0.265)
+	# Insomniac-inspired golden-hour sky: pale rose-peach above, luminous orange at the horizon.
+	# A single continuous two-stage gradient avoids the visible dark blue late-evening cast.
 	for band in range(112):
 		var ratio := float(band) / 111.0
-		var color := sky_top.lerp(sky_mid, _smoothstep(0.0, 0.68, ratio))
-		if ratio > 0.52:
-			color = sky_mid.lerp(sky_horizon, _smoothstep(0.52, 1.0, ratio))
+		var color: Color
+		if ratio <= 0.58:
+			color = MENU_SKY_TOP.lerp(MENU_SKY_MID, _smoothstep(0.0, 0.58, ratio))
+		else:
+			color = MENU_SKY_MID.lerp(MENU_SKY_HORIZON, _smoothstep(0.58, 1.0, ratio))
+		# Gentle warm lift keeps the upper sky luminous without washing out the title.
+		color = color.lerp(Color(1.0, 0.79, 0.65), _smoothstep(0.18, 0.92, ratio) * 0.12)
 		draw_rect(Rect2(0.0, float(band) * height / 112.0, width, height / 112.0 + 1.0), color, true)
 
 	# Soft atmospheric light, placed to frame Peter rather than form a halo behind his head.
 	var sun := Vector2(width * 0.585, height * 0.345)
-	for ring in range(15, 0, -1):
-		var radius := float(ring) * 18.0 * responsive_scale + 24.0 * responsive_scale
-		draw_circle(sun, radius, Color(1.0, 0.59, 0.39, 0.012))
-	draw_circle(sun, 66.0 * responsive_scale, Color(1.0, 0.74, 0.53, 0.16))
-	draw_circle(sun, 55.0 * responsive_scale, Color(1.0, 0.83, 0.64, 0.95))
-	draw_circle(sun, 48.0 * responsive_scale, Color(1.0, 0.88, 0.73, 0.96))
+	for ring in range(20, 0, -1):
+		var radius := float(ring) * 21.0 * responsive_scale + 28.0 * responsive_scale
+		draw_circle(sun, radius, Color(1.0, 0.55, 0.29, 0.010))
+	draw_circle(sun, 104.0 * responsive_scale, Color(1.0, 0.62, 0.36, 0.12))
+	draw_circle(sun, 66.0 * responsive_scale, Color(1.0, 0.75, 0.52, 0.30))
+	draw_circle(sun, 55.0 * responsive_scale, Color(1.0, 0.85, 0.67, 0.94))
+	draw_circle(sun, 48.0 * responsive_scale, Color(1.0, 0.91, 0.77, 0.97))
 	for ray in range(9):
 		var angle := -1.02 + float(ray) * 0.25
 		var start := sun + Vector2(cos(angle), sin(angle)) * 78.0 * responsive_scale
@@ -169,7 +175,7 @@ func _draw() -> void:
 		var cloud_x := fposmod(float(cloud) * 295.0 + _clock * (5.0 + float(cloud % 3)), width + 520.0) - 260.0
 		var cloud_y := height * (0.18 + float((cloud * 13) % 31) / 100.0)
 		var cloud_width := (145.0 + float((cloud * 37) % 100)) * responsive_scale
-		var cloud_tint := Color(0.97, 0.76, 0.70, 0.038 if cloud % 2 == 0 else 0.026)
+		var cloud_tint := Color(1.0, 0.79, 0.67, 0.048 if cloud % 2 == 0 else 0.032)
 		draw_line(Vector2(cloud_x, cloud_y), Vector2(cloud_x + cloud_width, cloud_y - 4.0 * responsive_scale), cloud_tint, 15.0 * responsive_scale)
 		draw_line(Vector2(cloud_x + 28.0 * responsive_scale, cloud_y + 7.0 * responsive_scale), Vector2(cloud_x + cloud_width * 0.78, cloud_y + 4.0 * responsive_scale), cloud_tint, 8.0 * responsive_scale)
 
@@ -232,7 +238,7 @@ func _draw_city_layer(width: float, height: float, baseline: float, min_height: 
 		var building_height := height * raw_height
 		var offset := fposmod(seed * 89.0 + _clock * parallax * 2.2, segment * 0.42) - segment * 0.21
 		var x := seed * segment - 50.0 + offset
-		var building_color := Color(0.055, 0.075, 0.12).lerp(Color(0.17, 0.085, 0.075), color_mix)
+		var building_color := Color(0.095, 0.075, 0.092).lerp(Color(0.24, 0.12, 0.078), color_mix)
 		var body := Rect2(x, base_y - building_height, building_width, building_height)
 		draw_rect(body, building_color, true)
 		draw_rect(Rect2(x + building_width * 0.76, body.position.y, building_width * 0.24, building_height), building_color.darkened(0.32), true)
@@ -251,7 +257,7 @@ func _draw_city_layer(width: float, height: float, baseline: float, min_height: 
 					var light_alpha := (0.19 if color_mix < 0.25 else 0.32) + maxf(0.0, light_phase) * 0.12
 					var window_scale := height / 720.0
 					var window_pos := Vector2(x + 7.0 * window_scale + float(column) * 13.0 * window_scale, base_y - building_height + 12.0 * window_scale + float(row) * 21.0 * window_scale)
-					draw_rect(Rect2(window_pos, Vector2(4.0,7.0) * window_scale), Color(1.0, 0.65, 0.39, light_alpha), true)
+					draw_rect(Rect2(window_pos, Vector2(4.0,7.0) * window_scale), Color(1.0, 0.70, 0.40, light_alpha), true)
 
 
 func _draw_signature_new_york_tower(width: float, height: float, baseline: float, responsive_scale: float) -> void:
