@@ -492,6 +492,8 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
 	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
 	_street_story.act_six_part_two_finished.connect(_on_debug_preview_act_six_part_two_finished)
+	_street_story.act_seven_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_seven_boss_requested.connect(_on_debug_preview_act_seven_boss_requested)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
@@ -692,6 +694,25 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 		return
 	_world_event_label.visible = true
 	_world_event_timer = 8.0
+
+
+func _on_debug_preview_act_seven_boss_requested() -> void:
+	if not _debug_story_preview or not is_instance_valid(_street_story):
+		return
+	# The developer picker is a jump into the real final encounter, not a
+	# decorative story card. Restore the city and advance the campaign milestone
+	# first, then launch the same physical world-space Scorpion used in Act VII.
+	exit_developer_preview("act_seven_boss_requested")
+	_act_seven_campaign_active = true
+	_act_seven_campaign_complete = false
+	_act_seven_stage = 4
+	_act_seven_intro_pending = false
+	_act_seven_final_boss_pending = true
+	_act_seven_final_boss_launched = false
+	_act_seven_final_boss_watchdog = 0.0
+	_pending_city_story_part = ""
+	_pending_city_story_timer = 0.0
+	_launch_act_seven_final_scorpion("f10_boss_gate")
 
 
 func _on_debug_preview_boss_requested(act_four_variant: bool = false, act_five_variant: bool = false) -> void:
@@ -973,6 +994,11 @@ func _picked_debug_stage() -> int:
 
 
 func _debug_progress_after_stage(stage: int) -> String:
+	# Act VII begins only after the Act VI ending. Developer jumps into any
+	# Act VII scene therefore fast-forward the city to the completed Act VI
+	# milestone; the selected Act VII event itself is handled by its own signal.
+	if stage >= StorySequenceScript.Stage.ACT_SEVEN_OPENING:
+		return "act_six_complete"
 	# Act VI finale stages were appended to preserve all previous stage indices.
 	# Only the explicit end card completes the campaign; earlier finale checkpoints
 	# re-arm from the Act VI milestone instead of fast-forwarding past the ending.
@@ -1295,24 +1321,37 @@ func _process(delta: float) -> void:
 			if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
 				_world_event_label.visible = false
 	if _debug_story_preview:
-		var preview_handoff_started := not is_instance_valid(_street_story)
-		if is_instance_valid(_street_story):
-			preview_handoff_started = (
-				not _street_story.visible
-				or _street_story.get_parent() != hud_layer
-				or bool(_street_story.get("_venom_bugle_finished_emitted"))
-				or bool(_street_story.get("_act_two_finished_emitted"))
-				or bool(_street_story.get("_act_three_finished_emitted"))
-				or bool(_street_story.get("_act_four_finished_emitted"))
-				or bool(_street_story.get("_act_five_finished_emitted"))
-				or bool(_street_story.get("_act_six_finished_emitted"))
-			)
-		if preview_handoff_started:
+		var act_seven_boss_gate_finished := (
+			is_instance_valid(_street_story)
+			and str(_street_story.get("_act_seven_part")) == "boss_gate"
+			and bool(_street_story.get("_act_seven_finished_emitted"))
+		)
+		if act_seven_boss_gate_finished:
+			# The F10 copy of StorySequence may lose its dedicated boss signal.
+			# Do not route a completed final hunt card back to the city.
 			_debug_return_watchdog += delta
 			if _debug_return_watchdog >= 0.45:
-				exit_developer_preview("preview_watchdog")
+				_on_debug_preview_act_seven_boss_requested()
 		else:
-			_debug_return_watchdog = 0.0
+			var preview_handoff_started := not is_instance_valid(_street_story)
+			if is_instance_valid(_street_story):
+				preview_handoff_started = (
+					not _street_story.visible
+					or _street_story.get_parent() != hud_layer
+					or bool(_street_story.get("_venom_bugle_finished_emitted"))
+					or bool(_street_story.get("_act_two_finished_emitted"))
+					or bool(_street_story.get("_act_three_finished_emitted"))
+					or bool(_street_story.get("_act_four_finished_emitted"))
+					or bool(_street_story.get("_act_five_finished_emitted"))
+					or bool(_street_story.get("_act_six_finished_emitted"))
+					or bool(_street_story.get("_act_seven_finished_emitted"))
+				)
+			if preview_handoff_started:
+				_debug_return_watchdog += delta
+				if _debug_return_watchdog >= 0.45:
+					exit_developer_preview("preview_watchdog")
+			else:
+				_debug_return_watchdog = 0.0
 	else:
 		_debug_return_watchdog = 0.0
 	if _debug_boss_preview:
