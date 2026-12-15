@@ -39,6 +39,34 @@ func _run_test() -> void:
 		_fail("The upper-eyelid poses must visibly separate surprise from a narrowed angry squint.")
 		return
 
+	var peter_skin := Color(0.87, 0.65, 0.52)
+	var peter_old_shadow := Color(0.59, 0.38, 0.29)
+	var clean_face_shadow: Color = story._human_face_shadow_color(peter_skin, peter_old_shadow)
+	if clean_face_shadow.get_luminance() <= peter_old_shadow.get_luminance() + 0.06 or clean_face_shadow.get_luminance() >= peter_skin.get_luminance():
+		_fail("Peter and Harry's cheek shadow must remain visible but be much softer than the old muddy shade.")
+		return
+
+	var peter_hair: PackedVector2Array = story._peter_hair_shape()
+	var hair_top := 0.0
+	for point in peter_hair:
+		hair_top = minf(hair_top, point.y)
+	if hair_top < -24.0 or hair_top > -22.0:
+		_fail("Peter's hair silhouette must be lowered to a compact peak.")
+		return
+
+	var left_boot: PackedVector2Array = story._get_human_boot_outline(Vector2(-12.0, -1.0))
+	var right_boot: PackedVector2Array = story._get_human_boot_outline(Vector2(12.0, -1.0))
+	if left_boot.size() != 9 or right_boot.size() != 9:
+		_fail("Human shoes must use the new nine-point shaped boot silhouette.")
+		return
+	for i in range(left_boot.size()):
+		if not is_equal_approx(left_boot[i].x, -right_boot[i].x) or not is_equal_approx(left_boot[i].y, right_boot[i].y):
+			_fail("Left and right shoes must be mirrored symmetrically.")
+			return
+	if left_boot[5].x >= left_boot[1].x or right_boot[5].x <= right_boot[1].x:
+		_fail("Both shoes must have a clearly projecting toe like the Spider-Man combat feet.")
+		return
+
 	story._dialogue_active = false
 	story._clock = 0.0
 	var tie_at_rest: float = float(story._get_harry_tie_sway())
@@ -57,7 +85,7 @@ func _run_test() -> void:
 		_fail("Harry's tie must react more strongly while he is speaking.")
 		return
 
-	print("HUMAN CHARACTER MOTION TEST PASSED: emotion-driven upper eyelids, brow poses and idle/speaking Harry tie sway.")
+	print("HUMAN CHARACTER MOTION TEST PASSED: clean cel-shaded faces, lowered Peter hair, shaped mirrored footwear, emotion-driven eyelids and Harry tie sway.")
 	get_tree().quit(0)
 
 
