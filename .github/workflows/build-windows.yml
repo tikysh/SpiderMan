@@ -131,6 +131,17 @@ jobs:
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 
+      - name: Package Source Project for Review
+        run: |
+          mkdir -p build/source
+          git archive --format=zip --prefix=SpiderMan/ HEAD -o build/source/SpiderMan-main-source.zip
+
+      - name: Upload SpiderMan-Source Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpiderMan-Source
+          path: build/source/SpiderMan-main-source.zip
+
       - name: Upload SpiderMan-Win64 Artifact
         uses: actions/upload-artifact@v4
         with:
