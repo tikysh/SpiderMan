@@ -6619,10 +6619,11 @@ func _get_human_expression(kind: int, talking: bool) -> String:
 	var line_text := _dialogue_full_text.to_lower()
 	if line_text.contains("страш") or line_text.contains("опас") or line_text.contains("осторож") or line_text.contains("погиб") or line_text.contains("угрож") or line_text.contains("монстр") or line_text.contains("убей") or line_text.contains("нет-нет") or line_text.contains("не знаю"):
 		return "worried"
-	if line_text.contains("винов") or line_text.contains("потер") or line_text.contains("сожале") or line_text.contains("прости") or line_text.contains("не должен был") or line_text.contains("не уверен") or line_text.contains("не верю"):
-		return "sad"
+	# Check anger before the broader "потер" sadness stem ("не потерплю").
 	if line_text.contains("достал") or line_text.contains("ненавиж") or line_text.contains("предал") or line_text.contains("заплат") or line_text.contains("не потерплю"):
 		return "angry"
+	if line_text.contains("винов") or line_text.contains("потер") or line_text.contains("сожале") or line_text.contains("прости") or line_text.contains("не должен был") or line_text.contains("не уверен") or line_text.contains("не верю"):
+		return "sad"
 	if line_text.contains("я знаю") or line_text.contains("разберусь") or line_text.contains("согласен") or line_text.contains("сделаем") or line_text.contains("готов") or line_text.contains("план"):
 		return "confident"
 	if talking:
