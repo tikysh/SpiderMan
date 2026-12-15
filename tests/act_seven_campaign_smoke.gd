@@ -120,6 +120,9 @@ func _run_test() -> void:
 	if main._act_seven_encounters_cleared != 1 or main._act_seven_story_active:
 		_fail("The first post-briefing security encounter must clear without starting the final fight early.")
 		return
+	# A stale delayed Act II-V story must not be allowed to cover the boss gate.
+	main._pending_city_story_part = "eddie"
+	main._pending_city_story_timer = 3.0
 	main._start_act_seven_security_encounter(2)
 	for guard in get_tree().get_nodes_in_group("fisk_security"):
 		if is_instance_valid(guard):
@@ -128,11 +131,21 @@ func _run_test() -> void:
 	if not main._act_seven_story_active or not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_BOSS_GATE:
 		_fail("The second post-briefing contract must launch the Scorpion boss-gate story.")
 		return
+	if not main._act_seven_final_boss_pending or not main._pending_city_story_part.is_empty():
+		_fail("Opening the boss gate must claim the handoff and cancel stale delayed city stories.")
+		return
 	var boss_gate_story = main._street_story
-	# Exercise the exact final-card completion method used by the live story,
-	# not a manually emitted signal. Recreate stale ambush flags to verify the
-	# final encounter forcibly normalizes the shared Scorpion controller.
-	boss_gate_story._enter_stage(boss_gate_story.Stage.ACT_SEVEN_CARD)
+	# Advance the real boss-gate dialogue into its final card, then use the same
+	# completion method reached by Enter/J/Space in live play.
+	if not boss_gate_story._dialogue_active or boss_gate_story._dialogue_lines.is_empty():
+		_fail("The boss-gate story must be showing its authored dialogue before the final card.")
+		return
+	boss_gate_story._dialogue_index = boss_gate_story._dialogue_lines.size() - 1
+	boss_gate_story._advance_dialogue()
+	if boss_gate_story._stage != boss_gate_story.Stage.ACT_SEVEN_CARD:
+		_fail("Finishing the boss-gate dialogue must enter the final Act VII card.")
+		return
+	# Recreate stale ambush flags to prove the final launch clears them.
 	main._scorpion_hunt_active = true
 	main._scorpion_boss_active = true
 	boss_gate_story._complete_act_seven_card()
@@ -146,6 +159,20 @@ func _run_test() -> void:
 	if not is_instance_valid(main._scorpion_arena_backdrop) or not main._scorpion_boss is CharacterBody2D:
 		_fail("The final hunt must use the open world-space arena and a physical Scorpion boss.")
 		return
+	if main._act_seven_final_boss_pending or not main._act_seven_final_boss_launched:
+		_fail("A successful spawn must consume the pending handoff and lock the launch as complete.")
+		return
+	var launched_boss = main._scorpion_boss
+	# Duplicate callback/watchdog deliveries must never delete or respawn a live boss.
+	main._on_act_seven_boss_requested()
+	main._on_act_seven_story_finished()
+	main._start_scheduled_city_story("eddie")
+	if main._scorpion_boss != launched_boss or not main._scorpion_boss_active:
+		_fail("Duplicate handoff callbacks must leave the same live Scorpion boss in place.")
+		return
+	if is_instance_valid(main._street_story):
+		_fail("A queued city story must not replace the live final boss encounter.")
+		return
 	main._scorpion_boss.take_hit(3000, Vector2.ZERO, true)
 	await get_tree().process_frame
 	if not main._act_seven_story_active or not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_EPILOGUE:
@@ -154,7 +181,53 @@ func _run_test() -> void:
 	if main._act_seven_campaign_complete:
 		_fail("The campaign may only be marked complete after the epilogue is acknowledged.")
 		return
-	print("ACT VII CAMPAIGN TEST PASSED: story handoffs, Fisk archive stealth, three evidence items, real Scorpion hunt, live Player reuse, final world-space boss and epilogue.")
+
+	# Run a second isolated campaign handoff with the dedicated signal
+	# disconnected. Main's watchdog must still launch the world boss after
+	# StorySequence hides its final card.
+	main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var recovery_main := MainScene.instantiate()
+	add_child(recovery_main)
+	await get_tree().process_frame
+	recovery_main._start_with_hero("spider_man")
+	await get_tree().process_frame
+	recovery_main._activate_open_world()
+	recovery_main._act_seven_campaign_active = true
+	recovery_main._act_seven_stage = 4
+	recovery_main._pending_city_story_part = "eddie"
+	recovery_main._pending_city_story_timer = 2.0
+	recovery_main._start_act_seven_story("boss_gate")
+	await get_tree().process_frame
+	var recovery_story = recovery_main._street_story
+	if not is_instance_valid(recovery_story) or not recovery_main._act_seven_final_boss_pending:
+		_fail("The recovery scenario must begin with a pending boss-gate handoff.")
+		return
+	var boss_callback := Callable(recovery_main, "_on_act_seven_boss_requested")
+	if recovery_story.act_seven_boss_requested.is_connected(boss_callback):
+		recovery_story.act_seven_boss_requested.disconnect(boss_callback)
+	recovery_story._dialogue_index = recovery_story._dialogue_lines.size() - 1
+	recovery_story._advance_dialogue()
+	if recovery_story._stage != recovery_story.Stage.ACT_SEVEN_CARD:
+		_fail("The watchdog scenario must reach the same final story card.")
+		return
+	recovery_story._complete_act_seven_card()
+	for frame_index in range(60):
+		await get_tree().process_frame
+		if is_instance_valid(recovery_main._scorpion_boss):
+			break
+	if not recovery_main._scorpion_boss_active or not is_instance_valid(recovery_main._scorpion_boss) or not is_instance_valid(recovery_main._scorpion_arena_backdrop):
+		_fail("Main's watchdog must launch the final world-space boss when the dedicated signal is lost.")
+		return
+	if recovery_main._act_seven_final_boss_pending or not recovery_main._act_seven_final_boss_launched:
+		_fail("Watchdog recovery must finish the same pending/launch state transition.")
+		return
+	recovery_main._start_scheduled_city_story("eddie")
+	if is_instance_valid(recovery_main._street_story):
+		_fail("A delayed city chapter must not start over the watchdog-recovered boss fight.")
+		return
+	print("ACT VII CAMPAIGN TEST PASSED: full story handoff, stale-state recovery, duplicate callback idempotency, lost-signal watchdog recovery, delayed-story isolation, Fisk archive stealth and real Scorpion world boss.")
 	get_tree().quit(0)
 
 func _fail(message: String) -> void:
