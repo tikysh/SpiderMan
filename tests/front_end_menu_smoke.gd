@@ -16,6 +16,19 @@ func _run_test() -> void:
 	var front := FrontEndScene.instantiate() as Control
 	add_child(front)
 	await get_tree().process_frame
+	var title_spider := front.get("_menu_spider") as CharacterBody2D
+	if not is_instance_valid(title_spider):
+		_fail("The title screen must instantiate the real SpiderMan gameplay scene.")
+		return
+	if not bool(title_spider.get("menu_showcase_mode")) or title_spider.collision_layer != 0 or title_spider.collision_mask != 0:
+		_fail("The title-screen player must use the dedicated collision-free showcase mode.")
+		return
+	if front.has_method("_draw_menu_spider"):
+		_fail("The title screen must not keep the obsolete hand-drawn Spider-Man lookalike.")
+		return
+	if not is_equal_approx(float(front.get("SKYLINE_BASELINE")), 0.885):
+		_fail("All skyline layers must share one fixed ground datum.")
+		return
 	if str(front.get("_screen")) != "splash":
 		_fail("The front end must start on its cinematic splash screen.")
 		return
@@ -49,7 +62,7 @@ func _run_test() -> void:
 	front.queue_free()
 	tree.queue_free()
 	pause.queue_free()
-	print("FRONT-END AND MENU TEST PASSED: cinematic splash handoff, six main actions, nine-node skill tree and pause/save controls.")
+	print("FRONT-END AND MENU TEST PASSED: cinematic splash, real gameplay Spider-Man showcase, shared skyline ground datum, six menu actions, nine skill nodes and pause/save controls.")
 	get_tree().quit(0)
 
 
