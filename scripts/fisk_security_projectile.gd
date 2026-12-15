@@ -6,6 +6,9 @@ var life_timer := 3.8
 var damage := 9
 var _clock := 0.0
 
+func _ready() -> void:
+	add_to_group("enemy_projectiles")
+
 func setup(start: Vector2, target: Vector2, player: CharacterBody2D) -> void:
 	global_position = start
 	target_player = player
