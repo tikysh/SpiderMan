@@ -129,10 +129,19 @@ func _run_test() -> void:
 		_fail("The second post-briefing contract must launch the Scorpion boss-gate story.")
 		return
 	var boss_gate_story = main._street_story
-	boss_gate_story.act_seven_boss_requested.emit()
+	# Exercise the exact final-card completion method used by the live story,
+	# not a manually emitted signal. Recreate stale ambush flags to verify the
+	# final encounter forcibly normalizes the shared Scorpion controller.
+	boss_gate_story._enter_stage(boss_gate_story.Stage.ACT_SEVEN_CARD)
+	main._scorpion_hunt_active = true
+	main._scorpion_boss_active = true
+	boss_gate_story._complete_act_seven_card()
 	await get_tree().process_frame
 	if main.player != original_player or not is_instance_valid(main._scorpion_boss):
-		_fail("Completing the boss-gate story signal must preserve Player and spawn Scorpion.")
+		_fail("Completing the real boss-gate card must preserve Player and spawn Scorpion.")
+		return
+	if not main._scorpion_boss_active or main._scorpion_hunt_active:
+		_fail("The final hunt must clear stale ambush flags and leave only the final boss active.")
 		return
 	if not is_instance_valid(main._scorpion_arena_backdrop) or not main._scorpion_boss is CharacterBody2D:
 		_fail("The final hunt must use the open world-space arena and a physical Scorpion boss.")
