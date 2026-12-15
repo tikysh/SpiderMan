@@ -2586,7 +2586,7 @@ func _create_act_six_boss_hud() -> void:
 	bar_back.color = Color(0.02, 0.025, 0.035, 0.94)
 	_act_six_boss_hud.add_child(bar_back)
 	_act_six_boss_fill = ColorRect.new()
-	_act_six_boss_fill.position = Vector2(4.0, 33.0)
+	_act_six_boss_fill.position = Vector2(4.0, 4.0)
 	_act_six_boss_fill.size = Vector2(584.0, 11.0)
 	_act_six_boss_fill.color = Color(0.55, 0.07, 0.10)
 	bar_back.add_child(_act_six_boss_fill)

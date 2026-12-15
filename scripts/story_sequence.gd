@@ -1002,6 +1002,7 @@ func complete_act_six_boss_fight() -> void:
 	_enter_stage(Stage.ACT_SIX_TRAPPED)
 
 
+func set_act_six_world_backdrop_enabled(enabled: bool) -> void:
 	_act_six_world_backdrop_enabled = enabled
 	queue_redraw()
 
@@ -6275,7 +6276,7 @@ func _draw_jameson(position: Vector2, scale: float = 1.0) -> void:
 	var talking := _is_speaking("ДЖЕЙ ДЖОНА ДЖЕЙМСОН")
 	var bob := sin(_clock*2.8)*1.4
 	var gesture := sin(_clock*7.0) if talking else 0.0
-	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scene_scale,scene_scale))
+	draw_set_transform(position+Vector2(0,bob),0.0,Vector2(scale,scale))
 	var ink := Color(0.008,0.012,0.022)
 	var shirt := Color(0.55,0.69,0.76)
 	var vest := Color(0.20,0.19,0.18)
