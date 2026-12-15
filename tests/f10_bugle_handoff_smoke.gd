@@ -13,10 +13,10 @@ func _run_test() -> void:
 	var picker_story = StorySequenceScene.instantiate()
 	add_child(picker_story)
 	await get_tree().process_frame
-	if picker_story.DEBUG_STAGE_LABELS.size() != 102 or picker_story.DEBUG_STAGE_ORDER.size() != 102:
+	if picker_story.DEBUG_STAGE_LABELS.size() != 108 or picker_story.DEBUG_STAGE_ORDER.size() != 108:
 		_fail("The F10 catalogue must contain all 94 labels and stages.")
 		return
-	if picker_story._debug_stage_picker.get_item_count() != 102:
+	if picker_story._debug_stage_picker.get_item_count() != 108:
 		_fail("The visible F10 list must contain all 94 selectable items.")
 		return
 	if picker_story._debug_stage_picker.get_item_text(37) != "38 · Питер покидает редакцию":
@@ -47,7 +47,7 @@ func _run_test() -> void:
 	main._activate_open_world()
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 102:
+	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 108:
 		_fail("The world F10 preview must display the complete 94-stage story list.")
 		return
 	preview._debug_stage_picker.select(37)
