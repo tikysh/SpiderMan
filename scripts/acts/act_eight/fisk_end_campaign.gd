@@ -665,7 +665,7 @@ func _advance_dialogue() -> void:
   "after_window":
    _start_fall_sequence()
   "after_landing":
-   _begin_episode(16, "landing")
+   _start_rooftop_chase()
   "after_chase":
    _begin_episode(18, "after_paper")
   "after_paper":
@@ -1073,7 +1073,7 @@ func _process_window_escape() -> void:
    _active_world.call("break_window")
   SoundFX.play_sfx("glass")
   main.call("add_shake", 13.0)
-  _begin_episode(14, "after_window")
+  _begin_episode(15, "after_window")
 
 func _start_fall_sequence() -> void:
  _free_active_world()
@@ -1111,7 +1111,7 @@ func _process_fall(delta: float) -> void:
    _boss.velocity = Vector2(310.0, 460.0)
    _boss.start_pursuit(player)
   mode = Mode.STORY
-  _begin_episode(15, "after_landing")
+  _begin_episode(16, "after_landing")
 
 
 func _start_rooftop_chase() -> void:
