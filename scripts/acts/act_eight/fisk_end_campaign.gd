@@ -1207,7 +1207,7 @@ func _begin_qte() -> void:
  SoundFX.play_sfx("sense")
 
 func _process_qte(_delta: float) -> void:
- if Input.is_action_just_pressed("web_zip"):
+ if Input.is_action_just_pressed("fisk_qte_dodge"):
   _resolve_qte_success()
  elif Time.get_ticks_msec() >= _qte_deadline_ms:
   _resolve_qte_failure()
