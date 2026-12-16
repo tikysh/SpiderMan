@@ -177,11 +177,13 @@ func take_player_hit(damage: int, heavy: bool = false) -> bool:
 		_hit_flash = 0.07
 		SoundFX.play_story_sfx("metal_clang", 0.025, -13.0)
 		return false
+	damage = CombatEvolution.modify_incoming_damage(self, damage)
 	var multiplier := 1.42 if _exposed_timer > 0.0 or _web_timer > 0.0 else 1.0
 	if heavy:
 		multiplier *= 1.18
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
+	CombatEvolution.register_hit(self, actual_damage, heavy)
 	_hit_flash = 0.20
 	_last_hit_was_heavy = heavy
 	health_changed.emit(hp, max_hp)
@@ -191,6 +193,15 @@ func take_player_hit(damage: int, heavy: bool = false) -> bool:
 	elif hp <= int(float(max_hp) * 0.275) and phase == 2:
 		_begin_transformation()
 	return true
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if state in [State.TRANSFORMING, State.PHASE_THREE] or hp <= 0:
+		return
+	state = State.RECOVERY
+	_state_timer = duration
+	_exposed_timer = duration
+	_attack_index = 0
 
 
 func force_hit_for_test(damage: int) -> void:

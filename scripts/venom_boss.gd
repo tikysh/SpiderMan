@@ -47,6 +47,7 @@ var _exposed_timer := 0.0
 var _anim_time := 0.0
 var _hit_flash := 0.0
 var _phase_two := false
+var _phase_three := false
 var _echo_variant := false
 var _retreat_timer := 0.0
 var _escape_emitted := false
@@ -135,7 +136,7 @@ func _physics_process(delta: float) -> void:
 		State.APPROACH:
 			var distance := absf(dx)
 			if distance > 182.0:
-				var speed := PHASE_TWO_SPEED if _phase_two else WALK_SPEED
+				var speed := PHASE_TWO_SPEED * (1.22 if _phase_three else 1.0) if _phase_two else WALK_SPEED
 				if _web_timer > 0.0:
 					speed *= 0.55
 				velocity.x = move_toward(velocity.x, signf(dx) * speed, 900.0 * delta)
@@ -169,16 +170,16 @@ func _begin_next_attack() -> void:
 	_attack_index += 1
 	if pattern == 0:
 		state = State.TELEGRAPH_SWIPE
-		_state_timer = 0.88 if not _phase_two else 0.68
+		_state_timer = 0.54 if _phase_three else (0.88 if not _phase_two else 0.68)
 	elif pattern == 1:
 		state = State.TELEGRAPH_TENDRIL
-		_state_timer = 1.02 if not _phase_two else 0.78
+		_state_timer = 0.62 if _phase_three else (1.02 if not _phase_two else 0.78)
 	elif pattern == 2:
 		state = State.TELEGRAPH_SLAM
-		_state_timer = 1.12 if not _phase_two else 0.82
+		_state_timer = 0.66 if _phase_three else (1.12 if not _phase_two else 0.82)
 	else:
 		state = State.TELEGRAPH_ECHO
-		_state_timer = 1.08 if not _phase_two else 0.84
+		_state_timer = 0.64 if _phase_three else (1.08 if not _phase_two else 0.84)
 	SoundFX.play_story_sfx("sense", 0.03, -12.0)
 	if state == State.TELEGRAPH_TENDRIL:
 		SoundFX.play_story_sfx("symbiote", 0.02, -10.0)
@@ -212,7 +213,9 @@ func _resolve_attack() -> void:
 				var push := signf(target_player.global_position.x - _attack_target_x)
 				if is_zero_approx(push):
 					push = float(_attack_facing)
-				_damage_player(23 if not _phase_two else 27, Vector2(push * 390.0, -420.0))
+				_damage_player(23 if not _phase_two else (34 if _phase_three else 27), Vector2(push * 390.0, -420.0))
+			if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+				main_scene.damage_boss_environment(global_position.x, 1.25)
 		State.TELEGRAPH_ECHO:
 			state = State.ECHO
 			_state_timer = 0.48
@@ -232,7 +235,7 @@ func _damage_player(amount: int, knockback: Vector2) -> void:
 
 func _enter_recovery() -> void:
 	state = State.RECOVERY
-	_state_timer = 1.28 if not _phase_two else 1.08
+	_state_timer = 0.78 if _phase_three else (1.28 if not _phase_two else 1.08)
 	_exposed_timer = _state_timer
 	SoundFX.play_story_sfx("wind_rush", 0.03, -13.0)
 	var open_popup := ComicPopupScript.new()
@@ -263,11 +266,13 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 	if is_dead or damage <= 0:
 		return
 	var vulnerable := _exposed_timer > 0.0 or _web_timer > 0.0 or state == State.RECOVERY
+	damage = CombatEvolution.modify_incoming_damage(self, damage)
 	var multiplier := 1.38 if vulnerable else 0.58
 	if heavy:
 		multiplier *= 1.12
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
+	CombatEvolution.register_hit(self, actual_damage, heavy)
 	_hit_flash = 0.18
 	velocity.x = knockback.x * 0.16
 	health_changed.emit(hp, max_hp)
@@ -284,6 +289,23 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 		var rage_popup := ComicPopupScript.new()
 		rage_popup.setup(global_position + Vector2(0.0, -246.0), "YOU MADE US ANGRY!", Color(1.0, 0.28, 0.24), true, 1.0)
 		get_parent().add_child(rage_popup)
+	elif _phase_two and not _phase_three and hp <= int(float(max_hp) * 0.24):
+		_phase_three = true
+		_state_timer = 0.42
+		var final_rage := ComicPopupScript.new()
+		final_rage.setup(global_position + Vector2(0.0, -252.0), "SYMBIOTE FRENZY!", Color(0.58, 1.0, 0.47), true, 1.15)
+		get_parent().add_child(final_rage)
+		if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+			main_scene.damage_boss_environment(global_position.x, 1.5)
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	state = State.RECOVERY
+	_state_timer = duration
+	_exposed_timer = duration
+	velocity = Vector2.ZERO
 
 
 func _begin_retreat() -> void:

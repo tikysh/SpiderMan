@@ -51,6 +51,7 @@ var _attack_facing := -1
 var _anim_time := 0.0
 var _hit_flash := 0.0
 var _phase_two := false
+var _phase_three := false
 var _shorted_timer := 0.0
 var _web_timer := 0.0
 var _bolt_timer := 0.0
@@ -128,7 +129,7 @@ func _physics_process(delta: float) -> void:
 		State.APPROACH:
 			var distance := absf(dx)
 			if distance > 300.0:
-				var speed := PHASE_TWO_SPEED if _phase_two else WALK_SPEED
+				var speed := PHASE_TWO_SPEED * (1.25 if _phase_three else 1.0) if _phase_two else WALK_SPEED
 				if _web_timer > 0.0 or _shorted_timer > 0.0:
 					speed *= 0.5
 				velocity.x = move_toward(velocity.x, signf(dx) * speed, 900.0 * delta)
@@ -192,10 +193,10 @@ func _physics_process(delta: float) -> void:
 func _begin_next_attack() -> void:
 	_attack_target_x = target_player.global_position.x
 	_attack_facing = facing
-	var pattern_count := 5 if _phase_two else 4
+	var pattern_count := 6 if _phase_three else (5 if _phase_two else 4)
 	var pattern := _attack_index % pattern_count
 	_attack_index += 1
-	var fast := _phase_two
+	var fast := _phase_two or _phase_three
 	match pattern:
 		0:
 			state = State.TELEGRAPH_BOLT
@@ -306,7 +307,9 @@ func _resolve_burst_hit() -> void:
 	var dx := target_player.global_position.x - global_position.x
 	var dy := absf(target_player.global_position.y - global_position.y)
 	if absf(dx) <= 255.0 and dy <= 210.0:
-		_damage_player(26 if not _phase_two else 30, Vector2(signf(dx) * 520.0, -430.0))
+		_damage_player(26 if not _phase_two else (38 if _phase_three else 30), Vector2(signf(dx) * 520.0, -430.0))
+		if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+			main_scene.damage_boss_environment(global_position.x, 1.25)
 
 
 func _damage_player(amount: int, knockback: Vector2) -> void:
@@ -320,7 +323,7 @@ func _damage_player(amount: int, knockback: Vector2) -> void:
 
 func _enter_recovery() -> void:
 	state = State.RECOVERY
-	_state_timer = 1.18 if not _phase_two else 0.98
+	_state_timer = 0.72 if _phase_three else (1.18 if not _phase_two else 0.98)
 	_shorted_timer = _state_timer
 	SoundFX.play_story_sfx("wind_rush", 0.03, -13.0)
 	var open_popup := ComicPopupScript.new()
@@ -357,11 +360,13 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 	if is_dead or damage <= 0:
 		return
 	var vulnerable := _shorted_timer > 0.0 or _web_timer > 0.0 or state == State.RECOVERY
+	damage = CombatEvolution.modify_incoming_damage(self, damage)
 	var multiplier := 1.35 if vulnerable else 0.62
 	if heavy:
 		multiplier *= 1.12
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
+	CombatEvolution.register_hit(self, actual_damage, heavy)
 	_hit_flash = 0.18
 	velocity.x = knockback.x * 0.16
 	health_changed.emit(hp, max_hp)
@@ -378,6 +383,24 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 		var overload_popup := ComicPopupScript.new()
 		overload_popup.setup(global_position + Vector2(0.0, -238.0), "ПЕРЕГРУЗКА СЕТИ!", Color(1.0, 0.45, 0.24), true, 1.0)
 		get_parent().add_child(overload_popup)
+	elif _phase_two and not _phase_three and hp <= int(float(max_hp) * 0.22):
+		_phase_three = true
+		_state_timer = 0.5
+		_attack_index = 0
+		var surge_popup := ComicPopupScript.new()
+		surge_popup.setup(global_position + Vector2(0.0, -244.0), "GRID MELTDOWN!", Color(1.0, 0.48, 0.22), true, 1.15)
+		get_parent().add_child(surge_popup)
+		if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+			main_scene.damage_boss_environment(global_position.x, 1.4)
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	state = State.RECOVERY
+	_state_timer = duration
+	_shorted_timer = duration
+	velocity = Vector2.ZERO
 
 
 func _can_telegraph() -> bool:

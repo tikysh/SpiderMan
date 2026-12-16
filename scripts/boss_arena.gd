@@ -1,6 +1,9 @@
 extends Node2D
 
 var _pulse: float = 0.0
+var _pipe_damage: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _vent_broken: Array[bool] = [false, false, false, false]
+var _impact_flash: Array[float] = [0.0, 0.0, 0.0, 0.0]
 
 
 func _ready() -> void:
@@ -10,7 +13,30 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_pulse += delta
+	for i in range(_impact_flash.size()):
+		_impact_flash[i] = maxf(0.0, _impact_flash[i] - delta)
 	queue_redraw()
+
+
+func damage_near(world_x: float, impact: float = 1.0) -> int:
+	var pipe_x := [210.0, 420.0, 1980.0, 2180.0]
+	var nearest := -1
+	var nearest_distance := 230.0
+	for i in range(pipe_x.size()):
+		if _vent_broken[i]:
+			continue
+		var distance := absf(world_x - float(pipe_x[i]))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = i
+	if nearest < 0:
+		return -1
+	_pipe_damage[nearest] += maxf(0.35, impact)
+	_impact_flash[nearest] = 0.42
+	if _pipe_damage[nearest] >= 1.0:
+		_vent_broken[nearest] = true
+	queue_redraw()
+	return nearest
 
 
 func _draw() -> void:
@@ -62,10 +88,18 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(1090.0, 385.0), "OSCORP", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 44, Color(0.52, 0.78, 0.88, 0.68))
 
 	# Pipes, aerials and roof machinery.
-	for pipe_x in [210.0, 420.0, 1980.0, 2180.0]:
-		draw_rect(Rect2(pipe_x, 430.0, 34.0, 136.0), Color(0.12, 0.17, 0.24), true)
-		draw_rect(Rect2(pipe_x - 9.0, 428.0, 52.0, 12.0), Color(0.35, 0.43, 0.51), true)
-		draw_line(Vector2(pipe_x + 17.0, 438.0), Vector2(pipe_x + 17.0, 562.0), Color(0.48, 0.58, 0.66), 3.0)
+	for i in range(4):
+		var pipe_x := [210.0, 420.0, 1980.0, 2180.0][i]
+		if _vent_broken[i]:
+			draw_line(Vector2(pipe_x + 2.0, 550.0), Vector2(pipe_x + 22.0, 506.0), Color(0.31, 0.39, 0.48), 9.0)
+			draw_line(Vector2(pipe_x + 22.0, 506.0), Vector2(pipe_x + 42.0, 526.0), Color(0.31, 0.39, 0.48), 8.0)
+			draw_circle(Vector2(pipe_x + 24.0, 498.0), 8.0 + _impact_flash[i] * 8.0, Color(0.96, 0.56, 0.24, 0.18 + _impact_flash[i] * 0.5))
+		else:
+			draw_rect(Rect2(pipe_x, 430.0, 34.0, 136.0), Color(0.12, 0.17, 0.24), true)
+			draw_rect(Rect2(pipe_x - 9.0, 428.0, 52.0, 12.0), Color(0.35, 0.43, 0.51), true)
+			draw_line(Vector2(pipe_x + 17.0, 438.0), Vector2(pipe_x + 17.0, 562.0), Color(0.48, 0.58, 0.66), 3.0)
+			if _impact_flash[i] > 0.0:
+				draw_circle(Vector2(pipe_x + 17.0, 494.0), 10.0 + _impact_flash[i] * 10.0, Color(1.0, 0.78, 0.3, _impact_flash[i]))
 	for vent_x in [80.0, 520.0, 1840.0, 2240.0]:
 		draw_rect(Rect2(vent_x - 54.0, 512.0, 108.0, 54.0), Color(0.16, 0.21, 0.28), true)
 		draw_rect(Rect2(vent_x - 54.0, 512.0, 108.0, 54.0), ink, false, 3.0)
