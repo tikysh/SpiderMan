@@ -213,7 +213,7 @@ func _run_test() -> void:
 	var expected_music_themes := [
 		"spider_main", "heroic_city", "street_combat", "iron_man",
 		"venom_hunt", "venom_battle", "echo", "shocker_story",
-		"shocker_battle", "kingpin"
+		"shocker_battle", "kingpin", "kingpin_battle"
 	]
 	if sound == null or sound._music_streams.size() != expected_music_themes.size():
 		_fail("The game should initialize every current, loopable music theme.")
