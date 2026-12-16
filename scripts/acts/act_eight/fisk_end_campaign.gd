@@ -75,6 +75,7 @@ var _archive_alarm_spawned := false
 var _chase_timer := 0.0
 var _fall_timer := 0.0
 var _qte_timer := 0.0
+var _qte_deadline_ms := 0
 var _world_origin := 0.0
 var _active_world: Node2D
 var _boss: FiskBoss

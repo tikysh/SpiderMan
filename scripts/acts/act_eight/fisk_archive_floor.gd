@@ -6,6 +6,7 @@ const GLASS := Color(0.12, 0.23, 0.31)
 const GOLD := Color(0.70, 0.54, 0.34)
 
 var _clock := 0.0
+var _window_broken := false
 
 
 func _ready() -> void:
@@ -30,6 +31,14 @@ func _add_rect(at: Vector2, dimensions: Vector2, node_name: String) -> void:
  shape.shape = rectangle
  body.add_child(shape)
  add_child(body)
+
+
+func break_window() -> void:
+ if _window_broken:
+  return
+ _window_broken = true
+ SoundFX.play_sfx("glass")
+ queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -83,8 +92,22 @@ func _draw() -> void:
   for shelf in range(4):
    draw_line(Vector2(x + 14.0, 424.0 + float(shelf) * 35.0), Vector2(x + 156.0, 424.0 + float(shelf) * 35.0), Color(0.25, 0.31, 0.35), 2.0)
   draw_circle(Vector2(x + 149.0, 486.0), 3.0, GOLD)
- draw_rect(Rect2(70.0, 240.0, 220.0, 340.0), Color(0.026, 0.043, 0.058))
- draw_rect(Rect2(70.0, 240.0, 220.0, 340.0), Color(0.43, 0.48, 0.48), false, 4.0)
- draw_rect(Rect2(94.0, 265.0, 172.0, 282.0), Color(0.07, 0.11, 0.14))
- draw_line(Vector2(235.0, 410.0), Vector2(235.0, 455.0), GOLD, 5.0)
- draw_string(ThemeDB.fallback_font, Vector2(107.0, 228.0), "AUTHORIZED", HORIZONTAL_ALIGNMENT_LEFT, 175.0, 13, Color(0.82, 0.74, 0.59))
+ # High-rise window used by the escape beat: its frame and glass visibly shatter.
+ draw_rect(Rect2(68.0, 215.0, 232.0, 350.0), Color(0.025, 0.041, 0.060))
+ draw_rect(Rect2(68.0, 215.0, 232.0, 350.0), Color(0.48, 0.55, 0.57), false, 5.0)
+ draw_rect(Rect2(88.0, 237.0, 192.0, 306.0), Color(0.05, 0.14, 0.20))
+ if not _window_broken:
+  draw_rect(Rect2(95.0, 244.0, 178.0, 292.0), Color(0.20, 0.43, 0.53, 0.62))
+  draw_line(Vector2(184.0, 244.0), Vector2(184.0, 536.0), Color(0.53, 0.68, 0.73, 0.72), 5.0)
+  draw_line(Vector2(95.0, 389.0), Vector2(273.0, 389.0), Color(0.53, 0.68, 0.73, 0.72), 5.0)
+  draw_arc(Vector2(183.0, 389.0), 54.0 + 5.0 * sin(_clock * 2.0), 0.0, TAU, 48, Color(0.58, 0.79, 0.86, 0.20), 2.0)
+ else:
+  draw_polygon(PackedVector2Array([Vector2(95.0,244.0),Vector2(168.0,252.0),Vector2(146.0,339.0),Vector2(98.0,365.0)]), PackedColorArray([Color(0.17,0.35,0.44,0.42)]))
+  draw_polygon(PackedVector2Array([Vector2(191.0,248.0),Vector2(273.0,244.0),Vector2(258.0,350.0),Vector2(204.0,374.0)]), PackedColorArray([Color(0.17,0.35,0.44,0.42)]))
+  draw_polygon(PackedVector2Array([Vector2(98.0,408.0),Vector2(162.0,378.0),Vector2(178.0,536.0),Vector2(120.0,534.0)]), PackedColorArray([Color(0.17,0.35,0.44,0.38)]))
+  draw_polygon(PackedVector2Array([Vector2(190.0,400.0),Vector2(267.0,370.0),Vector2(271.0,536.0),Vector2(202.0,534.0)]), PackedColorArray([Color(0.17,0.35,0.44,0.38)]))
+  for shard in range(12):
+   var sx := 104.0 + float((shard * 37) % 158)
+   var sy := 257.0 + float((shard * 53) % 260)
+   draw_line(Vector2(sx, sy), Vector2(sx + float((shard % 3) * 7 - 5), sy + 15.0), Color(0.72,0.88,0.92,0.58), 2.0)
+ draw_string(ThemeDB.fallback_font, Vector2(107.0, 203.0), "10TH FLOOR  /  FISK TOWER", HORIZONTAL_ALIGNMENT_LEFT, 190.0, 13, Color(0.82, 0.74, 0.59))
