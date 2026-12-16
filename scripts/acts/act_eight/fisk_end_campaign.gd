@@ -198,6 +198,7 @@ func _restore_resume_world(resume_mode: String, snapshot: Dictionary) -> void:
     player.global_position = saved_position
    _spawn_carried_archive_disc()
    _spawn_pursuing_fisk(Vector2(ARCHIVE_ORIGIN + 2390.0, 580.0))
+   _boss.set_physics_process(false)
   "after_landing", "landing", "after_chase", "after_paper":
    _begin_world(RooftopScene, ROOFTOP_ORIGIN, Vector2(470.0, 580.0), 7200)
    if is_instance_valid(player):
@@ -1050,6 +1051,7 @@ func _take_archive_disc() -> void:
  _boss.global_position = Vector2(ARCHIVE_ORIGIN + 2390.0, 580.0)
  _boss.begin_boss_fight(player, main)
  _boss.start_pursuit(player)
+ _boss.set_physics_process(false)
  _boss.visible = true
  for camera in _cameras:
   if is_instance_valid(camera):
@@ -1063,6 +1065,7 @@ func _start_window_escape() -> void:
  _activate_player()
  _show_objective("ФИСК ВОРВАЛСЯ В АРХИВ  •  БЕГИ ВЛЕВО И ПРЫГАЙ ЧЕРЕЗ ОКНО")
  if is_instance_valid(_boss):
+  _boss.set_physics_process(true)
   _boss.start_pursuit(player)
 
 func _process_window_escape() -> void:
