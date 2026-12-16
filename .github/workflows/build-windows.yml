@@ -1,5 +1,9 @@
 name: Build Windows EXE
 
+concurrency:
+  group: windows-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     branches: [ feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system, feature/combat-academy-skill-expansion-optimization, feature/combat-evolution-rooftop-academy, feature/ultimate-feel-update ]
