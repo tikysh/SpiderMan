@@ -796,6 +796,8 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	if _boss_active and is_instance_valid(_boss):
 		_boss.target_player = player
 	_update_hero_ui()
+	if _open_world_active and not _gang_encounter_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_seven_campaign_active:
+		_set_free_roam_music()
 
 
 func _update_hero_ui() -> void:
@@ -2348,8 +2350,13 @@ func get_web_zip_anchor(player_position: Vector2, facing: int) -> Vector2:
 	return Vector2.ZERO
 
 
+func _set_free_roam_music() -> void:
+	var theme_name := "iron_man" if current_hero_id == "iron_man" else "spider_main"
+	SoundFX.set_music_theme(theme_name)
+
+
 func _activate_open_world() -> void:
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	_open_world_active = true
 	_gang_encounter_active = false
 	_first_venom_scene_started = false
@@ -2412,6 +2419,7 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 	_gang_zone_triggered[zone_index] = true
 	_active_gang_zone = zone_index
 	_gang_encounter_active = true
+	SoundFX.boost_music(0.78, 3.8)
 	var types: Array[String]
 	match zone_index:
 		0:
@@ -2448,6 +2456,7 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 
 
 func _on_city_event_started(title: String, event_x: float) -> void:
+	SoundFX.boost_music(0.82, 4.5)
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = "СРОЧНЫЙ ВЫЗОВ  •  %s" % title
 		_world_event_label.visible = true
@@ -2656,7 +2665,7 @@ func _on_act_three_hunt_finished() -> void:
 		_act_three_campaign_complete = true
 	wave_label.text = "АКТ III  •  ДАННЫЕ СОХРАНЕНЫ" if completed_part == "after_harbor" else "АКТ III  •  ОХОТА ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _start_venom_boss_encounter(act_four_variant: bool = false) -> void:
@@ -2931,7 +2940,7 @@ func _on_act_four_story_finished() -> void:
 	else:
 		wave_label.text = "АКТ IV  •  ИССЛЕДОВАНИЕ ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _start_act_five_segment(part: String = "full") -> void:
@@ -3477,7 +3486,7 @@ func _on_act_six_final_finished() -> void:
 		if player.has_method("set_cinematic_injured"):
 			player.set_cinematic_injured(false)
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	_act_seven_intro_pending = true
 	_act_seven_intro_timer = 16.0
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
@@ -3510,7 +3519,7 @@ func _on_act_six_story_finished() -> void:
 	_act_six_campaign_started = false
 	wave_label.text = "АКТ VI  •  ЧАСТОТА ЗАФИКСИРОВАНА"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _on_act_six_story_node_lost() -> void:
@@ -3530,7 +3539,7 @@ func _on_act_six_story_node_lost() -> void:
 	_act_six_intro_pending = true
 	_act_six_intro_timer = 2.0
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _restore_act_five_enemies() -> void:
@@ -3571,7 +3580,7 @@ func _on_act_five_story_finished() -> void:
 	else:
 		wave_label.text = "АКТ V  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _start_shocker_boss_encounter(debug_preview: bool = false) -> void:
@@ -3814,7 +3823,7 @@ func _on_scorpion_hunt_retreated(_boss_node: CharacterBody2D) -> void:
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -170.0), "ОН УШЁЛ. НО ВЕРНЁТСЯ.", Color(1.0, 0.62, 0.32), false, 1.2)
 	add_child(popup)
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	_start_act_seven_story("countermeasure")
 
 
@@ -4258,7 +4267,7 @@ func _start_act_seven_story(part: String) -> void:
 		_street_story.visibility_changed.connect(_on_act_seven_boss_gate_visibility_changed)
 	hud_layer.add_child(_street_story)
 	_street_story.start_act_seven_story(part)
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _restore_act_seven_story_enemies() -> void:
@@ -4361,7 +4370,7 @@ func _on_act_seven_story_finished() -> void:
 				_city_events.set_enabled(true)
 		_:
 			wave_label.text = "АКТ VII  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	if completed_part == "epilogue":
 		GameProgress.add_experience(260)
 		_autosave_checkpoint()
@@ -4947,7 +4956,19 @@ func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: in
 		hype_label.text = "ХАЙП: %d%s" % [hype_val, "%"]
 
 	if combo >= 2:
-		combo_label.text = "COMBO x%d!" % combo
+		var style_rank := "NICE"
+		var rank_color := Color(0.92, 0.96, 1.0)
+		if combo >= 4:
+			style_rank = "AWESOME"
+			rank_color = Color(0.55, 0.91, 1.0)
+		if combo >= 7:
+			style_rank = "SPECTACULAR"
+			rank_color = Color(1.0, 0.78, 0.22)
+		if combo >= 12:
+			style_rank = "LEGENDARY"
+			rank_color = Color(1.0, 0.39, 0.22)
+		combo_label.text = "%s  •  COMBO x%d!" % [style_rank, combo]
+		combo_label.add_theme_color_override("font_color", rank_color)
 		combo_label.visible = true
 	else:
 		combo_label.visible = false

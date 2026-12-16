@@ -53,10 +53,27 @@ var _quip_cooldown: float = 0.0
 var main_scene: Node = null
 
 const QUIPS_HIT := [
-	"Пятница, запиши это!",
-	"Броня 100% титан!",
-	"Это стоило миллион!",
-	"Классика от Старка!",
+	"Пятница, запиши это. И выставь счёт.",
+	"Броня цела. Самолюбие противника — нет.",
+	"Это стоило миллион. Надеюсь, у тебя есть страховка.",
+	"Классика от Старка. Автограф позже.",
+	"Я бы сказал «держи», но ты уже поймал.",
+	"В следующий раз попробуй переговоры. Или нет.",
+	"Пятница, оцени выступление. Только честно.",
+	"Это был тест системы. Система довольна.",
+	"Модернизация номер один: не стоять напротив меня.",
+	"У меня реактор, а у тебя — плохой день.",
+	"Пожалуйста, не трогай броню. Она дороже твоей машины.",
+	"И это без режима повышенной мощности.",
+]
+
+const QUIPS_DASH := [
+	"Сверхзвуковой сервис!",
+	"Пятница, отметь: чистое попадание.",
+	"Турбо-доставка. Подпись не требуется.",
+	"Осторожно, горячий металл!",
+	"Проверка тормозов завершена. Твои — нет.",
+	"Старк Тех: теперь с ускоренной доставкой.",
 ]
 
 
@@ -248,7 +265,8 @@ func _perform_attack() -> void:
 		if main_scene:
 			main_scene.add_shake(shake)
 			main_scene.trigger_hit_stop(stop_dur)
-		if randf() < 0.35 and _quip_cooldown <= 0.0:
+		SoundFX.boost_music(1.0 if is_heavy else 0.68, 3.0 if _hit_combo_count >= 6 else 2.2)
+		if randf() < 0.34 and _quip_cooldown <= 0.0:
 			_say_quip(QUIPS_HIT.pick_random())
 
 	combat_action_performed.emit("ground_attack", _combo_step, hit_any)
@@ -270,6 +288,9 @@ func _perform_jet_dash() -> void:
 		_add_focus(18)
 		_counter_buff = true
 		CombatEvolution.trigger_perfect_dodge(self)
+		SoundFX.boost_music(1.0, 4.2)
+		if _quip_cooldown <= 0.0 and randf() < 0.72:
+			_say_quip(QUIPS_DASH.pick_random())
 	_dash_cooldown = 0.62 if GameProgress.has_skill("stark_thruster_dash") else 0.78
 	_dash_timer = 0.24
 	_dash_hit_ids.clear()
@@ -358,6 +379,8 @@ func _perform_unibeam() -> void:
 			_register_combo_hit(0)
 
 	combat_action_performed.emit("unibeam_hit", 1, beam_hit)
+	if beam_hit:
+		SoundFX.boost_music(1.0, 5.0)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
 
 

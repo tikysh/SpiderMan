@@ -84,17 +84,47 @@ var _tendril_hit_applied: bool = false
 var main_scene: Node = null
 
 const QUIPS_HIT := [
-	"Сорян, бро!",
-	"Пицца стынет!",
-	"Костюм только из стирки!",
-	"Привет от соседа!",
+	"Сорян, бро! Кажется, ты сам напросился.",
+	"Пицца стынет, а ты тут задерживаешь доставку!",
+	"Костюм только из стирки. Береги его!",
+	"Привет от соседа! Жалобы принимаются по почте.",
+	"Я бы сказал «без обид», но будет неправдой.",
+	"Ты это репетировал? Давай ещё дубль.",
+	"У меня есть план. У тебя, похоже, только кулаки.",
+	"Не волнуйся, страховка покрывает синяки.",
+	"Вот за это я и люблю групповые занятия.",
+	"Пожалуйста, не падай на лицо. Хотя поздно.",
+	"Я бы дал пять, но ты сейчас занят полётом.",
+	"Запишем это как неудачный карьерный выбор.",
 ]
 
 const QUIPS_WEB := [
-	"Посиди подумай!",
-	"Бандероль готова!",
-	"Муха в паутине!",
-	"Без сдачи!",
+	"Посиди, подумай о своём поведении!",
+	"Бандероль готова! Доставка в участок.",
+	"Муха в паутине. Классика жанра.",
+	"Без сдачи! И без права на апелляцию.",
+	"Упаковано с заботой и парой слоёв паутины.",
+	"Не дёргайся. Это не поможет. Проверено.",
+	"Вот тебе бесплатный шарф. Очень липкий.",
+	"Паутина — новый уровень личных границ.",
+]
+
+const QUIPS_DODGE := [
+	"Ой, мимо! Ты целился или просто махал?",
+	"Слишком медленно, дружище!",
+	"Паучье чутьё: сегодня не мой день умирать.",
+	"Спасибо за предупреждение. Очень вежливо!",
+	"Красивый замах. Жаль, адрес неправильный.",
+	"Я бы увернулся ещё эффектнее, но берегу колени.",
+]
+
+const QUIPS_AIR_FINISH := [
+	"И приземление — десять из десяти!",
+	"Воздушная почта доставлена!",
+	"Кто заказал акробатику с бонусом?",
+	"Лови! Это был последний этаж!",
+	"Полет нормальный. У тебя — уже нет.",
+	"Спасибо, Нью-Йорк! Следующий трюк бесплатный.",
 ]
 
 
@@ -457,8 +487,12 @@ func _perform_attack() -> void:
 		if main_scene:
 			main_scene.add_shake(shake)
 			main_scene.trigger_hit_stop(stop_dur)
-		if randf() < 0.35 and _quip_cooldown <= 0.0:
-			_say_quip(QUIPS_HIT.pick_random())
+		SoundFX.boost_music(1.0 if is_heavy else 0.68, 3.0 if _hit_combo_count >= 6 else 2.2)
+		if _quip_cooldown <= 0.0:
+			if in_air and _air_combo_step == 3 and randf() < 0.58:
+				_say_quip(QUIPS_AIR_FINISH.pick_random())
+			elif randf() < 0.30:
+				_say_quip(QUIPS_HIT.pick_random())
 
 
 	combat_action_performed.emit("air_attack" if in_air else "ground_attack", _air_combo_step if in_air else _combo_step, hit_any)
@@ -698,6 +732,9 @@ func _perform_web_zip() -> void:
 		_add_hype(22 if GameProgress.has_skill("fighter_counter_mastery") else 18)
 		_add_focus(18)
 		CombatEvolution.trigger_perfect_dodge(self)
+		SoundFX.boost_music(1.0, 4.2)
+		if _quip_cooldown <= 0.0 and randf() < 0.68:
+			_say_quip(QUIPS_DODGE.pick_random())
 		_spawn_popup(global_position + Vector2(0, -118), "COUNTER WINDOW!", Color(1.0, 0.92, 0.15), false, 0.65)
 	else:
 		_spawn_popup(global_position + Vector2(0, -76), "ZIP!", Color(0.85, 0.95, 1.0), false, 0.45)
@@ -750,8 +787,9 @@ func _perform_web_action() -> void:
 		best_enemy.apply_web(2.0 if GameProgress.has_skill("inventor_web_snares") else 1.3)
 		combat_action_performed.emit("web_pull", 1, true)
 		_spawn_popup(_pull_target_pos + Vector2(0, -32), "YOINK!", Color(0.9, 0.95, 1.0), false, 0.6)
+		SoundFX.boost_music(0.72, 2.6)
 		if _quip_cooldown <= 0.0:
-			_say_quip("Иди сюда, красавчик!")
+			_say_quip(QUIPS_WEB.pick_random())
 	else:
 		_pull_cooldown = 0.3
 		_spawn_popup(global_position + Vector2(0, -88), "Мимо!", Color(0.8, 0.8, 0.8), false, 0.45)
