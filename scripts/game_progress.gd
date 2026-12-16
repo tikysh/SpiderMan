@@ -18,14 +18,25 @@ const SKILL_DEFS: Array[Dictionary] = [
 	{"id":"fighter_finisher","branch":"fighter","tier":2,"name":"ФИНИШЕР","short":"FIN","icon":"✦","cost":2,"requires":["fighter_focus"],"description":"Третий удар наземного комбо становится мощнее и сильнее отбрасывает противника."},
 	{"id":"inventor_rapid_web","branch":"inventor","tier":0,"name":"БЫСТРАЯ ПАУТИНА","short":"WEB","icon":"⌁","cost":1,"requires":[],"description":"Паутиный выстрел быстрее перезаряжается. Можно чаще связывать противников и контролировать толпу."},
 	{"id":"inventor_web_control","branch":"inventor","tier":1,"name":"НАТЯЖЕНИЕ","short":"TENS","icon":"◇","cost":1,"requires":["inventor_rapid_web"],"description":"Стягивание противников и предметов требует меньше времени на восстановление."},
-	{"id":"inventor_storm","branch":"inventor","tier":2,"name":"ПАУТИННЫЙ ШТОРМ","short":"STORM","icon":"✺","cost":2,"requires":["inventor_web_control"],"description":"Суперприём охватывает большую область и наносит дополнительный урон."}
+	{"id":"inventor_storm","branch":"inventor","tier":2,"name":"ПАУТИННЫЙ ШТОРМ","short":"STORM","icon":"✺","cost":2,"requires":["inventor_web_control"],"description":"Суперприём охватывает большую область и наносит дополнительный урон."},
+	{"id":"acrobat_aerial_mastery","branch":"acrobat","tier":3,"name":"ВОЗДУШНОЕ МАСТЕРСТВО","short":"AIR+","icon":"✧","cost":2,"requires":["acrobat_flow"],"description":"Завершающий SKY-SLAM наносит на 20% больше урона и сильнее отбрасывает врага."},
+	{"id":"acrobat_sling_master","branch":"acrobat","tier":4,"name":"МАСТЕР РАСКАЧКИ","short":"SLING","icon":"⤴","cost":3,"requires":["acrobat_aerial_mastery"],"description":"Отцепление от паутины даёт более мощный импульс. Воздушный Web-Zip перезаряжается быстрее."},
+	{"id":"fighter_pressure","branch":"fighter","tier":3,"name":"БОЕВОЕ ДАВЛЕНИЕ","short":"PRESS","icon":"✹","cost":2,"requires":["fighter_finisher"],"description":"Окно продолжения комбо дольше, а успешные попадания дают на 15% больше Хайпа."},
+	{"id":"fighter_counter_mastery","branch":"fighter","tier":4,"name":"ИДЕАЛЬНАЯ КОНТРАТАКА","short":"COUNTER","icon":"◎","cost":3,"requires":["fighter_pressure"],"description":"Контрудар после Spider-Sense усиливается: следующий удар наносит в 2,5 раза больше обычного урона."},
+	{"id":"inventor_web_snares","branch":"inventor","tier":3,"name":"УСИЛЕННАЯ ПАУТИНА","short":"SNARE","icon":"⌁","cost":2,"requires":["inventor_storm"],"description":"Попадание паутиной дольше удерживает врага, а выстрел быстрее перезаряжается."},
+	{"id":"inventor_tether_mastery","branch":"inventor","tier":4,"name":"ДЛИННЫЙ ТРОС","short":"TETHER","icon":"◇","cost":3,"requires":["inventor_web_snares"],"description":"Дальность стягивания врагов увеличена, а перезарядка притягивания сокращена."},
+	{"id":"stark_repulsor_focus","branch":"stark","tier":0,"name":"ФОКУС РЕПУЛЬСОРА","short":"REP","icon":"✧","cost":1,"requires":[],"description":"Репульсоры наносят больше урона и быстрее перезаряжаются."},
+	{"id":"stark_thruster_dash","branch":"stark","tier":1,"name":"ТУРБОРЕАКТИВНЫЙ РЫВОК","short":"DASH","icon":"➤","cost":1,"requires":["stark_repulsor_focus"],"description":"Jet Dash быстрее перезаряжается и наносит более сильный таранный урон."},
+	{"id":"stark_missile_payload","branch":"stark","tier":2,"name":"УМНЫЙ БОЕЗАПАС","short":"MISS","icon":"✦","cost":2,"requires":["stark_thruster_dash"],"description":"Микроракета получает усиленный заряд и увеличенный радиус взрыва."},
+	{"id":"stark_reactor_output","branch":"stark","tier":3,"name":"РЕАКТОР ПОВЫШЕННОЙ МОЩНОСТИ","short":"CORE","icon":"◎","cost":2,"requires":["stark_missile_payload"],"description":"Реактивное парение поднимает Тони быстрее и повышает скорость движения в воздухе."},
+	{"id":"stark_unibeam_core","branch":"stark","tier":4,"name":"АРКОВЫЙ УСИЛИТЕЛЬ","short":"UNI","icon":"✹","cost":3,"requires":["stark_reactor_output"],"description":"Unibeam бьёт сильнее и охватывает более широкую полосу перед Железным человеком."}
 ]
 
 var active_slot: int = 0
 var session_action: String = "legacy"
 var active_snapshot: Dictionary = {}
 var profile: Dictionary = {}
-var settings: Dictionary = {"master_volume": 0.82, "fullscreen": false}
+var settings: Dictionary = {"master_volume": 0.82, "fullscreen": false, "crowd_density": 1}
 
 
 func _ready() -> void:
@@ -39,6 +50,7 @@ func _default_profile() -> Dictionary:
 		"xp": 0,
 		"skill_points": 0,
 		"unlocked_skills": [],
+		"completed_training": [],
 		"playtime_seconds": 0,
 		"hero_id": "spider_man",
 		"saved_at": "",
@@ -283,6 +295,29 @@ func get_playtime_label(seconds: int) -> String:
 	return "%02d:%02d" % [hours, minutes]
 
 
+func set_crowd_density(value: int) -> void:
+	settings["crowd_density"] = clampi(value, 0, 2)
+	_save_settings()
+
+
+func has_completed_training_drill(drill_id: String) -> bool:
+	return drill_id in profile.get("completed_training", [])
+
+
+func complete_training_drill(drill_id: String, xp_reward: int = 35) -> bool:
+	if drill_id.is_empty() or has_completed_training_drill(drill_id):
+		return false
+	var records: Array = profile.get("completed_training", []).duplicate()
+	records.append(drill_id)
+	profile["completed_training"] = records
+	add_experience(maxi(0, xp_reward))
+	if has_active_slot():
+		save_game(active_snapshot)
+	else:
+		profile_changed.emit()
+	return true
+
+
 func set_master_volume(value: float) -> void:
 	settings["master_volume"] = clampf(value, 0.0, 1.0)
 	_apply_audio_settings()
@@ -303,6 +338,7 @@ func _load_settings() -> void:
 	settings["master_volume"] = clampf(float(config.get_value("audio", "master_volume", 0.82)), 0.0, 1.0)
 	settings["fullscreen"] = bool(config.get_value("display", "fullscreen", false))
 	settings["last_slot"] = int(config.get_value("save", "last_slot", 0))
+	settings["crowd_density"] = clampi(int(config.get_value("performance", "crowd_density", 1)), 0, 2)
 	_apply_audio_settings()
 	get_window().mode = Window.MODE_FULLSCREEN if settings["fullscreen"] else Window.MODE_WINDOWED
 
@@ -312,6 +348,7 @@ func _save_settings() -> void:
 	config.set_value("audio", "master_volume", float(settings.get("master_volume", 0.82)))
 	config.set_value("display", "fullscreen", bool(settings.get("fullscreen", false)))
 	config.set_value("save", "last_slot", int(settings.get("last_slot", 0)))
+	config.set_value("performance", "crowd_density", clampi(int(settings.get("crowd_density", 1)), 0, 2))
 	config.save("user://settings.cfg")
 
 

@@ -48,6 +48,10 @@ func _build_interface() -> void:
 	skills.pressed.connect(_open_skills)
 	menu.add_child(skills)
 
+	var academy := _make_button("АКАДЕМИЯ БОЯ")
+	academy.pressed.connect(_open_academy)
+	menu.add_child(academy)
+
 	_save_button = _make_button("СОХРАНИТЬ ИГРУ")
 	_save_button.disabled = not _can_save_now()
 	_save_button.pressed.connect(_save)
@@ -78,7 +82,7 @@ func _build_interface() -> void:
 	add_child(_label("УРОВЕНЬ   %d" % level,Vector2(735.0,316.0),Vector2(390.0,32.0),19,Color(0.25,0.9,1.0)))
 	add_child(_label("ОПЫТ       %d / %d XP" % [xp,GameProgress.xp_to_next_level()],Vector2(735.0,360.0),Vector2(390.0,28.0),15,Color(0.78,0.86,0.92)))
 	add_child(_label("ОЧКИ НАВЫКОВ   %d" % points,Vector2(735.0,405.0),Vector2(390.0,28.0),15,Color(0.83,0.70,1.0)))
-	add_child(_label("N  •  ДРЕВО НАВЫКОВ\nESC  •  ПРОДОЛЖИТЬ\nA / D  •  ДВИЖЕНИЕ\nJ  •  УДАР     K  •  ПАУТИНА",Vector2(735.0,462.0),Vector2(390.0,86.0),13,Color(0.57,0.68,0.78)))
+	add_child(_label("N  •  ДРЕВО НАВЫКОВ\nАКАДЕМИЯ БОЯ  •  ТРЕНИРОВКА\nESC  •  ПРОДОЛЖИТЬ\nA / D  •  ДВИЖЕНИЕ\nJ  •  УДАР     K  •  ПАУТИНА",Vector2(735.0,462.0),Vector2(390.0,86.0),13,Color(0.57,0.68,0.78)))
 
 	var close := _make_button("×")
 	close.position = Vector2(1148.0,50.0)
@@ -118,6 +122,13 @@ func _open_skills() -> void:
 	tree.closed.connect(_on_skill_tree_closed)
 	visible = false
 	get_parent().add_child(tree)
+
+
+func _open_academy() -> void:
+	if _closing or not is_instance_valid(main_scene):
+		return
+	if main_scene.has_method("open_combat_academy"):
+		main_scene.call("open_combat_academy")
 
 
 func _on_skill_tree_closed() -> void:

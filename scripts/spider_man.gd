@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal stats_changed(hp: int, max_hp: int, combo: int, hype: int, max_hype: int)
 signal rage_changed(rage: int, max_rage: int, dangerous: bool)
 signal died
+signal combat_action_performed(action_id: String, step: int, confirmed: bool)
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const WebProjectileScript := preload("res://scripts/web_projectile.gd")
@@ -391,6 +392,9 @@ func _perform_attack() -> void:
 
 	if in_air and GameProgress.has_skill("acrobat_air_combo"):
 		dmg = int(round(float(dmg) * 1.30))
+	if in_air and _air_combo_step == 3 and GameProgress.has_skill("acrobat_aerial_mastery"):
+		dmg = int(round(float(dmg) * 1.20))
+		kb *= 1.12
 	if GameProgress.has_skill("fighter_impact"):
 		dmg = int(round(float(dmg) * 1.15))
 	if not in_air and _combo_step == 3 and GameProgress.has_skill("fighter_finisher"):
@@ -402,7 +406,7 @@ func _perform_attack() -> void:
 		kb *= 1.12
 
 	if _counter_buff:
-		dmg *= 2
+		dmg = int(round(float(dmg) * (2.5 if GameProgress.has_skill("fighter_counter_mastery") else 2.0)))
 		is_heavy = true
 		word = "COUNTER!"
 		word_color = Color(1.0, 0.95, 0.2)
@@ -440,6 +444,7 @@ func _perform_attack() -> void:
 			_say_quip(QUIPS_HIT.pick_random())
 
 
+	combat_action_performed.emit("air_attack" if in_air else "ground_attack", _air_combo_step if in_air else _combo_step, hit_any)
 
 
 func _perform_symbiote_tendril() -> void:
@@ -477,6 +482,7 @@ func _resolve_symbiote_tendril_hit() -> void:
 	SoundFX.play_sfx("heavy",0.04)
 	var knockback := Vector2(facing * 540.0, -300.0)
 	_tendril_target.take_hit(38, knockback, true)
+	combat_action_performed.emit("symbiote_tendril", 1, true)
 	_add_symbiote_rage(16.0)
 	var impact_pos := _tendril_target.global_position + Vector2(0.0, -52.0)
 	var burst := HitBurstScript.new()
@@ -627,10 +633,11 @@ func _release_web_swing(boost: bool) -> void:
 	var tangent := Vector2(-radial.y, radial.x)
 	if tangent.x * float(facing) < 0.0:
 		tangent = -tangent
-	velocity += tangent * (235.0 if boost else 72.0)
+	var swing_boost := 310.0 if GameProgress.has_skill("acrobat_sling_master") else 235.0
+	velocity += tangent * (swing_boost if boost else 72.0)
 	if boost:
-		velocity.x += float(facing) * 155.0
-		velocity.y -= 190.0
+		velocity.x += float(facing) * (205.0 if GameProgress.has_skill("acrobat_sling_master") else 155.0)
+		velocity.y -= 230.0 if GameProgress.has_skill("acrobat_sling_master") else 190.0
 	_web_swing_active = false
 	_web_swing_age = 0.0
 	_web_cooldown = 0.18
@@ -643,7 +650,7 @@ func is_web_swinging() -> bool:
 
 
 func _perform_web_shot() -> void:
-	_web_cooldown = 0.27 if GameProgress.has_skill("inventor_rapid_web") else 0.38
+	_web_cooldown = 0.22 if GameProgress.has_skill("inventor_web_snares") else (0.27 if GameProgress.has_skill("inventor_rapid_web") else 0.38)
 	SoundFX.play_sfx("thwip")
 	var proj := WebProjectileScript.new()
 	var start := global_position + Vector2(facing * 28.0, -56.0)
@@ -653,7 +660,10 @@ func _perform_web_shot() -> void:
 
 
 func _perform_web_zip() -> void:
-	_zip_cooldown = 0.50 if GameProgress.has_skill("acrobat_web_zip") else 0.68
+	if GameProgress.has_skill("acrobat_sling_master") and not is_on_floor():
+		_zip_cooldown = 0.34
+	else:
+		_zip_cooldown = 0.50 if GameProgress.has_skill("acrobat_web_zip") else 0.68
 	var anchor := Vector2.ZERO
 	if is_instance_valid(main_scene) and main_scene.has_method("get_web_zip_anchor"):
 		anchor = main_scene.get_web_zip_anchor(global_position, facing)
@@ -665,14 +675,16 @@ func _perform_web_zip() -> void:
 	velocity = zip_direction * (1220.0 if GameProgress.has_skill("acrobat_web_zip") else 1040.0)
 	_invuln_timer = 0.24
 	SoundFX.play_sfx("thwip")
-	if _sense_active:
+	var perfect_counter := _sense_active
+	if perfect_counter:
 		_counter_buff = true
-		_add_hype(18)
+		_add_hype(22 if GameProgress.has_skill("fighter_counter_mastery") else 18)
 		if main_scene:
 			main_scene.trigger_hit_stop(0.08)
 		_spawn_popup(global_position + Vector2(0, -118), "SPIDER-SENSE!", Color(1.0, 0.92, 0.15), false, 0.75)
 	else:
 		_spawn_popup(global_position + Vector2(0, -76), "ZIP!", Color(0.85, 0.95, 1.0), false, 0.45)
+	combat_action_performed.emit("spider_counter", 1, perfect_counter)
 
 
 func _perform_web_action() -> void:
@@ -696,7 +708,7 @@ func _perform_web_action() -> void:
 		return
 
 	var best_enemy: Node2D = null
-	var best_dist := 540.0
+	var best_dist := 680.0 if GameProgress.has_skill("inventor_tether_mastery") else 540.0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
@@ -708,13 +720,17 @@ func _perform_web_action() -> void:
 				best_enemy = enemy
 
 	if best_enemy:
-		_pull_cooldown = 0.63 if GameProgress.has_skill("inventor_web_control") else 0.9
+		if GameProgress.has_skill("inventor_tether_mastery"):
+			_pull_cooldown = 0.48
+		else:
+			_pull_cooldown = 0.63 if GameProgress.has_skill("inventor_web_control") else 0.9
 		_pull_line_timer = 0.22
 		_pull_target_pos = best_enemy.global_position + Vector2(0, -44)
 		SoundFX.play_sfx("thwip")
 		var pull_dir := (global_position + Vector2(facing * 54.0, 0.0) - best_enemy.global_position).normalized()
 		best_enemy.velocity = Vector2(pull_dir.x * 680.0, -240.0)
-		best_enemy.apply_web(1.3)
+		best_enemy.apply_web(2.0 if GameProgress.has_skill("inventor_web_snares") else 1.3)
+		combat_action_performed.emit("web_pull", 1, true)
 		_spawn_popup(_pull_target_pos + Vector2(0, -32), "YOINK!", Color(0.9, 0.95, 1.0), false, 0.6)
 		if _quip_cooldown <= 0.0:
 			_say_quip("Иди сюда, красавчик!")
@@ -736,6 +752,7 @@ func _perform_ultimate() -> void:
 		main_scene.trigger_hit_stop(0.08)
 
 	_say_quip("ПАУТИННЫЙ ШТОРМ!")
+	var ultimate_hit := false
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
@@ -747,15 +764,20 @@ func _perform_ultimate() -> void:
 			var push_x := 1.0 if ec.x >= global_position.x else -1.0
 			enemy.apply_web(3.0)
 			enemy.take_hit(ultimate_damage, Vector2(push_x * 460.0, -380.0), true)
+			ultimate_hit = true
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(0.4, 0.95, 1.0), 54.0)
 			get_parent().add_child(burst)
 			_register_combo_hit(0)
 
+	combat_action_performed.emit("ultimate", 1, ultimate_hit)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
 
 
 func on_web_hit(_enemy: Node) -> void:
+	if GameProgress.has_skill("inventor_web_snares") and is_instance_valid(_enemy) and _enemy.has_method("apply_web"):
+		_enemy.apply_web(0.65)
+	combat_action_performed.emit("web_hit", 1, true)
 	_register_combo_hit(6)
 	if randf() < 0.45 and _quip_cooldown <= 0.0:
 		_say_quip(QUIPS_WEB.pick_random())
@@ -768,8 +790,10 @@ func _add_hype(amount: int) -> void:
 
 func _register_combo_hit(hype_gain: int) -> void:
 	_hit_combo_count += 1
-	_hit_combo_expire = 2.8
+	_hit_combo_expire = 3.4 if GameProgress.has_skill("fighter_pressure") else 2.8
 	var adjusted_hype_gain := int(round(float(hype_gain) * 1.25)) if GameProgress.has_skill("fighter_focus") else hype_gain
+	if GameProgress.has_skill("fighter_pressure"):
+		adjusted_hype_gain = int(round(float(adjusted_hype_gain) * 1.15))
 	hype = mini(max_hype, hype + adjusted_hype_gain)
 	if symbiote_suit:
 		_add_symbiote_rage(11.0)

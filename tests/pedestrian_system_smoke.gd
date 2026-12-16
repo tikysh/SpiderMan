@@ -35,6 +35,7 @@ class HostStub:
 	var _act_six_world_scene_active := false
 	var _act_seven_story_active := false
 	var _act_seven_infiltration_active := false
+	var _academy_active := false
 	var _street_story: CanvasItem = null
 
 

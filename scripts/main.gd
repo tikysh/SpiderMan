@@ -28,6 +28,8 @@ const StorySequenceScript := preload("res://scripts/story_sequence.gd")
 const SkillTreeScene := preload("res://scenes/skill_tree.tscn")
 const PauseMenuScene := preload("res://scenes/pause_menu.tscn")
 const PedestrianManagerScene := preload("res://scenes/pedestrian_manager.tscn")
+const CombatAcademyScene := preload("res://scenes/combat_academy.tscn")
+const TrainingDummyScene := preload("res://scenes/training_dummy.tscn")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -51,6 +53,14 @@ var player: CharacterBody2D = null
 var _pause_menu: Control = null
 var _skill_tree_menu: Control = null
 var _pedestrian_manager: Node2D = null
+var _academy_active := false
+var _academy_overlay: Control = null
+var _academy_dummy: Node2D = null
+var _academy_frozen_nodes: Array[Dictionary] = []
+var _academy_frozen_ids: Dictionary = {}
+var _academy_saved_player: Dictionary = {}
+var _academy_saved_camera := Vector2.ZERO
+var _academy_saved_wave_label := ""
 var _playtime_accumulator := 0.0
 var _save_snapshot_refresh_timer := 0.0
 var current_hero_id: String = "spider_man"
@@ -409,7 +419,7 @@ func _autosave_checkpoint() -> void:
 
 
 func _open_pause_menu() -> void:
-	if is_instance_valid(_pause_menu) or _debug_story_preview or _debug_boss_preview:
+	if _academy_active or is_instance_valid(_pause_menu) or _debug_story_preview or _debug_boss_preview:
 		return
 	_pause_menu = PauseMenuScene.instantiate() as Control
 	_pause_menu.main_scene = self
@@ -417,8 +427,202 @@ func _open_pause_menu() -> void:
 	get_tree().paused = true
 
 
+func open_combat_academy() -> void:
+	if _academy_active or not _game_started or not is_instance_valid(player) or player.is_dead:
+		return
+	if _debug_story_preview or _debug_boss_preview or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active or _gang_encounter_active:
+		return
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_six_world_scene_active or _act_seven_story_active or _act_seven_infiltration_active:
+		return
+	var story_node := _street_story as CanvasItem
+	if is_instance_valid(story_node) and story_node.visible:
+		return
+
+	_academy_active = true
+	_academy_frozen_nodes.clear()
+	_academy_frozen_ids.clear()
+	_academy_saved_player = {
+		"position": player.global_position,
+		"velocity": player.velocity,
+		"hp": int(player.get("hp")),
+		"hype": int(player.get("hype")),
+		"combo_count": int(player.get("_hit_combo_count")),
+		"combo_expire": float(player.get("_hit_combo_expire")) if player.get("_hit_combo_expire") != null else 0.0,
+		"counter_buff": bool(player.get("_counter_buff")) if player.get("_counter_buff") != null else false,
+		"symbiote_suit": bool(player.get("symbiote_suit")) if _academy_has_property(player,"symbiote_suit") else false,
+		"symbiote_rage": float(player.get("symbiote_rage")) if _academy_has_property(player,"symbiote_rage") else 0.0,
+		"symbiote_overdrive": float(player.get("symbiote_overdrive_timer")) if _academy_has_property(player,"symbiote_overdrive_timer") else 0.0,
+	}
+	_academy_saved_camera = camera.global_position
+	_academy_saved_wave_label = wave_label.text
+
+	# Freeze every active world actor/projectile and remove combat targets from the
+	# live groups so training hits can only register against the practice dummy.
+	for group_name in ["enemies","props","pedestrians"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			_academy_freeze_node(node)
+	for child in get_children():
+		if child == player or child == hud_layer or child == camera or child == street_art:
+			continue
+		if str(child.name) in ["FloorBody","TaxiPlatform","DumpsterPlatform"]:
+			continue
+		_academy_freeze_node(child)
+	if is_instance_valid(_pedestrian_manager):
+		_academy_freeze_node(_pedestrian_manager)
+
+	if is_instance_valid(_pause_menu):
+		_pause_menu.queue_free()
+		_pause_menu = null
+	_skill_tree_menu = null
+
+	_academy_dummy = TrainingDummyScene.instantiate() as Node2D
+	_academy_dummy.name = "AcademyTrainingDummy"
+	add_child(_academy_dummy)
+	_academy_dummy.global_position = player.global_position + Vector2(float(player.get("facing")) * 90.0, 0.0)
+
+	_academy_overlay = CombatAcademyScene.instantiate() as Control
+	_academy_overlay.set("main_scene", self)
+	_academy_overlay.set("player", player)
+	_academy_overlay.set("dummy", _academy_dummy)
+	hud_layer.add_child(_academy_overlay)
+
+	player.set("hp", int(player.get("max_hp")))
+	player.set("hype", int(player.get("max_hype")))
+	if player.has_method("_emit_rage_changed"):
+		player.call("_emit_rage_changed")
+	player.emit_signal(
+		"stats_changed",
+		int(player.get("hp")),
+		int(player.get("max_hp")),
+		int(player.get("_hit_combo_count")),
+		int(player.get("hype")),
+		int(player.get("max_hype"))
+	)
+	player.velocity = Vector2.ZERO
+	if is_instance_valid(_pedestrian_manager):
+		_pedestrian_manager.set_process(false)
+	get_tree().paused = false
+	update_academy_camera()
+
+
+func _academy_freeze_node(node: Node) -> void:
+	if not is_instance_valid(node) or node == player or node == hud_layer or node == camera or node == street_art:
+		return
+	var instance_id := node.get_instance_id()
+	if _academy_frozen_ids.has(instance_id):
+		return
+	_academy_frozen_ids[instance_id] = true
+	var state: Dictionary = {
+		"node": node,
+		"process": node.is_processing(),
+		"physics": node.is_physics_processing(),
+		"input": node.is_processing_input(),
+		"enemy_group": node.is_in_group("enemies"),
+		"props_group": node.is_in_group("props"),
+	}
+	if node is CanvasItem:
+		state["visible"] = (node as CanvasItem).visible
+	if node is CollisionObject2D:
+		var collision := node as CollisionObject2D
+		state["collision_layer"] = collision.collision_layer
+		state["collision_mask"] = collision.collision_mask
+	_academy_frozen_nodes.append(state)
+	node.set_process(false)
+	node.set_physics_process(false)
+	node.set_process_input(false)
+	if node is CanvasItem:
+		(node as CanvasItem).visible = false
+	if node is CollisionObject2D:
+		var frozen_collision := node as CollisionObject2D
+		frozen_collision.collision_layer = 0
+		frozen_collision.collision_mask = 0
+	if bool(state["enemy_group"]):
+		node.remove_from_group("enemies")
+	if bool(state["props_group"]):
+		node.remove_from_group("props")
+
+
+func _academy_has_property(target: Object, property_name: String) -> bool:
+	for property in target.get_property_list():
+		if str(property.get("name","")) == property_name:
+			return true
+	return false
+
+
+func update_academy_camera() -> void:
+	if _academy_active and is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+
+
+func end_combat_academy() -> void:
+	if not _academy_active:
+		return
+	_academy_active = false
+	if is_instance_valid(_academy_overlay):
+		_academy_overlay.queue_free()
+	_academy_overlay = null
+	if is_instance_valid(_academy_dummy):
+		_academy_dummy.queue_free()
+	_academy_dummy = null
+
+	if is_instance_valid(player):
+		player.global_position = _academy_saved_player.get("position", player.global_position)
+		player.velocity = _academy_saved_player.get("velocity", Vector2.ZERO)
+		player.set("hp", int(_academy_saved_player.get("hp", player.get("hp"))))
+		player.set("hype", int(_academy_saved_player.get("hype", player.get("hype"))))
+		if _academy_has_property(player, "_hit_combo_count"):
+			player.set("_hit_combo_count", int(_academy_saved_player.get("combo_count", 0)))
+		if _academy_has_property(player, "_hit_combo_expire"):
+			player.set("_hit_combo_expire", float(_academy_saved_player.get("combo_expire", 0.0)))
+		if _academy_has_property(player, "_counter_buff"):
+			player.set("_counter_buff", bool(_academy_saved_player.get("counter_buff", false)))
+		if player.has_method("set_symbiote_mode"):
+			player.call("set_symbiote_mode", bool(_academy_saved_player.get("symbiote_suit", false)))
+			if player.get("symbiote_rage") != null:
+				player.set("symbiote_rage", float(_academy_saved_player.get("symbiote_rage", 0.0)))
+			if player.get("symbiote_overdrive_timer") != null:
+				player.set("symbiote_overdrive_timer", float(_academy_saved_player.get("symbiote_overdrive", 0.0)))
+			if player.has_method("_emit_rage_changed"):
+				player.call("_emit_rage_changed")
+		player.emit_signal(
+			"stats_changed",
+			int(player.get("hp")),
+			int(player.get("max_hp")),
+			int(player.get("_hit_combo_count")),
+			int(player.get("hype")),
+			int(player.get("max_hype"))
+		)
+
+	for state in _academy_frozen_nodes:
+		var node := state.get("node") as Node
+		if not is_instance_valid(node):
+			continue
+		node.set_process(bool(state.get("process", false)))
+		node.set_physics_process(bool(state.get("physics", false)))
+		node.set_process_input(bool(state.get("input", false)))
+		if node is CanvasItem and state.has("visible"):
+			(node as CanvasItem).visible = bool(state["visible"])
+		if node is CollisionObject2D:
+			var collision := node as CollisionObject2D
+			collision.collision_layer = int(state.get("collision_layer", collision.collision_layer))
+			collision.collision_mask = int(state.get("collision_mask", collision.collision_mask))
+		if bool(state.get("enemy_group", false)):
+			node.add_to_group("enemies")
+		if bool(state.get("props_group", false)):
+			node.add_to_group("props")
+
+	_academy_frozen_nodes.clear()
+	_academy_frozen_ids.clear()
+	if is_instance_valid(_pedestrian_manager):
+		_pedestrian_manager.set_process(true)
+	camera.global_position = _academy_saved_camera
+	wave_label.text = _academy_saved_wave_label
+	_academy_saved_player.clear()
+	get_tree().paused = false
+
+
 func _open_skill_tree() -> void:
-	if is_instance_valid(_skill_tree_menu) or _debug_story_preview or _debug_boss_preview:
+	if _academy_active or is_instance_valid(_skill_tree_menu) or _debug_story_preview or _debug_boss_preview:
 		return
 	# Skill purchases persist the latest safe world checkpoint with the profile.
 	if _can_save_now():
@@ -565,6 +769,8 @@ func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _academy_active:
+		return
 	# F10 is handled here. Story return input is deliberately left to the
 	# StorySequence Control so its real GUI button and keyboard handler run first,
 	# but every path below funnels into the same exit_developer_preview().
@@ -601,6 +807,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _academy_active:
+		return
 	# Fallback only after Controls had a chance to process the actual button.
 	# This preserves the Button.pressed signal and prevents _input from eating
 	# the mouse click before Godot's GUI phase.
@@ -1499,6 +1707,10 @@ func _ensure_playable_city_player() -> void:
 
 
 func _process(delta: float) -> void:
+	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
+		Engine.time_scale = 1.0
+	if _academy_active:
+		return
 	if _game_started and GameProgress.has_active_slot():
 		_playtime_accumulator += delta
 		_save_snapshot_refresh_timer += delta
@@ -1510,9 +1722,6 @@ func _process(delta: float) -> void:
 			_save_snapshot_refresh_timer = 0.0
 			if _can_save_now():
 				GameProgress.active_snapshot = _capture_save_state()
-	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
-		Engine.time_scale = 1.0
-
 	if not _game_started:
 		if Input.is_action_just_pressed("select_1"):
 			_start_with_hero("spider_man")

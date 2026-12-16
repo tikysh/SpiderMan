@@ -45,8 +45,8 @@ func _run_test() -> void:
 	tree.return_to_pause = true
 	add_child(tree)
 	await get_tree().process_frame
-	if tree.get("_node_buttons").size() != 9:
-		_fail("The skill tree must show all nine connected upgrade nodes.")
+	if tree.get("_node_buttons").size() != 20:
+		_fail("The expanded skill tree must show all twenty connected upgrade nodes across four branches.")
 		return
 	if not is_instance_valid(tree.get("_unlock_button")):
 		_fail("The skill detail panel must expose its real purchase control.")
@@ -62,7 +62,7 @@ func _run_test() -> void:
 	front.queue_free()
 	tree.queue_free()
 	pause.queue_free()
-	print("FRONT-END AND MENU TEST PASSED: cinematic splash, real gameplay Spider-Man showcase, shared skyline ground datum, six menu actions, nine skill nodes and pause/save controls.")
+	print("FRONT-END AND MENU TEST PASSED: cinematic splash, real gameplay Spider-Man showcase, shared skyline ground datum, six menu actions, twenty skill nodes across four branches and pause/save controls.")
 	get_tree().quit(0)
 
 

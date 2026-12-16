@@ -4,6 +4,7 @@ const CYCLE_DURATION := 105.0
 
 var time_of_day: float = 0.14 # 0.0=Dawn, 0.22=Day, 0.48=Sunset, 0.74=Night
 var camera_ref: Camera2D = null
+var _redraw_timer := 0.0
 
 var _stars: Array = []
 
@@ -44,7 +45,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	time_of_day = fmod(time_of_day + delta / CYCLE_DURATION, 1.0)
-	queue_redraw()
+	_redraw_timer -= delta
+	if _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 15.0
+		queue_redraw()
 
 
 func _sample_sky() -> Dictionary:
@@ -92,6 +96,8 @@ func _draw() -> void:
 	if is_instance_valid(camera_ref):
 		cam_x = camera_ref.get_screen_center_position().x
 	var cam_delta := cam_x - 640.0
+	var visible_left := cam_x - 760.0
+	var visible_right := cam_x + 760.0
 
 	var sky := _sample_sky()
 	var night_amt: float = sky["night"]
@@ -117,8 +123,11 @@ func _draw() -> void:
 	if night_amt > 0.15:
 		var star_alpha := clampf((night_amt - 0.15) / 0.65, 0.0, 1.0)
 		for st in _stars:
+			var star_x := float(st["x"]) + cam_delta * 0.92
+			if star_x < visible_left or star_x > visible_right:
+				continue
 			var tw := 0.55 + 0.45 * sin(time_of_day * 90.0 + float(st["phase"]))
-			draw_circle(Vector2(float(st["x"]) + cam_delta * 0.92, float(st["y"])), float(st["r"]), Color(0.95, 0.97, 1.0, star_alpha * tw))
+			draw_circle(Vector2(star_x, float(st["y"])), float(st["r"]), Color(0.95, 0.97, 1.0, star_alpha * tw))
 
 	# Sun & Moon arcing across sky
 	var sun_angle := (time_of_day - 0.02) * TAU
@@ -139,6 +148,8 @@ func _draw() -> void:
 	var cloud_col := Color(0.96, 0.97, 1.0, 0.85).lerp(Color(0.98, 0.62, 0.48, 0.72), warm_amt).lerp(Color(0.18, 0.22, 0.38, 0.45), night_amt)
 	for cx in [140.0, 560.0, 1020.0, 1490.0, 1960.0, 2700.0, 3450.0, 4200.0, 4950.0, 5700.0, 6450.0, 7100.0]:
 		var px: float = float(cx) + cam_delta * 0.78
+		if px < visible_left - 120.0 or px > visible_right + 120.0:
+			continue
 		var cy := 92.0 + fmod(cx * 0.11, 64.0)
 		for off in [Vector2(-32, 6), Vector2(30, 7), Vector2(0, -5)]:
 			draw_circle(Vector2(px, cy) + off, 26.0, cloud_col)
@@ -149,6 +160,8 @@ func _draw() -> void:
 		var sx := -260.0 + float(i) * 165.0 + cam_delta * 0.78
 		var sh := 210.0 + float((i * 67) % 165)
 		var sw := 125.0 + float((i * 23) % 35)
+		if sx + sw < visible_left or sx > visible_right:
+			continue
 		draw_rect(Rect2(sx, ground_y - sh, sw, sh), far_col, true)
 		if i % 3 == 0:
 			draw_line(Vector2(sx + sw * 0.5, ground_y - sh), Vector2(sx + sw * 0.5, ground_y - sh - 46.0), far_col, 3.0)
@@ -159,6 +172,8 @@ func _draw() -> void:
 		var mx := -120.0 + float(i) * 230.0 + cam_delta * 0.45
 		var mh := 290.0 + float((i * 83) % 140)
 		var mw := 175.0
+		if mx + mw < visible_left or mx > visible_right:
+			continue
 		draw_rect(Rect2(mx, ground_y - mh, mw, mh), mid_b_col, true)
 		draw_rect(Rect2(mx, ground_y - mh, mw, mh), Color(0, 0, 0, 0.25), false, 1.5)
 		if i % 2 == 1:
@@ -175,6 +190,8 @@ func _draw() -> void:
 		var bx: float = b["x"]
 		var bw: float = b["w"]
 		var bh: float = b["h"]
+		if bx + bw < visible_left or bx > visible_right:
+			continue
 		var by := ground_y - bh
 		var col := (b["col"] as Color) * shade_tint
 		var trim := (b["trim"] as Color) * shade_tint
@@ -221,15 +238,21 @@ func _draw() -> void:
 	var puddle_col := mid_col.lerp(low_col, 0.5)
 	puddle_col.a = 0.45
 	for px in [510.0, 1290.0, 1840.0, 2660.0, 3420.0, 4180.0, 4940.0, 5700.0, 6460.0, 7100.0]:
+		if px < visible_left - 50.0 or px > visible_right + 50.0:
+			continue
 		_draw_ellipse(Vector2(px, 622.0), 46.0, 7.5, puddle_col)
 
 	var stripe_col := Color(0.92, 0.74, 0.18) * shade_tint
 	for lx in range(-200, 7400, 130):
+		if float(lx) + 72.0 < visible_left or float(lx) > visible_right:
+			continue
 		draw_rect(Rect2(float(lx), 648.0, 72.0, 8.0), stripe_col, true)
 
 	# Streetlamps + glowing night cones
 	var lamp_glow := clampf(night_amt * 1.15 + warm_amt * 0.35, 0.0, 1.0)
 	for lamp_x in [270.0, 1080.0, 1790.0, 2580.0, 3400.0, 4220.0, 5040.0, 5860.0, 6680.0]:
+		if lamp_x < visible_left - 110.0 or lamp_x > visible_right + 110.0:
+			continue
 		draw_line(Vector2(lamp_x, 566), Vector2(lamp_x, 342), outline, 7.0)
 		draw_line(Vector2(lamp_x, 566), Vector2(lamp_x, 342), Color(0.22, 0.25, 0.3), 4.5)
 		draw_line(Vector2(lamp_x, 345), Vector2(lamp_x + 20, 340), outline, 5.0)
@@ -249,13 +272,17 @@ func _draw() -> void:
 		draw_circle(Vector2(lamp_x + 20, 344), 6.0, Color(0.75, 0.75, 0.65).lerp(Color(1.0, 0.95, 0.55), lamp_glow))
 
 	for taxi_x in [880.0, 2700.0, 4540.0, 6380.0]:
-		_draw_taxi(Vector2(taxi_x, 552), shade_tint, lamp_glow, outline)
+		if taxi_x >= visible_left - 200.0 and taxi_x <= visible_right + 200.0:
+			_draw_taxi(Vector2(taxi_x, 552), shade_tint, lamp_glow, outline)
 	for dumpster_x in [1460.0, 3300.0, 5140.0, 6980.0]:
-		_draw_dumpster(Vector2(dumpster_x, 543), shade_tint, outline)
+		if dumpster_x >= visible_left - 90.0 and dumpster_x <= visible_right + 90.0:
+			_draw_dumpster(Vector2(dumpster_x, 543), shade_tint, outline)
 
 	for grp in ["player", "enemies", "props", "pedestrians"]:
 		for n in get_tree().get_nodes_in_group(grp):
 			if is_instance_valid(n):
+				if absf(n.global_position.x - cam_x) > 760.0:
+					continue
 				var shadow_y := 582.0
 				if n.global_position.y < 570.0 and absf(n.global_position.x - 880.0) < 90.0:
 					shadow_y = 524.0

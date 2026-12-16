@@ -15,6 +15,8 @@ func setup(start_pos: Vector2, dir: Vector2, shooter: Node2D) -> void:
 	global_position = start_pos
 	direction = dir.normalized()
 	owner_node = shooter
+	if is_instance_valid(shooter) and str(shooter.get("hero_id")) == "iron_man" and GameProgress.has_skill("stark_repulsor_focus"):
+		damage = 31
 	z_index = 22
 
 
@@ -37,7 +39,7 @@ func _process(delta: float) -> void:
 			pop.setup(hc + Vector2(0, -28), "ZAP!", Color(0.4, 0.95, 1.0), false, 0.55)
 			get_parent().add_child(pop)
 			if owner_node and owner_node.has_method("on_ranged_hit"):
-				owner_node.on_ranged_hit()
+				owner_node.on_ranged_hit("repulsor_hit")
 			queue_free()
 			return
 
