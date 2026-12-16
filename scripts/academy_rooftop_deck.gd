@@ -69,8 +69,8 @@ func _draw() -> void:
 	for hazard_x in [210.0, 1430.0]:
 		draw_rect(Rect2(hazard_x, 552.0, 210.0, 8.0), Color(0.88, 0.55, 0.17), true)
 		for stripe in range(8):
-			var x := hazard_x + float(stripe) * 27.0
-			draw_line(Vector2(x, 552.0), Vector2(x + 15.0, 560.0), INK, 4.0)
+			var stripe_x: float = float(hazard_x) + float(stripe) * 27.0
+			draw_line(Vector2(stripe_x, 552.0), Vector2(stripe_x + 15.0, 560.0), INK, 4.0)
 		draw_rect(Rect2(hazard_x, 548.0, 210.0, 3.0), Color(1.0, 0.78, 0.38, 0.66), true)
 
 	# Low edge parapet bolts and a continuous comic-book ink shadow.
