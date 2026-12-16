@@ -121,26 +121,50 @@ func start_campaign(resume_episode: int = -1) -> void:
   return
  if not bool(main.get("_game_started")):
   return
+ var saved_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
+ var is_resume := bool(saved_snapshot.get("fisk_end_active", false))
+ var return_position := Vector2(
+  float(saved_snapshot.get("fisk_end_return_x", -1.0)),
+  float(saved_snapshot.get("fisk_end_return_y", -1.0))
+ )
+ var return_camera := Vector2(
+  float(saved_snapshot.get("fisk_end_return_camera_x", -1.0)),
+  float(saved_snapshot.get("fisk_end_return_camera_y", -1.0))
+ )
+ var return_zoom := Vector2(
+  float(saved_snapshot.get("fisk_end_return_zoom_x", 1.0)),
+  float(saved_snapshot.get("fisk_end_return_zoom_y", 1.0))
+ )
+ var return_limits: Array = saved_snapshot.get("fisk_end_return_limits", [])
  player = main.get("player") as CharacterBody2D
  if is_instance_valid(player):
   _saved_player_position = player.global_position
  _active = true
  mode = Mode.STORY
  _prepare_city()
+ if is_resume and return_position.x >= 0.0 and return_position.y >= 0.0:
+  _saved_player_position = return_position
+  if return_camera.x >= 0.0 and return_camera.y >= 0.0:
+   _saved_camera_position = return_camera
+  _saved_camera_zoom = return_zoom
+  if return_limits.size() == 4:
+   _saved_camera_limits = Vector4i(
+    int(return_limits[0]), int(return_limits[1]),
+    int(return_limits[2]), int(return_limits[3])
+   )
  _ensure_spider_man()
  player = main.get("player") as CharacterBody2D
  _create_hud()
  SoundFX.set_music_theme("kingpin")
- var saved_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
  var saved_episode := resume_episode
  var resume_mode := "sequence"
- if bool(saved_snapshot.get("fisk_end_active", false)):
+ if is_resume:
   if saved_episode < 0:
    saved_episode = int(saved_snapshot.get("fisk_end_episode", 0))
   resume_mode = str(saved_snapshot.get("fisk_end_resume_mode", "sequence"))
  elif saved_episode < 0:
   saved_episode = 0
- if bool(saved_snapshot.get("fisk_end_active", false)):
+ if is_resume:
   _archive_step = clampi(int(saved_snapshot.get("fisk_end_archive_step", 0)), 0, 6)
   _restore_resume_world(resume_mode, saved_snapshot)
  _begin_episode(clampi(saved_episode, 0, 24), resume_mode)
@@ -440,7 +464,7 @@ func _restore_city() -> void:
   camera.limit_top = _saved_camera_limits.y
   camera.limit_right = _saved_camera_limits.z
   camera.limit_bottom = _saved_camera_limits.w
-  camera.global_position = _saved_player_position + Vector2(0.0, -110.0)
+  camera.global_position = _saved_camera_position
   camera.reset_smoothing()
  if is_instance_valid(player):
   player.global_position = _saved_player_position
@@ -1463,6 +1487,16 @@ func _save_checkpoint(episode: int) -> void:
  snapshot["fisk_end_completed"] = episode >= 25
  snapshot["fisk_end_resume_mode"] = _dialogue_resume
  snapshot["fisk_end_archive_step"] = _archive_step
+ snapshot["fisk_end_return_x"] = _saved_player_position.x
+ snapshot["fisk_end_return_y"] = _saved_player_position.y
+ snapshot["fisk_end_return_camera_x"] = _saved_camera_position.x
+ snapshot["fisk_end_return_camera_y"] = _saved_camera_position.y
+ snapshot["fisk_end_return_zoom_x"] = _saved_camera_zoom.x
+ snapshot["fisk_end_return_zoom_y"] = _saved_camera_zoom.y
+ snapshot["fisk_end_return_limits"] = [
+  _saved_camera_limits.x, _saved_camera_limits.y,
+  _saved_camera_limits.z, _saved_camera_limits.w
+ ]
  if episode < 25 and snapshot.has("hp"):
   snapshot["hp"] = maxi(50, int(snapshot["hp"]))
  GameProgress.save_game(snapshot)
