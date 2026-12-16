@@ -530,6 +530,8 @@ func open_combat_academy() -> void:
 		_pedestrian_manager.set_process(false)
 	get_tree().paused = false
 	update_academy_camera()
+	if is_instance_valid(_academy_rooftop):
+		_academy_rooftop.call("reset_parallax_origin")
 
 
 func _academy_freeze_node(node: Node) -> void:

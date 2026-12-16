@@ -3,10 +3,10 @@ extends Node2D
 const CityLayerScript := preload("res://scripts/academy_rooftop_city_layer.gd")
 
 const LAYER_SETUP := [
-	{"name": "Sky", "kind": 0, "parallax": 0.02, "z": -4},
-	{"name": "FarCity", "kind": 1, "parallax": 0.18, "z": -3},
-	{"name": "MidCity", "kind": 2, "parallax": 0.43, "z": -2},
-	{"name": "Roofline", "kind": 3, "parallax": 0.76, "z": -1},
+	{"name": "Sky", "kind": 0, "parallax": 0.00, "z": -4},
+	{"name": "FarCity", "kind": 1, "parallax": 0.025, "z": -3},
+	{"name": "MidCity", "kind": 2, "parallax": 0.07, "z": -2},
+	{"name": "Roofline", "kind": 3, "parallax": 0.16, "z": -1},
 ]
 
 var time_source: Node2D = null
@@ -113,6 +113,22 @@ func _update_camera_follow(delta: float) -> void:
 			camera_delta.x * (1.0 - factor),
 			camera_delta.y * (1.0 - factor) * 0.38
 		)
+
+
+func reset_parallax_origin() -> void:
+	# The Academy teleports the live hero and camera away from their city position.
+	# Rebase the parallax after that snap so the distant skyline does not inherit
+	# the entire distance travelled from the previous open-world camera location.
+	if not is_instance_valid(camera_ref):
+		_resolve_world_references()
+	if not is_instance_valid(camera_ref):
+		return
+	_camera_anchor = camera_ref.global_position
+	_camera_anchor_ready = true
+	for layer_name in _layers:
+		var layer := _layers[layer_name] as Node2D
+		if is_instance_valid(layer):
+			layer.position = Vector2.ZERO
 
 
 func get_layer_offset(layer_name: String) -> Vector2:

@@ -253,11 +253,13 @@ func _run_test() -> void:
 	var mid_parallax := float(rooftop.call("get_layer_parallax_factor", "MidCity"))
 	var near_parallax := float(rooftop.call("get_layer_parallax_factor", "Roofline"))
 	if not _expect(
-		sky_parallax < far_parallax
+		is_zero_approx(sky_parallax)
+		and far_parallax > 0.0
+		and far_parallax < 0.04
 		and far_parallax < mid_parallax
 		and mid_parallax < near_parallax
-		and near_parallax < 1.0,
-		"Each city depth plane must use a distinct parallax factor"
+		and near_parallax < 0.20,
+		"The skyline must stay almost fixed while nearer roof silhouettes retain subtle parallax"
 	):
 		return
 
@@ -275,15 +277,32 @@ func _run_test() -> void:
 	if not _expect(is_equal_approx(float(deck_palette.get("night", 0.0)), float(night_palette.get("night", 0.0))), "The actual roof surface lighting must follow the same night transition"):
 		return
 
+	# Rebase at the Academy spawn point so the teleport from the previous city
+	# camera position cannot offset the buildings on entry.
+	rooftop.call("reset_parallax_origin")
+	var far_reset: Vector2 = rooftop.call("get_layer_offset", "FarCity")
+	var roof_reset: Vector2 = rooftop.call("get_layer_offset", "Roofline")
+	if not _expect(
+		far_reset.length() < 0.01 and roof_reset.length() < 0.01,
+		"The rooftop parallax origin must reset cleanly after the Academy camera snap"
+	):
+		return
+	var camera_before: Vector2 = rooftop_camera.global_position
 	var far_before: Vector2 = rooftop.call("get_layer_offset", "FarCity")
 	var roof_before: Vector2 = rooftop.call("get_layer_offset", "Roofline")
 	rooftop_player.global_position.x += 100.0
 	rooftop.call("_update_camera_follow", 1.0)
+	var camera_delta_x := rooftop_camera.global_position.x - camera_before.x
 	var far_after: Vector2 = rooftop.call("get_layer_offset", "FarCity")
 	var roof_after: Vector2 = rooftop.call("get_layer_offset", "Roofline")
-	var far_motion := absf(far_after.x - far_before.x)
-	var roof_motion := absf(roof_after.x - roof_before.x)
-	if not _expect(far_motion > roof_motion and roof_motion > 0.0, "The city planes must move at different speeds as the training camera follows the player"):
+	var far_screen_motion := absf(camera_delta_x - (far_after.x - far_before.x))
+	var roof_screen_motion := absf(camera_delta_x - (roof_after.x - roof_before.x))
+	if not _expect(
+		far_screen_motion < 5.0
+		and roof_screen_motion > far_screen_motion
+		and roof_screen_motion < 20.0,
+		"Background houses must remain visually steady, with only a restrained nearer-plane parallax"
+	):
 		return
 	rooftop.queue_free()
 	rooftop_camera.queue_free()
@@ -329,7 +348,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 
 	Engine.time_scale = 1.0
-	print("COMBAT EVOLUTION TEST PASSED: Focus generation/spending for both heroes, timed dodge, stagger, Shocker phases, arena impacts, final Venom stagger, destructible boss environments, vector rooftop depth layers, camera parallax, live day/night palette and same-player Academy handoff.")
+	print("COMBAT EVOLUTION TEST PASSED: Focus generation/spending for both heroes, timed dodge, stagger, Shocker phases, arena impacts, final Venom stagger, destructible boss environments, vector rooftop depth layers, subtle camera parallax, concrete deck, live day/night palette and same-player Academy handoff.")
 	get_tree().quit(0)
 
 
