@@ -231,9 +231,14 @@ func _press_action(story, action_name: String) -> void:
 
 func _sound_fx_theme_missing() -> bool:
 	var sound := get_node_or_null("/root/SoundFX")
-	if sound == null or sound._music_streams.size() != 6:
+	var expected_themes := [
+		"spider_main", "heroic_city", "street_combat", "iron_man",
+		"venom_hunt", "venom_battle", "echo", "shocker_story",
+		"shocker_battle", "kingpin"
+	]
+	if sound == null or sound._music_streams.size() != expected_themes.size():
 		return true
-	for theme_name in ["heroic_city", "venom_hunt", "venom_battle", "echo", "shocker_story", "shocker_battle"]:
+	for theme_name in expected_themes:
 		var stream = sound._music_streams.get(theme_name)
 		if stream == null or not stream is AudioStreamWAV or stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.loop_end <= stream.loop_begin:
 			return true
