@@ -1808,11 +1808,11 @@ func _process(delta: float) -> void:
 			_start_with_hero("iron_man")
 		return
 
+	if _act_eight_active:
+		return
 	_watch_city_controls(delta)
 	if _combat_style_system.tick(delta):
 		_refresh_combo_display()
-	if _act_eight_active:
-		return
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
