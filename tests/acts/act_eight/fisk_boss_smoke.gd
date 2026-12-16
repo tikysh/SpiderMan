@@ -30,6 +30,9 @@ func _run_test() -> void:
   _fail("Fisk head/neck anchor contract must remain connected.")
   return
 
+ # Keep the boss AI from replacing the explicit animation states under test.
+ # FiskVisual remains independently animated by its own _process callback.
+ boss.set_physics_process(false)
  visual.set_motion("walk")
  await get_tree().create_timer(0.35).timeout
  var walking := visual.get_motion_blends()

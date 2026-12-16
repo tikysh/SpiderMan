@@ -113,7 +113,7 @@ func _draw() -> void:
   draw_line(Vector2(float(x), 621.0), Vector2(float(x + 38), 621.0), Color(0.30, 0.37, 0.42, 0.48), 3.0)
   draw_line(Vector2(float(x), 692.0), Vector2(float(x + 38), 692.0), Color(0.30, 0.37, 0.42, 0.25), 3.0)
  for i in range(3):
-  var x := [520.0, 1320.0, 2110.0][i]
+  var x: float = [520.0, 1320.0, 2110.0][i]
   if _broken[i]:
    draw_line(Vector2(x - 50.0, 581.0), Vector2(x - 12.0, 532.0), STEEL, 10.0)
    draw_line(Vector2(x - 12.0, 532.0), Vector2(x + 36.0, 548.0), STEEL, 8.0)
