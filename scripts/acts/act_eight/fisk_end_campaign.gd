@@ -131,10 +131,19 @@ func start_campaign(resume_episode: int = -1) -> void:
  player = main.get("player") as CharacterBody2D
  _create_hud()
  SoundFX.set_music_theme("kingpin")
+ var saved_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
  var saved_episode := resume_episode
+ var resume_mode := "sequence"
  if saved_episode < 0:
-  saved_episode = int(GameProgress.active_snapshot.get("fisk_end_episode", 0)) if bool(GameProgress.active_snapshot.get("fisk_end_active", false)) else 0
- _begin_episode(clampi(saved_episode, 0, 24), "sequence")
+  if bool(saved_snapshot.get("fisk_end_active", false)):
+   saved_episode = int(saved_snapshot.get("fisk_end_episode", 0))
+   resume_mode = str(saved_snapshot.get("fisk_end_resume_mode", "sequence"))
+  else:
+   saved_episode = 0
+ if bool(saved_snapshot.get("fisk_end_active", false)):
+  _archive_step = clampi(int(saved_snapshot.get("fisk_end_archive_step", 0)), 0, 5)
+  _restore_resume_world(resume_mode, saved_snapshot)
+ _begin_episode(clampi(saved_episode, 0, 24), resume_mode)
  _save_checkpoint(_episode_index)
 
 func _process(delta: float) -> void:
@@ -167,6 +176,95 @@ func _process(delta: float) -> void:
   Mode.COMPLETE:
    pass
 
+
+func _restore_resume_world(resume_mode: String, snapshot: Dictionary) -> void:
+ var saved_position := Vector2(
+  float(snapshot.get("position_x", _saved_player_position.x)),
+  float(snapshot.get("position_y", _saved_player_position.y))
+ )
+ match resume_mode:
+  "archive":
+   _begin_archive()
+   _archive_step = clampi(int(snapshot.get("fisk_end_archive_step", 0)), 0, 5)
+   if is_instance_valid(player):
+    player.global_position = saved_position
+  "after_disk", "after_window":
+   _begin_world(ArchiveScene, ARCHIVE_ORIGIN, Vector2(310.0, 580.0), 2600)
+   if is_instance_valid(player):
+    player.global_position = saved_position
+   _spawn_carried_archive_disc()
+   _spawn_pursuing_fisk(Vector2(ARCHIVE_ORIGIN + 2390.0, 580.0))
+  "after_landing", "landing", "after_chase", "after_paper":
+   _begin_world(RooftopScene, ROOFTOP_ORIGIN, Vector2(470.0, 580.0), 7200)
+   if is_instance_valid(player):
+    player.global_position = saved_position
+   var boss_position := player.global_position + Vector2(-330.0, -30.0)
+   if resume_mode == "after_chase" or resume_mode == "after_paper":
+    boss_position = player.global_position + Vector2(220.0, -5.0)
+   _spawn_pursuing_fisk(boss_position)
+  "after_boss", "after_police_call", "after_disc_line":
+   _begin_world(BossArenaScene, BOSS_ORIGIN, Vector2(560.0, 580.0), 2640)
+   if is_instance_valid(player):
+    player.global_position = saved_position
+    player.set_cinematic_injured(true)
+   _spawn_defeated_fisk(player.global_position + Vector2(240.0, 0.0))
+   _spawn_cracked_disc_and_police()
+  "final_briefing", "ending":
+   _begin_world(ArchiveScene, FINAL_ORIGIN, Vector2(340.0, 580.0), 2600)
+   if is_instance_valid(player):
+    player.global_position = saved_position
+   if resume_mode == "ending":
+    _witness = WitnessScene.instantiate() as FiskWitness
+    _witness.global_position = player.global_position + Vector2(300.0, 0.0)
+    _witness.rescued = true
+    main.add_child(_witness)
+  _:
+   pass
+
+
+func _spawn_carried_archive_disc() -> void:
+ if not is_instance_valid(player):
+  return
+ _remove_disc()
+ _disc = DiscScene.instantiate() as FiskEvidenceDisc
+ player.add_child(_disc)
+ _disc.position = Vector2(38.0, -114.0)
+ _disc_collected = true
+
+
+func _spawn_pursuing_fisk(position: Vector2) -> void:
+ if is_instance_valid(_boss):
+  _boss.queue_free()
+ _boss = BossScene.instantiate() as FiskBoss
+ main.add_child(_boss)
+ _boss.global_position = position
+ _boss.start_pursuit(player)
+
+
+func _spawn_defeated_fisk(position: Vector2) -> void:
+ if is_instance_valid(_boss):
+  _boss.queue_free()
+ _boss = BossScene.instantiate() as FiskBoss
+ main.add_child(_boss)
+ _boss.global_position = position
+ _boss.begin_boss_fight(player, main)
+ _boss.take_hit(9999, Vector2.ZERO, true)
+
+
+func _spawn_cracked_disc_and_police() -> void:
+ if not is_instance_valid(player):
+  return
+ _remove_disc()
+ _disc = DiscScene.instantiate() as FiskEvidenceDisc
+ _disc.global_position = player.global_position + Vector2(104.0, -70.0)
+ _disc.set_cracked(true)
+ main.add_child(_disc)
+ if is_instance_valid(_police_car):
+  _police_car.queue_free()
+ _police_car = PoliceArrivalScene.instantiate() as FiskPoliceArrival
+ _police_car.global_position = player.global_position + Vector2(820.0, 0.0)
+ main.add_child(_police_car)
+ _police_car.arrive(player.global_position.x + 820.0, player.global_position.x + 210.0)
 
 func _check_resume_from_save() -> void:
  if not is_instance_valid(main) or _active:
@@ -1191,6 +1289,9 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
   player.set_physics_process(false)
   player.set_process_input(false)
   player.emit_signal("stats_changed", player.hp, player.max_hp, int(player.get("_hit_combo_count")), player.hype, player.max_hype)
+ if is_instance_valid(_boss):
+  _boss.global_position = player.global_position + Vector2(235.0, 0.0)
+  _boss.velocity = Vector2.ZERO
  if is_instance_valid(_boss_panel):
   _boss_panel.queue_free()
  _boss_panel = null
@@ -1261,6 +1362,9 @@ func _start_final_mission() -> void:
   player.set_cinematic_injured(false)
  _begin_world(ArchiveScene, FINAL_ORIGIN, Vector2(340.0, 580.0), 2600)
  mode = Mode.FINAL_MISSION
+ if is_instance_valid(_boss):
+  _boss.global_position = Vector2(FINAL_ORIGIN + 2320.0, 580.0)
+  _boss.velocity = Vector2.ZERO
  _witness = WitnessScene.instantiate() as FiskWitness
  _witness.global_position = Vector2(FINAL_ORIGIN + 1440.0, 580.0)
  main.add_child(_witness)
@@ -1288,8 +1392,7 @@ func _process_final_mission() -> void:
   _witness.mark_rescued()
   _show_objective("ОХРАНА УСТРАНЕНА  •  G — СКОПИРОВАТЬ ПОСЛЕДНИЙ АРХИВ")
   if Input.is_action_just_pressed("investigate") and absf(player.global_position.x - (FINAL_ORIGIN + 2210.0)) < 180.0:
-   _begin_episode(23, "after_final_mission")
-
+   _begin_episode(24, "ending")
 
 func _complete_campaign() -> void:
  if not _active:
@@ -1342,6 +1445,8 @@ func _save_checkpoint(episode: int) -> void:
  snapshot["fisk_end_active"] = episode < 25
  snapshot["fisk_end_episode"] = episode
  snapshot["fisk_end_completed"] = episode >= 25
+ snapshot["fisk_end_resume_mode"] = _dialogue_resume
+ snapshot["fisk_end_archive_step"] = _archive_step
  if episode < 25 and snapshot.has("hp"):
   snapshot["hp"] = maxi(50, int(snapshot["hp"]))
  GameProgress.save_game(snapshot)
