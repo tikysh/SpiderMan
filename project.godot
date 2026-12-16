@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 InputSetup="*res://scripts/input_setup.gd"
 SoundFX="*res://scripts/sound_fx.gd"
 GameProgress="*res://scripts/game_progress.gd"
+CombatEvolution="*res://scripts/combat_evolution.gd"
 
 [display]
 
