@@ -30,7 +30,6 @@ const PauseMenuScene := preload("res://scenes/pause_menu.tscn")
 const PedestrianManagerScene := preload("res://scenes/pedestrian_manager.tscn")
 const CombatAcademyScene := preload("res://scenes/combat_academy.tscn")
 const TrainingDummyScene := preload("res://scenes/training_dummy.tscn")
-const AcademyRooftopScene := preload("res://scenes/academy_rooftop.tscn")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -40,9 +39,6 @@ const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", 
 @onready var hero_label: Label = $HUD/TopLeft/HeroLabel
 @onready var hype_fill: ColorRect = $HUD/TopLeft/HypeBack/HypeFill
 @onready var hype_label: Label = $HUD/TopLeft/HypeLabel
-var _focus_label: Label = null
-var _focus_back: ColorRect = null
-var _focus_fill: ColorRect = null
 @onready var score_label: Label = $HUD/TopRight/ScoreLabel
 @onready var combo_label: Label = $HUD/TopRight/ComboLabel
 @onready var wave_label: Label = $HUD/TopCenter/WaveLabel
@@ -60,7 +56,6 @@ var _pedestrian_manager: Node2D = null
 var _academy_active := false
 var _academy_overlay: Control = null
 var _academy_dummy: Node2D = null
-var _academy_rooftop: Node2D = null
 var _academy_frozen_nodes: Array[Dictionary] = []
 var _academy_frozen_ids: Dictionary = {}
 var _academy_saved_player: Dictionary = {}
@@ -307,7 +302,7 @@ func _restore_from_progress() -> void:
 	var max_hp_saved := maxi(1, int(snapshot.get("max_hp", 100)))
 	var hp_saved := clampi(int(snapshot.get("hp", max_hp_saved)), 1, max_hp_saved)
 	var hp_ratio := float(hp_saved) / float(max_hp_saved)
-	_spawn_hero(hero_id, position, hp_ratio, int(snapshot.get("hype", 0)), int(snapshot.get("focus", 0)))
+	_spawn_hero(hero_id, position, hp_ratio, int(snapshot.get("hype", 0)))
 	wave = maxi(1, int(snapshot.get("wave", 1)))
 	score = maxi(0, int(snapshot.get("score", 0)))
 	city_reputation = clampi(int(snapshot.get("city_reputation", 0)), 0, 100)
@@ -357,7 +352,6 @@ func _capture_save_state() -> Dictionary:
 	var hp_value: int = int(player.hp) if is_instance_valid(player) else 100
 	var max_hp_value: int = int(player.max_hp) if is_instance_valid(player) else 100
 	var hype_value: int = int(player.hype) if is_instance_valid(player) else 0
-	var focus_value: int = int(player.get("focus")) if is_instance_valid(player) else 0
 	var symbiote: bool = bool(player.get("symbiote_suit")) if is_instance_valid(player) else false
 	var flags: Dictionary = {}
 	for property in get_property_list():
@@ -374,8 +368,6 @@ func _capture_save_state() -> Dictionary:
 		"hp": hp_value,
 		"max_hp": max_hp_value,
 		"hype": hype_value,
-		"focus": focus_value,
-		"focus_boost_time": float(player.get("focus_boost_timer")) if is_instance_valid(player) else 0.0,
 		"wave": wave,
 		"score": score,
 		"city_reputation": city_reputation,
@@ -454,8 +446,6 @@ func open_combat_academy() -> void:
 		"velocity": player.velocity,
 		"hp": int(player.get("hp")),
 		"hype": int(player.get("hype")),
-		"focus": int(player.get("focus")),
-		"focus_boost_time": float(player.get("focus_boost_timer")),
 		"combo_count": int(player.get("_hit_combo_count")),
 		"combo_expire": float(player.get("_hit_combo_expire")) if player.get("_hit_combo_expire") != null else 0.0,
 		"counter_buff": bool(player.get("_counter_buff")) if player.get("_counter_buff") != null else false,
@@ -485,17 +475,10 @@ func open_combat_academy() -> void:
 		_pause_menu = null
 	_skill_tree_menu = null
 
-	_academy_rooftop = AcademyRooftopScene.instantiate() as Node2D
-	_academy_rooftop.name = "AcademyRooftop"
-	add_child(_academy_rooftop)
-	_academy_rooftop.set("time_source", street_art)
-	player.global_position = Vector2(950.0, 558.0)
-	player.velocity = Vector2.ZERO
-
 	_academy_dummy = TrainingDummyScene.instantiate() as Node2D
 	_academy_dummy.name = "AcademyTrainingDummy"
 	add_child(_academy_dummy)
-	_academy_dummy.global_position = player.global_position + Vector2(float(player.get("facing")) * 190.0, 0.0)
+	_academy_dummy.global_position = player.global_position + Vector2(float(player.get("facing")) * 90.0, 0.0)
 
 	_academy_overlay = CombatAcademyScene.instantiate() as Control
 	_academy_overlay.set("main_scene", self)
@@ -505,10 +488,6 @@ func open_combat_academy() -> void:
 
 	player.set("hp", int(player.get("max_hp")))
 	player.set("hype", int(player.get("max_hype")))
-	player.set("focus", int(player.get("max_focus")))
-	player.set("focus_boost_timer", 0.0)
-	if player.has_signal("focus_changed"):
-		player.emit_signal("focus_changed", int(player.get("focus")), int(player.get("max_focus")), 0.0)
 	if player.has_method("_emit_rage_changed"):
 		player.call("_emit_rage_changed")
 	player.emit_signal(
@@ -585,19 +564,12 @@ func end_combat_academy() -> void:
 	if is_instance_valid(_academy_dummy):
 		_academy_dummy.queue_free()
 	_academy_dummy = null
-	if is_instance_valid(_academy_rooftop):
-		_academy_rooftop.queue_free()
-	_academy_rooftop = null
 
 	if is_instance_valid(player):
 		player.global_position = _academy_saved_player.get("position", player.global_position)
 		player.velocity = _academy_saved_player.get("velocity", Vector2.ZERO)
 		player.set("hp", int(_academy_saved_player.get("hp", player.get("hp"))))
 		player.set("hype", int(_academy_saved_player.get("hype", player.get("hype"))))
-		player.set("focus", int(_academy_saved_player.get("focus", player.get("focus"))))
-		player.set("focus_boost_timer", float(_academy_saved_player.get("focus_boost_time", 0.0)))
-		if player.has_signal("focus_changed"):
-			player.emit_signal("focus_changed", int(player.get("focus")), int(player.get("max_focus")), float(player.get("focus_boost_timer")))
 		if _academy_has_property(player, "_hit_combo_count"):
 			player.set("_hit_combo_count", int(_academy_saved_player.get("combo_count", 0)))
 		if _academy_has_property(player, "_hit_combo_expire"):
@@ -701,27 +673,6 @@ func _build_extra_hud() -> void:
 	_rage_fill.color = Color(0.12, 0.48, 0.82)
 	_rage_back.add_child(_rage_fill)
 
-	_focus_label = Label.new()
-	_focus_label.position = Vector2(0.0, 182.0)
-	_focus_label.size = Vector2(360.0, 22.0)
-	_focus_label.add_theme_font_size_override("font_size", 14)
-	_focus_label.add_theme_color_override("font_color", Color(0.72, 0.91, 1.0))
-	_focus_label.add_theme_color_override("font_outline_color", Color(0.005, 0.012, 0.024))
-	_focus_label.add_theme_constant_override("outline_size", 4)
-	_focus_label.text = "ФОКУС: 0%  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ"
-	$HUD/TopLeft.add_child(_focus_label)
-
-	_focus_back = ColorRect.new()
-	_focus_back.position = Vector2(0.0, 205.0)
-	_focus_back.size = Vector2(240.0, 11.0)
-	_focus_back.color = Color(0.035, 0.055, 0.09, 0.97)
-	$HUD/TopLeft.add_child(_focus_back)
-	_focus_fill = ColorRect.new()
-	_focus_fill.position = Vector2(2.0, 2.0)
-	_focus_fill.size = Vector2(0.0, 7.0)
-	_focus_fill.color = Color(0.24, 0.82, 1.0)
-	_focus_back.add_child(_focus_fill)
-
 	_world_event_label = Label.new()
 	_world_event_label.position = Vector2(210.0, 78.0)
 	_world_event_label.size = Vector2(860.0, 34.0)
@@ -762,7 +713,7 @@ func _start_with_hero(hero_id: String) -> void:
 	_spawn_wave(wave)
 
 
-func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int, start_focus: int = 0) -> void:
+func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int) -> void:
 	if is_instance_valid(player):
 		player.queue_free()
 	current_hero_id = hero_id
@@ -772,12 +723,8 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	player.main_scene = self
 	player.stats_changed.connect(_on_player_stats_changed)
 	player.died.connect(_on_player_died)
-	if player.has_signal("focus_changed"):
-		player.focus_changed.connect(_on_player_focus_changed)
 	add_child(player)
-	player.set_initial_state(hp_ratio, start_hype, start_focus)
-	if player.has_signal("focus_changed"):
-		_on_player_focus_changed(int(player.get("focus")), int(player.get("max_focus")), float(player.get("focus_boost_timer")))
+	player.set_initial_state(hp_ratio, start_hype)
 	if player.has_signal("rage_changed"):
 		player.rage_changed.connect(_on_player_rage_changed)
 		_on_player_rage_changed(0, 100, false)
@@ -2047,18 +1994,6 @@ func add_shake(amount: float) -> void:
 	_shake_amount = maxf(_shake_amount, amount)
 
 
-func trigger_perfect_dodge_slowmo() -> void:
-	Engine.time_scale = 0.28
-	_hit_stop_until_ms = maxi(_hit_stop_until_ms, Time.get_ticks_msec() + 230)
-
-
-func damage_boss_environment(world_x: float, impact: float = 1.0) -> void:
-	if is_instance_valid(_boss_arena) and _boss_arena.has_method("damage_near"):
-		_boss_arena.call("damage_near", world_x, impact)
-	if is_instance_valid(_scorpion_arena_backdrop) and _scorpion_arena_backdrop.has_method("damage_near"):
-		_scorpion_arena_backdrop.call("damage_near", world_x)
-
-
 func trigger_hit_stop(duration_sec: float) -> void:
 	var target := Time.get_ticks_msec() + int(duration_sec * 1000.0)
 	if target > _hit_stop_until_ms:
@@ -2094,24 +2029,28 @@ func _spawn_wave(wave_num: int) -> void:
 	elif wave_num == 2:
 		types = ["thug", "thug", "thug", "shooter"]
 	elif wave_num == 3:
-		types = ["thug", "thug", "bruiser", "shooter"]
+		types = ["thug", "shield", "bruiser", "sniper", "tech"]
 	else:
 		var total := 8
 		for i in range(total):
-			if i % 4 == 2:
-				types.append("bruiser")
-			elif i % 3 == 1:
-				types.append("shooter")
+			if i % 5 == 0:
+				types.append("heavy")
+			elif i % 5 == 1:
+				types.append("sniper")
+			elif i % 5 == 2:
+				types.append("tech")
+			elif i % 5 == 3:
+				types.append("shield")
 			else:
-				types.append("thug")
+				types.append("hunter")
 
 	_alive_enemies = types.size()
 	for i in range(types.size()):
 		var kind := types[i]
 		var scene: PackedScene = ThugScene
-		if kind == "bruiser":
+		if kind in ["bruiser", "heavy"]:
 			scene = BruiserScene
-		elif kind == "shooter":
+		elif kind in ["shooter", "sniper", "tech"]:
 			scene = StreetShooterScene
 		var enemy: CharacterBody2D = scene.instantiate()
 		var side := 1 if i % 2 == 0 else -1
@@ -2119,6 +2058,8 @@ func _spawn_wave(wave_num: int) -> void:
 		var spawn_x := clampf(base_x + side * (280.0 + float(i) * 120.0), 140.0, 2060.0)
 		enemy.global_position = Vector2(spawn_x, 580.0)
 		enemy.target_player = player
+		if _academy_has_property(enemy, "combat_role"):
+			enemy.set("combat_role", kind)
 		enemy.defeated.connect(_on_enemy_defeated)
 		add_child(enemy)
 
@@ -2404,22 +2345,24 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 		2:
 			types = ["bruiser", "thug", "shooter", "thug"]
 		3:
-			types = ["thug", "shooter", "bruiser", "thug"]
+			types = ["thug", "sniper", "bruiser", "shield"]
 		_:
-			types = ["bruiser", "shooter", "thug", "thug", "thug"]
+			types = ["heavy", "sniper", "tech", "shield", "hunter"]
 	_alive_enemies = types.size()
 	wave_label.text = "УЛИЧНАЯ БАНДА  •  РАЙОН %d" % (zone_index + 1)
 	var center_x: float = _gang_zones[zone_index]
 	for i in range(types.size()):
 		var kind := types[i]
 		var scene: PackedScene = ThugScene
-		if kind == "bruiser":
+		if kind in ["bruiser", "heavy"]:
 			scene = BruiserScene
-		elif kind == "shooter":
+		elif kind in ["shooter", "sniper", "tech"]:
 			scene = StreetShooterScene
 		var enemy: CharacterBody2D = scene.instantiate()
 		enemy.global_position = Vector2(clampf(center_x + (float(i) - float(types.size() - 1) * 0.5) * 115.0, 120.0, 6900.0), 580.0)
 		enemy.target_player = player
+		if _academy_has_property(enemy, "combat_role"):
+			enemy.set("combat_role", kind)
 		enemy.defeated.connect(_on_enemy_defeated)
 		add_child(enemy)
 	if zone_index == 0:
@@ -4862,22 +4805,6 @@ func _on_symbiote_patrol_started() -> void:
 	_update_hero_ui()
 	camera.global_position = player.global_position + Vector2(0.0, -110.0)
 	_autosave_checkpoint()
-
-
-func _on_player_focus_changed(focus_value: int, max_focus_value: int, boost_time: float) -> void:
-	if not is_instance_valid(_focus_label) or not is_instance_valid(_focus_fill):
-		return
-	var ratio := clampf(float(focus_value) / float(maxi(1, max_focus_value)), 0.0, 1.0)
-	_focus_fill.size.x = 236.0 * ratio
-	if boost_time > 0.0:
-		_focus_fill.color = Color(1.0, 0.72, 0.2)
-		_focus_label.text = "ИМПУЛЬС: +20% УРОНА  •  %.1f С" % boost_time
-	elif focus_value >= max_focus_value:
-		_focus_fill.color = Color(0.38, 1.0, 0.7)
-		_focus_label.text = "ФОКУС ГОТОВ  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ"
-	else:
-		_focus_fill.color = Color(0.24, 0.82, 1.0)
-		_focus_label.text = "ФОКУС: %d%%  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ" % focus_value
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:

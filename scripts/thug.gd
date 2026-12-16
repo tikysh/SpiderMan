@@ -32,6 +32,7 @@ var _vault_cooldown: float = 0.0
 var _vault_start: Vector2 = Vector2.ZERO
 var _vault_end: Vector2 = Vector2.ZERO
 var _vault_height: float = 120.0
+var _shield_broken_timer: float = 0.0
 
 var target_player: Node2D = null
 var is_fleeing: bool = false
@@ -93,7 +94,17 @@ func apply_web(duration: float, symbiote: bool = false) -> void:
 func take_hit(amount: int, knockback: Vector2, _heavy: bool = false) -> void:
 	if is_dead:
 		return
-	hp = max(0, hp - amount)
+	var incoming := CombatEvolution.modify_incoming_damage(self, amount)
+	if combat_role == "shield" and _shield_broken_timer <= 0.0 and _web_timer <= 0.0:
+		var hit_from_front := signf(knockback.x) == -float(facing)
+		if _heavy:
+			_shield_broken_timer = 1.85
+			_spawn_popup(global_position + Vector2(0.0, -150.0), "GUARD BREAK!", Color(1.0, 0.74, 0.18), false, 0.72)
+		elif hit_from_front:
+			incoming = maxi(1, int(round(float(incoming) * 0.18)))
+			_spawn_popup(global_position + Vector2(0.0, -145.0), "CLANG!", Color(0.75, 0.9, 1.0), false, 0.36)
+	hp = max(0, hp - incoming)
+	CombatEvolution.register_hit(self, incoming, _heavy)
 	velocity = knockback
 	_state = State.HURT
 	_state_timer = 0.28
@@ -103,6 +114,17 @@ func take_hit(amount: int, knockback: Vector2, _heavy: bool = false) -> void:
 
 	if hp <= 0:
 		_die()
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	_state = State.HURT
+	_state_timer = duration
+	velocity = Vector2.ZERO
+	if combat_role == "shield":
+		_shield_broken_timer = maxf(_shield_broken_timer, duration + 0.7)
+	queue_redraw()
 
 
 func _die() -> void:
@@ -116,6 +138,7 @@ func _die() -> void:
 
 func _physics_process(delta: float) -> void:
 	_anim_time += delta
+	_shield_broken_timer = maxf(0.0, _shield_broken_timer - delta)
 	if _vault_timer > 0.0 and not is_dead:
 		_advance_vault(delta)
 		queue_redraw()
@@ -187,18 +210,20 @@ func _chase_logic(delta: float) -> void:
 		var staging_x := EnemyTactics.get_staging_x(self, target_player, 150.0)
 		var staging_offset := staging_x - global_position.x
 		if absf(staging_offset) > 18.0:
-			velocity.x = move_toward(velocity.x, signf(staging_offset) * MOVE_SPEED * 0.62, 960.0 * delta)
+			velocity.x = move_toward(velocity.x, signf(staging_offset) * chase_speed * 0.62, 960.0 * delta)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 		return
 
-	if absf(dx) <= 68.0 and dy <= 60.0 and _attack_cooldown <= 0.0:
+	var hunter := combat_role == "hunter"
+	var chase_speed := MOVE_SPEED * (1.38 if hunter else 1.0)
+	if absf(dx) <= (76.0 if hunter else 68.0) and dy <= 60.0 and _attack_cooldown <= 0.0:
 		_state = State.WINDUP
-		_state_timer = 0.52
+		_state_timer = 0.38 if hunter else 0.52
 		return
 
 	if absf(dx) > 58.0:
-		velocity.x = move_toward(velocity.x, facing * MOVE_SPEED, 1200.0 * delta)
+		velocity.x = move_toward(velocity.x, facing * chase_speed, 1200.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 
@@ -378,6 +403,12 @@ func _draw() -> void:
 		hand = elbow + Vector2(-4.0 * f, -7.0)
 	_draw_limb(shoulder_front, elbow, jacket, 9.5)
 	_draw_limb(elbow, hand, jacket_shadow, 8.0)
+	if combat_role == "shield" and _shield_broken_timer <= 0.0 and _web_timer <= 0.0:
+		var shield_center := Vector2(25.0 * f, -67.0 + bob)
+		var shield_points := PackedVector2Array([shield_center + Vector2(-4.0 * f, -24.0), shield_center + Vector2(15.0 * f, -18.0), shield_center + Vector2(17.0 * f, 18.0), shield_center + Vector2(-3.0 * f, 25.0)])
+		draw_polygon(shield_points, PackedColorArray([Color(0.22, 0.42, 0.58)]))
+		draw_polyline(PackedVector2Array([shield_points[0], shield_points[1], shield_points[2], shield_points[3], shield_points[0]]), Color(0.015, 0.025, 0.045), 3.2)
+		draw_line(shield_center + Vector2(3.0 * f, -14.0), shield_center + Vector2(3.0 * f, 14.0), Color(0.68, 0.86, 0.96), 2.0)
 	draw_circle(hand, 5.5, ink)
 	draw_circle(hand, 3.7, Color(0.62, 0.43, 0.31))
 
