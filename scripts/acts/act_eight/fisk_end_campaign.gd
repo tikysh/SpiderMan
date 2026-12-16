@@ -1225,6 +1225,15 @@ func _process_police_pickup() -> void:
    _police_car = null
   _begin_episode(23, "final_briefing")
 
+func is_headless_testable() -> bool:
+ return (
+  EPISODE_TITLES.size() == 25
+  and is_instance_valid(main)
+  and is_instance_valid(player)
+  and main.get("player") == player
+ )
+
+
 func recover_player() -> void:
  if not _active or not is_instance_valid(player):
   return
