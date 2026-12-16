@@ -7973,13 +7973,14 @@ func _draw_act_seven_scene() -> void:
 
 
 func _draw_fisk_person(position: Vector2, scale: float) -> void:
-	var bob := sin(_clock * 1.8) * 1.0
-	var blink := fposmod(_clock + 1.2, 4.1) < 0.12
+	# Single transform for the whole character. The neck overlaps the collar and
+	# jaw so the head cannot drift away from the torso between draw calls.
+	var bob := sin(_clock * 1.8) * 0.7
 	draw_set_transform(position + Vector2(0.0, bob), 0.0, Vector2(scale, scale))
 	var ink := Color(0.008, 0.012, 0.020)
 	var suit := Color(0.94, 0.92, 0.84)
 	var shadow := Color(0.62, 0.65, 0.64)
-	# Broad shoulders and barrel chest distinguish Fisk's silhouette.
+	var skin := Color(0.76, 0.62, 0.52)
 	var coat := PackedVector2Array([
 		Vector2(-66.0, -150.0), Vector2(-88.0, -133.0), Vector2(-104.0, -61.0),
 		Vector2(-78.0, -34.0), Vector2(78.0, -34.0), Vector2(104.0, -61.0),
@@ -7987,29 +7988,41 @@ func _draw_fisk_person(position: Vector2, scale: float) -> void:
 	])
 	draw_polygon(coat, PackedColorArray([suit]))
 	draw_polyline(PackedVector2Array([coat[0], coat[1], coat[2], coat[3], coat[4], coat[5], coat[6], coat[7], coat[0]]), ink, 5.0)
-	draw_polygon(PackedVector2Array([Vector2(-24.0, -148.0), Vector2(24.0, -148.0), Vector2(12.0, -38.0), Vector2(-12.0, -38.0)]), PackedColorArray([Color(0.08, 0.12, 0.17)]))
-	draw_polygon(PackedVector2Array([Vector2(-12.0, -143.0), Vector2(12.0, -143.0), Vector2(8.0, -90.0), Vector2(0.0, -75.0), Vector2(-8.0, -90.0)]), PackedColorArray([Color(0.70, 0.10, 0.12)]))
+	draw_polygon(PackedVector2Array([
+		Vector2(-24.0, -148.0), Vector2(24.0, -148.0), Vector2(12.0, -38.0), Vector2(-12.0, -38.0)
+	]), PackedColorArray([Color(0.08, 0.12, 0.17)]))
+	draw_polygon(PackedVector2Array([
+		Vector2(-12.0, -143.0), Vector2(12.0, -143.0), Vector2(8.0, -90.0),
+		Vector2(0.0, -75.0), Vector2(-8.0, -90.0)
+	]), PackedColorArray([Color(0.70, 0.10, 0.12)]))
 	draw_line(Vector2(-61.0, -126.0), Vector2(-88.0, -72.0), shadow, 8.0)
-	draw_line(Vector2(61.0, -126.0), Vector2(88.0, -72.0), Color(0.96, 0.94, 0.87), 8.0)
+	draw_line(Vector2(61.0, -126.0), Vector2(88.0, -72.0), suit, 8.0)
 	draw_circle(Vector2(-88.0, -70.0), 8.0, Color(0.80, 0.66, 0.55))
 	draw_circle(Vector2(88.0, -70.0), 8.0, Color(0.80, 0.66, 0.55))
-	draw_set_transform(position + Vector2(0.0, -176.0 + bob), 0.0, Vector2(scale, scale))
-	draw_circle(Vector2.ZERO, 34.0, Color(0.76, 0.62, 0.52))
-	draw_arc(Vector2(0.0, 0.0), 34.0, 0.0, TAU, 28, ink, 4.0)
-	draw_arc(Vector2(0.0, -5.0), 31.0, PI, TAU, 20, Color(0.89, 0.91, 0.92), 8.0)
-	draw_line(Vector2(-23.0, -8.0), Vector2(-8.0, -10.0), ink, 3.0)
-	draw_line(Vector2(8.0, -10.0), Vector2(23.0, -8.0), ink, 3.0)
-	if blink:
-		draw_line(Vector2(-18.0, -2.0), Vector2(-7.0, -2.0), ink, 3.0)
-		draw_line(Vector2(7.0, -2.0), Vector2(18.0, -2.0), ink, 3.0)
+	# Neck overlaps both the suit collar and the lower edge of the head.
+	draw_polygon(PackedVector2Array([
+		Vector2(-21.0, -178.0), Vector2(21.0, -178.0), Vector2(17.0, -145.0),
+		Vector2(0.0, -137.0), Vector2(-17.0, -145.0)
+	]), PackedColorArray([skin]))
+	draw_polygon(PackedVector2Array([
+		Vector2(-29.0, -174.0), Vector2(29.0, -174.0), Vector2(31.0, -152.0),
+		Vector2(15.0, -143.0), Vector2(-15.0, -143.0), Vector2(-31.0, -152.0)
+	]), PackedColorArray([Color(0.94, 0.92, 0.84)]))
+	var head_center := Vector2(0.0, -185.0)
+	draw_circle(head_center, 34.0, skin)
+	draw_arc(head_center, 34.0, 0.0, TAU, 28, ink, 4.0)
+	draw_arc(head_center + Vector2(0.0, -5.0), 31.0, PI, TAU, 20, Color(0.89, 0.91, 0.92), 8.0)
+	draw_line(head_center + Vector2(-23.0, -8.0), head_center + Vector2(-8.0, -10.0), ink, 3.0)
+	draw_line(head_center + Vector2(8.0, -10.0), head_center + Vector2(23.0, -8.0), ink, 3.0)
+	if fposmod(_clock + 1.2, 4.1) < 0.12:
+		draw_line(head_center + Vector2(-18.0, -2.0), head_center + Vector2(-7.0, -2.0), ink, 3.0)
+		draw_line(head_center + Vector2(7.0, -2.0), head_center + Vector2(18.0, -2.0), ink, 3.0)
 	else:
-		draw_circle(Vector2(-13.0, -2.0), 3.0, ink)
-		draw_circle(Vector2(13.0, -2.0), 3.0, ink)
-	draw_line(Vector2(-10.0, 16.0), Vector2(10.0, 16.0), Color(0.28, 0.12, 0.10), 2.5)
-	draw_line(Vector2(-5.0, 10.0), Vector2(5.0, 10.0), Color(0.58, 0.37, 0.30), 2.0)
+		draw_circle(head_center + Vector2(-13.0, -2.0), 3.0, ink)
+		draw_circle(head_center + Vector2(13.0, -2.0), 3.0, ink)
+	draw_line(head_center + Vector2(-10.0, 16.0), head_center + Vector2(10.0, 16.0), Color(0.28, 0.12, 0.10), 2.5)
+	draw_line(head_center + Vector2(-5.0, 10.0), head_center + Vector2(5.0, 10.0), Color(0.58, 0.37, 0.30), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 func _draw_act_five_card() -> void:
 	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.006, 0.008, 0.018))
 	_draw_act_five_city_night(0.35)

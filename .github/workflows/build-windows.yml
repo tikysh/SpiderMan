@@ -151,6 +151,9 @@ jobs:
       - name: Test Act VII Narrative Stages
         run: timeout 45s godot --headless --path . res://tests/act_seven_story_smoke.tscn
 
+      - name: Test Fisk End Boss Rig, Animations and Phases
+        run: timeout 45s godot --headless --path . res://tests/acts/act_eight/fisk_boss_smoke.tscn
+
       - name: Test Ultimate Feel Music, Banter and Style
         run: timeout 60s godot --headless --path . res://tests/ultimate_feel_smoke.tscn
 
