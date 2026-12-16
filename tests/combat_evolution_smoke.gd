@@ -207,26 +207,87 @@ func _run_test() -> void:
 	if not _expect(int(echo_arena.call("damage_near", 650.0, 1.25)) >= 0 and int(echo_arena.call("get_broken_coil_count")) == 1, "The ECHO chamber must visibly break a resonance coil"):
 		return
 
-	# The rooftop background must load as a real texture and follow the live city-time palette.
+	# The rooftop is assembled from native vector layers with independent parallax
+	# and reads the same live dawn/day/sunset/night palette as the open city.
 	var sky_source := StreetArtScript.new() as Node2D
 	add_child(sky_source)
+	sky_source.set("time_of_day", 0.22)
+	var rooftop_camera := Camera2D.new()
+	rooftop_camera.global_position = Vector2(950.0, 450.0)
+	add_child(rooftop_camera)
+	var rooftop_player := Node2D.new()
+	rooftop_player.global_position = Vector2(950.0, 560.0)
+	add_child(rooftop_player)
 	var rooftop := RooftopScene.instantiate() as Node2D
 	rooftop.set("time_source", sky_source)
+	rooftop.set("camera_ref", rooftop_camera)
+	rooftop.set("player_ref", rooftop_player)
 	add_child(rooftop)
 	await get_tree().process_frame
 	rooftop.call("_refresh_sky")
-	var backdrop := rooftop.get_node_or_null("Backdrop") as Sprite2D
-	if not _expect(is_instance_valid(backdrop) and backdrop.texture != null, "The Academy rooftop SVG illustration must import and load"):
+
+	var sky_layer := rooftop.get_node_or_null("Sky") as Node2D
+	var far_city := rooftop.get_node_or_null("FarCity") as Node2D
+	var mid_city := rooftop.get_node_or_null("MidCity") as Node2D
+	var roofline := rooftop.get_node_or_null("Roofline") as Node2D
+	if not _expect(
+		is_instance_valid(sky_layer)
+		and is_instance_valid(far_city)
+		and is_instance_valid(mid_city)
+		and is_instance_valid(roofline)
+		and rooftop.get_node_or_null("Deck") != null,
+		"The Academy rooftop must build sky, far-city, mid-city, roofline and deck vector layers"
+	):
 		return
-	if not _expect(backdrop.texture.get_size() == Vector2(1280.0, 720.0), "The rooftop background must retain its authored 16:9 canvas"):
+	if not _expect(
+		sky_layer.has_method("set_environment")
+		and far_city.has_method("set_environment")
+		and mid_city.has_method("set_environment")
+		and roofline.has_method("set_environment"),
+		"The rooftop scenery must be drawn by native scene layers rather than a single backdrop texture"
+	):
 		return
-	if not _expect(backdrop.material is ShaderMaterial, "The rooftop sky must use the dynamic day/night shader"):
+
+	var sky_parallax := float(rooftop.call("get_layer_parallax_factor", "Sky"))
+	var far_parallax := float(rooftop.call("get_layer_parallax_factor", "FarCity"))
+	var mid_parallax := float(rooftop.call("get_layer_parallax_factor", "MidCity"))
+	var near_parallax := float(rooftop.call("get_layer_parallax_factor", "Roofline"))
+	if not _expect(
+		sky_parallax < far_parallax
+		and far_parallax < mid_parallax
+		and mid_parallax < near_parallax
+		and near_parallax < 1.0,
+		"Each city depth plane must use a distinct parallax factor"
+	):
 		return
-	var material := backdrop.material as ShaderMaterial
-	var palette: Dictionary = sky_source.call("get_sky_palette")
-	var expected_night := float(palette.get("night", 0.0))
-	if not _expect(is_equal_approx(float(material.get_shader_parameter("night_strength")), expected_night), "The rooftop sky shader must read the live open-world night value"):
+
+	var day_palette: Dictionary = rooftop.call("get_current_palette")
+	sky_source.set("time_of_day", 0.72)
+	rooftop.call("_refresh_sky")
+	var night_palette: Dictionary = rooftop.call("get_current_palette")
+	if not _expect(
+		float(night_palette.get("night", 0.0)) > float(day_palette.get("night", 0.0))
+		and is_equal_approx(float(sky_layer.get("phase")), 0.72),
+		"The rooftop sky, buildings and time phase must respond to the live city night palette"
+	):
 		return
+	var deck_palette: Dictionary = rooftop.get_node("Deck").get("palette")
+	if not _expect(is_equal_approx(float(deck_palette.get("night", 0.0)), float(night_palette.get("night", 0.0))), "The actual roof surface lighting must follow the same night transition"):
+		return
+
+	var far_before: Vector2 = rooftop.call("get_layer_offset", "FarCity")
+	var roof_before: Vector2 = rooftop.call("get_layer_offset", "Roofline")
+	rooftop_player.global_position.x += 100.0
+	rooftop.call("_update_camera_follow", 1.0)
+	var far_after: Vector2 = rooftop.call("get_layer_offset", "FarCity")
+	var roof_after: Vector2 = rooftop.call("get_layer_offset", "Roofline")
+	var far_motion := absf(far_after.x - far_before.x)
+	var roof_motion := absf(roof_after.x - roof_before.x)
+	if not _expect(far_motion > roof_motion and roof_motion > 0.0, "The city planes must move at different speeds as the training camera follows the player"):
+		return
+	rooftop.queue_free()
+	rooftop_camera.queue_free()
+	rooftop_player.queue_free()
 
 	# Confirm the pause-menu Academy reuses the same live character and city clock.
 	var main := MainScene.instantiate() as Node2D
@@ -268,7 +329,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 
 	Engine.time_scale = 1.0
-	print("COMBAT EVOLUTION TEST PASSED: Focus generation/spending for both heroes, timed dodge, stagger, Shocker phases, arena impacts, final Venom stagger, destructible boss environments, live rooftop palette and same-player Academy handoff.")
+	print("COMBAT EVOLUTION TEST PASSED: Focus generation/spending for both heroes, timed dodge, stagger, Shocker phases, arena impacts, final Venom stagger, destructible boss environments, vector rooftop depth layers, camera parallax, live day/night palette and same-player Academy handoff.")
 	get_tree().quit(0)
 
 
