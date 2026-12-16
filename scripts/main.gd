@@ -32,6 +32,7 @@ const CombatAcademyScene := preload("res://scenes/combat_academy.tscn")
 const TrainingDummyScene := preload("res://scenes/training_dummy.tscn")
 const AcademyRooftopScene := preload("res://scenes/academy_rooftop.tscn")
 const CombatStyleSystemScript := preload("res://scripts/combat_style_system.gd")
+const FiskEndCampaignScript := preload("res://scripts/acts/act_eight/fisk_end_campaign.gd")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -126,6 +127,7 @@ var _debug_paused_story: Control = null
 var _debug_paused_kind := ""
 var _debug_paused_part := ""
 var _city_events = null
+var _act_eight_campaign_manager: Node = null
 var _world_event_label: Label
 var _news_headline_label: Label
 var _rage_label: Label
@@ -218,6 +220,7 @@ var _act_seven_intro_pending := false
 var _act_seven_intro_timer := 0.0
 var _act_seven_campaign_active := false
 var _act_seven_campaign_complete := false
+var _act_eight_active := false
 var _act_seven_story_active := false
 var _act_seven_active_story_part := ""
 var _act_seven_story_return_watchdog := 0.0
@@ -283,6 +286,9 @@ func _ready() -> void:
 	_pedestrian_manager.name = "PedestrianManager"
 	add_child(_pedestrian_manager)
 	_pedestrian_manager.setup(self)
+	_act_eight_campaign_manager = FiskEndCampaignScript.new()
+	_act_eight_campaign_manager.name = "FiskEndCampaign"
+	add_child(_act_eight_campaign_manager)
 	if not GameProgress.experience_gained.is_connected(_on_experience_gained):
 		GameProgress.experience_gained.connect(_on_experience_gained)
 	var session_action := GameProgress.consume_session_action()
@@ -412,7 +418,7 @@ func _current_mission_label() -> String:
 func _can_save_now() -> bool:
 	if not GameProgress.has_active_slot() or not _game_started or not is_instance_valid(player) or player.is_dead:
 		return false
-	if _gang_encounter_active or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active:
+	if _gang_encounter_active or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active or _act_eight_active:
 		return false
 	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active or _act_seven_infiltration_active:
 		return false
@@ -804,7 +810,7 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	if _boss_active and is_instance_valid(_boss):
 		_boss.target_player = player
 	_update_hero_ui()
-	if _open_world_active and not _gang_encounter_active and not _boss_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _scorpion_hunt_active and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_six_world_scene_active and not _act_seven_campaign_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _debug_story_preview and not _debug_boss_preview:
+	if _open_world_active and not _gang_encounter_active and not _boss_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _scorpion_hunt_active and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_six_world_scene_active and not _act_seven_campaign_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _act_eight_active and not _debug_story_preview and not _debug_boss_preview:
 		_set_free_roam_music()
 
 
@@ -1805,6 +1811,8 @@ func _process(delta: float) -> void:
 	_watch_city_controls(delta)
 	if _combat_style_system.tick(delta):
 		_refresh_combo_display()
+	if _act_eight_active:
+		return
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
@@ -2050,7 +2058,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_eight_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
@@ -2061,10 +2069,6 @@ func _process(delta: float) -> void:
 		var pop := ComicPopupScript.new()
 		pop.setup(cur_pos + Vector2(0, -110), "HERO SWAP!", Color(0.4, 0.95, 1.0), false, 0.75)
 		add_child(pop)
-
-	if Input.is_action_just_pressed("restart_game"):
-		Engine.time_scale = 1.0
-		get_tree().reload_current_scene()
 
 
 func add_shake(amount: float) -> void:
@@ -5012,4 +5016,7 @@ func _refresh_combo_display() -> void:
 
 
 func _on_player_died() -> void:
+	if _act_eight_active and is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("recover_player"):
+		_act_eight_campaign_manager.call_deferred("recover_player")
+		return
 	game_over_panel.visible = true
