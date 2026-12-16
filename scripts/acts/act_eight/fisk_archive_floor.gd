@@ -39,7 +39,6 @@ func break_window() -> void:
  if _window_broken:
   return
  _window_broken = true
- SoundFX.play_sfx("glass")
  queue_redraw()
 
 
