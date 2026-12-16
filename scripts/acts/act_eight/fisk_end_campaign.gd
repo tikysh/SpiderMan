@@ -21,6 +21,7 @@ enum Mode {
  FALLING,
  ROOFTOP_CHASE,
  QTE,
+ QTE_DODGE,
  BOSS,
  POLICE_PICKUP,
  FINAL_MISSION,
@@ -77,6 +78,9 @@ var _chase_timer := 0.0
 var _fall_timer := 0.0
 var _qte_timer := 0.0
 var _qte_deadline_ms := 0
+var _qte_dodge_timer := 0.0
+var _qte_dodge_start := Vector2.ZERO
+var _qte_dodge_finish := Vector2.ZERO
 var _world_origin := 0.0
 var _active_world: Node2D
 var _boss: FiskBoss
@@ -195,6 +199,8 @@ func _process(delta: float) -> void:
    _process_rooftop_chase(delta)
   Mode.QTE:
    _process_qte(delta)
+  Mode.QTE_DODGE:
+   _process_qte_dodge(delta)
   Mode.BOSS:
    _process_boss()
   Mode.POLICE_PICKUP:
@@ -1214,18 +1220,47 @@ func _process_qte(_delta: float) -> void:
 
 func _resolve_qte_success() -> void:
  Engine.time_scale = 1.0
- if is_instance_valid(player):
-  player.set_physics_process(true)
-  player.set_process_input(true)
-  player.global_position += Vector2(190.0, -92.0)
-  player.velocity = Vector2(290.0, -300.0)
+ if not is_instance_valid(player):
+  _start_boss_fight()
+  return
+ mode = Mode.QTE_DODGE
+ _qte_dodge_timer = 0.42
+ _qte_dodge_start = player.global_position
+ player.set_process_input(false)
+ player.set_physics_process(false)
+ if player.has_method("_perform_web_zip"):
+  player.call("_perform_web_zip")
+  var anchor_value = player.get("_zip_anchor")
+  if typeof(anchor_value) == TYPE_VECTOR2 and anchor_value != Vector2.ZERO:
+   var zip_direction: Vector2 = (anchor_value - _qte_dodge_start).normalized()
+   _qte_dodge_finish = _qte_dodge_start + zip_direction * 270.0
+  else:
+   _qte_dodge_finish = _qte_dodge_start + Vector2(190.0, -92.0)
+ else:
+  _qte_dodge_finish = _qte_dodge_start + Vector2(190.0, -92.0)
+ player.velocity = Vector2.ZERO
+ player.queue_redraw()
  if is_instance_valid(_boss):
   _boss.pursuit_mode = false
   _boss.velocity = Vector2(300.0, 180.0)
- SoundFX.play_sfx("thwip")
  if is_instance_valid(main):
   main.call("add_shake", 9.0)
- _start_boss_fight()
+
+
+func _process_qte_dodge(delta: float) -> void:
+ if not is_instance_valid(player):
+  _start_boss_fight()
+  return
+ _qte_dodge_timer = maxf(0.0, _qte_dodge_timer - delta)
+ var progress := 1.0 - _qte_dodge_timer / 0.42
+ var eased := 1.0 - pow(1.0 - clampf(progress, 0.0, 1.0), 2.4)
+ player.global_position = _qte_dodge_start.lerp(_qte_dodge_finish, eased)
+ player.set("_zip_timer", _qte_dodge_timer)
+ player.queue_redraw()
+ if _qte_dodge_timer <= 0.0:
+  player.global_position = _qte_dodge_finish
+  player.set("_zip_timer", 0.0)
+  _start_boss_fight()
 
 func _resolve_qte_failure() -> void:
  Engine.time_scale = 1.0
