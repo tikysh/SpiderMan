@@ -2,6 +2,7 @@ extends Node2D
 class_name FiskWitness
 
 var rescued := false
+var health := 4
 var _clock := 0.0
 
 
@@ -11,6 +12,19 @@ func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
   var angle := TAU * float(i) / 32.0
   points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
  draw_colored_polygon(points, color)
+
+func get_health() -> int:
+ return health
+
+
+func is_safe() -> bool:
+ return health > 0
+
+
+func take_damage(amount: int) -> void:
+ health = maxi(0, health - maxi(1, amount))
+ queue_redraw()
+
 
 func _process(delta: float) -> void:
  _clock += delta
