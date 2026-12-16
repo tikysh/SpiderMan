@@ -2,8 +2,7 @@ extends Node2D
 
 const PedestrianScene := preload("res://scenes/pedestrian.tscn")
 const MAX_POPULATION := 18
-const BASE_POPULATION := 13
-const OPEN_CITY_POPULATION := 16
+const MANAGER_TICK_INTERVAL := 0.12
 const SPAWN_RADIUS := 920.0
 const RECYCLE_RADIUS := 1320.0
 const BLOCKED_SPOTS := [
@@ -23,6 +22,7 @@ var _pedestrians: Array[Pedestrian] = []
 var _rng := RandomNumberGenerator.new()
 var _spawn_timer := 0.0
 var _reaction_timer := 0.0
+var _manager_timer := 0.0
 var _previous_player_x := 400.0
 var _population_enabled := false
 var _last_world_right := 2200.0
@@ -67,22 +67,33 @@ func _process(delta: float) -> void:
 		_set_population_enabled(false)
 		return
 	_sync_player()
+	# Suppression is checked every frame so boss/story transitions stay immediate;
+	# expensive population maintenance and neighbour scans are staggered below.
 	if not _is_city_context_allowed() or not is_instance_valid(_player):
 		_set_population_enabled(false)
+		_manager_timer = 0.0
 		return
 	_set_population_enabled(true)
+	_manager_timer += delta
+	if _manager_timer < MANAGER_TICK_INTERVAL:
+		return
+	var tick_delta := _manager_timer
+	_manager_timer = 0.0
 
 	var world_right := 7100.0 if bool(_main_scene.get("_open_world_active")) else 2200.0
 	if not is_equal_approx(world_right, _last_world_right):
 		_last_world_right = world_right
 		_recycle_all_to_near_player(world_right)
 
-	var target_count := OPEN_CITY_POPULATION if world_right > 2200.0 else BASE_POPULATION
+	var density := clampi(int(GameProgress.settings.get("crowd_density", 1)), 0, 2)
+	var base_counts := [5, 10, 14]
+	var open_counts := [7, 12, 16]
+	var target_count := int(open_counts[density]) if world_right > 2200.0 else int(base_counts[density])
 	if _main_scene != null and _main_scene.get("city_reputation") != null:
 		target_count = mini(MAX_POPULATION, target_count + clampi(int(_main_scene.get("city_reputation")) / 35, 0, 2))
-	_spawn_timer -= delta
+	_spawn_timer -= tick_delta
 	_maintain_population(target_count, world_right)
-	_reaction_timer -= delta
+	_reaction_timer -= tick_delta
 	if _reaction_timer <= 0.0:
 		_reaction_timer = 0.22
 		_update_neighbourhood_reactions()
@@ -99,26 +110,25 @@ func _is_city_context_allowed() -> bool:
 	if current_player.get("is_dead") != null and bool(current_player.get("is_dead")):
 		return false
 
-	var forbidden_flags := [
-		"_debug_story_preview",
-		"_debug_boss_preview",
-		"_boss_active",
-		"_venom_boss_active",
-		"_shocker_boss_active",
-		"_scorpion_boss_active",
-		"_scorpion_hunt_active",
-		"_act_two_segment_active",
-		"_act_three_segment_active",
-		"_act_four_segment_active",
-		"_act_five_segment_active",
-		"_act_six_segment_active",
-		"_act_six_world_scene_active",
-		"_act_seven_story_active",
-		"_act_seven_infiltration_active",
-	]
-	for flag_name in forbidden_flags:
-		if bool(_main_scene.get(flag_name)):
-			return false
+	if (
+		bool(_main_scene.get("_academy_active"))
+		or bool(_main_scene.get("_debug_story_preview"))
+		or bool(_main_scene.get("_debug_boss_preview"))
+		or bool(_main_scene.get("_boss_active"))
+		or bool(_main_scene.get("_venom_boss_active"))
+		or bool(_main_scene.get("_shocker_boss_active"))
+		or bool(_main_scene.get("_scorpion_boss_active"))
+		or bool(_main_scene.get("_scorpion_hunt_active"))
+		or bool(_main_scene.get("_act_two_segment_active"))
+		or bool(_main_scene.get("_act_three_segment_active"))
+		or bool(_main_scene.get("_act_four_segment_active"))
+		or bool(_main_scene.get("_act_five_segment_active"))
+		or bool(_main_scene.get("_act_six_segment_active"))
+		or bool(_main_scene.get("_act_six_world_scene_active"))
+		or bool(_main_scene.get("_act_seven_story_active"))
+		or bool(_main_scene.get("_act_seven_infiltration_active"))
+	):
+		return false
 	var story_node := _main_scene.get("_street_story") as CanvasItem
 	if is_instance_valid(story_node) and story_node.visible:
 		return false

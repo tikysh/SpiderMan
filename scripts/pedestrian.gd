@@ -89,6 +89,7 @@ var _direction: float = 1.0
 var _walk_speed: float = 48.0
 var _clock: float = 0.0
 var _phase: float = 0.0
+var _redraw_timer := 0.0
 var _state_timer: float = 1.4
 var _reaction_cooldown: float = 0.0
 var _threat_active: bool = false
@@ -167,6 +168,7 @@ func configure(seed_value: int, spawn_position: Vector2, patrol_bounds: Vector2)
 	_state_timer = _rng.randf_range(0.7, 2.4)
 	_reaction_cooldown = _rng.randf_range(0.5, 2.2)
 	_threat_active = false
+	_redraw_timer = 0.0
 	behaviour = Behaviour.WALK if _rng.randf() < 0.68 else _random_idle_behaviour()
 	visible = true
 	set_process(true)
@@ -323,7 +325,10 @@ func _process(delta: float) -> void:
 			if not _threat_active:
 				behaviour = Behaviour.WALK
 				_state_timer = 0.35
-	queue_redraw()
+	_redraw_timer -= delta
+	if _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 30.0
+		queue_redraw()
 
 
 func _move_along_sidewalk(speed: float, delta: float) -> void:

@@ -54,10 +54,10 @@ func _explode(pos: Vector2) -> void:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var ec: Vector2 = enemy.global_position + Vector2(0, -40)
-		if pos.distance_to(ec) <= 115.0:
-			enemy.take_hit(38, Vector2(dsign * 380.0, -300.0), true)
+		if pos.distance_to(ec) <= (140.0 if is_instance_valid(owner_node) and str(owner_node.get("hero_id")) == "iron_man" and GameProgress.has_skill("stark_missile_payload") else 115.0):
+			enemy.take_hit(52 if is_instance_valid(owner_node) and str(owner_node.get("hero_id")) == "iron_man" and GameProgress.has_skill("stark_missile_payload") else 38, Vector2(dsign * 430.0, -320.0), true)
 			if owner_node and owner_node.has_method("on_ranged_hit"):
-				owner_node.on_ranged_hit()
+				owner_node.on_ranged_hit("missile_hit")
 
 	queue_free()
 

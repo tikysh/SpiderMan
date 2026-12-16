@@ -2,15 +2,16 @@ extends Control
 
 signal closed
 
-const BRANCH_NAMES := ["АКРОБАТ","БОЕЦ","ИЗОБРЕТАТЕЛЬ"]
+const BRANCH_NAMES := ["АКРОБАТ","БОЕЦ","ИЗОБРЕТАТЕЛЬ","ИНЖЕНЕР СТАРКА"]
 const BRANCH_COLORS := [
 	Color(0.20,0.88,1.0),
 	Color(1.0,0.32,0.29),
-	Color(0.70,0.49,1.0)
+	Color(0.70,0.49,1.0),
+	Color(1.0,0.72,0.22)
 ]
-const NODE_ORIGIN := Vector2(185.0, 286.0)
-const NODE_BRANCH_GAP := 224.0
-const NODE_TIER_GAP := 112.0
+const NODE_ORIGIN := Vector2(130.0, 210.0)
+const NODE_BRANCH_GAP := 210.0
+const NODE_TIER_GAP := 86.0
 
 var return_to_pause := false
 var _selected_skill := ""
@@ -56,33 +57,25 @@ func _draw() -> void:
 		for x in range(0,int(size.x),36):
 			var alpha := 0.018 if ((x/36 + y/36) % 2 == 0) else 0.009
 			draw_circle(Vector2(float(x),float(y)),1.0,Color(0.24,0.65,0.82,alpha))
-	# Wide, low-opacity energy rings keep the backdrop technical rather than flat.
-	for ring in range(6):
-		var radius := 120.0 + float(ring) * 58.0
-		draw_arc(Vector2(430.0,360.0),radius,0.0,TAU,100,Color(0.08,0.55,0.72,0.04),1.0)
-	# Root node and branch rails.
-	var root := Vector2(430.0,150.0)
-	draw_line(root,Vector2(185.0,242.0),Color(0.13,0.72,0.84,0.45),3.0)
-	draw_line(root,Vector2(409.0,242.0),Color(0.13,0.72,0.84,0.45),3.0)
-	draw_line(root,Vector2(633.0,242.0),Color(0.13,0.72,0.84,0.45),3.0)
-	for branch in range(3):
+	for ring in range(5):
+		draw_arc(Vector2(418.0,360.0),120.0 + float(ring) * 55.0,0.0,TAU,88,Color(0.08,0.55,0.72,0.035),1.0)
+	var root := Vector2(445.0,126.0)
+	for branch in range(BRANCH_NAMES.size()):
 		var x := NODE_ORIGIN.x + float(branch) * NODE_BRANCH_GAP
 		var tint: Color = BRANCH_COLORS[branch]
-		draw_line(Vector2(x,242.0),Vector2(x,592.0),Color(tint.r,tint.g,tint.b,0.22),2.2)
-		for tier in range(2):
-			draw_line(_node_position(branch,tier),_node_position(branch,tier+1),Color(tint.r,tint.g,tint.b,0.44),3.0)
-	# Central pulse node.
+		draw_line(root,Vector2(x,174.0),Color(tint.r,tint.g,tint.b,0.34),2.2)
+		draw_line(Vector2(x,174.0),Vector2(x,590.0),Color(tint.r,tint.g,tint.b,0.24),2.0)
+		for tier in range(4):
+			draw_line(_node_position(branch,tier),_node_position(branch,tier+1),Color(tint.r,tint.g,tint.b,0.42),2.6)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.002)
-	draw_circle(root,39.0 + pulse * 3.0,Color(0.10,0.75,0.91,0.07))
-	draw_circle(root,26.0,Color(0.03,0.18,0.27,0.92))
-	draw_arc(root,27.0,0.0,TAU,48,Color(0.24,0.91,1.0,0.92),2.0)
+	draw_circle(root,35.0 + pulse * 3.0,Color(0.10,0.75,0.91,0.07))
+	draw_circle(root,24.0,Color(0.03,0.18,0.27,0.92))
+	draw_arc(root,25.0,0.0,TAU,48,Color(0.24,0.91,1.0,0.92),2.0)
 	draw_string(ThemeDB.fallback_font,root+Vector2(-10.0,6.0),"✦",HORIZONTAL_ALIGNMENT_LEFT,28.0,20,Color(0.68,0.98,1.0))
-	# Branch footers and category brackets.
-	for branch in range(3):
+	for branch in range(BRANCH_NAMES.size()):
 		var x := NODE_ORIGIN.x + float(branch) * NODE_BRANCH_GAP
 		var tint: Color = BRANCH_COLORS[branch]
-		draw_line(Vector2(x-60.0,628.0),Vector2(x+60.0,628.0),Color(tint.r,tint.g,tint.b,0.55),2.0)
-
+		draw_line(Vector2(x-58.0,612.0),Vector2(x+58.0,612.0),Color(tint.r,tint.g,tint.b,0.55),2.0)
 
 func _node_position(branch: int, tier: int) -> Vector2:
 	return NODE_ORIGIN + Vector2(float(branch) * NODE_BRANCH_GAP,float(tier) * NODE_TIER_GAP)
@@ -149,8 +142,8 @@ func _build_interface() -> void:
 	close_button.pressed.connect(_close)
 	add_child(close_button)
 
-	for branch in range(3):
-		var branch_label := _label(GameProgress.SKILL_DEFS[branch * 3]["branch"].to_upper(),Vector2(NODE_ORIGIN.x-85.0+float(branch)*NODE_BRANCH_GAP,650.0),Vector2(170.0,24.0),12,BRANCH_COLORS[branch])
+	for branch in range(BRANCH_NAMES.size()):
+		var branch_label := _label(BRANCH_NAMES[branch],Vector2(NODE_ORIGIN.x-75.0+float(branch)*NODE_BRANCH_GAP,632.0),Vector2(150.0,24.0),11,BRANCH_COLORS[branch])
 		branch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(branch_label)
 	for index in range(GameProgress.SKILL_DEFS.size()):
@@ -159,12 +152,12 @@ func _build_interface() -> void:
 		var tier := int(skill["tier"])
 		var center := _node_position(branch,tier)
 		var button := _make_node_button(skill)
-		button.position = center - Vector2(34.0,34.0)
+		button.position = center - Vector2(30.0,30.0)
 		button.pressed.connect(_select_skill.bind(str(skill["id"])))
 		add_child(button)
 		_node_buttons[str(skill["id"])] = button
 
-	var footer := _label("N / ESC  •  ЗАКРЫТЬ",Vector2(72.0,678.0),Vector2(260.0,22.0),12,Color(0.54,0.65,0.74))
+	var footer := _label("N / ESC  •  ЗАКРЫТЬ",Vector2(72.0,674.0),Vector2(260.0,22.0),12,Color(0.54,0.65,0.74))
 	add_child(footer)
 
 
@@ -182,6 +175,7 @@ func _branch_index(branch: String) -> int:
 		"acrobat": return 0
 		"fighter": return 1
 		"inventor": return 2
+		"stark": return 3
 	return 0
 
 
@@ -189,8 +183,8 @@ func _make_node_button(skill: Dictionary) -> Button:
 	var id := str(skill["id"])
 	var button := Button.new()
 	button.text = str(skill.get("icon","✦"))
-	button.custom_minimum_size = Vector2(68.0,68.0)
-	button.size = Vector2(68.0,68.0)
+	button.custom_minimum_size = Vector2(60.0,60.0)
+	button.size = Vector2(60.0,60.0)
 	button.flat = true
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size",24)

@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 signal stats_changed(hp: int, max_hp: int, combo: int, hype: int, max_hype: int)
 signal died
+signal combat_action_performed(action_id: String, step: int, confirmed: bool)
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const RepulsorBoltScript := preload("res://scripts/repulsor_bolt.gd")
@@ -96,7 +97,8 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor() and Input.is_action_pressed("jump"):
 		_is_hovering = true
-		velocity.y = move_toward(velocity.y, -260.0, 2500.0 * delta)
+		var hover_target := -340.0 if GameProgress.has_skill("stark_reactor_output") else -260.0
+		velocity.y = move_toward(velocity.y, hover_target, (2900.0 if GameProgress.has_skill("stark_reactor_output") else 2500.0) * delta)
 	elif not is_on_floor() and Input.is_action_pressed("move_down"):
 		_is_hovering = false
 		velocity.y += GRAVITY * 1.45 * delta
@@ -109,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_timer <= 0.0:
 		if dir != 0.0:
 			facing = 1 if dir > 0.0 else -1
-			var move_spd := SPEED * (1.12 if _is_hovering else 1.0)
+			var move_spd := SPEED * (1.24 if _is_hovering and GameProgress.has_skill("stark_reactor_output") else (1.12 if _is_hovering else 1.0))
 			velocity.x = move_toward(velocity.x, dir * move_spd, 2600.0 * delta)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, 2200.0 * delta)
@@ -226,9 +228,11 @@ func _perform_attack() -> void:
 		if randf() < 0.35 and _quip_cooldown <= 0.0:
 			_say_quip(QUIPS_HIT.pick_random())
 
+	combat_action_performed.emit("ground_attack", _combo_step, hit_any)
+
 
 func _perform_repulsor() -> void:
-	_repulsor_cooldown = 0.34
+	_repulsor_cooldown = 0.23 if GameProgress.has_skill("stark_repulsor_focus") else 0.34
 	SoundFX.play_sfx("repulsor")
 	var bolt := RepulsorBoltScript.new()
 	var start := global_position + Vector2(facing * 30.0, -60.0)
@@ -238,7 +242,7 @@ func _perform_repulsor() -> void:
 
 
 func _perform_jet_dash() -> void:
-	_dash_cooldown = 0.78
+	_dash_cooldown = 0.62 if GameProgress.has_skill("stark_thruster_dash") else 0.78
 	_dash_timer = 0.24
 	_dash_hit_ids.clear()
 	velocity = Vector2(facing * 920.0, -40.0)
@@ -257,7 +261,8 @@ func _process_jet_dash() -> void:
 		var ec: Vector2 = enemy.global_position + Vector2(0, -46)
 		if (global_position + Vector2(0, -48)).distance_to(ec) <= 76.0:
 			_dash_hit_ids[id] = true
-			enemy.take_hit(22, Vector2(facing * 380.0, -250.0), true)
+			enemy.take_hit(30 if GameProgress.has_skill("stark_thruster_dash") else 22, Vector2(facing * 430.0, -280.0), true)
+			combat_action_performed.emit("jet_dash_hit", 1, true)
 			_register_combo_hit(9)
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(1.0, 0.65, 0.18), 38.0)
@@ -285,7 +290,7 @@ func _perform_gravi_or_missile() -> void:
 		_spawn_popup(global_position + Vector2(0, -88), "GRAVI-YEET!", Color(0.4, 0.95, 1.0), false, 0.55)
 		return
 
-	_missile_cooldown = 1.05
+	_missile_cooldown = 0.82 if GameProgress.has_skill("stark_missile_payload") else 1.05
 	SoundFX.play_sfx("repulsor", 0.15)
 	var m := MicroMissileScript.new()
 	m.setup(global_position + Vector2(facing * 26.0, -60.0), Vector2(facing, 0.0), self)
@@ -304,22 +309,29 @@ func _perform_unibeam() -> void:
 
 	_say_quip("ПЯТНИЦА, ПОЛНЫЙ ЗАРЯД!")
 	var beam_y := global_position.y - 58.0
+	var beam_hit := false
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var ec: Vector2 = enemy.global_position + Vector2(0, -46)
 		var dx := (ec.x - global_position.x) * float(facing)
-		if dx >= -40.0 and dx <= 820.0 and absf(ec.y - beam_y) <= 105.0:
-			enemy.take_hit(95, Vector2(float(facing) * 560.0, -340.0), true)
+		var beam_range := 980.0 if GameProgress.has_skill("stark_unibeam_core") else 820.0
+		var beam_width := 145.0 if GameProgress.has_skill("stark_unibeam_core") else 105.0
+		var beam_damage := 145 if GameProgress.has_skill("stark_unibeam_core") else 95
+		if dx >= -40.0 and dx <= beam_range and absf(ec.y - beam_y) <= beam_width:
+			enemy.take_hit(beam_damage, Vector2(float(facing) * 560.0, -340.0), true)
+			beam_hit = true
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(0.4, 0.96, 1.0), 62.0)
 			get_parent().add_child(burst)
 			_register_combo_hit(0)
 
+	combat_action_performed.emit("unibeam_hit", 1, beam_hit)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
 
 
-func on_ranged_hit() -> void:
+func on_ranged_hit(action_id: String = "ranged_hit") -> void:
+	combat_action_performed.emit(action_id, 1, true)
 	_register_combo_hit(9)
 
 
@@ -379,7 +391,7 @@ func _draw() -> void:
 	if _unibeam_timer > 0.0:
 		var ratio := _unibeam_timer / 0.45
 		var start := Vector2(lean + 12.0 * f, -60.0 + bob)
-		var end_x := 820.0 * f
+		var end_x := (980.0 if GameProgress.has_skill("stark_unibeam_core") else 820.0) * f
 		draw_line(start, Vector2(end_x, -60.0 + bob), Color(0.2, 0.85, 1.0, 0.45), 68.0 * ratio)
 		draw_line(start, Vector2(end_x, -60.0 + bob), Color(0.85, 0.98, 1.0, 0.95), 32.0 * ratio)
 
