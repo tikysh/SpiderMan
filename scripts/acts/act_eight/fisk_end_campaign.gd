@@ -557,7 +557,7 @@ func _advance_dialogue() -> void:
   "after_window":
    _start_fall_sequence()
   "after_landing":
-   _start_rooftop_chase()
+   _begin_episode(16, "landing")
   "after_chase":
    _begin_episode(18, "after_paper")
   "after_paper":
@@ -580,7 +580,7 @@ func _advance_dialogue() -> void:
   "sequence":
    _continue_story_sequence()
   "landing":
-   _begin_episode(16, "after_landing")
+   _start_rooftop_chase()
   _:
    _continue_story_sequence()
 
@@ -603,7 +603,7 @@ func _continue_story_sequence() -> void:
   20:
    _begin_episode(21, "after_police_call")
   22:
-   _begin_episode(23, "after_final_mission")
+   _begin_episode(24, "ending")
   23:
    _begin_episode(24, "ending")
   24:
@@ -1022,13 +1022,13 @@ func _start_rooftop_chase() -> void:
 func _process_rooftop_chase(delta: float) -> void:
  _chase_timer += delta
  if is_instance_valid(player):
-  if player.global_position.x >= ROOFTOP_ORIGIN + 6680.0:
-   player.global_position.x = ROOFTOP_ORIGIN + 6680.0
+  if player.global_position.x >= ROOFTOP_ORIGIN + 6790.0:
+   player.global_position.x = ROOFTOP_ORIGIN + 6790.0
    player.velocity = Vector2.ZERO
   if _chase_timer >= CHASE_TARGET_SECONDS and player.global_position.x >= ROOFTOP_ORIGIN + 5600.0:
    _finish_rooftop_chase()
   elif _chase_timer >= 28.0:
-   player.global_position.x = ROOFTOP_ORIGIN + 6680.0
+   player.global_position.x = ROOFTOP_ORIGIN + 6790.0
    player.velocity = Vector2.ZERO
    _finish_rooftop_chase()
  if is_instance_valid(_boss):
@@ -1223,7 +1223,7 @@ func _process_police_pickup() -> void:
   if is_instance_valid(_police_car):
    _police_car.queue_free()
    _police_car = null
-  _begin_episode(21, "after_arrest")
+  _begin_episode(23, "final_briefing")
 
 func recover_player() -> void:
  if not _active or not is_instance_valid(player):
