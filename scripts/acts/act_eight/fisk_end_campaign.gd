@@ -1091,7 +1091,7 @@ func _take_archive_disc() -> void:
   if is_instance_valid(camera):
    camera.queue_free()
  _cameras.clear()
- SoundFX.play_sfx("metal")
+ SoundFX.play_sfx("metal_clang")
  _begin_episode(14, "after_disk")
 
 func _start_window_escape() -> void:
@@ -1108,7 +1108,7 @@ func _process_window_escape() -> void:
  if player.global_position.x <= ARCHIVE_ORIGIN + 205.0 and Input.is_action_just_pressed("jump"):
   if is_instance_valid(_active_world) and _active_world.has_method("break_window"):
    _active_world.call("break_window")
-  SoundFX.play_sfx("glass")
+  SoundFX.play_sfx("glass_break")
   main.call("add_shake", 13.0)
   _begin_episode(15, "after_window")
 
@@ -1395,7 +1395,7 @@ func _process_police_pickup() -> void:
   return
  if Input.is_action_just_pressed("investigate") and player.global_position.distance_to(_disc.global_position) < 150.0:
   _disc_collected = true
-  SoundFX.play_sfx("pickup")
+  SoundFX.play_sfx("evidence_pickup")
   _disc.queue_free()
   _disc = null
   if is_instance_valid(player):

@@ -113,6 +113,8 @@ func _ready() -> void:
 	_streams["web_swing"] = _make_sweep(760.0, 92.0, 0.42, 0.62)
 	_streams["web_release"] = _make_sweep(360.0, 980.0, 0.19, 0.22)
 	_streams["security_alert"] = _make_sweep(560.0, 940.0, 0.38, 0.06)
+	_streams["police_siren"] = _make_police_siren(0.9)
+	_streams["evidence_pickup"] = _make_chime([659.25, 830.61, 987.77], 0.2)
 	_streams["symbiote"] = _make_sweep(125.0, 38.0, 0.76, 0.72)
 	_streams["soft_transition"] = _make_sweep(520.0, 240.0, 0.32, 0.16)
 	_streams["venom_roar"] = _make_sweep(92.0, 28.0, 0.82, 0.42)
@@ -432,6 +434,29 @@ func _make_music_intensity_layer(theme_name: String) -> AudioStreamWAV:
 	wav.loop_begin = 0
 	wav.loop_end = count
 	return wav
+
+
+func _make_police_siren(dur: float) -> AudioStreamWAV:
+	var count := int(float(MIX_RATE) * dur)
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var phase := 0.0
+	for i in range(count):
+		var t := float(i) / float(max(1, count - 1))
+		var siren_cycle := 0.5 + 0.5 * sin(TAU * 2.15 * t)
+		var frequency := lerpf(610.0, 1040.0, siren_cycle)
+		phase = fposmod(phase + TAU * frequency / float(MIX_RATE), TAU)
+		var tone := sin(phase) * 0.78 + sin(phase * 2.01) * 0.16
+		var envelope := minf(1.0, t * 9.0) * (1.0 - 0.18 * t)
+		var sample := int(clampf(tone * envelope * 20500.0, -32768.0, 32767.0)) & 0xFFFF
+		pcm[i * 2] = sample & 0xFF
+		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = MIX_RATE
+	stream.stereo = false
+	stream.data = pcm
+	return stream
 
 
 func _make_sweep(start_freq: float, end_freq: float, dur: float, noise_mix: float) -> AudioStreamWAV:
