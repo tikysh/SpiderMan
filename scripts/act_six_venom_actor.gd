@@ -300,10 +300,6 @@ func is_winding_up() -> bool:
 	return int(_controller.get("state")) in [1, 3, 5, 7, 9]
 
 
-func is_winding_up() -> bool:
-	return mode == "boss" and int(_controller.get("state")) in [1, 3, 5, 7, 9]
-
-
 func enter_combat_stagger(duration: float) -> void:
 	if mode != "boss" or is_dead:
 		return
