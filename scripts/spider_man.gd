@@ -319,8 +319,7 @@ func _update_timers(delta: float) -> void:
 		_ult_timer -= delta
 	if focus_boost_timer > 0.0:
 		focus_boost_timer = maxf(0.0, focus_boost_timer - delta)
-		if focus_boost_timer <= 0.0:
-			focus_changed.emit(focus, max_focus, focus_boost_timer)
+		focus_changed.emit(focus, max_focus, focus_boost_timer)
 	if _hit_combo_expire > 0.0:
 		_hit_combo_expire -= delta
 		if _hit_combo_expire <= 0.0 and _hit_combo_count > 0:
@@ -499,7 +498,7 @@ func _resolve_symbiote_tendril_hit() -> void:
 		return
 	SoundFX.play_sfx("heavy",0.04)
 	var knockback := Vector2(facing * 540.0, -300.0)
-	_tendril_target.take_hit(38, knockback, true)
+	_tendril_target.take_hit(int(round(38.0 * get_focus_damage_multiplier())), knockback, true)
 	combat_action_performed.emit("symbiote_tendril", 1, true)
 	_add_symbiote_rage(16.0)
 	var impact_pos := _tendril_target.global_position + Vector2(0.0, -52.0)

@@ -180,8 +180,7 @@ func _update_timers(delta: float) -> void:
 		_invuln_timer -= delta
 	if focus_boost_timer > 0.0:
 		focus_boost_timer = maxf(0.0, focus_boost_timer - delta)
-		if focus_boost_timer <= 0.0:
-			focus_changed.emit(focus, max_focus, focus_boost_timer)
+		focus_changed.emit(focus, max_focus, focus_boost_timer)
 	if _quip_cooldown > 0.0:
 		_quip_cooldown -= delta
 	if _hit_combo_expire > 0.0:
@@ -290,7 +289,9 @@ func _process_jet_dash() -> void:
 		var ec: Vector2 = enemy.global_position + Vector2(0, -46)
 		if (global_position + Vector2(0, -48)).distance_to(ec) <= 76.0:
 			_dash_hit_ids[id] = true
-			enemy.take_hit(30 if GameProgress.has_skill("stark_thruster_dash") else 22, Vector2(facing * 430.0, -280.0), true)
+			var dash_damage := 30.0 if GameProgress.has_skill("stark_thruster_dash") else 22.0
+			dash_damage *= get_focus_damage_multiplier()
+			enemy.take_hit(int(round(dash_damage)), Vector2(facing * 430.0, -280.0), true)
 			combat_action_performed.emit("jet_dash_hit", 1, true)
 			_register_combo_hit(9)
 			var burst := HitBurstScript.new()
@@ -346,9 +347,10 @@ func _perform_unibeam() -> void:
 		var dx := (ec.x - global_position.x) * float(facing)
 		var beam_range := 980.0 if GameProgress.has_skill("stark_unibeam_core") else 820.0
 		var beam_width := 145.0 if GameProgress.has_skill("stark_unibeam_core") else 105.0
-		var beam_damage := 145 if GameProgress.has_skill("stark_unibeam_core") else 95
+		var beam_damage := 145.0 if GameProgress.has_skill("stark_unibeam_core") else 95.0
+		beam_damage *= get_focus_damage_multiplier()
 		if dx >= -40.0 and dx <= beam_range and absf(ec.y - beam_y) <= beam_width:
-			enemy.take_hit(beam_damage, Vector2(float(facing) * 560.0, -340.0), true)
+			enemy.take_hit(int(round(beam_damage)), Vector2(float(facing) * 560.0, -340.0), true)
 			beam_hit = true
 			var burst := HitBurstScript.new()
 			burst.setup(ec, Color(0.4, 0.96, 1.0), 62.0)
@@ -377,7 +379,8 @@ func _register_combo_hit(hype_gain: int) -> void:
 func _add_focus(amount: int) -> void:
 	if amount <= 0:
 		return
-	focus = mini(max_focus, focus + amount)
+	var adjusted_gain := int(round(float(amount) * (1.25 if GameProgress.has_skill("fighter_focus") else 1.0)))
+	focus = mini(max_focus, focus + adjusted_gain)
 	focus_changed.emit(focus, max_focus, focus_boost_timer)
 
 

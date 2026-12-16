@@ -5,9 +5,15 @@ const SupportAuraScript := preload("res://scripts/support_aura.gd")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 
 var _tracked_targets: Dictionary = {}
+var _scan_accumulator: float = 0.0
 
 
 func _process(delta: float) -> void:
+	_scan_accumulator += delta
+	if _scan_accumulator < 0.10:
+		return
+	var step_delta := minf(0.25, _scan_accumulator)
+	_scan_accumulator = 0.0
 	var now := Time.get_ticks_msec()
 	for instance_id in _tracked_targets.keys():
 		var entry: Dictionary = _tracked_targets[instance_id]
@@ -21,13 +27,14 @@ func _process(delta: float) -> void:
 		var meter_max := maxf(1.0, float(target.get_meta("combat_stagger_max", 100.0)))
 		var last_hit := int(target.get_meta("combat_stagger_last_hit", now))
 		if now - last_hit > 850 and not bool(target.get_meta("combat_staggered", false)):
-			meter_value = move_toward(meter_value, 0.0, meter_max * 0.38 * delta)
+			meter_value = move_toward(meter_value, 0.0, meter_max * 0.38 * step_delta)
 			target.set_meta("combat_stagger", meter_value)
 
 		var meter := target.get_node_or_null("StaggerMeter")
 		if is_instance_valid(meter):
 			meter.set("progress", clampf(meter_value / meter_max, 0.0, 1.0))
-			meter.set("is_boss", meter_max >= 90.0 and int(target.get("max_hp")) >= 400)
+			var max_hp_value: Variant = target.get("max_hp")
+			meter.set("is_boss", meter_max >= 90.0 and max_hp_value != null and int(max_hp_value) >= 400)
 			meter.set("active", meter_value > 0.5 or bool(target.get_meta("combat_staggered", false)))
 		if bool(target.get_meta("combat_staggered", false)):
 			if now >= int(target.get_meta("combat_stagger_until", 0)):
