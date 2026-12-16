@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/academy_rooftop.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://art/academy_rooftop.webp" id="2_texture"]
+[ext_resource type="Texture2D" path="res://art/academy_rooftop.svg" id="2_texture"]
 [ext_resource type="Shader" path="res://shaders/academy_rooftop_sky.gdshader" id="3_shader"]
 [ext_resource type="Script" path="res://scripts/academy_rooftop_deck.gd" id="4_deck"]
 
