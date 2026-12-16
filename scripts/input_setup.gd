@@ -29,7 +29,6 @@ func _setup_actions() -> void:
 	_bind_keys("investigate", [KEY_G])
 	_bind_keys("skill_tree", [KEY_N])
 	_bind_keys("pause_menu", [KEY_ESCAPE])
-	_bind_keys("restart_game", [KEY_R])
 
 
 func _bind_keys(action_name: String, keys: Array) -> void:
