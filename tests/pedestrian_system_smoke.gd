@@ -129,9 +129,17 @@ func _run_test() -> void:
 
 	witness.behaviour = Pedestrian.Behaviour.WALK
 	witness._reaction_cooldown = 0.0
+	if not witness.react_to_hero_stunt(witness.global_position + Vector2(80.0, -240.0), 980.0):
+		_fail("A passerby should react to a high-speed aerial stunt by recording it.")
+		return
+	if witness.get_behaviour_name() != "PHOTO":
+		_fail("High-speed aerial flybys should trigger a phone-camera reaction.")
+		return
+	witness.behaviour = Pedestrian.Behaviour.WALK
+	witness._reaction_cooldown = 0.0
 	witness.react_to_hero(witness.global_position + Vector2(0.0, -180.0), true)
 	if witness.get_behaviour_name() != "LOOK_UP":
-		_fail("Pedestrians must notice Spider-Man passing overhead.")
+		_fail("Pedestrians must notice normal Spider-Man passes overhead.")
 		return
 
 	host._boss_active = true
@@ -145,7 +153,7 @@ func _run_test() -> void:
 		_fail("Street population must return after leaving a boss arena.")
 		return
 
-	print("PEDESTRIAN SYSTEM TEST PASSED: bounded pool, unique comic character appearances, men/women, elderly gray hair, non-blocking movement, panic, thanks, look-up and boss-arena suppression.")
+	print("PEDESTRIAN SYSTEM TEST PASSED: bounded pool, unique comic character appearances, men/women, elderly gray hair, non-blocking movement, panic, thanks, look-up, high-speed phone recording and boss-arena suppression.")
 	get_tree().quit(0)
 
 

@@ -28,6 +28,16 @@ func _run_test() -> void:
 		return
 	main.player.velocity = Vector2(460.0, -80.0)
 	main.player._process_web_swing(0.08)
+	var focus_before_trick := int(main.player.get("focus"))
+	main.player.call("_perform_web_swing_trick")
+	if not bool(main.player.get("_swing_trick_used")) or int(main.player.get("focus")) <= focus_before_trick:
+		_fail("A manual web-swing trick should reward a single style action with Focus.")
+		return
+	var focus_after_trick := int(main.player.get("focus"))
+	main.player.call("_perform_web_swing_trick")
+	if int(main.player.get("focus")) != focus_after_trick:
+		_fail("A web-swing trick must not be repeatable during one swing.")
+		return
 	var rope_distance: float = main.player.global_position.distance_to(main.player._web_swing_anchor)
 	if rope_distance > main.player._web_swing_length + 2.0:
 		_fail("Pendulum movement must remain constrained by the web rope.")
@@ -46,7 +56,7 @@ func _run_test() -> void:
 		_fail("Free roam should expose multiple gang zones across a large city.")
 		return
 
-	print("WEB SWING / OPEN CITY TEST PASSED: roof anchors, rope constraint, release momentum and free-roam expansion.")
+	print("WEB SWING / OPEN CITY TEST PASSED: roof anchors, rope constraint, one-per-swing trick reward, release momentum and free-roam expansion.")
 	get_tree().quit(0)
 
 

@@ -297,6 +297,7 @@ func _perform_jet_dash() -> void:
 	velocity = Vector2(facing * 920.0, -40.0)
 	_invuln_timer = 0.28
 	SoundFX.play_sfx("heavy", 0.15)
+	SoundFX.boost_music(0.82, 2.8)
 	_spawn_popup(global_position + Vector2(0, -82), "BOOST!", Color(1.0, 0.72, 0.15), false, 0.45)
 
 
@@ -313,6 +314,7 @@ func _process_jet_dash() -> void:
 			var dash_damage := 30.0 if GameProgress.has_skill("stark_thruster_dash") else 22.0
 			dash_damage *= get_focus_damage_multiplier()
 			enemy.take_hit(int(round(dash_damage)), Vector2(facing * 430.0, -280.0), true)
+			SoundFX.boost_music(1.0, 3.2)
 			combat_action_performed.emit("jet_dash_hit", 1, true)
 			_register_combo_hit(9)
 			var burst := HitBurstScript.new()

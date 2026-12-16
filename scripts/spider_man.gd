@@ -48,6 +48,7 @@ var _web_swing_active: bool = false
 var _web_swing_anchor: Vector2 = Vector2.ZERO
 var _web_swing_length: float = 0.0
 var _web_swing_age: float = 0.0
+var _swing_trick_used := false
 var _pull_cooldown: float = 0.0
 var _pull_line_timer: float = 0.0
 var _pull_target_pos: Vector2 = Vector2.ZERO
@@ -243,7 +244,9 @@ func _physics_process(delta: float) -> void:
 				_perform_web_shot()
 
 	if _web_swing_active:
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed("attack"):
+			_perform_web_swing_trick()
+		elif Input.is_action_just_pressed("jump"):
 			_release_web_swing(true)
 			_jumps_left = 1
 		elif Input.is_action_just_pressed("web_zip"):
@@ -640,6 +643,7 @@ func _try_attach_web_swing() -> bool:
 	_web_swing_anchor = best_anchor
 	_web_swing_length = clampf(global_position.distance_to(best_anchor), 255.0, 690.0)
 	_web_swing_age = 0.0
+	_swing_trick_used = false
 	_web_swing_active = true
 	_web_cooldown = 0.3
 	_invuln_timer = maxf(_invuln_timer, 0.12)
@@ -677,6 +681,31 @@ func _process_web_swing(delta: float) -> void:
 		_release_web_swing(false)
 
 
+func _perform_web_swing_trick() -> void:
+	if not _web_swing_active or _swing_trick_used:
+		return
+	_swing_trick_used = true
+	var radial := (global_position - _web_swing_anchor).normalized()
+	var tangent := Vector2(-radial.y, radial.x)
+	if tangent.x * float(facing) < 0.0:
+		tangent = -tangent
+	var speed_factor := clampf(velocity.length() / 900.0, 0.45, 1.0)
+	velocity += tangent * (110.0 * speed_factor) + Vector2(0.0, -78.0 * speed_factor)
+	_add_focus(4)
+	_add_hype(4)
+	SoundFX.play_story_sfx("wind_rush", 0.04, -5.0)
+	SoundFX.boost_music(0.88, 3.8)
+	var trick_word := "SPECTACULAR FLIP!" if speed_factor >= 0.82 else "WEB-FLIP!"
+	_spawn_popup(global_position + Vector2(0.0, -142.0), trick_word, Color(0.42, 0.92, 1.0), false, 0.72)
+	var burst := HitBurstScript.new()
+	burst.setup(global_position + Vector2(0.0, -50.0), Color(0.32, 0.88, 1.0), 34.0)
+	get_parent().add_child(burst)
+	if is_instance_valid(main_scene):
+		main_scene.add_shake(1.8)
+		main_scene.trigger_hit_stop(0.025)
+	combat_action_performed.emit("web_swing_trick", 1, true)
+
+
 func _release_web_swing(boost: bool) -> void:
 	if not _web_swing_active:
 		return
@@ -691,6 +720,7 @@ func _release_web_swing(boost: bool) -> void:
 		velocity.y -= 230.0 if GameProgress.has_skill("acrobat_sling_master") else 190.0
 	_web_swing_active = false
 	_web_swing_age = 0.0
+	_swing_trick_used = false
 	_web_cooldown = 0.18
 	_invuln_timer = maxf(_invuln_timer, 0.18)
 	SoundFX.play_story_sfx("web_release", 0.06, -6.0)
