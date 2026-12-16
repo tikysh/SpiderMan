@@ -38,6 +38,11 @@ func _run_test() -> void:
   _fail("Act VIII manager health check failed.")
   return
 
+ var qte_events := InputMap.action_get_events("fisk_qte_dodge")
+ if qte_events.size() != 1 or not (qte_events[0] is InputEventKey) or (qte_events[0] as InputEventKey).physical_keycode != KEY_C:
+  _fail("The Fisk End slow-motion dodge must be bound to C only.")
+  return
+
  var expected_return_position: Vector2 = manager._saved_player_position
  var snapshot: Dictionary = GameProgress.active_snapshot
  if not snapshot.has("fisk_end_return_x") or not snapshot.has("fisk_end_return_camera_x"):
@@ -111,6 +116,59 @@ func _run_test() -> void:
   manager._advance_dialogue()
  if manager.mode != FiskEndScript.Mode.WINDOW_ESCAPE or not manager._boss.is_physics_processing():
   _fail("Fisk's pursuit must begin when the playable window escape starts.")
+  return
+
+ # Break the tenth-floor window, web down to the next roof, then run to the
+ # final gap. The next story beats must hand off into the real C-only QTE.
+ original_player.global_position.x = 6200.0 + 205.0
+ Input.action_press("jump")
+ manager._process_window_escape()
+ Input.action_release("jump")
+ if manager._episode_index != 15 or manager.mode != FiskEndScript.Mode.STORY:
+  _fail("Breaking the tenth-floor window must enter the escape beat.")
+  return
+ while manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.FALLING:
+  _fail("The window escape beat must hand off to the web-assisted fall.")
+  return
+ manager._process_fall(0.80)
+ if manager._episode_index != 16 or manager.mode != FiskEndScript.Mode.STORY:
+  _fail("Spider-Man must land on the adjacent rooftop before Fisk's jump beat.")
+  return
+ while manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.ROOFTOP_CHASE:
+  _fail("The rooftop landing dialogue must begin the live rooftop chase.")
+  return
+ original_player.global_position.x = 11600.0 + 5600.0
+ manager._process_rooftop_chase(20.1)
+ if manager._episode_index != 17 or manager.mode != FiskEndScript.Mode.STORY:
+  _fail("The rooftop chase must reach the final gap and the prepared note.")
+  return
+ while manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager._episode_index != 18:
+  _fail("Peter must deliver his prepared jokes before Fisk's charge.")
+  return
+ while manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.QTE:
+  _fail("The taunt must hand off to the slow-motion C-button dodge.")
+  return
+ Input.action_press("fisk_qte_dodge")
+ manager._process_qte(0.0)
+ Input.action_release("fisk_qte_dodge")
+ if manager.mode != FiskEndScript.Mode.QTE_DODGE or float(original_player.get("_zip_timer")) <= 0.0:
+  _fail("Pressing C must trigger the real Spider-Man web-zip animation.")
+  return
+ manager._process_qte_dodge(0.5)
+ await get_tree().process_frame
+ if manager.mode != FiskEndScript.Mode.BOSS or not is_instance_valid(manager._boss):
+  _fail("Completing the web dodge must start Fisk's playable boss fight.")
+  return
+ if manager.player != original_player or main.player != original_player:
+  _fail("The Fisk boss fight must continue using the same Spider-Man instance.")
   return
 
  manager._restore_city()
