@@ -1,5 +1,7 @@
 extends Node
 
+const StyleSystemScript := preload("res://scripts/combat_style_system.gd")
+
 const CORE_THEMES := [
 	"spider_main",
 	"heroic_city",
@@ -44,8 +46,14 @@ func _run_test() -> void:
 	if not _expect(not SoundFX.is_music_intensity_active(), "The extra combat layer must naturally fall back after combat"):
 		return
 	SoundFX.set_music_theme("none")
+	var style = StyleSystemScript.new()
+	style.register_action("ground_attack", 1, true)
+	style.register_action("air_attack", 3, true)
+	style.register_action("web_swing_trick", 1, true)
+	if not _expect(style.get_variety_count() == 3 and style.get_rank() in ["AWESOME", "SPECTACULAR", "LEGENDARY"], "A mixed ground/aerial/traversal chain should reach a high style tier"):
+		return
 
-	print("ULTIMATE FEEL TEST PASSED: ten independent loop-safe OST cues, unique chord/melody signatures, synchronized combat rhythm layer and automatic intensity return.")
+	print("ULTIMATE FEEL TEST PASSED: ten independent loop-safe OST cues, unique chord/melody signatures, synchronized combat rhythm layer, automatic intensity return and varied style chains.")
 	get_tree().quit(0)
 
 

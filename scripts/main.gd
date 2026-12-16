@@ -31,6 +31,7 @@ const PedestrianManagerScene := preload("res://scenes/pedestrian_manager.tscn")
 const CombatAcademyScene := preload("res://scenes/combat_academy.tscn")
 const TrainingDummyScene := preload("res://scenes/training_dummy.tscn")
 const AcademyRooftopScene := preload("res://scenes/academy_rooftop.tscn")
+const CombatStyleSystemScript := preload("res://scripts/combat_style_system.gd")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -51,6 +52,8 @@ const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", 
 @onready var hud_layer: CanvasLayer = $HUD
 
 var player: CharacterBody2D = null
+var _combat_style_system = CombatStyleSystemScript.new()
+var _display_combo_count := 0
 var _pause_menu: Control = null
 var _skill_tree_menu: Control = null
 var _pedestrian_manager: Node2D = null
@@ -780,6 +783,11 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	player.global_position = pos
 	player.main_scene = self
 	player.stats_changed.connect(_on_player_stats_changed)
+	if player.has_signal("combat_action_performed"):
+		player.combat_action_performed.connect(_on_player_combat_action_performed)
+	_combat_style_system.reset()
+	_display_combo_count = 0
+	_refresh_combo_display()
 	if player.has_signal("focus_changed"):
 		player.focus_changed.connect(_on_player_focus_changed)
 	player.died.connect(_on_player_died)
@@ -1795,6 +1803,8 @@ func _process(delta: float) -> void:
 		return
 
 	_watch_city_controls(delta)
+	if _combat_style_system.tick(delta):
+		_refresh_combo_display()
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
@@ -2355,6 +2365,12 @@ func _set_free_roam_music() -> void:
 	SoundFX.set_music_theme(theme_name)
 
 
+func _set_street_combat_music() -> void:
+	var theme_name := "kingpin" if _act_seven_campaign_active or _act_seven_final_boss_pending else "street_combat"
+	SoundFX.set_music_theme(theme_name)
+	SoundFX.boost_music(0.84, 4.2)
+
+
 func _activate_open_world() -> void:
 	_set_free_roam_music()
 	_open_world_active = true
@@ -2419,7 +2435,7 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 	_gang_zone_triggered[zone_index] = true
 	_active_gang_zone = zone_index
 	_gang_encounter_active = true
-	SoundFX.boost_music(0.78, 3.8)
+	_set_street_combat_music()
 	var types: Array[String]
 	match zone_index:
 		0:
@@ -2456,7 +2472,7 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 
 
 func _on_city_event_started(title: String, event_x: float) -> void:
-	SoundFX.boost_music(0.82, 4.5)
+	_set_street_combat_music()
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = "СРОЧНЫЙ ВЫЗОВ  •  %s" % title
 		_world_event_label.visible = true
@@ -2498,6 +2514,7 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 		_world_event_label.visible = true
 		_world_event_timer = 7.0
 	wave_label.text = "СВОБОДНЫЙ ГОРОД  •  ДОВЕРИЕ: %d" % city_reputation
+	_set_free_roam_music()
 	if not _pending_city_story_part.is_empty():
 		return
 	if _act_two_progress == 1 and _act_two_events_completed + 1 >= 1:
@@ -2576,6 +2593,8 @@ func _start_scheduled_city_story(part: String) -> void:
 
 
 func _on_city_event_failed(_title: String) -> void:
+	if _open_world_active and not _act_seven_campaign_active:
+		_set_free_roam_music()
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = "ПРЕСТУПНИКИ СКРЫЛИСЬ  •  ГОРОД ЖДЁТ ТЕБЯ"
 		_world_event_label.visible = true
@@ -4139,6 +4158,7 @@ func _start_act_seven_security_encounter(zone_index: int) -> void:
 	_act_seven_zone_triggered[zone_index] = true
 	_active_gang_zone = zone_index
 	_gang_encounter_active = true
+	_set_street_combat_music()
 	var roles: Array[String] = []
 	if _act_seven_stage == 1:
 		if zone_index == 0:
@@ -4267,7 +4287,7 @@ func _start_act_seven_story(part: String) -> void:
 		_street_story.visibility_changed.connect(_on_act_seven_boss_gate_visibility_changed)
 	hud_layer.add_child(_street_story)
 	_street_story.start_act_seven_story(part)
-	_set_free_roam_music()
+	SoundFX.set_music_theme("kingpin")
 
 
 func _restore_act_seven_story_enemies() -> void:
@@ -4370,7 +4390,10 @@ func _on_act_seven_story_finished() -> void:
 				_city_events.set_enabled(true)
 		_:
 			wave_label.text = "АКТ VII  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
-	_set_free_roam_music()
+	if _act_seven_campaign_active or _act_seven_final_boss_pending:
+		SoundFX.set_music_theme("kingpin")
+	else:
+		_set_free_roam_music()
 	if completed_part == "epilogue":
 		GameProgress.add_experience(260)
 		_autosave_checkpoint()
@@ -4805,7 +4828,9 @@ func _finish_gang_encounter() -> void:
 			_world_event_label.visible = true
 			_world_event_timer = 3.2
 		_autosave_checkpoint()
+		SoundFX.set_music_theme("kingpin")
 		return
+	_set_free_roam_music()
 	wave_label.text = "РАЙОН ОЧИЩЕН  •  ИССЛЕДУЙ ГОРОД"
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -128.0), "AREA CLEAR!", Color(0.35, 1.0, 0.5), false, 0.9)
@@ -4955,20 +4980,32 @@ func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: in
 		hype_fill.color = Color(1.0, 0.82, 0.14, 1.0)
 		hype_label.text = "ХАЙП: %d%s" % [hype_val, "%"]
 
-	if combo >= 2:
-		var style_rank := "NICE"
-		var rank_color := Color(0.92, 0.96, 1.0)
-		if combo >= 4:
-			style_rank = "AWESOME"
-			rank_color = Color(0.55, 0.91, 1.0)
-		if combo >= 7:
-			style_rank = "SPECTACULAR"
-			rank_color = Color(1.0, 0.78, 0.22)
-		if combo >= 12:
-			style_rank = "LEGENDARY"
-			rank_color = Color(1.0, 0.39, 0.22)
-		combo_label.text = "%s  •  COMBO x%d!" % [style_rank, combo]
-		combo_label.add_theme_color_override("font_color", rank_color)
+	_display_combo_count = combo
+	_refresh_combo_display()
+
+
+func _on_player_combat_action_performed(action_id: String, step: int, confirmed: bool) -> void:
+	if not _combat_style_system.register_action(action_id, step, confirmed):
+		return
+	_refresh_combo_display()
+
+
+func _refresh_combo_display() -> void:
+	if not is_instance_valid(combo_label):
+		return
+	var style_score: int = _combat_style_system.get_score()
+	var style_rank: String = _combat_style_system.get_rank()
+	if not style_rank.is_empty():
+		combo_label.text = "%s  •  STYLE %d  •  %d MOVES" % [
+			style_rank,
+			style_score,
+			_combat_style_system.get_variety_count()
+		]
+		combo_label.add_theme_color_override("font_color", _combat_style_system.get_rank_color())
+		combo_label.visible = true
+	elif _display_combo_count >= 2:
+		combo_label.text = "COMBO x%d!" % _display_combo_count
+		combo_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 		combo_label.visible = true
 	else:
 		combo_label.visible = false

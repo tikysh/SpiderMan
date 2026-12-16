@@ -154,6 +154,9 @@ jobs:
       - name: Test Ultimate Feel Music, Banter and Style
         run: timeout 60s godot --headless --path . res://tests/ultimate_feel_smoke.tscn
 
+      - name: Test Dynamic City and Fisk Music Handoffs
+        run: timeout 60s godot --headless --path . res://tests/ultimate_feel_city_music_smoke.tscn
+
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe
 
