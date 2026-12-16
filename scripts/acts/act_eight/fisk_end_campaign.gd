@@ -174,6 +174,10 @@ func _process(delta: float) -> void:
  if not _active:
   _check_resume_from_save()
   return
+ if Input.is_action_just_pressed("pause_menu"):
+  if is_instance_valid(main) and main.has_method("_open_pause_menu"):
+   main.call("_open_pause_menu")
+  return
  _update_camera(delta)
  match mode:
   Mode.STORY:
