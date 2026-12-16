@@ -1121,6 +1121,10 @@ func _start_fall_sequence() -> void:
   player.velocity = Vector2(360.0, 510.0)
   player.set_physics_process(true)
   player.set_process_input(false)
+ if is_instance_valid(_boss):
+  _boss.global_position = Vector2(ROOFTOP_ORIGIN + 115.0, -220.0)
+  _boss.velocity = Vector2(310.0, 520.0)
+  _boss.start_pursuit(player)
  _web_line = Line2D.new()
  _web_line.width = 4.0
  _web_line.default_color = Color(0.93, 0.97, 1.0)
@@ -1143,10 +1147,6 @@ func _process_fall(delta: float) -> void:
   if is_instance_valid(_web_line):
    _web_line.queue_free()
   _web_line = null
-  if is_instance_valid(_boss):
-   _boss.global_position = Vector2(ROOFTOP_ORIGIN + 115.0, 65.0)
-   _boss.velocity = Vector2(310.0, 460.0)
-   _boss.start_pursuit(player)
   mode = Mode.STORY
   _begin_episode(16, "after_landing")
 

@@ -51,6 +51,7 @@ var _charge_hit := false
 var _anim_time := 0.0
 var _recovery_after_stagger := State.APPROACH
 var _last_position := Vector2.ZERO
+var _was_airborne := false
 var _visual: FiskVisual
 
 
@@ -205,7 +206,14 @@ func _physics_process(delta: float) -> void:
 
  if not is_on_floor():
   velocity.y += GRAVITY * delta
+  _was_airborne = true
  else:
+  if _was_airborne:
+   _was_airborne = false
+   if velocity.y > 360.0:
+    if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+     main_scene.add_shake(10.0)
+    SoundFX.play_sfx("heavy")
   velocity.y = 0.0
 
  if not is_instance_valid(target_player) or target_player.is_dead:
