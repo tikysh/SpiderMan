@@ -134,14 +134,14 @@ func start_campaign(resume_episode: int = -1) -> void:
  var saved_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
  var saved_episode := resume_episode
  var resume_mode := "sequence"
- if saved_episode < 0:
-  if bool(saved_snapshot.get("fisk_end_active", false)):
-   saved_episode = int(saved_snapshot.get("fisk_end_episode", 0))
-   resume_mode = str(saved_snapshot.get("fisk_end_resume_mode", "sequence"))
-  else:
-   saved_episode = 0
  if bool(saved_snapshot.get("fisk_end_active", false)):
-  _archive_step = clampi(int(saved_snapshot.get("fisk_end_archive_step", 0)), 0, 5)
+  if saved_episode < 0:
+   saved_episode = int(saved_snapshot.get("fisk_end_episode", 0))
+  resume_mode = str(saved_snapshot.get("fisk_end_resume_mode", "sequence"))
+ elif saved_episode < 0:
+  saved_episode = 0
+ if bool(saved_snapshot.get("fisk_end_active", false)):
+  _archive_step = clampi(int(saved_snapshot.get("fisk_end_archive_step", 0)), 0, 6)
   _restore_resume_world(resume_mode, saved_snapshot)
  _begin_episode(clampi(saved_episode, 0, 24), resume_mode)
  _save_checkpoint(_episode_index)
@@ -390,6 +390,9 @@ func _restore_city() -> void:
  _free_active_world()
  _remove_boss()
  _remove_disc()
+ if is_instance_valid(_police_car):
+  _police_car.queue_free()
+ _police_car = null
  if is_instance_valid(_web_line):
   _web_line.queue_free()
  _web_line = null
@@ -446,6 +449,8 @@ func _restore_city() -> void:
   player.set_physics_process(true)
   player.set_process_input(true)
   player.modulate = Color.WHITE
+  if player.has_method("set_cinematic_injured"):
+   player.set_cinematic_injured(false)
  var events: Node = main.get("_city_events")
  if is_instance_valid(events):
   events.player = player
@@ -454,7 +459,6 @@ func _restore_city() -> void:
  main.set("_act_eight_active", false)
  main.set("_act_seven_campaign_complete", true)
  _restoring = false
-
 
 func _free_active_world() -> void:
  for camera in _cameras:
