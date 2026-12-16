@@ -223,8 +223,8 @@ func _resolve_current_attack() -> void:
 			state = State.SLAM
 			_state_timer = 0.30
 			_strike_ground_zone(_attack_target_x, 148.0, 22 if not _phase_two else (34 if _phase_three else 27))
-		if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
-			main_scene.damage_boss_environment(_attack_target_x, 1.3)
+			if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+				main_scene.damage_boss_environment(_attack_target_x, 1.3)
 		State.TELEGRAPH_JAB:
 			state = State.JAB
 			_state_timer = 0.26

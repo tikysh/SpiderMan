@@ -193,7 +193,7 @@ func _physics_process(delta: float) -> void:
 func _begin_next_attack() -> void:
 	_attack_target_x = target_player.global_position.x
 	_attack_facing = facing
-	var pattern_count := 6 if _phase_three else (5 if _phase_two else 4)
+	var pattern_count := 5 if _phase_two or _phase_three else 4
 	var pattern := _attack_index % pattern_count
 	_attack_index += 1
 	var fast := _phase_two or _phase_three

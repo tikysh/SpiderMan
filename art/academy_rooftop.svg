@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#111b3c"/><stop offset=".48" stop-color="#334d78"/><stop offset=".77" stop-color="#bd6675"/><stop offset="1" stop-color="#f0a36f"/></linearGradient>
+ <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd59b" stop-opacity=".42"/><stop offset="1" stop-color="#ee7b77" stop-opacity="0"/></linearGradient>
+ <linearGradient id="brick" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#41566e"/><stop offset=".22" stop-color="#263a52"/><stop offset="1" stop-color="#101c30"/></linearGradient>
+ <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#435b71"/><stop offset=".55" stop-color="#1b2b42"/><stop offset="1" stop-color="#0b1626"/></linearGradient>
+ <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#061327" opacity=".23"/></pattern>
+ <pattern id="windows" width="38" height="42" patternUnits="userSpaceOnUse"><rect x="7" y="7" width="12" height="20" rx="1" fill="#f3b77b" opacity=".82"/><rect x="25" y="8" width="7" height="19" fill="#72cfe2" opacity=".62"/></pattern>
+ <pattern id="windows2" width="29" height="36" patternUnits="userSpaceOnUse"><rect x="5" y="6" width="8" height="17" fill="#f1b878" opacity=".72"/><rect x="18" y="6" width="6" height="17" fill="#69c7df" opacity=".46"/></pattern>
+</defs>
+<!-- A cinematic dusk sky, inked clouds and a warm strip over Manhattan. -->
+<rect width="1280" height="720" fill="url(#sky)"/>
+<rect y="245" width="1280" height="285" fill="url(#sunset)"/>
+<circle cx="920" cy="360" r="112" fill="#ffc18a" opacity=".10"/>
+<circle cx="920" cy="360" r="72" fill="#ffc78c" opacity=".12"/>
+<g fill="#e4e6ed" opacity=".48">
+ <path d="M92 137l24-12 25 4 16-7 32 8 25-2 23 10-18 8H112Z"/>
+ <path d="M610 98l28-11 20 4 16-8 26 6 24-2 29 11-22 8H628Z"/>
+ <path d="M984 202l18-9 24 2 15-6 28 8 17-2 24 11-19 6h-91Z"/>
+</g>
+<g fill="none" stroke="#f8c49b" stroke-width="2" opacity=".18">
+ <path d="M0 278q180-40 352 0t350-8t350 10t228-5"/>
+ <path d="M0 310q200-24 390 4t385-1t505-3"/>
+</g>
+<rect width="1280" height="530" fill="url(#dots)" opacity=".55"/>
+<!-- Layer one: distant roofs and towers. -->
+<g stroke="#071225" stroke-width="5" stroke-linejoin="round">
+ <path d="M0 500V364h48v-53h33v34h29v-82h41v-35h27v83h34v-52h37v241Z" fill="#172841"/>
+ <path d="M0 500V410h31v-72h42v35h34v-103h38v-30h24v72h37v-44h41v232Z" fill="#243751"/>
+ <path d="M245 500V353h39v-46h43v-29h29v68h31v-96h39v-35h24v76h36v-45h42v254Z" fill="#1a2c46"/>
+ <path d="M534 500V372h38v-56h33v-33h28v68h35v-99h34v-38h26v72h34v-42h39v256Z" fill="#263951"/>
+ <path d="M799 500V347h43v-40h36v-34h29v72h31v-93h35v-37h25v74h33v-46h43v257Z" fill="#192b44"/>
+ <path d="M1085 500V386h39v-62h32v-30h31v74h27v-92h37v-27h29v251Z" fill="#263750"/>
+</g>
+<g opacity=".95">
+ <path d="M0 400h230v99H0Z" fill="url(#windows2)"/>
+ <path d="M258 383h250v115H258Z" fill="url(#windows)"/>
+ <path d="M542 398h245v99H542Z" fill="url(#windows2)"/>
+ <path d="M810 372h270v126H810Z" fill="url(#windows)"/>
+ <path d="M1092 402h188v97h-188Z" fill="url(#windows2)"/>
+</g>
+<!-- Mid-ground towers with fire escapes, balconies and hard comic contours. -->
+<g stroke="#071324" stroke-width="7" stroke-linejoin="round">
+ <path d="M-65 504V222h185v282Z" fill="url(#brick)"/>
+ <path d="M-42 246h142v9H-42M-42 307h142v9H-42M-42 368h142v9H-42M-42 429h142v9H-42" fill="#8ba0b1" stroke-width="2"/>
+ <path d="M1140 504V195h204v309Z" fill="url(#brick)"/>
+ <path d="M1162 222h161v8h-161M1162 292h161v8h-161M1162 362h161v8h-161M1162 432h161v8h-161" fill="#7e95aa" stroke-width="2"/>
+</g>
+<!-- Left fire escape zig-zag. -->
+<g fill="none" stroke="#071222" stroke-width="7" stroke-linejoin="round">
+ <path d="M6 281h117v52H6M6 333l58 31 59-31M6 384h117v52H6M6 436l58 31 59-31"/>
+ <path d="M18 281v52M39 281v52M60 281v52M81 281v52M102 281v52M18 384v52M39 384v52M60 384v52M81 384v52M102 384v52" stroke="#74899b" stroke-width="3"/>
+ <path d="M0 333h133M0 436h133" stroke="#91a5b5" stroke-width="3"/>
+</g>
+<!-- Right-side zigzag stairs and window glow. -->
+<g fill="none" stroke="#071222" stroke-width="7" stroke-linejoin="round">
+ <path d="M1147 282h120v48h-120M1147 330l60 34 60-34M1147 384h120v48h-120M1147 432l60 34 60-34"/>
+ <path d="M1160 282v48M1181 282v48M1202 282v48M1223 282v48M1244 282v48M1160 384v48M1181 384v48M1202 384v48M1223 384v48M1244 384v48" stroke="#74899b" stroke-width="3"/>
+</g>
+<!-- Water tower: old timber legs, steel hoops and inked shadow. -->
+<g stroke="#061121" stroke-width="7" stroke-linejoin="round">
+ <path d="M173 350l-20 151M278 350l27 151M192 351l-7 150M255 351l12 150" fill="none" stroke="#172b42" stroke-width="12"/>
+ <path d="M170 241q55-31 111 0v92q-55 27-111 0Z" fill="#425b70"/>
+ <path d="M180 248q45-25 91 0v70q-46 22-91 0Z" fill="#2b435a"/>
+ <path d="M165 258q60 22 120 0M166 300q59 22 117 0" fill="none" stroke="#91a4b2" stroke-width="4"/>
+ <path d="M164 338h122" stroke="#071121" stroke-width="10"/>
+ <path d="M200 243v-28h54v28" fill="none" stroke="#071121" stroke-width="5"/>
+</g>
+<!-- Rooftop stairwell penthouse and warm windows, offset behind the player. -->
+<g stroke="#071222" stroke-width="8" stroke-linejoin="round">
+ <path d="M420 500V337h270v163Z" fill="#2c425a"/>
+ <path d="M405 342h300l-25-30H430Z" fill="#71889b"/>
+ <path d="M445 371h71v129h-71Z" fill="#101d31"/>
+ <path d="M453 379h55v106h-55Z" fill="#e9a16d" opacity=".78"/>
+ <path d="M540 366h122v62H540Z" fill="#13243a"/>
+ <path d="M549 375h104v43H549Z" fill="#69bfd1" opacity=".76"/>
+ <path d="M542 440h122v60H542Z" fill="#1b2b40"/>
+ <path d="M574 450h59v50h-59Z" fill="#dc9665" opacity=".48"/>
+ <path d="M435 331h275" stroke="#081526" stroke-width="7"/>
+</g>
+<g fill="none" stroke="#f7b071" stroke-width="4" opacity=".65">
+ <path d="M456 380h48M456 398h48M456 416h48M456 434h48"/>
+ <path d="M553 380h96M553 392h96"/>
+</g>
+<!-- Antenna mast, satellite dish, warning lamp and power cables. -->
+<g stroke="#071222" stroke-width="6" fill="none" stroke-linejoin="round">
+ <path d="M1048 500l16-220 18 220M1036 500h57M1054 344h44M1058 304h40"/>
+ <path d="M1064 282l-90-40M1064 282l88-45M1064 282l4-70"/>
+ <path d="M1007 260q-31-40 1-77q33 34-1 77Z" fill="#314c63"/>
+ <path d="M1008 260l28 24"/>
+ <path d="M766 500V410h76v90M756 410h97v-11h-97Z" fill="#334c63"/>
+</g>
+<circle cx="1065" cy="276" r="7" fill="#ffb569"/>
+<circle cx="1065" cy="276" r="22" fill="#ff9867" opacity=".16"/>
+<!-- HVAC units, conduit, vents and comic-book rooftop clutter. -->
+<g stroke="#071222" stroke-width="6" stroke-linejoin="round">
+ <path d="M60 500v-58h111v58Z" fill="#485d70"/>
+ <path d="M54 444h123v-13H54Z" fill="#8a9eac"/>
+ <circle cx="114" cy="470" r="20" fill="#182c41"/>
+ <circle cx="114" cy="470" r="13" fill="none" stroke="#89a2b3" stroke-width="3"/>
+ <path d="M755 500v-65h120v65Z" fill="#3c5269"/>
+ <path d="M747 438h136v-12H747Z" fill="#8095a4"/>
+ <circle cx="817" cy="465" r="22" fill="#16293e"/>
+ <circle cx="817" cy="465" r="14" fill="none" stroke="#89a2b3" stroke-width="3"/>
+ <path d="M900 500v-47h90v47Z" fill="#2b4358"/>
+ <path d="M892 455h105v-12H892Z" fill="#71899a"/>
+</g>
+<g fill="none" stroke="#93a6b6" stroke-width="3" opacity=".62">
+ <path d="M28 479h28M28 487h28M730 480h24M730 489h24M878 477h21"/>
+ <path d="M190 482h183v-15h54M700 484h44v-18h37M882 486h26v-10h35"/>
+</g>
+<!-- Billboard and neon detail for a distinct, readable Spider-Man rooftop. -->
+<g stroke="#061122" stroke-width="7" stroke-linejoin="round">
+ <path d="M880 298h140v87H880Z" fill="#142a43"/>
+ <path d="M887 306h126v71H887Z" fill="#203c57"/>
+ <path d="M900 322h100v8H900Z" fill="#f0a469"/>
+ <path d="M900 341h78v6H900Z" fill="#71c9de"/>
+ <path d="M900 357h91v6H900Z" fill="#f0a469" opacity=".8"/>
+</g>
+<text x="952" y="290" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="18" letter-spacing="3" fill="#dbeaf2" stroke="#091629" stroke-width="3" paint-order="stroke">MIDTOWN</text>
+<!-- Roof parapet: hard silhouette, rails, concrete lip and yellow safety paint. -->
+<path d="M0 502H1280V548H0Z" fill="#253b50" stroke="#061222" stroke-width="9"/>
+<path d="M0 505H1280" stroke="#a4b3bd" stroke-width="5"/>
+<path d="M0 522H1280" stroke="#0a1828" stroke-width="4"/>
+<path d="M0 544H1280" stroke="#071321" stroke-width="8"/>
+<path d="M0 548H1280" stroke="#f1a34d" stroke-width="6" stroke-dasharray="34 17"/>
+<g fill="#ffbc70"><circle cx="45" cy="495" r="5"/><circle cx="1234" cy="495" r="5"/><circle cx="640" cy="495" r="5"/></g>
+<g stroke="#071222" stroke-width="5" fill="none">
+ <path d="M0 480h1280M0 466h1280" opacity=".22"/>
+ <path d="M220 502v-34h200v34M1430 502v-34h200v34" opacity=".72"/>
+</g>
+<!-- Lower vignette and halftone print texture. -->
+<rect y="548" width="1280" height="172" fill="#091624" opacity=".30"/>
+<rect width="1280" height="720" fill="url(#dots)" opacity=".40"/>
+<rect x="9" y="9" width="1262" height="702" fill="none" stroke="#071120" stroke-width="18" opacity=".26"/>
+<path d="M0 0L42 0L0 42ZM1280 0h-42l42 42ZM0 720v-42l42 42ZM1280 720v-42l-42 42Z" fill="#050d1c" opacity=".70"/>
+</svg>

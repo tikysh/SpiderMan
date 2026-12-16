@@ -3943,12 +3943,13 @@ func damage_boss_environment(world_x: float, impact: float = 1.0) -> void:
 	var local_x := world_x
 	if _boss_active and is_instance_valid(_boss_arena):
 		arena = _boss_arena
+		local_x = arena.to_local(Vector2(world_x, arena.global_position.y)).x
 	elif _shocker_boss_active and is_instance_valid(_shocker_arena_backdrop):
 		arena = _shocker_arena_backdrop
-		local_x = arena.to_local(Vector2(world_x, 0.0)).x
+		local_x = arena.to_local(Vector2(world_x, arena.global_position.y)).x
 	elif _venom_boss_active and is_instance_valid(_venom_harbor_backdrop):
 		arena = _venom_harbor_backdrop
-		local_x = arena.to_local(Vector2(world_x, 0.0)).x
+		local_x = arena.to_local(Vector2(world_x, arena.global_position.y)).x
 	if not is_instance_valid(arena) or not arena.has_method("damage_near"):
 		return
 	var damaged_index := int(arena.call("damage_near", local_x, impact))

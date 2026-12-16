@@ -10,6 +10,9 @@ const ALARM := Color(1.0, 0.24, 0.16)
 
 var _clock := 0.0
 var _arc_seed := 0.0
+var _bay_damage: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _bay_broken: Array[bool] = [false, false, false, false, false, false]
+var _bay_flash: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 
 func _ready() -> void:
@@ -36,7 +39,38 @@ func _create_arena_boundary(boundary_name: String, local_x: float) -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_arc_seed += delta
+	for i in range(_bay_flash.size()):
+		_bay_flash[i] = maxf(0.0, _bay_flash[i] - delta)
 	queue_redraw()
+
+
+func damage_near(local_x: float, impact: float = 1.0) -> int:
+	var nearest := -1
+	var best_distance := 235.0
+	for i in range(6):
+		if _bay_broken[i]:
+			continue
+		var center_x := 306.0 + float(i) * 400.0
+		var distance := absf(local_x - center_x)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = i
+	if nearest < 0:
+		return -1
+	_bay_damage[nearest] += maxf(0.35, impact)
+	_bay_flash[nearest] = 0.46
+	if _bay_damage[nearest] >= 1.0:
+		_bay_broken[nearest] = true
+	queue_redraw()
+	return nearest
+
+
+func get_broken_bay_count() -> int:
+	var count := 0
+	for broken in _bay_broken:
+		if broken:
+			count += 1
+	return count
 
 
 func _draw() -> void:
@@ -136,3 +170,14 @@ func _draw() -> void:
 	draw_rect(Rect2(902.0, 26.0, 596.0, 52.0), Color(0.012, 0.018, 0.030, 0.90))
 	draw_rect(Rect2(902.0, 26.0, 596.0, 52.0), Color(0.92, 0.62, 0.18, 0.66), false, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(930.0, 60.0), "NYC POWER GRID  /  SUBSTATION 9", HORIZONTAL_ALIGNMENT_LEFT, 540.0, 19, Color(0.95, 0.83, 0.55))
+	for i in range(6):
+		var center_x := 306.0 + float(i) * 400.0
+		if _bay_broken[i]:
+			draw_rect(Rect2(center_x - 30.0, 282.0, 60.0, 208.0), Color(0.008, 0.014, 0.022, 0.82), true)
+			draw_line(Vector2(center_x - 40.0, 302.0), Vector2(center_x - 8.0, 354.0), INK, 11.0)
+			draw_line(Vector2(center_x - 8.0, 354.0), Vector2(center_x + 38.0, 322.0), STEEL_LIT, 8.0)
+			draw_line(Vector2(center_x + 38.0, 322.0), Vector2(center_x + 20.0, 390.0), INK, 10.0)
+			draw_polyline(PackedVector2Array([Vector2(center_x - 18.0, 250.0), Vector2(center_x + 8.0, 222.0), Vector2(center_x - 4.0, 206.0), Vector2(center_x + 24.0, 184.0)]), Color(0.60, 0.96, 1.0, 0.86), 3.0)
+			draw_circle(Vector2(center_x + 6.0, 354.0), 11.0 + _bay_flash[i] * 15.0, Color(1.0, 0.34, 0.14, 0.22 + _bay_flash[i] * 0.42))
+		elif _bay_flash[i] > 0.0:
+			draw_circle(Vector2(center_x, 354.0), 14.0 + _bay_flash[i] * 14.0, Color(1.0, 0.75, 0.25, _bay_flash[i] * 0.40))

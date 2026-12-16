@@ -169,7 +169,7 @@ func apply_web(duration: float = 1.05) -> void:
 	SoundFX.play_story_sfx("thwip", 0.025, -7.0)
 
 
-func take_player_hit(damage: int, heavy: bool = false) -> bool:
+func take_player_hit(damage: int, heavy: bool = false, combat_target: Node2D = null) -> bool:
 	if hp <= 0 or state in [State.TRANSFORMING, State.PHASE_THREE] or damage <= 0:
 		return false
 	var vulnerable := can_be_hit()
@@ -177,13 +177,15 @@ func take_player_hit(damage: int, heavy: bool = false) -> bool:
 		_hit_flash = 0.07
 		SoundFX.play_story_sfx("metal_clang", 0.025, -13.0)
 		return false
-	damage = CombatEvolution.modify_incoming_damage(self, damage)
+	if is_instance_valid(combat_target):
+		damage = CombatEvolution.modify_incoming_damage(combat_target, damage)
 	var multiplier := 1.42 if _exposed_timer > 0.0 or _web_timer > 0.0 else 1.0
 	if heavy:
 		multiplier *= 1.18
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
-	CombatEvolution.register_hit(self, actual_damage, heavy)
+	if is_instance_valid(combat_target):
+		CombatEvolution.register_hit(combat_target, actual_damage, heavy)
 	_hit_flash = 0.20
 	_last_hit_was_heavy = heavy
 	health_changed.emit(hp, max_hp)
