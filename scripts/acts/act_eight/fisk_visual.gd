@@ -30,6 +30,13 @@ var _blink_clock: float = 0.0
 var _hit_flash: float = 0.0
 
 
+func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+ var points := PackedVector2Array()
+ for i in range(32):
+  var angle := TAU * float(i) / 32.0
+  points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+ draw_colored_polygon(points, color)
+
 func set_motion(next_motion: String) -> void:
  if next_motion == motion:
   return
@@ -132,7 +139,7 @@ func _draw() -> void:
  draw_set_transform(root_offset, lean, Vector2(uniform_scale, uniform_scale))
 
  # Ground shadow and complete leg rig.
- draw_ellipse(Vector2(0.0, 2.0), Vector2(66.0 + bounce * 1.3, 10.0), Color(0.0, 0.0, 0.0, 0.26))
+ _draw_ellipse(Vector2(0.0, 2.0), Vector2(66.0 + bounce * 1.3, 10.0), Color(0.0, 0.0, 0.0, 0.26))
  var hip := Vector2(0.0, -68.0)
  var leg_span := 17.0 + 5.0 * _run_blend
  var front_knee := Vector2(leg_span + stride * (11.0 * _walk_blend + 20.0 * _run_blend), -38.0 + maxf(0.0, -stride) * 7.0)
@@ -234,7 +241,7 @@ func _draw() -> void:
   head_center + Vector2(17.0, 32.0), head_center + Vector2(-17.0, 32.0),
   head_center + Vector2(-28.0, 13.0), head_center + Vector2(-29.0, -17.0)
  ]), INK, 4.3)
- draw_ellipse(head_center + Vector2(-13.0, -30.0), Vector2(13.0, 7.0), SKIN_LIGHT)
+ _draw_ellipse(head_center + Vector2(-13.0, -30.0), Vector2(13.0, 7.0), SKIN_LIGHT)
  draw_circle(head_center + Vector2(-29.0, -2.0), 5.0, SKIN_SHADOW)
  draw_circle(head_center + Vector2(29.0, -2.0), 5.0, SKIN_SHADOW)
  draw_line(head_center + Vector2(-19.0, -8.0), head_center + Vector2(-6.0, -7.0), INK, 4.2)
@@ -244,13 +251,13 @@ func _draw() -> void:
   draw_line(head_center + Vector2(-17.0, -2.0), head_center + Vector2(-7.0, -2.0), INK, 2.5)
   draw_line(head_center + Vector2(7.0, -2.0), head_center + Vector2(17.0, -2.0), INK, 2.5)
  else:
-  draw_ellipse(head_center + Vector2(-12.0, -2.0), Vector2(3.1, 2.0), INK)
-  draw_ellipse(head_center + Vector2(12.0, -2.0), Vector2(3.1, 2.0), INK)
+  _draw_ellipse(head_center + Vector2(-12.0, -2.0), Vector2(3.1, 2.0), INK)
+  _draw_ellipse(head_center + Vector2(12.0, -2.0), Vector2(3.1, 2.0), INK)
  draw_line(head_center + Vector2(0.0, 0.0), head_center + Vector2(-3.0, 10.0), SKIN_SHADOW, 2.2)
  draw_line(head_center + Vector2(-13.0, 18.0), head_center + Vector2(12.0, 18.0), Color(0.28, 0.12, 0.11), 3.0)
  draw_line(head_center + Vector2(-9.0, 22.0), head_center + Vector2(9.0, 22.0), SKIN_SHADOW, 1.4)
  if _roar_blend > 0.15:
-  draw_ellipse(head_center + Vector2(0.0, 17.0), Vector2(7.0, 8.0 * _roar_blend), Color(0.16, 0.025, 0.035))
+  _draw_ellipse(head_center + Vector2(0.0, 17.0), Vector2(7.0, 8.0 * _roar_blend), Color(0.16, 0.025, 0.035))
  if _hit_flash > 0.0:
   draw_arc(head_center, 45.0, 0.0, TAU, 40, Color(1.0, 0.83, 0.66, _hit_flash * 1.8), 3.0)
 

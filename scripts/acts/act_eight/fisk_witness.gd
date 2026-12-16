@@ -5,6 +5,13 @@ var rescued := false
 var _clock := 0.0
 
 
+func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+ var points := PackedVector2Array()
+ for i in range(32):
+  var angle := TAU * float(i) / 32.0
+  points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+ draw_colored_polygon(points, color)
+
 func _process(delta: float) -> void:
  _clock += delta
  queue_redraw()
@@ -17,7 +24,7 @@ func mark_rescued() -> void:
 
 func _draw() -> void:
  var bob := sin(_clock * 2.0) * 1.2
- draw_ellipse(Vector2(0.0, 1.0), Vector2(24.0, 5.0), Color(0.0, 0.0, 0.0, 0.24))
+ _draw_ellipse(Vector2(0.0, 1.0), Vector2(24.0, 5.0), Color(0.0, 0.0, 0.0, 0.24))
  draw_polygon(PackedVector2Array([
   Vector2(-18.0, -72.0 + bob), Vector2(18.0, -72.0 + bob),
   Vector2(25.0, -12.0), Vector2(-24.0, -12.0)

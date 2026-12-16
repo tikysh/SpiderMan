@@ -17,6 +17,13 @@ var _clock := 0.0
 var _platform_tops: Array[float] = []
 
 
+func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+ var points := PackedVector2Array()
+ for i in range(32):
+  var angle := TAU * float(i) / 32.0
+  points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+ draw_colored_polygon(points, color)
+
 func _ready() -> void:
  z_index = -8
  _build_rooftops()
@@ -109,7 +116,7 @@ func _draw() -> void:
    var tank_x := x + width - 190.0
    draw_rect(Rect2(tank_x, top - 118.0, 112.0, 62.0), Color(0.12, 0.15, 0.18))
    draw_rect(Rect2(tank_x, top - 118.0, 112.0, 62.0), INK, false, 4.0)
-   draw_ellipse(Vector2(tank_x + 56.0, top - 118.0), Vector2(56.0, 12.0), Color(0.31, 0.38, 0.43))
+   _draw_ellipse(Vector2(tank_x + 56.0, top - 118.0), Vector2(56.0, 12.0), Color(0.31, 0.38, 0.43))
  # The final rooftop ends above a wide, unmistakable gap.
  var finish_top := float(PLATFORM_DATA[7]["top"])
  draw_rect(Rect2(6820.0, finish_top - 8.0, 360.0, 18.0), Color(0.92, 0.26, 0.18, 0.30))
