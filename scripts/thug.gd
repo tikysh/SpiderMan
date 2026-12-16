@@ -203,6 +203,8 @@ func _chase_logic(delta: float) -> void:
 	var dx := target_player.global_position.x - global_position.x
 	var dy := absf(target_player.global_position.y - global_position.y)
 	facing = 1 if dx >= 0.0 else -1
+	var hunter := combat_role == "hunter"
+	var chase_speed := MOVE_SPEED * (1.38 if hunter else 1.0)
 	if _vault_cooldown <= 0.0 and _try_start_vault():
 		return
 
@@ -215,8 +217,6 @@ func _chase_logic(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 		return
 
-	var hunter := combat_role == "hunter"
-	var chase_speed := MOVE_SPEED * (1.38 if hunter else 1.0)
 	if absf(dx) <= (76.0 if hunter else 68.0) and dy <= 60.0 and _attack_cooldown <= 0.0:
 		_state = State.WINDUP
 		_state_timer = 0.38 if hunter else 0.52

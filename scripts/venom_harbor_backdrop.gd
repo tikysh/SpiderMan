@@ -165,7 +165,7 @@ func _draw() -> void:
 	draw_rect(Rect2(10.0, 10.0, ARENA_SIZE.x - 20.0, ARENA_SIZE.y - 20.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
 	draw_line(Vector2(0.0, 118.0), Vector2(ARENA_SIZE.x, 118.0), Color(0.20, 0.31, 0.42, 0.28), 2.0)
 	for i in range(3):
-		var center_x := [223.0, 1925.0, 2175.0][i]
+		var center_x: float = [223.0, 1925.0, 2175.0][i]
 		if _setpiece_broken[i]:
 			draw_polygon(PackedVector2Array([Vector2(center_x - 128.0, 558.0), Vector2(center_x - 66.0, 470.0), Vector2(center_x + 12.0, 520.0), Vector2(center_x + 112.0, 446.0), Vector2(center_x + 132.0, 566.0)]), PackedColorArray([Color(0.025, 0.042, 0.064, 0.96)]))
 			draw_polyline(PackedVector2Array([Vector2(center_x - 128.0, 558.0), Vector2(center_x - 66.0, 470.0), Vector2(center_x + 12.0, 520.0), Vector2(center_x + 112.0, 446.0), Vector2(center_x + 132.0, 566.0)]), INK, 7.0)

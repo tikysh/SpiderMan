@@ -89,7 +89,7 @@ func _draw() -> void:
 
 	# Pipes, aerials and roof machinery.
 	for i in range(4):
-		var pipe_x := [210.0, 420.0, 1980.0, 2180.0][i]
+		var pipe_x: float = [210.0, 420.0, 1980.0, 2180.0][i]
 		if _vent_broken[i]:
 			draw_line(Vector2(pipe_x + 2.0, 550.0), Vector2(pipe_x + 22.0, 506.0), Color(0.31, 0.39, 0.48), 9.0)
 			draw_line(Vector2(pipe_x + 22.0, 506.0), Vector2(pipe_x + 42.0, 526.0), Color(0.31, 0.39, 0.48), 8.0)
