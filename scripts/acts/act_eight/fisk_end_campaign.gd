@@ -47,7 +47,7 @@ const EPISODE_TITLES := [
  "КОРИДОР НАБЛЮДЕНИЯ",
  "НУЖНАЯ ДАТА",
  "ПОСЛЕДНЯЯ ЗАПИСЬ",
- "ДИСК",
+ "ЗАПИСЬ С ПОДЧИНЁННЫМ",
  "РАЗБИТОЕ ОКНО",
  "ДЕСЯТЫЙ ЭТАЖ",
  "ОН ПРЫГНУЛ СЛЕДОМ",
@@ -185,9 +185,13 @@ func _restore_resume_world(resume_mode: String, snapshot: Dictionary) -> void:
  match resume_mode:
   "archive":
    _begin_archive()
-   _archive_step = clampi(int(snapshot.get("fisk_end_archive_step", 0)), 0, 5)
+   _archive_step = clampi(int(snapshot.get("fisk_end_archive_step", 0)), 0, 6)
    if is_instance_valid(player):
     player.global_position = saved_position
+   if _archive_step == 5 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
+    _active_world.call("show_recording", 1)
+   elif _archive_step == 6 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
+    _active_world.call("show_recording", 2)
   "after_disk", "after_window":
    _begin_world(ArchiveScene, ARCHIVE_ORIGIN, Vector2(310.0, 580.0), 2600)
    if is_instance_valid(player):
@@ -220,7 +224,6 @@ func _restore_resume_world(resume_mode: String, snapshot: Dictionary) -> void:
     main.add_child(_witness)
   _:
    pass
-
 
 func _spawn_carried_archive_disc() -> void:
  if not is_instance_valid(player):
@@ -616,9 +619,12 @@ func _begin_episode(index: int, resume_mode: String = "sequence") -> void:
   _ui_panel.visible = true
  if is_instance_valid(_episode_label):
   _episode_label.text = "АКТ VIII  •  ЭПИЗОД %02d / 25  •  %s" % [_episode_index + 1, EPISODE_TITLES[_episode_index]]
+ if _episode_index == 12 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
+  _active_world.call("show_recording", 1)
+ elif _episode_index == 13 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
+  _active_world.call("show_recording", 2)
  _show_dialogue_line()
  _save_checkpoint(_episode_index)
-
 
 func _show_dialogue_line() -> void:
  if not is_instance_valid(_body_label):
@@ -776,21 +782,21 @@ func _episode_lines(index: int) -> Array:
   11:
    return [
     {"speaker":"ПИТЕР ПАРКЕР","text":"Нашёл нужную дату. Кабинет Фиска, камера номер четыре."},
-    {"speaker":"ГАРРИ ОСБОРН","text":"Сохрани оригинал потока. Не делай выводов по одному кадру."}
+    {"speaker":"ГАРРИ ОСБОРН","text":"Сохрани оригинальный поток. Не делай выводов по одному кадру."}
    ]
   12:
    return [
-    {"speaker":"ПИТЕР ПАРКЕР","text":"Это Фиск и Скорпион. Гарган докладывает о проваленном задании."},
+    {"speaker":"ПИТЕР ПАРКЕР","text":"Вот он. Фиск разговаривает со Скорпионом. Гарган докладывает о проваленном задании."},
     {"speaker":"СКОРПИОН — ЗАПИСЬ","text":"Паук вмешался. Цель не доставлена. Мои люди потеряли объект."},
     {"speaker":"ФИСК — ЗАПИСЬ","text":"Мне не нужен отчёт об оправданиях. Мне нужен результат."},
-    {"speaker":"ПИТЕР ПАРКЕР","text":"Подождите... кто вошёл в кабинет?"}
+    {"speaker":"ПИТЕР ПАРКЕР","text":"Прокрутите дальше... Кто-то входит в кабинет."}
    ]
   13:
    return [
     {"speaker":"ПОДЧИНЁННЫЙ ФИСКА — ЗАПИСЬ","text":"Мистер Фиск, внутренний аудит заметил переводы. Если эти сведения выйдут наружу, нас всех свяжут с операциями."},
     {"speaker":"ФИСК — ЗАПИСЬ","text":"Тогда проблема не должна выйти из этой комнаты."},
-    {"speaker":"ПИТЕР ПАРКЕР","text":"Он убил его. Прямо перед Скорпионом. Это не просто подозрение — он лично контролировал происходящее."},
-    {"speaker":"ГАРРИ ОСБОРН","text":"Забирай диск. Оригинальная запись может стать решающим доказательством."}
+    {"speaker":"ПИТЕР ПАРКЕР","text":"Он убил его. Прямо перед Скорпионом. Теперь я понимаю, почему Фиск хранил этот фрагмент отдельно."},
+    {"speaker":"ГАРРИ ОСБОРН","text":"Это оригинальная запись. Забирай диск — но готовься, система заметит извлечение."}
    ]
   14:
    return [
@@ -865,7 +871,6 @@ func _episode_lines(index: int) -> Array:
     {"speaker":"ПИТЕР ПАРКЕР","text":"Тогда пора домой. Надеюсь, следующий злодей хотя бы не весит как небольшой грузовик."}
    ]
  return []
-
 
 func _freeze_player() -> void:
  if not is_instance_valid(player):
@@ -982,13 +987,14 @@ func _update_archive_objective() -> void:
   3:
    objective = "ВЫБЕРИ НУЖНУЮ ДАТУ И КАМЕРУ  •  G"
   4:
-   objective = "ПРОСМОТРИ ЗАПИСЬ ДО КОНЦА  •  G"
+   objective = "ПРОСМОТРИ ЗАПИСЬ  •  G"
   5:
+   objective = "ДОСМОТРИ ФРАГМЕНТ С ФИСКОМ И СКОРПИОНОМ  •  G"
+  6:
    objective = "ИЗВЛЕКИ ОРИГИНАЛЬНЫЙ DVD  •  G"
   _:
    objective = "АРХИВ ОБНАРУЖЕН  •  БЕГИ К ОКНУ СЛЕВА"
  _show_objective(objective)
-
 
 func _process_archive(delta: float) -> void:
  if not is_instance_valid(player):
@@ -1019,14 +1025,17 @@ func _process_archive(delta: float) -> void:
    if _archive_step <= 4:
     _begin_episode(8 + _archive_step, "archive")
    elif _archive_step == 5:
+    _begin_episode(13, "archive")
+   elif _archive_step == 6:
     _take_archive_disc()
  _update_camera(delta)
-
 
 func _take_archive_disc() -> void:
  if _disc_collected:
   return
  _disc_collected = true
+ if is_instance_valid(_active_world) and _active_world.has_method("interrupt_recording"):
+  _active_world.call("interrupt_recording")
  _disc = DiscScene.instantiate() as FiskEvidenceDisc
  player.add_child(_disc)
  _disc.position = Vector2(38.0, -114.0)
@@ -1043,7 +1052,7 @@ func _take_archive_disc() -> void:
    camera.queue_free()
  _cameras.clear()
  SoundFX.play_sfx("metal")
- _begin_episode(13, "after_disk")
+ _begin_episode(14, "after_disk")
 
 func _start_window_escape() -> void:
  mode = Mode.WINDOW_ESCAPE
