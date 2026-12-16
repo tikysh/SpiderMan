@@ -215,7 +215,7 @@ func _resolve_attack() -> void:
 					push = float(_attack_facing)
 				_damage_player(23 if not _phase_two else (34 if _phase_three else 27), Vector2(push * 390.0, -420.0))
 			if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
-				main_scene.damage_boss_environment(global_position.x, 1.25)
+				main_scene.damage_boss_environment(_attack_target_x, 1.25)
 		State.TELEGRAPH_ECHO:
 			state = State.ECHO
 			_state_timer = 0.48

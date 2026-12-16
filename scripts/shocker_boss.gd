@@ -308,8 +308,9 @@ func _resolve_burst_hit() -> void:
 	var dy := absf(target_player.global_position.y - global_position.y)
 	if absf(dx) <= 255.0 and dy <= 210.0:
 		_damage_player(26 if not _phase_two else (38 if _phase_three else 30), Vector2(signf(dx) * 520.0, -430.0))
-		if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
-			main_scene.damage_boss_environment(global_position.x, 1.25)
+	# The seismic burst hits the substation even when the player evades its radius.
+	if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+		main_scene.damage_boss_environment(global_position.x, 1.25)
 
 
 func _damage_player(amount: int, knockback: Vector2) -> void:
