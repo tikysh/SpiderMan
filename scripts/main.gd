@@ -796,7 +796,7 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	if _boss_active and is_instance_valid(_boss):
 		_boss.target_player = player
 	_update_hero_ui()
-	if _open_world_active and not _gang_encounter_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_seven_campaign_active:
+	if _open_world_active and not _gang_encounter_active and not _boss_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _scorpion_hunt_active and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_six_world_scene_active and not _act_seven_campaign_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _debug_story_preview and not _debug_boss_preview:
 		_set_free_roam_music()
 
 

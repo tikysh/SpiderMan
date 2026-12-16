@@ -21,12 +21,12 @@ func _ready() -> void:
 func _run_test() -> void:
 	var signatures: Dictionary = {}
 	for theme_name in CORE_THEMES:
-		var stream := SoundFX.get_music_theme_stream(theme_name)
+		var stream: AudioStreamWAV = SoundFX.get_music_theme_stream(theme_name)
 		if not _expect(stream != null, "A distinct original music stream must exist for " + theme_name):
 			return
 		if not _expect(stream.data.size() > 100000 and stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "Music must be a substantial loop-safe composition: " + theme_name):
 			return
-		var signature := SoundFX.get_music_theme_signature(theme_name)
+		var signature: String = SoundFX.get_music_theme_signature(theme_name)
 		if not _expect(not signature.is_empty() and not signatures.has(signature), "Each OST theme needs its own chord path and melodic motif: " + theme_name):
 			return
 		signatures[signature] = true

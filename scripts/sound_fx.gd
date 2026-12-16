@@ -227,6 +227,7 @@ func set_music_theme(theme_name: String) -> void:
 		_music_layer_player.stop()
 		_music_layer_player.stream = _music_layer_streams[theme_name]
 		_music_layer_player.volume_db = -42.0
+		_music_layer_target_db = -48.0
 		_music_layer_player.play()
 		_set_music_layer_gain(_music_intensity)
 
@@ -255,9 +256,10 @@ func _set_music_layer_gain(intensity: float) -> void:
 			_music_layer_player.stop()
 			_music_layer_player.stream = expected_stream
 			var sync_position := 0.0
-			if is_instance_valid(_music_player) and _music_player.playing:
+			var active_theme_stream: AudioStream = _music_streams.get(_current_music)
+			if is_instance_valid(_music_player) and _music_player.playing and _music_player.stream == active_theme_stream:
 				sync_position = _music_player.get_playback_position()
-			elif is_instance_valid(_music_crossfade_player) and _music_crossfade_player.playing:
+			elif is_instance_valid(_music_crossfade_player) and _music_crossfade_player.playing and _music_crossfade_player.stream == active_theme_stream:
 				sync_position = _music_crossfade_player.get_playback_position()
 			_music_layer_player.play(sync_position)
 	var target_db := -48.0 if intensity <= 0.02 else lerpf(-36.0, -13.5, clampf(intensity, 0.0, 1.0))
@@ -420,82 +422,6 @@ func _make_music_intensity_layer(theme_name: String) -> AudioStreamWAV:
 		pcm[i * 2] = sample & 0xFF
 		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
 
-	var wav := _build_wav(pcm)
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = count
-	return wav
-
-	if theme_name == "none":
-		_current_music = ""
-		if is_instance_valid(_music_fade) and _music_fade.is_running():
-			_music_fade.kill()
-		if is_instance_valid(_music_player):
-			_music_player.stop()
-		return
-	if not _music_streams.has(theme_name) or not is_instance_valid(_music_player):
-		return
-	if _current_music == theme_name and _music_player.playing:
-		return
-	_current_music = theme_name
-	if is_instance_valid(_music_fade) and _music_fade.is_running():
-		_music_fade.kill()
-	_music_player.stop()
-	_music_player.stream = _music_streams[theme_name]
-	var target_volume := -20.0 if theme_name == "heroic_city" else (-22.0 if theme_name == "venom_hunt" else (-21.0 if theme_name == "echo" else (-21.0 if theme_name == "shocker_story" else (-17.0 if theme_name == "shocker_battle" else -18.0))))
-	_music_player.volume_db = -36.0
-	_music_player.play()
-	_music_fade = create_tween()
-	_music_fade.tween_property(_music_player, "volume_db", target_volume, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
-func _make_music_theme(theme_name: String) -> AudioStreamWAV:
-	# Original, loop-safe 8-bar comic action cue synthesized at runtime.
-	var tempo := 116.0 if theme_name == "heroic_city" else (100.0 if theme_name == "echo" else (112.0 if theme_name == "shocker_story" else (132.0 if theme_name == "shocker_battle" else (108.0 if theme_name == "venom_hunt" else 126.0))))
-	var duration := 32.0 * 60.0 / tempo
-	var count := int(float(MIX_RATE) * duration)
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var dark := theme_name != "heroic_city"
-	var roots: Array = [55.0, 65.41, 49.0, 73.42] if not dark else ([65.41, 58.27, 61.74, 55.0] if theme_name == "echo" else ([73.42, 82.41, 65.41, 87.31] if theme_name == "shocker_battle" else ([61.74, 65.41, 58.27, 73.42] if theme_name == "shocker_story" else [55.0, 51.91, 49.0, 46.25])))
-	var melody := [1.0, 1.25, 1.5, 1.25, 1.78, 1.5, 1.25, 1.12]
-	var beat_duration := 60.0 / tempo
-	for i in range(count):
-		var t := float(i) / float(MIX_RATE)
-		var beat_index := int(floor(t / beat_duration))
-		var beat_phase := fposmod(t / beat_duration, 1.0)
-		var bar_index := int(floor(float(beat_index) / 4.0)) % 4
-		var root_hz: float = roots[bar_index]
-		var step := beat_index % 8
-		var bass := sin(TAU * root_hz * 0.5 * t) * 0.22
-		bass += sin(TAU * root_hz * t) * 0.10
-		var chord_third := root_hz * (1.26 if theme_name == "echo" else (1.25 if theme_name == "shocker_battle" else (1.22 if theme_name == "shocker_story" else (1.20 if dark else 1.25))))
-		var chord_fifth := root_hz * 1.50
-		var pad := sin(TAU * chord_third * t) * 0.055
-		pad += sin(TAU * chord_fifth * t) * 0.045
-		pad += sin(TAU * root_hz * 2.0 * t) * 0.025
-		var note_env := exp(-beat_phase * (3.4 if not dark else 2.6))
-		var note_hz: float = root_hz * 2.0 * float(melody[step])
-		var pluck := sin(TAU * note_hz * t) * note_env * (0.10 if not dark else 0.075)
-		pluck += sin(TAU * note_hz * 2.01 * t) * note_env * 0.018
-		var kick_env := exp(-beat_phase * 15.0)
-		var kick := sin(TAU * (58.0 - 20.0 * beat_phase) * beat_phase) * kick_env * (0.34 if theme_name == "venom_battle" else (0.30 if theme_name == "shocker_battle" else (0.18 if theme_name == "echo" else 0.25)))
-		var snare := 0.0
-		if beat_index % 4 == 1 or beat_index % 4 == 3:
-			var snare_env := exp(-beat_phase * 24.0)
-			snare = (sin(TAU * 183.0 * beat_phase) + sin(TAU * 271.0 * beat_phase) * 0.45) * snare_env * 0.075
-		var hat_phase := fposmod(t / (beat_duration * 0.5), 1.0)
-		var hat := sin(TAU * (1900.0 + 140.0 * sin(t * 3.0)) * t) * exp(-hat_phase * 42.0) * 0.025
-		var accent := sin(TAU * root_hz * 4.0 * t) * (0.025 if theme_name == "venom_battle" else (0.028 if theme_name == "shocker_battle" else 0.012))
-		var raw := bass + pad + pluck + kick + snare + hat + accent
-		if theme_name == "shocker_battle":
-			raw += sin(TAU * note_hz * 3.0 * t) * exp(-beat_phase * 9.0) * 0.032
-		elif theme_name == "shocker_story":
-			raw += sin(TAU * root_hz * 6.0 * t) * (0.5 + 0.5 * sin(t * 7.0)) * 0.016
-		var seam := clampf(minf(t / 0.08, (duration - t) / 0.08), 0.0, 1.0)
-		var sample := int(clampf(raw * seam * 23500.0, -32768.0, 32767.0)) & 0xFFFF
-		pcm[i * 2] = sample & 0xFF
-		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
 	var wav := _build_wav(pcm)
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
