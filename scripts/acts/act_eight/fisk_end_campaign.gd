@@ -8,6 +8,7 @@ const BossScene := preload("res://scenes/acts/act_eight/fisk_boss.tscn")
 const DiscScene := preload("res://scenes/acts/act_eight/fisk_evidence_disc.tscn")
 const WitnessScene := preload("res://scenes/acts/act_eight/fisk_witness.tscn")
 const PoliceArrivalScene := preload("res://scenes/acts/act_eight/fisk_police_arrival.tscn")
+const FiskNoteScript := preload("res://scripts/acts/act_eight/fisk_note_visual.gd")
 const GuardScene := preload("res://scenes/fisk_security_guard.tscn")
 const CameraScene := preload("res://scenes/fisk_security_camera.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
@@ -86,6 +87,7 @@ var _active_world: Node2D
 var _boss: FiskBoss
 var _disc: FiskEvidenceDisc
 var _police_car: FiskPoliceArrival
+var _paper_note: Node2D
 var _witness: FiskWitness
 var _guards: Array[Node2D] = []
 var _cameras: Array[Node2D] = []
@@ -422,6 +424,7 @@ func _restore_city() -> void:
  if _restoring:
   return
  _restoring = true
+ _hide_prepared_note()
  _free_active_world()
  _remove_boss()
  _remove_disc()
@@ -645,8 +648,26 @@ func _show_objective(text: String) -> void:
    hint.text = "A/D — БЕГ  |  SPACE — ПРЫЖОК  |  J — КОМБО  |  K / ПКМ — ПАУТИНА  |  G — ВЗАИМОДЕЙСТВИЕ"
 
 
+func _show_prepared_note() -> void:
+ if not is_instance_valid(player) or is_instance_valid(_paper_note):
+  return
+ _paper_note = FiskNoteScript.new()
+ _paper_note.name = "PeterPreparedFiskNote"
+ player.add_child(_paper_note)
+
+
+func _hide_prepared_note() -> void:
+ if is_instance_valid(_paper_note):
+  _paper_note.queue_free()
+ _paper_note = null
+
+
 func _begin_episode(index: int, resume_mode: String = "sequence") -> void:
  _episode_index = clampi(index, 0, 24)
+ if _episode_index == 18:
+  _show_prepared_note()
+ else:
+  _hide_prepared_note()
  _line_index = 0
  _lines = _episode_lines(_episode_index)
  _dialogue_resume = resume_mode
@@ -1200,6 +1221,7 @@ func _finish_rooftop_chase() -> void:
  _begin_episode(17, "after_chase")
 
 func _begin_qte() -> void:
+ _hide_prepared_note()
  mode = Mode.QTE
  _qte_timer = 0.0
  _qte_deadline_ms = Time.get_ticks_msec() + 1900
