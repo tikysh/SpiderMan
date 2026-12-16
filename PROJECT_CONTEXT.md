@@ -501,3 +501,44 @@ Stage 73 contains two playable subroutes: free three trapped civilians with webb
 - Акт VII использует отдельную тему `kingpin` во вступлении, патрульных эпизодах, встречах с частной охраной и промежуточных сюжетных стадиях; после эпилога возвращается свободная тема выбранного героя.
 - `scripts/combat_style_system.gd` учитывает только подтверждённые действия: вариации наземных/воздушных комбо, паутину, Web-Flip, Perfect Dodge/контратаку, щупальце симбиота, Jet Dash и Unibeam. Повтор одного варианта даёт уменьшающуюся награду; новый приём добавляет бонус разнообразия; цепочка живёт 5.2 секунды и затем сбрасывается.
 - HUD отображает NICE / AWESOME / SPECTACULAR / LEGENDARY, очки стиля и количество разных вариантов приёма. `combat_style_smoke.tscn` тестирует очки, diminishing returns, воздушный финишер, трюк и reset; `ultimate_feel_city_music_smoke.tscn` проверяет городские музыкальные handoff и сохранение темы Фиска.
+
+
+## Spider-Man Comic Chaos — Fisk End (Act VIII)
+
+Working branch: `feature/fisk-end`, based on `feature/ultimate-feel-update`; PR #13 targets the latter. Do not merge to `main` without explicit approval.
+
+### Narrative endpoint
+
+Act VIII closes the Kingpin/Fisk arc before any future Mysterio main arc. It is designed as 25 connected story beats:
+- After Scorpion's arrest, Fisk publicly denies directing the security network. Harry and Peter need a personal connection, not another suspicious contract.
+- Norman acknowledges signing documents that gave Fisk access to city projects, but does not knowingly admit to being part of Fisk's criminal network.
+- Lina Ortiz, an accountant from a Fisk contractor, becomes a witness; a playable protection encounter earns her trust.
+- Peter infiltrates Fisk Tower's security archive and reviews local CCTV. First clip: Fisk gives Scorpion orders. Second clip: a subordinate reports the financial audit and Fisk kills him in front of Scorpion. Peter steals the original DVD; extracting it interrupts the CCTV playback and triggers a SIGNAL LOST visual.
+- Fisk appears at the archive exit. Peter runs left, smashes the tenth-floor window, and webs down to a nearby roof. Fisk jumps after him and survives the fall, then pursues him across several high-rise rooftops.
+- Near the final roof gap, Peter reads jokes from a note he prepared before the infiltration. Fisk loses his temper and charges in real gameplay. Time slows and the player must press C (Web-Zip) to evade.
+- The QTE immediately hands off to a three-phase Kingpin boss encounter. Fisk is physically imposing but human; he uses telegraphed punches, a charge and a ground slam.
+- After defeat, Peter is badly beaten but alive. Police arrive in an animated patrol car. The original DVD has a visible crack; Peter says: “Он треснул, но должен работать.” The player hands it to police, Fisk is held for evidence examination, then the final mission breaks the rest of his network and the ending confirms his imprisonment.
+
+Mysterio is deliberately not introduced as the next main antagonist within this chapter.
+
+### Implementation map
+
+- Campaign owner/orchestrator: `scripts/acts/act_eight/fisk_end_campaign.gd`.
+- Main-scene integration: `scripts/main.gd` creates the campaign manager, yields the free-roam world loop while Act VIII is active, blocks hero switching, and recovers the player from a knockout during the chapter.
+- Kingpin actor: `scenes/acts/act_eight/fisk_boss.tscn`, `scripts/acts/act_eight/fisk_boss.gd`.
+- Shared procedural rig: `scripts/acts/act_eight/fisk_visual.gd`. Head, neck and torso are drawn under a shared transform; idle, walk, run, punch, slam, hurt, roar and defeat states use eased blends.
+- CCTV archive floor and recordings: `scenes/acts/act_eight/fisk_archive_floor.tscn`, `scripts/acts/act_eight/fisk_archive_floor.gd`. `show_recording(1/2)` drives the two clips; `interrupt_recording()` shows the lost-signal noise state; `break_window()` changes the window art to shards.
+- Rooftop chase: `scenes/acts/act_eight/fisk_rooftop_chase.tscn`, `scripts/acts/act_eight/fisk_rooftop_chase.gd`.
+- Boss arena: `scenes/acts/act_eight/fisk_boss_arena.tscn`, `scripts/acts/act_eight/fisk_boss_arena.gd`.
+- Evidence: `scenes/acts/act_eight/fisk_evidence_disc.tscn`, `scripts/acts/act_eight/fisk_disc.gd`.
+- Witness: `scenes/acts/act_eight/fisk_witness.tscn`, `scripts/acts/act_eight/fisk_witness.gd`.
+- Police visual: `scenes/acts/act_eight/fisk_police_arrival.tscn`, `scripts/acts/act_eight/fisk_police_arrival.gd`.
+- Input setup no longer binds R to restart; `scripts/input_setup.gd` removes the action binding, `scripts/main.gd` no longer reloads the scene on R, and the Game Over hint was updated.
+- Act VIII checkpoint metadata stores the original return position, city camera transform/zoom/limits, current episode, archive step and resume mode. On completion the city and original position/camera are restored.
+
+### Tests and verification
+
+- `tests/acts/act_eight/fisk_boss_smoke.gd` checks the visual anchor contract, smooth walk/run/attack blends, standard enemy damage behavior, all three phases and defeat.
+- `tests/acts/act_eight/fisk_end_campaign_smoke.gd` checks auto-start after Act VII, preservation of the live Spider-Man instance, 25 story beats, archive creation, DVD pickup, Fisk pursuit and restoration of the city.
+- The Windows CI workflow includes both tests and has `feature/fisk-end` in its push branch filter.
+- CI/headless tests are not a substitute for manual visual/gamepad/keyboard playtesting on Windows. The CCTV playback, rooftop fall/landing, Fisk's full movement/attack animation blending, police arrival and cracked DVD should be played manually after a successful export.
