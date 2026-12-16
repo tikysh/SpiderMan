@@ -43,6 +43,13 @@ func _run_test() -> void:
   _fail("The Fisk End slow-motion dodge must be bound to C only.")
   return
 
+ if not SoundFX._music_streams.has("kingpin_battle"):
+  _fail("The dedicated Kingpin boss battle theme must be generated and available.")
+  return
+ if not SoundFX._streams.has("police_siren") or not SoundFX._streams.has("evidence_pickup"):
+  _fail("Police arrival and DVD evidence pickup must have registered sound effects.")
+  return
+
  var expected_return_position: Vector2 = manager._saved_player_position
  var snapshot: Dictionary = GameProgress.active_snapshot
  if not snapshot.has("fisk_end_return_x") or not snapshot.has("fisk_end_return_camera_x"):
