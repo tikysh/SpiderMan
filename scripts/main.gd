@@ -492,6 +492,8 @@ func open_combat_academy() -> void:
 	_academy_rooftop = AcademyRooftopScene.instantiate() as Node2D
 	_academy_rooftop.name = "AcademyRooftop"
 	_academy_rooftop.set("time_source", street_art)
+	_academy_rooftop.set("camera_ref", camera)
+	_academy_rooftop.set("player_ref", player)
 	add_child(_academy_rooftop)
 	player.global_position = Vector2(950.0, 560.0)
 	player.velocity = Vector2.ZERO

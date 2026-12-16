@@ -1,12 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/academy_rooftop.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://art/academy_rooftop.svg" id="2_texture"]
-[ext_resource type="Shader" path="res://shaders/academy_rooftop_sky.gdshader" id="3_shader"]
-[ext_resource type="Script" path="res://scripts/academy_rooftop_deck.gd" id="4_deck"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_roof"]
-shader = ExtResource("3_shader")
+[ext_resource type="Script" path="res://scripts/academy_rooftop_deck.gd" id="2_deck"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape_roof"]
 size = Vector2(2420, 80)
@@ -17,14 +12,8 @@ size = Vector2(34, 260)
 [node name="AcademyRooftop" type="Node2D"]
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="Sprite2D" parent="."]
-position = Vector2(950, 420)
-texture = ExtResource("2_texture")
-material = SubResource("ShaderMaterial_roof")
-z_index = 0
-
 [node name="Deck" type="Node2D" parent="."]
-script = ExtResource("4_deck")
+script = ExtResource("2_deck")
 z_index = 1
 
 [node name="RoofFloor" type="StaticBody2D" parent="."]
