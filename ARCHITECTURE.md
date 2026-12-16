@@ -181,7 +181,7 @@ SpiderMan/
 
 ## 6. Автоматические проверки и сборка
 
-Workflow **`.github/workflows/build-windows.yml`** запускается при push в `main` и вручную через `workflow_dispatch`. На runner Ubuntu он:
+Workflow **`.github/workflows/build-windows.yml`** запускается при pull request в настроенные базовые ветки, push в перечисленные рабочие ветки и вручную через `workflow_dispatch`. На runner Ubuntu он:
 
 1. получает репозиторий и устанавливает Godot 4.3.0 с export templates;
 2. импортирует ресурсы в headless-режиме;
@@ -203,6 +203,11 @@ Workflow **`.github/workflows/build-windows.yml`** запускается при
    - `tests/act_four_campaign_smoke.tscn` — триггер ECHO, выборки сигнала, стелс K-7, AEGIS-7, второй Веном и песочница F10;
    - `tests/act_five_campaign_smoke.tscn` — Акт V «Цена геройства»: вибрационные налёты, расследование, первая встреча с Шокером, выбор «люди или погоня», босс на Substation 9 с фазами, эпилог и обе F10-песочницы;
 - `tests/f10_campaign_overlay_smoke.tscn` — F10 поверх живой кампании: сцена Акта I, глава Акта V и бои с Шокером, Доктором Осьминогом и Веномом ставятся на паузу, а выход возвращает город и переармирует прерванную главу;
+   - `tests/combat_academy_smoke.tscn` — вход в Академию, упражнения обоих героев, сохранение состояния и награда XP;
+   - `tests/combat_evolution_smoke.tscn` — Focus, Perfect Dodge, Stagger, фазы Шокера, урон аренам, финальный Веном и переход в Академию с живым героем;
+   - `tests/pedestrian_system_smoke.tscn` и `tests/combat_tactics_smoke.tscn` — прохожие, городские реакции и координация уличного боя;
+   - `tests/scorpion_boss_smoke.tscn`, `tests/fisk_security_smoke.tscn`, `tests/act_seven_campaign_smoke.tscn` и `tests/act_seven_story_smoke.tscn` — боссовые и сюжетные регрессии последних глав;
+   - `tests/game_progress_smoke.tscn` и `tests/front_end_menu_smoke.tscn` — сохранения, древо навыков, стартовый экран и меню паузы;
 5. экспортирует Windows Desktop в `build/windows/` и загружает артефакт `SpiderMan-Win64`.
 
 Локальный запуск проверок из корня проекта:
@@ -262,3 +267,13 @@ godot --headless --path . res://tests/act_five_campaign_smoke.tscn
 - Прохожие могут идти, останавливаться, разговаривать, пользоваться телефонами, смотреть на летящего героя, махать ему, паниковать возле преступления и благодарить после снятия угрозы. Обычная толпа отключается в босс-аренах и сюжетных сценах.
 - `EnemyTactics` оставляет два одновременных окна для атак ближнего боя и одно для дальнего залпа; бойцы без окна смещаются к менее занятому флангу. Воздушное комбо Питера теперь имеет три разных шага с отдельным завершающим ударом.
 - Headless-регрессии: `tests/pedestrian_system_smoke.tscn` и `tests/combat_tactics_smoke.tscn`.
+
+
+## 8. Combat Evolution и Академия на крыше
+
+- `CombatEvolution` — Autoload, общий для обоих игровых персонажей. Он принимает подтверждённые попадания, ведёт Stagger-состояние через WeakRef, обновляет индикатор примерно 10 раз в секунду и управляет временными эффектами уязвимости и поддержки.
+- Фокус хранится на активном персонаже отдельно от Хайпа. Состояние Фокуса и таймер усиления передаются при ручной смене героя, сохраняются в снимке прогресса и восстанавливаются после выхода из Академии.
+- Perfect Dodge использует общий временной тест `CombatEvolution.is_perfect_dodge_window()`; фактические действия различаются по героям: Web-Zip при активном Spider-Sense и Jet Dash. Успех вызывает короткий slow motion и контратаку.
+- Роли противников задаются в их игровых скриптах; боссы подключают общий контракт `is_winding_up()`, `take_hit()` и `enter_combat_stagger()`, чтобы телеграфы, уклонение и оглушение работали согласованно.
+- `scenes/academy_rooftop.tscn`, `scripts/academy_rooftop.gd`, `scripts/academy_rooftop_deck.gd` и `art/academy_rooftop.svg` формируют тренировочную крышу. Скрипт крыши читает `StreetArt.get_sky_palette()` и обновляет параметры shader material; игровой персонаж не дублируется отдельным спрайтом.
+- `tests/combat_evolution_smoke.tscn` — регрессионный контракт новой системы. Тест должен запускаться в том же workflow, что и экспорт Windows; headless-проверка подтверждает кодовые контракты, но не заменяет визуальную проверку на реальном Windows-устройстве.

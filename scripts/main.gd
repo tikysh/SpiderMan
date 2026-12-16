@@ -2295,13 +2295,17 @@ func _start_act_one_story() -> void:
 	# Also used to replay the cinematic when it was interrupted by F10.
 	var carry_hp_ratio := 1.0
 	var carry_hype := 0
+	var carry_focus := 0
+	var carry_focus_boost := 0.0
 	if is_instance_valid(player):
 		carry_hp_ratio = float(player.hp) / float(player.max_hp)
 		carry_hype = player.hype
+		carry_focus = int(player.get("focus"))
+		carry_focus_boost = float(player.get("focus_boost_timer"))
 		player.global_position = Vector2(720.0, 580.0)
 		player.velocity = Vector2.ZERO
 	if current_hero_id != "spider_man":
-		_spawn_hero("spider_man", Vector2(720.0, 580.0), carry_hp_ratio, carry_hype)
+		_spawn_hero("spider_man", Vector2(720.0, 580.0), carry_hp_ratio, carry_hype, carry_focus, carry_focus_boost)
 	if is_instance_valid(player):
 		player.visible = false
 		player.set_process(false)
@@ -2969,7 +2973,9 @@ func _start_act_six_segment() -> void:
 		return
 	if current_hero_id != "spider_man":
 		var starting_ratio := float(player.hp) / float(maxi(1, player.max_hp))
-		_spawn_hero("spider_man", player.global_position, starting_ratio, int(player.hype))
+		var starting_focus := int(player.get("focus"))
+		var starting_focus_boost := float(player.get("focus_boost_timer"))
+		_spawn_hero("spider_man", player.global_position, starting_ratio, int(player.hype), starting_focus, starting_focus_boost)
 	var resume_part_three := _act_six_resume_part_three
 	var resume_part_two := _act_six_resume_part_two
 	_act_six_resume_part_three = false
@@ -4209,7 +4215,9 @@ func _start_act_seven_story(part: String) -> void:
 		_act_seven_final_boss_watchdog = 0.0
 	if current_hero_id != "spider_man":
 		var hp_ratio := float(player.hp) / float(maxi(1, player.max_hp))
-		_spawn_hero("spider_man", player.global_position, hp_ratio, int(player.hype))
+		var carry_focus := int(player.get("focus"))
+		var carry_focus_boost := float(player.get("focus_boost_timer"))
+		_spawn_hero("spider_man", player.global_position, hp_ratio, int(player.hype), carry_focus, carry_focus_boost)
 	_act_seven_intro_pending = false
 	_act_seven_story_active = true
 	_act_seven_active_story_part = part

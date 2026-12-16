@@ -248,6 +248,21 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	if not _expect(not bool(main.get("_academy_active")) and main.get("player") == live_player, "Exiting Academy must return the same live hero to the city"):
 		return
+
+	# Campaign handoffs that force Peter back in must preserve Focus and the active Surge timer.
+	main.call("_spawn_hero", "iron_man", Vector2(840.0, 580.0), 0.72, 31, 68, 4.5)
+	await get_tree().process_frame
+	if not _expect(str(main.get("current_hero_id")) == "iron_man", "The campaign handoff regression must start from Iron Man"):
+		return
+	main.call("_start_act_one_story")
+	await get_tree().process_frame
+	var story_player: Node = main.get("player")
+	if not _expect(str(main.get("current_hero_id")) == "spider_man", "The Act I story must restore Spider-Man as the active hero"):
+		return
+	if not _expect(int(story_player.get("focus")) == 68, "The Act I hero handoff must preserve the Focus meter"):
+		return
+	if not _expect(is_equal_approx(float(story_player.get("focus_boost_timer")), 4.5), "The Act I hero handoff must preserve the active Focus Surge duration"):
+		return
 	main.queue_free()
 	await get_tree().process_frame
 
