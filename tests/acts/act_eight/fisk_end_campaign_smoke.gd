@@ -163,7 +163,7 @@ func _run_test() -> void:
   return
  while manager._line_index < manager._lines.size():
   manager._advance_dialogue()
- if not is_instance_valid(manager._paper_note) or not manager._paper_note.is_queued_for_deletion():
+ if is_instance_valid(manager._paper_note):
   _fail("The prepared note must be stowed before Fisk's slow-motion charge.")
   return
  if manager.mode != FiskEndScript.Mode.QTE:
