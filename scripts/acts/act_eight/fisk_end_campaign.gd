@@ -7,6 +7,7 @@ const BossArenaScene := preload("res://scenes/acts/act_eight/fisk_boss_arena.tsc
 const BossScene := preload("res://scenes/acts/act_eight/fisk_boss.tscn")
 const DiscScene := preload("res://scenes/acts/act_eight/fisk_evidence_disc.tscn")
 const WitnessScene := preload("res://scenes/acts/act_eight/fisk_witness.tscn")
+const PoliceArrivalScene := preload("res://scenes/acts/act_eight/fisk_police_arrival.tscn")
 const GuardScene := preload("res://scenes/fisk_security_guard.tscn")
 const CameraScene := preload("res://scenes/fisk_security_camera.tscn")
 
@@ -78,6 +79,7 @@ var _world_origin := 0.0
 var _active_world: Node2D
 var _boss: FiskBoss
 var _disc: FiskEvidenceDisc
+var _police_car: FiskPoliceArrival
 var _witness: FiskWitness
 var _guards: Array[Node2D] = []
 var _cameras: Array[Node2D] = []
@@ -117,18 +119,21 @@ func start_campaign(resume_episode: int = -1) -> void:
   return
  if not bool(main.get("_game_started")):
   return
+ player = main.get("player") as CharacterBody2D
+ if is_instance_valid(player):
+  _saved_player_position = player.global_position
  _active = true
  mode = Mode.STORY
  _prepare_city()
  _ensure_spider_man()
+ player = main.get("player") as CharacterBody2D
  _create_hud()
  SoundFX.set_music_theme("kingpin")
  var saved_episode := resume_episode
  if saved_episode < 0:
-  saved_episode = int(GameProgress.active_snapshot.get("fisk_end_episode", 0))
+  saved_episode = int(GameProgress.active_snapshot.get("fisk_end_episode", 0)) if bool(GameProgress.active_snapshot.get("fisk_end_active", false)) else 0
  _begin_episode(clampi(saved_episode, 0, 24), "sequence")
  _save_checkpoint(_episode_index)
-
 
 func _process(delta: float) -> void:
  if not _active:
@@ -166,9 +171,13 @@ func _check_resume_from_save() -> void:
   return
  if not bool(main.get("_game_started")):
   return
+ if bool(GameProgress.profile.get("fisk_end_completed", false)):
+  return
  if bool(main.get("_act_eight_active")) and bool(GameProgress.active_snapshot.get("fisk_end_active", false)):
   start_campaign(int(GameProgress.active_snapshot.get("fisk_end_episode", 0)))
-
+  return
+ if bool(main.get("_act_seven_campaign_complete")) and bool(main.get("_open_world_active")):
+  start_campaign()
 
 func _ensure_spider_man() -> void:
  var current := main.get("player") as CharacterBody2D
@@ -345,13 +354,15 @@ func _restore_city() -> void:
 
 
 func _free_active_world() -> void:
+ for camera in _cameras:
+  if is_instance_valid(camera):
+   camera.queue_free()
+ _cameras.clear()
+ _clear_mission_guards()
  if is_instance_valid(_active_world):
   _active_world.queue_free()
  _active_world = null
- _cameras.clear()
- _guards.clear()
  _witness = null
-
 
 func _remove_boss() -> void:
  if is_instance_valid(_boss):
@@ -546,27 +557,23 @@ func _advance_dialogue() -> void:
   "after_landing":
    _start_rooftop_chase()
   "after_chase":
-   _begin_episode(17, "after_paper")
+   _begin_episode(18, "after_paper")
   "after_paper":
-   _begin_episode(18, "after_qte_intro")
-  "after_qte_intro":
    _begin_qte()
   "after_boss":
-   _begin_episode(20, "after_police_call")
+   _begin_episode(21, "after_police_call")
   "after_police_call":
-   _begin_episode(21, "after_disc_line")
+   _begin_episode(22, "after_disc_line")
   "after_disc_line":
    mode = Mode.POLICE_PICKUP
    _show_objective("DVD ПОВРЕЖДЁН. ПОДОЙДИ К НОСИТЕЛЮ И НАЖМИ G — ПЕРЕДАТЬ ПОЛИЦИИ")
   "after_arrest":
-   _begin_episode(22, "final_briefing")
+   _begin_episode(23, "final_briefing")
   "final_briefing":
    _start_final_mission()
   "after_final_mission":
-   _begin_episode(23, "ending")
+   _begin_episode(24, "ending")
   "ending":
-   _begin_episode(24, "complete")
-  "complete":
    _complete_campaign()
   "sequence":
    _continue_story_sequence()
@@ -574,7 +581,6 @@ func _advance_dialogue() -> void:
    _begin_episode(16, "after_landing")
   _:
    _continue_story_sequence()
-
 
 func _continue_story_sequence() -> void:
  match _episode_index:
@@ -922,24 +928,22 @@ func _take_archive_disc() -> void:
   return
  _disc_collected = true
  _disc = DiscScene.instantiate() as FiskEvidenceDisc
- _disc.global_position = player.global_position + Vector2(62.0, -110.0)
- main.add_child(_disc)
+ player.add_child(_disc)
+ _disc.position = Vector2(38.0, -114.0)
  if is_instance_valid(_boss):
   _boss.queue_free()
  _boss = BossScene.instantiate() as FiskBoss
+ main.add_child(_boss)
  _boss.global_position = Vector2(ARCHIVE_ORIGIN + 2390.0, 580.0)
  _boss.begin_boss_fight(player, main)
  _boss.start_pursuit(player)
- main.add_child(_boss)
  _boss.visible = true
- var camera_nodes := _cameras.duplicate()
- for camera in camera_nodes:
+ for camera in _cameras:
   if is_instance_valid(camera):
    camera.queue_free()
  _cameras.clear()
  SoundFX.play_sfx("metal")
  _begin_episode(13, "after_disk")
-
 
 func _start_window_escape() -> void:
  mode = Mode.WINDOW_ESCAPE
@@ -947,18 +951,16 @@ func _start_window_escape() -> void:
  _show_objective("ФИСК ВОРВАЛСЯ В АРХИВ  •  БЕГИ ВЛЕВО И ПРЫГАЙ ЧЕРЕЗ ОКНО")
  if is_instance_valid(_boss):
   _boss.start_pursuit(player)
- if is_instance_valid(_disc):
-  _disc.visible = false
-
 
 func _process_window_escape() -> void:
  if not is_instance_valid(player):
   return
  if player.global_position.x <= ARCHIVE_ORIGIN + 205.0 and Input.is_action_just_pressed("jump"):
+  if is_instance_valid(_active_world) and _active_world.has_method("break_window"):
+   _active_world.call("break_window")
   SoundFX.play_sfx("glass")
   main.call("add_shake", 13.0)
   _begin_episode(14, "after_window")
-
 
 func _start_fall_sequence() -> void:
  _free_active_world()
@@ -1047,6 +1049,7 @@ func _finish_rooftop_chase() -> void:
 func _begin_qte() -> void:
  mode = Mode.QTE
  _qte_timer = 0.0
+ _qte_deadline_ms = Time.get_ticks_msec() + 1900
  _freeze_player()
  if is_instance_valid(_boss):
   _boss.global_position = player.global_position + Vector2(500.0, 0.0)
@@ -1055,14 +1058,11 @@ func _begin_qte() -> void:
  _show_objective("НАЖИМАЙ C!  •  УКЛОН НА ПАУТИНЕ!")
  SoundFX.play_sfx("sense")
 
-
-func _process_qte(delta: float) -> void:
- _qte_timer += delta
+func _process_qte(_delta: float) -> void:
  if Input.is_action_just_pressed("web_zip"):
   _resolve_qte_success()
- elif _qte_timer >= 5.0:
+ elif Time.get_ticks_msec() >= _qte_deadline_ms:
   _resolve_qte_failure()
-
 
 func _resolve_qte_success() -> void:
  Engine.time_scale = 1.0
@@ -1077,8 +1077,7 @@ func _resolve_qte_success() -> void:
  SoundFX.play_sfx("thwip")
  if is_instance_valid(main):
   main.call("add_shake", 9.0)
- _begin_episode(19, "after_qte_intro")
-
+ _start_boss_fight()
 
 func _resolve_qte_failure() -> void:
  Engine.time_scale = 1.0
@@ -1086,8 +1085,7 @@ func _resolve_qte_failure() -> void:
   player.set_physics_process(true)
   player.set_process_input(true)
   player.take_damage(18, Vector2(-360.0, -220.0))
- _begin_episode(19, "after_qte_intro")
-
+ _start_boss_fight()
 
 func _start_boss_fight() -> void:
  _free_active_world()
@@ -1171,22 +1169,18 @@ func _on_boss_phase_changed(next_phase: int) -> void:
 
 
 func _process_boss() -> void:
- if not is_instance_valid(_boss):
+ if not is_instance_valid(_boss) or not is_instance_valid(player):
   return
- if is_instance_valid(player) and player.is_dead:
-  player.is_dead = false
-  player.hp = 34
-  player.died.emit()
-  player.hp = 34
-
+ # Combat and player damage are handled by the real CharacterBody2D actors.
 
 func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
  if mode != Mode.BOSS:
   return
  mode = Mode.STORY
  if is_instance_valid(player):
-  player.hp = clampi(int(player.hp), 28, 48)
+  player.hp = clampi(int(player.hp), 24, 42)
   player.velocity = Vector2.ZERO
+  player.set_cinematic_injured(true)
   player.set_process(true)
   player.set_physics_process(false)
   player.set_process_input(false)
@@ -1199,11 +1193,16 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
  _disc.global_position = player.global_position + Vector2(104.0, -70.0)
  _disc.set_cracked(true)
  main.add_child(_disc)
+ if is_instance_valid(_police_car):
+  _police_car.queue_free()
+ _police_car = PoliceArrivalScene.instantiate() as FiskPoliceArrival
+ _police_car.global_position = player.global_position + Vector2(820.0, 0.0)
+ main.add_child(_police_car)
+ _police_car.arrive(player.global_position.x + 820.0, player.global_position.x + 210.0)
  _police_arrived = true
  SoundFX.play_sfx("police_siren")
  _begin_episode(20, "after_boss")
  SoundFX.set_music_theme("kingpin")
-
 
 func _process_police_pickup() -> void:
  if not is_instance_valid(player) or not is_instance_valid(_disc):
@@ -1213,10 +1212,16 @@ func _process_police_pickup() -> void:
   SoundFX.play_sfx("pickup")
   _disc.queue_free()
   _disc = null
+  if is_instance_valid(player):
+   player.set_cinematic_injured(false)
+  if is_instance_valid(_police_car):
+   _police_car.queue_free()
+   _police_car = null
   _begin_episode(21, "after_arrest")
 
-
 func _start_final_mission() -> void:
+ if is_instance_valid(player):
+  player.set_cinematic_injured(false)
  _begin_world(ArchiveScene, FINAL_ORIGIN, Vector2(340.0, 580.0), 2600)
  mode = Mode.FINAL_MISSION
  _witness = WitnessScene.instantiate() as FiskWitness
@@ -1228,7 +1233,6 @@ func _start_final_mission() -> void:
  _spawn_guard("heavy", FINAL_ORIGIN + 1940.0, _witness)
  _spawn_guard("basic", FINAL_ORIGIN + 2180.0, _witness)
  _show_objective("ПОСЛЕДНЯЯ БАЗА ФИСКА  •  СОХРАНИ АРХИВ И ЗАЩИТИ ЛИНУ")
-
 
 func _process_final_mission() -> void:
  if not is_instance_valid(player) or not is_instance_valid(_witness):
@@ -1276,27 +1280,34 @@ func _complete_campaign() -> void:
  var hint := main.get_node_or_null("HUD/ControlsHint") as Label
  if is_instance_valid(hint):
   hint.text = "НЬЮ-ЙОРК СВОБОДЕН  •  АКТ VIII ЗАВЕРШЁН"
- if is_instance_valid(main.get("_city_events")):
-  var events: Node = main.get("_city_events")
-  if events.has_method("set_enabled"):
-   events.set_enabled(true)
+ var events: Node = main.get("_city_events")
+ if is_instance_valid(events) and events.has_method("set_enabled"):
+  events.set_enabled(true)
  SoundFX.set_music_theme("heroic_city")
- _save_checkpoint(25)
-
+ GameProgress.profile["fisk_end_completed"] = true
+ GameProgress.profile["fisk_end_episode"] = 25
+ if GameProgress.has_active_slot():
+  var final_snapshot: Dictionary = main.call("_capture_save_state")
+  final_snapshot["fisk_end_active"] = false
+  final_snapshot["fisk_end_completed"] = true
+  final_snapshot["fisk_end_episode"] = 25
+  GameProgress.save_game(final_snapshot)
 
 func _save_checkpoint(episode: int) -> void:
  if not is_instance_valid(main):
   return
  GameProgress.profile["fisk_end_episode"] = episode
- GameProgress.profile["fisk_end_completed"] = false
+ if episode < 25:
+  GameProgress.profile["fisk_end_completed"] = false
  if not GameProgress.has_active_slot():
   return
  var snapshot: Dictionary = main.call("_capture_save_state")
- snapshot["fisk_end_active"] = true
+ snapshot["fisk_end_active"] = episode < 25
  snapshot["fisk_end_episode"] = episode
- snapshot["fisk_end_completed"] = false
+ snapshot["fisk_end_completed"] = episode >= 25
+ if episode < 25 and snapshot.has("hp"):
+  snapshot["hp"] = maxi(50, int(snapshot["hp"]))
  GameProgress.save_game(snapshot)
-
 
 func _update_main_hud(title: String) -> void:
  var wave_label := main.get_node_or_null("HUD/TopCenter/WaveLabel") as Label
