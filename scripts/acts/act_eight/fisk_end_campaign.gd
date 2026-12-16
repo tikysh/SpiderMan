@@ -10,6 +10,7 @@ const WitnessScene := preload("res://scenes/acts/act_eight/fisk_witness.tscn")
 const PoliceArrivalScene := preload("res://scenes/acts/act_eight/fisk_police_arrival.tscn")
 const GuardScene := preload("res://scenes/fisk_security_guard.tscn")
 const CameraScene := preload("res://scenes/fisk_security_camera.tscn")
+const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 
 enum Mode {
  IDLE,
@@ -1040,12 +1041,15 @@ func _finish_rooftop_chase() -> void:
  if mode != Mode.ROOFTOP_CHASE:
   return
  _freeze_player()
+ if is_instance_valid(player):
+  player.global_position.x = ROOFTOP_ORIGIN + 6790.0
+  player.velocity = Vector2.ZERO
  if is_instance_valid(_boss):
   _boss.start_pursuit(player)
-  _boss.global_position.x = player.global_position.x + 450.0
-  _boss.global_position.y = 580.0
- _begin_episode(16, "after_chase")
-
+  _boss.global_position.x = player.global_position.x + 220.0
+  _boss.global_position.y = player.global_position.y - 5.0
+  _boss.velocity = Vector2(-390.0, -180.0)
+ _begin_episode(17, "after_chase")
 
 func _begin_qte() -> void:
  mode = Mode.QTE
@@ -1053,8 +1057,9 @@ func _begin_qte() -> void:
  _qte_deadline_ms = Time.get_ticks_msec() + 1900
  _freeze_player()
  if is_instance_valid(_boss):
-  _boss.global_position = player.global_position + Vector2(500.0, 0.0)
+  _boss.global_position = player.global_position + Vector2(220.0, -5.0)
   _boss.start_pursuit(player)
+  _boss.velocity = Vector2(-390.0, -180.0)
  Engine.time_scale = 0.30
  _show_objective("НАЖИМАЙ C!  •  УКЛОН НА ПАУТИНЕ!")
  SoundFX.play_sfx("sense")
@@ -1219,6 +1224,28 @@ func _process_police_pickup() -> void:
    _police_car.queue_free()
    _police_car = null
   _begin_episode(21, "after_arrest")
+
+func recover_player() -> void:
+ if not _active or not is_instance_valid(player):
+  return
+ Engine.time_scale = 1.0
+ player.is_dead = false
+ player.hp = maxi(34, int(player.max_hp) / 3)
+ player.velocity = Vector2(0.0, -190.0)
+ player.set_cinematic_injured(false)
+ player.set_process(true)
+ player.set_physics_process(true)
+ player.set_process_input(true)
+ player.set("_invuln_timer", 1.8)
+ player.modulate = Color.WHITE
+ player.emit_signal("stats_changed", player.hp, player.max_hp, int(player.get("_hit_combo_count")), player.hype, player.max_hype)
+ var panel := main.get_node_or_null("HUD/GameOverPanel") as CanvasItem
+ if is_instance_valid(panel):
+  panel.visible = false
+ var effect := ComicPopupScript.new()
+ effect.setup(player.global_position + Vector2(0.0, -126.0), "NOT DONE YET!", Color(0.70, 0.95, 1.0), false, 0.85)
+ main.add_child(effect)
+
 
 func _start_final_mission() -> void:
  if is_instance_valid(player):
