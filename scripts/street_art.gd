@@ -78,6 +78,10 @@ func _sample_sky() -> Dictionary:
 	}
 
 
+func get_sky_palette() -> Dictionary:
+	return _sample_sky()
+
+
 func get_web_swing_anchors() -> Array[Vector2]:
 	var anchors: Array[Vector2] = []
 	for building in BUILDINGS_FG:

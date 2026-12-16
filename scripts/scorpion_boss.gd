@@ -413,7 +413,9 @@ func _spawn_ground_shockwave(direction: int) -> void:
 	get_parent().add_child(projectile)
 
 func _damage_arena() -> void:
-	if is_instance_valid(main_scene) and main_scene.has_method("scorpion_damage_environment"):
+	if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+		main_scene.call("damage_boss_environment", _attack_target_x, 1.4)
+	elif is_instance_valid(main_scene) and main_scene.has_method("scorpion_damage_environment"):
 		main_scene.call("scorpion_damage_environment", _attack_target_x)
 
 func _damage_player(amount: int, knockback: Vector2) -> void:
@@ -471,8 +473,10 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 		multiplier *= 1.10
 	if _tail_disabled_timer > 0.0:
 		multiplier *= 1.18
+	damage = CombatEvolution.modify_incoming_damage(self, damage)
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
+	CombatEvolution.register_hit(self, actual_damage, heavy)
 	_hit_flash = 0.18
 	velocity.x = knockback.x * 0.15
 	if not vulnerable and heavy:
@@ -495,6 +499,18 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 		_change_phase(3)
 	if hp <= 0:
 		_defeat()
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	state = State.STAGGER
+	_stagger_timer = duration
+	_state_timer = duration
+	velocity = Vector2.ZERO
+	_barrage_shots_remaining = 0
+	_tail_recoil = maxf(_tail_recoil, 0.8)
+	queue_redraw()
+
 
 func _change_phase(next_phase: int) -> void:
 	phase = next_phase

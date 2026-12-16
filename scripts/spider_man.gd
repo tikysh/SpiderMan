@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal stats_changed(hp: int, max_hp: int, combo: int, hype: int, max_hype: int)
+signal focus_changed(focus: int, max_focus: int, boost_time: float)
 signal rage_changed(rage: int, max_rage: int, dangerous: bool)
 signal died
 signal combat_action_performed(action_id: String, step: int, confirmed: bool)
@@ -14,6 +15,9 @@ const JUMP_VELOCITY := -745.0
 const GRAVITY := 1950.0
 const MAX_HP := 100
 const MAX_HYPE := 100
+const MAX_FOCUS := 100
+const FOCUS_HEAL_AMOUNT := 40
+const FOCUS_BOOST_DURATION := 12.0
 const MAX_SYMBIOTE_RAGE := 100.0
 
 var hero_id: String = "spider_man"
@@ -21,6 +25,9 @@ var hp: int = MAX_HP
 var max_hp: int = MAX_HP
 var hype: int = 0
 var max_hype: int = MAX_HYPE
+var focus: int = 0
+var max_focus: int = MAX_FOCUS
+var focus_boost_timer: float = 0.0
 var is_dead: bool = false
 var facing: int = 1
 
@@ -98,10 +105,12 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func set_initial_state(hp_ratio: float, start_hype: int) -> void:
+func set_initial_state(hp_ratio: float, start_hype: int, start_focus: int = 0) -> void:
 	hp = clampi(int(round(float(max_hp) * hp_ratio)), 1, max_hp)
 	hype = clampi(start_hype, 0, max_hype)
+	focus = clampi(start_focus, 0, max_focus)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
 
 
 func set_symbiote_mode(enabled: bool) -> void:
@@ -166,6 +175,10 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta)
 	_update_symbiote_rage(delta)
 	_check_spider_sense()
+	if Input.is_action_just_pressed("focus_heal"):
+		_spend_focus_for_heal()
+	if Input.is_action_just_pressed("focus_boost"):
+		_spend_focus_for_boost()
 	_update_mask_expression(delta)
 	if symbiote_suit:
 		var shield_wanted := Input.is_action_pressed("symbiote_shield")
@@ -304,6 +317,9 @@ func _update_timers(delta: float) -> void:
 		_sense_sfx_cooldown -= delta
 	if _ult_timer > 0.0:
 		_ult_timer -= delta
+	if focus_boost_timer > 0.0:
+		focus_boost_timer = maxf(0.0, focus_boost_timer - delta)
+		focus_changed.emit(focus, max_focus, focus_boost_timer)
 	if _hit_combo_expire > 0.0:
 		_hit_combo_expire -= delta
 		if _hit_combo_expire <= 0.0 and _hit_combo_count > 0:
@@ -401,6 +417,7 @@ func _perform_attack() -> void:
 		dmg = int(round(float(dmg) * 1.30))
 		kb *= 1.16
 
+	dmg = int(round(float(dmg) * get_focus_damage_multiplier()))
 	if symbiote_suit:
 		dmg = int(round(float(dmg) * 1.24 * get_symbiote_attack_multiplier()))
 		kb *= 1.12
@@ -481,7 +498,7 @@ func _resolve_symbiote_tendril_hit() -> void:
 		return
 	SoundFX.play_sfx("heavy",0.04)
 	var knockback := Vector2(facing * 540.0, -300.0)
-	_tendril_target.take_hit(38, knockback, true)
+	_tendril_target.take_hit(int(round(38.0 * get_focus_damage_multiplier())), knockback, true)
 	combat_action_performed.emit("symbiote_tendril", 1, true)
 	_add_symbiote_rage(16.0)
 	var impact_pos := _tendril_target.global_position + Vector2(0.0, -52.0)
@@ -675,13 +692,13 @@ func _perform_web_zip() -> void:
 	velocity = zip_direction * (1220.0 if GameProgress.has_skill("acrobat_web_zip") else 1040.0)
 	_invuln_timer = 0.24
 	SoundFX.play_sfx("thwip")
-	var perfect_counter := _sense_active
+	var perfect_counter := _sense_active and CombatEvolution.is_perfect_dodge_window(self)
 	if perfect_counter:
 		_counter_buff = true
 		_add_hype(22 if GameProgress.has_skill("fighter_counter_mastery") else 18)
-		if main_scene:
-			main_scene.trigger_hit_stop(0.08)
-		_spawn_popup(global_position + Vector2(0, -118), "SPIDER-SENSE!", Color(1.0, 0.92, 0.15), false, 0.75)
+		_add_focus(18)
+		CombatEvolution.trigger_perfect_dodge(self)
+		_spawn_popup(global_position + Vector2(0, -118), "COUNTER WINDOW!", Color(1.0, 0.92, 0.15), false, 0.65)
 	else:
 		_spawn_popup(global_position + Vector2(0, -76), "ZIP!", Color(0.85, 0.95, 1.0), false, 0.45)
 	combat_action_performed.emit("spider_counter", 1, perfect_counter)
@@ -720,6 +737,7 @@ func _perform_web_action() -> void:
 				best_enemy = enemy
 
 	if best_enemy:
+		_add_focus(9)
 		if GameProgress.has_skill("inventor_tether_mastery"):
 			_pull_cooldown = 0.48
 		else:
@@ -759,6 +777,7 @@ func _perform_ultimate() -> void:
 		var ec: Vector2 = enemy.global_position + Vector2(0, -44)
 		var ultimate_range := 455.0 if GameProgress.has_skill("inventor_storm") else 390.0
 		var ultimate_damage := 70 if GameProgress.has_skill("inventor_storm") else 58
+		ultimate_damage = int(round(float(ultimate_damage) * get_focus_damage_multiplier()))
 		if global_position.distance_to(ec) <= ultimate_range:
 			_ult_web_targets.append(ec)
 			var push_x := 1.0 if ec.x >= global_position.x else -1.0
@@ -788,13 +807,49 @@ func _add_hype(amount: int) -> void:
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
 
 
+func _add_focus(amount: int) -> void:
+	if amount <= 0:
+		return
+	var gain := int(round(float(amount) * (1.25 if GameProgress.has_skill("fighter_focus") else 1.0)))
+	focus = mini(max_focus, focus + gain)
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
+
+
+func get_focus_damage_multiplier() -> float:
+	return 1.20 if focus_boost_timer > 0.0 else 1.0
+
+
+func _spend_focus_for_heal() -> void:
+	if focus < max_focus or hp >= max_hp or is_dead:
+		return
+	var restored := mini(FOCUS_HEAL_AMOUNT, max_hp - hp)
+	focus = 0
+	heal(restored)
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
+	_spawn_popup(global_position + Vector2(0.0, -154.0), "SECOND WIND! +%d HP" % restored, Color(0.35, 1.0, 0.65), false, 0.9)
+	SoundFX.play_sfx("pizza")
+
+
+func _spend_focus_for_boost() -> void:
+	if focus < max_focus or focus_boost_timer > 0.0 or is_dead:
+		return
+	focus = 0
+	focus_boost_timer = FOCUS_BOOST_DURATION
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
+	_spawn_popup(global_position + Vector2(0.0, -154.0), "FOCUS SURGE!  +20% DAMAGE", Color(0.35, 0.94, 1.0), false, 1.05)
+	SoundFX.play_sfx("symbiote")
+
+
 func _register_combo_hit(hype_gain: int) -> void:
 	_hit_combo_count += 1
 	_hit_combo_expire = 3.4 if GameProgress.has_skill("fighter_pressure") else 2.8
-	var adjusted_hype_gain := int(round(float(hype_gain) * 1.25)) if GameProgress.has_skill("fighter_focus") else hype_gain
+	var adjusted_hype_gain := hype_gain
 	if GameProgress.has_skill("fighter_pressure"):
 		adjusted_hype_gain = int(round(float(adjusted_hype_gain) * 1.15))
 	hype = mini(max_hype, hype + adjusted_hype_gain)
+	_add_focus(6 if hype_gain <= 7 else 8)
+	if _hit_combo_count > 0 and _hit_combo_count % 3 == 0:
+		_add_focus(4)
 	if symbiote_suit:
 		_add_symbiote_rage(11.0)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)

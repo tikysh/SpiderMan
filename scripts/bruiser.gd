@@ -72,7 +72,9 @@ func apply_web(duration: float, symbiote: bool = false) -> void:
 func take_hit(amount: int, knockback: Vector2, heavy: bool = false) -> void:
 	if is_dead:
 		return
-	hp = max(0, hp - amount)
+	var incoming := CombatEvolution.modify_incoming_damage(self, amount)
+	hp = max(0, hp - incoming)
+	CombatEvolution.register_hit(self, incoming, heavy)
 	_flash_timer = 0.12
 
 	if heavy or is_webbed():
@@ -89,6 +91,16 @@ func take_hit(amount: int, knockback: Vector2, heavy: bool = false) -> void:
 
 	if hp <= 0:
 		_die()
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	velocity = Vector2.ZERO
+	_state = State.HURT
+	_state_timer = duration
+	_flash_timer = maxf(_flash_timer, 0.16)
+	queue_redraw()
 
 
 func _die() -> void:

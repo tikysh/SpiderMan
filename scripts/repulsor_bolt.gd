@@ -31,7 +31,10 @@ func _process(delta: float) -> void:
 			continue
 		var hc: Vector2 = enemy.global_position + Vector2(0, -40)
 		if global_position.distance_to(hc) <= 44.0:
-			enemy.take_hit(damage, Vector2(signf(direction.x) * 280.0, -140.0), false)
+			var hit_damage := float(damage)
+			if is_instance_valid(owner_node) and owner_node.has_method("get_focus_damage_multiplier"):
+				hit_damage *= float(owner_node.call("get_focus_damage_multiplier"))
+			enemy.take_hit(int(round(hit_damage)), Vector2(signf(direction.x) * 280.0, -140.0), false)
 			var burst := HitBurstScript.new()
 			burst.setup(hc, Color(0.35, 0.95, 1.0), 32.0)
 			get_parent().add_child(burst)

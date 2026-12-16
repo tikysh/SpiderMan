@@ -2,9 +2,9 @@ name: Build Windows EXE
 
 on:
   pull_request:
-    branches: [ feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system ]
+    branches: [ feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system, feature/combat-academy-skill-expansion-optimization ]
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action, feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system, feature/combat-academy-skill-expansion-optimization ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action, feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system, feature/combat-academy-skill-expansion-optimization, feature/combat-evolution-rooftop-academy ]
   workflow_dispatch:
 
 jobs:
@@ -135,6 +135,9 @@ jobs:
 
       - name: Test Combat Academy and Expanded Skill Tree
         run: timeout 45s godot --headless --path . res://tests/combat_academy_smoke.tscn
+
+      - name: Test Combat Evolution Focus, Stagger and Rooftop
+        run: timeout 60s godot --headless --path . res://tests/combat_evolution_smoke.tscn
 
       - name: Test Scorpion Three-Phase Boss
         run: timeout 45s godot --headless --path . res://tests/scorpion_boss_smoke.tscn
