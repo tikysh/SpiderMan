@@ -253,6 +253,7 @@ func _physics_process(delta: float) -> void:
     state = State.PUNCH
     _state_timer = 0.30
     _attack_resolved = false
+    _set_motion("punch")
   State.PUNCH:
    velocity.x = move_toward(velocity.x, 0.0, 2200.0 * delta)
    _state_timer -= delta
@@ -288,7 +289,7 @@ func _physics_process(delta: float) -> void:
     state = State.SLAM
     _state_timer = 0.34
     _attack_resolved = false
-    _set_motion("heavy_attack")
+    _set_motion("slam")
   State.SLAM:
    velocity.x = move_toward(velocity.x, 0.0, 2400.0 * delta)
    _state_timer -= delta

@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
  _hit_flash = maxf(0.0, _hit_flash - delta)
  var target_walk := 1.0 if motion == "walk" else 0.0
  var target_run := 1.0 if motion == "run" else 0.0
- var target_attack := 1.0 if motion in ["attack", "heavy_attack", "grab"] else 0.0
+ var target_attack := 1.0 if motion in ["attack", "punch", "heavy_attack", "slam", "grab"] else 0.0
  var target_hurt := 1.0 if motion == "hurt" else 0.0
  var target_roar := 1.0 if motion == "roar" else 0.0
  var target_defeat := 1.0 if motion == "defeated" else 0.0
@@ -217,6 +217,12 @@ func _draw() -> void:
  if motion == "heavy_attack" or motion == "grab":
   front_elbow = front_shoulder + Vector2(27.0 * f, -2.0 - attack_swing * 8.0)
   front_hand = front_elbow + Vector2((20.0 + attack_swing * 46.0) * f, -7.0)
+ elif motion == "slam":
+  front_elbow = front_shoulder + Vector2(17.0 * f, -4.0 - attack_swing * 13.0)
+  front_hand = front_elbow + Vector2(8.0 * f, 34.0 + attack_swing * 20.0)
+ elif motion == "punch":
+  front_elbow = front_shoulder + Vector2(25.0 * f, -6.0 + attack_swing * 8.0)
+  front_hand = front_elbow + Vector2((18.0 + attack_swing * 44.0) * f, -4.0 - attack_swing * 7.0)
  elif _roar_blend > 0.1:
   front_elbow = front_shoulder + Vector2(20.0 * f, -27.0 * _roar_blend)
   front_hand = front_elbow + Vector2(12.0 * f, -17.0 * _roar_blend)
