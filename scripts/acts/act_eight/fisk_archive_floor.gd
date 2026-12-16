@@ -7,6 +7,8 @@ const GOLD := Color(0.70, 0.54, 0.34)
 
 var _clock := 0.0
 var _window_broken := false
+var _recording_stage := 0
+var _recording_interrupted := false
 
 
 func _ready() -> void:
@@ -38,6 +40,18 @@ func break_window() -> void:
   return
  _window_broken = true
  SoundFX.play_sfx("glass")
+ queue_redraw()
+
+
+func show_recording(stage: int) -> void:
+ _recording_stage = clampi(stage, 0, 2)
+ _recording_interrupted = false
+ queue_redraw()
+
+
+func interrupt_recording() -> void:
+ _recording_interrupted = true
+ _recording_stage = 0
  queue_redraw()
 
 
@@ -79,10 +93,33 @@ func _draw() -> void:
  draw_string(ThemeDB.fallback_font, Vector2(1890.0, 344.0), "FISK SECURITY  /  LOCAL ARCHIVE", HORIZONTAL_ALIGNMENT_LEFT, 540.0, 20, Color(0.92, 0.82, 0.65))
  for i in range(4):
   var sx := 1888.0 + float(i) * 137.0
-  draw_rect(Rect2(sx, 366.0, 118.0, 82.0), Color(0.018, 0.075, 0.095))
-  draw_rect(Rect2(sx, 366.0, 118.0, 82.0), Color(0.29, 0.55, 0.61, 0.82), false, 2.0)
-  draw_line(Vector2(sx + 10.0, 432.0), Vector2(sx + 108.0, 380.0), Color(0.45, 0.78, 0.83, 0.5), 2.0)
-  draw_circle(Vector2(sx + 60.0, 407.0), 6.0, Color(0.9, 0.22, 0.16, 0.7 + 0.18 * sin(_clock * 2.0 + float(i))))
+  if _recording_interrupted:
+   draw_rect(Rect2(sx, 366.0, 118.0, 82.0), Color(0.004, 0.008, 0.014))
+   draw_rect(Rect2(sx, 366.0, 118.0, 82.0), Color(0.54, 0.18, 0.16, 0.9), false, 2.0)
+   for noise in range(7):
+    var ny := 372.0 + float((noise * 11 + int(_clock * 29.0)) % 68)
+    draw_line(Vector2(sx + 5.0, ny), Vector2(sx + 112.0, ny), Color(0.72, 0.20, 0.17, 0.26), 1.0)
+   draw_string(ThemeDB.fallback_font, Vector2(sx + 12.0, 411.0), "SIGNAL LOST", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 10, Color(1.0, 0.40, 0.29))
+  else:
+   draw_rect(Rect2(sx, 366.0, 118.0, 82.0), Color(0.018, 0.075, 0.095))
+   draw_rect(Rect2(sx, 366.0, 118.0, 82.0), Color(0.29, 0.55, 0.61, 0.82), false, 2.0)
+   draw_line(Vector2(sx + 10.0, 432.0), Vector2(sx + 108.0, 380.0), Color(0.45, 0.78, 0.83, 0.5), 2.0)
+   draw_circle(Vector2(sx + 60.0, 407.0), 6.0, Color(0.9, 0.22, 0.16, 0.7 + 0.18 * sin(_clock * 2.0 + float(i))))
+   if _recording_stage > 0 and i == 0:
+    # Live CCTV preview: Fisk's broad silhouette faces Scorpion at the desk.
+    draw_rect(Rect2(sx + 6.0, 373.0, 106.0, 65.0), Color(0.035, 0.055, 0.066))
+    draw_circle(Vector2(sx + 84.0, 392.0), 9.0, Color(0.006, 0.010, 0.016))
+    draw_rect(Rect2(sx + 72.0, 400.0, 25.0, 29.0), Color(0.008, 0.012, 0.020))
+    draw_line(Vector2(sx + 76.0, 428.0), Vector2(sx + 69.0, 438.0), Color(0.008,0.012,0.020), 5.0)
+    draw_line(Vector2(sx + 93.0, 428.0), Vector2(sx + 99.0, 438.0), Color(0.008,0.012,0.020), 5.0)
+    draw_circle(Vector2(sx + 38.0, 400.0), 7.0, Color(0.18, 0.26, 0.31))
+    draw_rect(Rect2(sx + 32.0, 406.0, 13.0, 24.0), Color(0.12,0.20,0.25))
+    draw_line(Vector2(sx + 38.0, 430.0), Vector2(sx + 57.0, 434.0), Color(0.62,0.70,0.74), 2.0)
+    draw_string(ThemeDB.fallback_font, Vector2(sx + 7.0, 380.0), "CAM 04  •  REC", HORIZONTAL_ALIGNMENT_LEFT, 108.0, 8, Color(1.0,0.35,0.27))
+    if _recording_stage >= 2:
+     # The second clip shows a body falling beside Fisk's desk.
+     draw_line(Vector2(sx + 53.0, 415.0), Vector2(sx + 61.0, 430.0), Color(0.36,0.42,0.47), 4.0)
+     draw_line(Vector2(sx + 61.0, 430.0), Vector2(sx + 72.0, 433.0), Color(0.36,0.42,0.47), 4.0)
  draw_rect(Rect2(1920.0, 467.0, 480.0, 7.0), Color(0.23, 0.34, 0.39))
  # Archive cabinets and a locked side-office door.
  for i in range(4):
