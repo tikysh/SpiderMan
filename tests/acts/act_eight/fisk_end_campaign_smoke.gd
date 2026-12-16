@@ -158,8 +158,14 @@ func _run_test() -> void:
  if manager._episode_index != 18:
   _fail("Peter must deliver his prepared jokes before Fisk's charge.")
   return
+ if not is_instance_valid(manager._paper_note) or manager._paper_note.get_parent() != original_player:
+  _fail("Peter must visibly take out the prepared paper note on the same Spider-Man actor.")
+  return
  while manager._line_index < manager._lines.size():
   manager._advance_dialogue()
+ if not is_instance_valid(manager._paper_note) or not manager._paper_note.is_queued_for_deletion():
+  _fail("The prepared note must be stowed before Fisk's slow-motion charge.")
+  return
  if manager.mode != FiskEndScript.Mode.QTE:
   _fail("The taunt must hand off to the slow-motion C-button dodge.")
   return
