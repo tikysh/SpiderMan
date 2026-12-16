@@ -8,6 +8,7 @@ enum Behaviour {
 	TALK,
 	LOOK_UP,
 	WAVE,
+	PHOTO,
 	PANIC,
 	HIDE,
 	THANKS
@@ -241,6 +242,21 @@ func react_to_hero(hero_position: Vector2, airborne: bool) -> void:
 	queue_redraw()
 
 
+func react_to_hero_stunt(hero_position: Vector2, speed: float) -> bool:
+	if _threat_active or _reaction_cooldown > 0.0:
+		return false
+	if speed < 700.0 or absf(hero_position.x - global_position.x) > 500.0 or hero_position.y > 552.0:
+		return false
+	if behaviour in [Behaviour.PANIC, Behaviour.HIDE, Behaviour.THANKS, Behaviour.WAVE, Behaviour.PHOTO]:
+		return false
+	behaviour = Behaviour.PHOTO
+	_state_timer = _rng.randf_range(1.65, 2.6)
+	_reaction_cooldown = _rng.randf_range(8.0, 11.0)
+	facing_toward(hero_position.x)
+	queue_redraw()
+	return true
+
+
 func facing_toward(world_x: float) -> void:
 	if absf(world_x - global_position.x) > 2.0:
 		_direction = signf(world_x - global_position.x)
@@ -280,6 +296,8 @@ func get_behaviour_name() -> String:
 			return "WAVE"
 		Behaviour.LOOK_UP:
 			return "LOOK_UP"
+		Behaviour.PHOTO:
+			return "PHOTO"
 		Behaviour.PHONE:
 			return "PHONE"
 		Behaviour.TALK:
@@ -307,7 +325,7 @@ func _process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				behaviour = _random_idle_behaviour() if _rng.randf() < 0.50 else Behaviour.WALK
 				_state_timer = _rng.randf_range(1.0, 3.1)
-		Behaviour.IDLE, Behaviour.PHONE, Behaviour.TALK, Behaviour.LOOK_UP, Behaviour.WAVE, Behaviour.THANKS:
+		Behaviour.IDLE, Behaviour.PHONE, Behaviour.PHOTO, Behaviour.TALK, Behaviour.LOOK_UP, Behaviour.WAVE, Behaviour.THANKS:
 			if behaviour == Behaviour.LOOK_UP or behaviour == Behaviour.WAVE or behaviour == Behaviour.THANKS:
 				# Small posture changes keep reactions alive without turning them into looping emotes.
 				pass
@@ -498,6 +516,9 @@ func _draw_front_arm(shoulder_half: float, stride: float) -> void:
 	elif behaviour == Behaviour.PHONE:
 		elbow = shoulder + Vector2(8.0, -16.0)
 		hand = elbow + Vector2(6.0, -10.0)
+	elif behaviour == Behaviour.PHOTO:
+		elbow = shoulder + Vector2(10.0, -22.0)
+		hand = elbow + Vector2(14.0, -18.0 + sin(_clock * 6.0) * 1.2)
 	elif behaviour == Behaviour.LOOK_UP:
 		elbow = shoulder + Vector2(2.0, -13.0)
 		hand = elbow + Vector2(0.0, -7.0)
@@ -620,7 +641,7 @@ func _draw_hair_front(head: Vector2) -> void:
 
 
 func _draw_accessory_in_hand() -> void:
-	if behaviour == Behaviour.PHONE or _has_phone and behaviour == Behaviour.IDLE:
+	if behaviour == Behaviour.PHONE or behaviour == Behaviour.PHOTO or _has_phone and behaviour == Behaviour.IDLE:
 		var phone_pos := Vector2(15.0, -99.0)
 		draw_rect(Rect2(phone_pos.x - 3.0, phone_pos.y - 7.0, 6.0, 11.0), INK, true)
 		draw_rect(Rect2(phone_pos.x - 2.0, phone_pos.y - 6.0, 4.0, 8.0), Color(0.32, 0.72, 0.87), true)
@@ -628,7 +649,13 @@ func _draw_accessory_in_hand() -> void:
 
 
 func _draw_reaction_icon() -> void:
-	if behaviour == Behaviour.TALK:
+	if behaviour == Behaviour.PHOTO:
+		var flash := 0.35 + 0.65 * absf(sin(_clock * 15.0))
+		var camera_glint := Vector2(20.0, -137.0 + sin(_clock * 7.0) * 1.2)
+		draw_circle(camera_glint, 5.2 * flash, Color(0.72, 0.95, 1.0, 0.48 * flash))
+		draw_line(camera_glint + Vector2(-9.0, 0.0), camera_glint + Vector2(9.0, 0.0), Color(0.78, 0.96, 1.0, 0.78 * flash), 1.8)
+		draw_line(camera_glint + Vector2(0.0, -9.0), camera_glint + Vector2(0.0, 9.0), Color(0.78, 0.96, 1.0, 0.78 * flash), 1.8)
+	elif behaviour == Behaviour.TALK:
 		var bubble := Vector2(-18.0, -132.0 + sin(_clock * 3.0) * 1.5)
 		draw_circle(bubble, 9.0, Color(0.96, 0.98, 1.0))
 		draw_circle(bubble + Vector2(-7.0, 7.0), 2.5, Color(0.96, 0.98, 1.0))

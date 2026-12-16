@@ -279,6 +279,11 @@ func _update_neighbourhood_reactions() -> void:
 		return
 	var hero_airborne := _player.global_position.y < 540.0
 	var hero_position := _player.global_position
+	var hero_velocity := Vector2.ZERO
+	var velocity_value: Variant = _player.get("velocity")
+	if velocity_value is Vector2:
+		hero_velocity = velocity_value
+	var hero_speed := hero_velocity.length()
 	var nearby_enemies := get_tree().get_nodes_in_group("enemies")
 	for pedestrian in _pedestrians:
 		if not is_instance_valid(pedestrian):
@@ -302,6 +307,9 @@ func _update_neighbourhood_reactions() -> void:
 		else:
 			pedestrian.clear_danger(hero_position)
 			var horizontal_distance := absf(hero_position.x - pedestrian.global_position.x)
+			if hero_airborne and horizontal_distance <= 520.0 and hero_speed >= 700.0:
+				if pedestrian.react_to_hero_stunt(hero_position, hero_speed):
+					continue
 			if hero_airborne and horizontal_distance <= 410.0:
 				pedestrian.react_to_hero(hero_position, true)
 			elif not hero_airborne and horizontal_distance <= 155.0:
