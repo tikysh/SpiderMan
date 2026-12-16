@@ -73,6 +73,11 @@ const MUSIC_SPECS: Dictionary = {
 		"tempo": 104.0, "roots": [48, 43, 46, 41], "thirds": [3, 3, 3, 3],
 		"motif": [3, 7, 10, 12, 10, 7, 3, 2, 0, 3, 7, 10, 8, 7, 3, 0],
 		"volume_db": -19.0, "drum_style": 6
+	},
+	"kingpin_battle": {
+		"tempo": 132.0, "roots": [45, 50, 43, 48], "thirds": [3, 3, 3, 4],
+		"motif": [12, 15, 17, 20, 17, 15, 12, 10, 7, 10, 12, 15, 17, 15, 12, 8],
+		"volume_db": -15.5, "drum_style": 6
 	}
 }
 
