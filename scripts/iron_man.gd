@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal stats_changed(hp: int, max_hp: int, combo: int, hype: int, max_hype: int)
+signal focus_changed(focus: int, max_focus: int, boost_time: float)
 signal died
 signal combat_action_performed(action_id: String, step: int, confirmed: bool)
 
@@ -14,12 +15,19 @@ const JUMP_VELOCITY := -685.0
 const GRAVITY := 1750.0
 const MAX_HP := 120
 const MAX_HYPE := 100
+const MAX_FOCUS := 100
+const FOCUS_HEAL_AMOUNT := 40
+const FOCUS_BOOST_DURATION := 12.0
 
 var hero_id: String = "iron_man"
 var hp: int = MAX_HP
 var max_hp: int = MAX_HP
 var hype: int = 0
 var max_hype: int = MAX_HYPE
+var focus: int = 0
+var max_focus: int = MAX_FOCUS
+var focus_boost_timer: float = 0.0
+var _counter_buff: bool = false
 var is_dead: bool = false
 var facing: int = 1
 
@@ -59,10 +67,12 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func set_initial_state(hp_ratio: float, start_hype: int) -> void:
+func set_initial_state(hp_ratio: float, start_hype: int, start_focus: int = 0) -> void:
 	hp = clampi(int(round(float(max_hp) * hp_ratio)), 1, max_hp)
 	hype = clampi(start_hype, 0, max_hype)
+	focus = clampi(start_focus, 0, max_focus)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
 
 
 func _physics_process(delta: float) -> void:
@@ -79,6 +89,10 @@ func _physics_process(delta: float) -> void:
 
 	_anim_time += delta
 	_update_timers(delta)
+	if Input.is_action_just_pressed("focus_heal"):
+		_spend_focus_for_heal()
+	if Input.is_action_just_pressed("focus_boost"):
+		_spend_focus_for_boost()
 
 	if _unibeam_timer > 0.0:
 		velocity = Vector2.ZERO
@@ -164,6 +178,10 @@ func _update_timers(delta: float) -> void:
 		_unibeam_timer -= delta
 	if _invuln_timer > 0.0:
 		_invuln_timer -= delta
+	if focus_boost_timer > 0.0:
+		focus_boost_timer = maxf(0.0, focus_boost_timer - delta)
+		if focus_boost_timer <= 0.0:
+			focus_changed.emit(focus, max_focus, focus_boost_timer)
 	if _quip_cooldown > 0.0:
 		_quip_cooldown -= delta
 	if _hit_combo_expire > 0.0:
@@ -205,6 +223,12 @@ func _perform_attack() -> void:
 		is_heavy = true
 		hit_radius = 128.0
 
+	dmg = int(round(float(dmg) * get_focus_damage_multiplier()))
+	if _counter_buff:
+		dmg = int(round(float(dmg) * 2.0))
+		is_heavy = true
+		word = "PERFECT COUNTER!"
+		_counter_buff = false
 	var hit_any := false
 	var hit_origin := global_position + Vector2(0.0 if _combo_step == 3 else facing * 56.0, -48.0)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -242,6 +266,11 @@ func _perform_repulsor() -> void:
 
 
 func _perform_jet_dash() -> void:
+	var perfect_dodge := CombatEvolution.is_perfect_dodge_window(self)
+	if perfect_dodge:
+		_add_focus(18)
+		_counter_buff = true
+		CombatEvolution.trigger_perfect_dodge(self)
 	_dash_cooldown = 0.62 if GameProgress.has_skill("stark_thruster_dash") else 0.78
 	_dash_timer = 0.24
 	_dash_hit_ids.clear()
@@ -339,7 +368,42 @@ func _register_combo_hit(hype_gain: int) -> void:
 	_hit_combo_count += 1
 	_hit_combo_expire = 2.8
 	hype = mini(max_hype, hype + hype_gain)
+	_add_focus(7 if hype_gain <= 8 else 9)
+	if _hit_combo_count > 0 and _hit_combo_count % 3 == 0:
+		_add_focus(4)
 	emit_signal("stats_changed", hp, max_hp, _hit_combo_count, hype, max_hype)
+
+
+func _add_focus(amount: int) -> void:
+	if amount <= 0:
+		return
+	focus = mini(max_focus, focus + amount)
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
+
+
+func get_focus_damage_multiplier() -> float:
+	return 1.20 if focus_boost_timer > 0.0 else 1.0
+
+
+func _spend_focus_for_heal() -> void:
+	if focus < max_focus or hp >= max_hp or is_dead:
+		return
+	var restored := mini(FOCUS_HEAL_AMOUNT, max_hp - hp)
+	focus = 0
+	heal(restored)
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
+	_spawn_popup(global_position + Vector2(0.0, -154.0), "SECOND WIND! +%d HP" % restored, Color(0.35, 1.0, 0.65), false, 0.9)
+	SoundFX.play_sfx("pizza")
+
+
+func _spend_focus_for_boost() -> void:
+	if focus < max_focus or focus_boost_timer > 0.0 or is_dead:
+		return
+	focus = 0
+	focus_boost_timer = FOCUS_BOOST_DURATION
+	focus_changed.emit(focus, max_focus, focus_boost_timer)
+	_spawn_popup(global_position + Vector2(0.0, -154.0), "FOCUS SURGE!  +20% DAMAGE", Color(0.35, 0.94, 1.0), false, 1.05)
+	SoundFX.play_sfx("symbiote")
 
 
 func take_damage(amount: int, knockback: Vector2) -> void:
