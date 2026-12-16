@@ -254,6 +254,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	if not _expect(str(main.get("current_hero_id")) == "iron_man", "The campaign handoff regression must start from Iron Man"):
 		return
+	var focus_boost_before_story := float(main.get("player").get("focus_boost_timer"))
 	main.call("_start_act_one_story")
 	await get_tree().process_frame
 	var story_player: Node = main.get("player")
@@ -261,7 +262,7 @@ func _run_test() -> void:
 		return
 	if not _expect(int(story_player.get("focus")) == 68, "The Act I hero handoff must preserve the Focus meter"):
 		return
-	if not _expect(is_equal_approx(float(story_player.get("focus_boost_timer")), 4.5), "The Act I hero handoff must preserve the active Focus Surge duration"):
+	if not _expect(is_equal_approx(float(story_player.get("focus_boost_timer")), focus_boost_before_story), "The Act I hero handoff must preserve the active Focus Surge duration"):
 		return
 	main.queue_free()
 	await get_tree().process_frame

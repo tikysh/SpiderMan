@@ -822,7 +822,7 @@ func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
 	if not has_symbiote:
 		return
 	var ratio := clampf(float(rage) / float(maxi(1, max_rage)), 0.0, 1.0)
-	_rage_label.text = "ЯРОСТЬ СИМБИОТА: %d%%  %s" % [rage, "• СРЫВ КОНТРОЛЯ" if dangerous else ""]
+	_rage_label.text = "ЯРОСТЬ СИМБИОТА: %d%s  %s" % [rage, "%", "• СРЫВ КОНТРОЛЯ" if dangerous else ""]
 	_rage_fill.size.x = 234.0 * ratio
 	_rage_fill.color = Color(0.88, 0.14, 0.16) if dangerous else Color(0.12, 0.48, 0.82)
 
@@ -4549,7 +4549,7 @@ func _process_act_seven_infiltration(delta: float) -> void:
 		_act_seven_alarm = maxf(0.0, _act_seven_alarm - delta * 0.65)
 	if is_instance_valid(_world_event_label):
 		if _act_seven_alarm > 0.15:
-			_world_event_label.text = "ВНИМАНИЕ: КАМЕРА ВЕДЁТ ПОИСК  •  %d%%" % int(_act_seven_alarm / 2.4 * 100.0)
+			_world_event_label.text = "ВНИМАНИЕ: КАМЕРА ВЕДЁТ ПОИСК  •  %d%s" % [int(_act_seven_alarm / 2.4 * 100.0), "%"]
 			_world_event_label.visible = true
 			_world_event_timer = 0.35
 		elif _act_seven_evidence_collected < 3:
@@ -4920,13 +4920,13 @@ func _on_player_focus_changed(focus_value: int, max_focus_value: int, boost_time
 	_focus_fill.size.x = 236.0 * ratio
 	if boost_time > 0.0:
 		_focus_fill.color = Color(1.0, 0.70, 0.20)
-		_focus_label.text = "ИМПУЛЬС: +20% УРОНА  •  %.1f С" % boost_time
+		_focus_label.text = "ИМПУЛЬС: +20%s УРОНА  •  %.1f С" % ["%", boost_time]
 	elif focus_value >= max_focus_value:
 		_focus_fill.color = Color(0.36, 1.0, 0.68)
 		_focus_label.text = "ФОКУС ГОТОВ  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ"
 	else:
 		_focus_fill.color = Color(0.24, 0.82, 1.0)
-		_focus_label.text = "ФОКУС: %d%%  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ" % focus_value
+		_focus_label.text = "ФОКУС: %d%s  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ" % [focus_value, "%"]
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:
@@ -4940,7 +4940,7 @@ func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: in
 		hype_label.text = "УЛЬТА ГОТОВА! [F / U]"
 	else:
 		hype_fill.color = Color(1.0, 0.82, 0.14, 1.0)
-		hype_label.text = "ХАЙП: %d%%" % hype_val
+		hype_label.text = "ХАЙП: %d%s" % [hype_val, "%"]
 
 	if combo >= 2:
 		combo_label.text = "COMBO x%d!" % combo
