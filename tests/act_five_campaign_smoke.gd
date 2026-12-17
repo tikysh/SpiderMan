@@ -387,7 +387,7 @@ func _sound_fx_theme_missing() -> bool:
 	var expected_themes := [
 		"spider_main", "heroic_city", "street_combat", "iron_man",
 		"venom_hunt", "venom_battle", "echo", "shocker_story",
-		"shocker_battle", "kingpin", "kingpin_battle"
+		"shocker_battle", "kingpin", "kingpin_battle", "fisk_finale"
 	]
 	if sound == null or sound._music_streams.size() != expected_themes.size():
 		return true
