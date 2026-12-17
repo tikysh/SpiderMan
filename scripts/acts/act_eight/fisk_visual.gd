@@ -183,13 +183,6 @@ func _draw() -> void:
  if (_attack_blend > 0.2 or _hurt_blend > 0.2) and fall_splay < 0.2:
   front_knee = front_knee.lerp(Vector2(24.0 * f, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * f, -5.0), _attack_blend * 0.34)
- var trouser := SUIT.lerp(SUIT_SHADOW, 0.22)
- _draw_segment(hip + Vector2(-12.0, 0.0), rear_knee, trouser, 22.0, SUIT_LIGHT)
- _draw_segment(rear_knee, rear_foot, trouser, 19.0, SUIT_LIGHT)
- _draw_boot(rear_foot, -f)
- _draw_segment(hip + Vector2(12.0, 0.0), front_knee, SUIT, 23.0, SUIT_LIGHT)
- _draw_segment(front_knee, front_foot, SUIT, 19.0, SUIT_LIGHT)
- _draw_boot(front_foot, f)
  # Clamp both sides after all overlay blends so the feet never cross the body.
  front_knee.x = maxf(8.0, front_knee.x)
  front_foot.x = maxf(16.0, front_foot.x)
@@ -203,7 +196,13 @@ func _draw() -> void:
   "front_foot_x": front_foot.x,
   "rear_foot_x": rear_foot.x
  }
-
+ var trouser := SUIT.lerp(SUIT_SHADOW, 0.22)
+ _draw_segment(hip + Vector2(-12.0, 0.0), rear_knee, trouser, 22.0, SUIT_LIGHT)
+ _draw_segment(rear_knee, rear_foot, trouser, 19.0, SUIT_LIGHT)
+ _draw_boot(rear_foot, -f)
+ _draw_segment(hip + Vector2(12.0, 0.0), front_knee, SUIT, 23.0, SUIT_LIGHT)
+ _draw_segment(front_knee, front_foot, SUIT, 19.0, SUIT_LIGHT)
+ _draw_boot(front_foot, f)
  # Broad, connected torso and shoulder silhouette.
  var torso := PackedVector2Array([
   Vector2(-42.0, -164.0), Vector2(42.0, -164.0),
