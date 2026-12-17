@@ -9,6 +9,8 @@ signal combat_action_performed(action_id: String, step: int, confirmed: bool)
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const WebProjectileScript := preload("res://scripts/web_projectile.gd")
 const HitBurstScript := preload("res://scripts/hit_burst.gd")
+const GadgetProjectileScript := preload("res://scripts/gadget_projectile.gd")
+const SpiderDroneScript := preload("res://scripts/spider_drone.gd")
 
 const SPEED := 440.0
 const JUMP_VELOCITY := -745.0
@@ -52,6 +54,9 @@ var _swing_trick_used := false
 var _pull_cooldown: float = 0.0
 var _pull_line_timer: float = 0.0
 var _pull_target_pos: Vector2 = Vector2.ZERO
+var _gadget_cooldowns: Dictionary = {}
+var _dive_slam_pending := false
+var _dive_slam_timer := 0.0
 var _invuln_timer: float = 0.0
 var _anim_time: float = 0.0
 var _hit_combo_count: int = 0
@@ -325,10 +330,15 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("web_pull") and _pull_cooldown <= 0.0:
 		_perform_web_action()
 
+	if Input.is_action_just_pressed("gadget_use"):
+		_use_selected_gadget()
+
 	if Input.is_action_just_pressed("ultimate") and hype >= max_hype:
 		_perform_ultimate()
 
 	move_and_slide()
+	if _dive_slam_pending and is_on_floor():
+		_resolve_dive_slam()
 	queue_redraw()
 
 
@@ -361,6 +371,12 @@ func _update_timers(delta: float) -> void:
 		_zip_timer -= delta
 	if _pull_cooldown > 0.0:
 		_pull_cooldown -= delta
+	for gadget_id in _gadget_cooldowns.keys():
+		_gadget_cooldowns[gadget_id] = maxf(0.0, float(_gadget_cooldowns[gadget_id]) - delta)
+	if _dive_slam_pending:
+		_dive_slam_timer = maxf(0.0, _dive_slam_timer - delta)
+		if _dive_slam_timer <= 0.0:
+			_dive_slam_pending = false
 	if _pull_line_timer > 0.0:
 		_pull_line_timer -= delta
 	if _invuln_timer > 0.0:
@@ -403,10 +419,15 @@ func _check_spider_sense() -> void:
 
 
 func _perform_attack() -> void:
+	var vertical_input := Input.get_axis("move_up", "move_down")
 	var in_air := not is_on_floor()
+	if in_air and vertical_input > 0.55:
+		_start_dive_slam()
+		return
+	var launcher := not in_air and vertical_input < -0.55
 	if not in_air:
 		_air_combo_step = 0
-		_combo_step = (_combo_step % 3) + 1
+		_combo_step = 1 if launcher else (_combo_step % 3) + 1
 	else:
 		_air_combo_step = (_air_combo_step % 3) + 1
 		_combo_step = _air_combo_step
@@ -460,6 +481,15 @@ func _perform_attack() -> void:
 		stop_dur = 0.065
 		is_heavy = true
 
+	if launcher:
+		dmg = 26
+		kb = Vector2(facing * 150.0, -600.0)
+		word = "LAUNCH!"
+		word_color = Color(0.38, 0.94, 1.0)
+		shake = 7.4
+		stop_dur = 0.048
+		is_heavy = true
+
 	if in_air and GameProgress.has_skill("acrobat_air_combo"):
 		dmg = int(round(float(dmg) * 1.30))
 	if in_air and _air_combo_step == 3 and GameProgress.has_skill("acrobat_aerial_mastery"):
@@ -501,7 +531,11 @@ func _perform_attack() -> void:
 			burst.setup(enemy_center, word_color, 44.0 if is_heavy else 30.0)
 			get_parent().add_child(burst)
 			_spawn_popup(enemy_center + Vector2(randf_range(-16, 16), -32), final_word, word_color, false, 0.65)
-			if in_air:
+			if launcher:
+				velocity.y = -365.0
+				_jumps_left = 1
+				_zip_cooldown = 0.0
+			elif in_air:
 				velocity.y = -430.0 if _air_combo_step == 3 else -320.0
 				_zip_cooldown = 0.0
 
@@ -519,7 +553,58 @@ func _perform_attack() -> void:
 				_say_quip(QUIPS_HIT.pick_random())
 
 
-	combat_action_performed.emit("air_attack" if in_air else "ground_attack", _air_combo_step if in_air else _combo_step, hit_any)
+	var action_id := "launcher" if launcher else ("air_attack" if in_air else "ground_attack")
+	combat_action_performed.emit(action_id, _air_combo_step if in_air else _combo_step, hit_any)
+
+
+func _start_dive_slam() -> void:
+	if _dive_slam_pending:
+		return
+	_attack_timer = 0.30
+	_attack_cooldown = 0.54
+	_combo_reset_timer = 0.95
+	_dive_slam_pending = true
+	_dive_slam_timer = 1.15
+	velocity.y = maxf(velocity.y, 470.0)
+	SoundFX.play_sfx("heavy", 0.05)
+	_spawn_popup(global_position + Vector2(0.0, -130.0), "DIVE SLAM!", Color(1.0, 0.72, 0.22), false, 0.62)
+
+
+func _resolve_dive_slam() -> void:
+	if not _dive_slam_pending:
+		return
+	_dive_slam_pending = false
+	var impact := global_position + Vector2(0.0, -14.0)
+	var hit_any := false
+	const RADIUS := 158.0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or bool(enemy.get("is_dead")):
+			continue
+		var enemy_center: Vector2 = enemy.global_position + Vector2(0.0, -44.0)
+		if impact.distance_to(enemy_center) > RADIUS:
+			continue
+		hit_any = true
+		var damage := 31.0 * get_focus_damage_multiplier()
+		if symbiote_suit:
+			damage *= 1.12 * get_symbiote_attack_multiplier()
+		var away := signf(enemy.global_position.x - global_position.x)
+		if is_zero_approx(away):
+			away = float(facing)
+		if enemy.has_method("take_hit"):
+			enemy.take_hit(int(round(damage)), Vector2(away * 300.0, -345.0), true)
+		_register_combo_hit(10)
+		var burst := HitBurstScript.new()
+		burst.setup(enemy_center, Color(1.0, 0.72, 0.22), 44.0)
+		get_parent().add_child(burst)
+		_spawn_popup(enemy_center + Vector2(0.0, -28.0), "SLAM!", Color(1.0, 0.72, 0.22), false, 0.55)
+	if hit_any:
+		_add_focus(14)
+		_add_hype(15)
+		SoundFX.play_sfx("boom", 0.05)
+		if is_instance_valid(main_scene):
+			main_scene.add_shake(11.0)
+			main_scene.trigger_hit_stop(0.065)
+	combat_action_performed.emit("dive_slam", 1, hit_any)
 
 
 func _perform_symbiote_tendril() -> void:
@@ -752,9 +837,14 @@ func is_web_swinging() -> bool:
 
 
 func _perform_web_shot() -> void:
-	_web_cooldown = 0.22 if GameProgress.has_skill("inventor_web_snares") else (0.27 if GameProgress.has_skill("inventor_rapid_web") else 0.38)
+	_web_cooldown = float(GameProgress.get_gadget_stat("web_shooters", "cooldown"))
+	if GameProgress.has_skill("inventor_web_snares"):
+		_web_cooldown *= 0.90
+	elif GameProgress.has_skill("inventor_rapid_web"):
+		_web_cooldown *= 0.94
 	SoundFX.play_sfx("thwip")
 	var proj := WebProjectileScript.new()
+	proj.speed = float(GameProgress.get_gadget_stat("web_shooters", "speed"))
 	var start := global_position + Vector2(facing * 28.0, -56.0)
 	var shot_direction := Vector2(float(facing), 0.0)
 	var best_camera: Node2D = null
@@ -779,6 +869,67 @@ func _perform_web_shot() -> void:
 	proj.setup(start, shot_direction, self)
 	get_parent().add_child(proj)
 	_spawn_popup(start + shot_direction * 30.0 + Vector2(0.0, -12.0), "THWIP!", Color.WHITE, false, 0.5)
+
+
+func get_web_shot_duration() -> float:
+	return float(GameProgress.get_gadget_stat("web_shooters", "web_duration"))
+
+
+func _use_selected_gadget() -> void:
+	var gadget_id := GameProgress.get_selected_gadget()
+	if not GameProgress.is_gadget_owned(gadget_id):
+		gadget_id = "web_shooters"
+	if float(_gadget_cooldowns.get(gadget_id, 0.0)) > 0.0:
+		return
+	var cooldown_stat := "burst_cooldown" if gadget_id == "web_shooters" else "cooldown"
+	_gadget_cooldowns[gadget_id] = GameProgress.get_gadget_stat(gadget_id, cooldown_stat)
+	var level := GameProgress.get_gadget_level(gadget_id)
+	var start := global_position + Vector2(float(facing) * 32.0, -66.0)
+	match gadget_id:
+		"web_shooters":
+			_perform_gadget_web_burst(start, level)
+			_spawn_popup(global_position + Vector2(0.0, -112.0), "WEB BURST!", Color(0.72, 0.91, 1.0), false, 0.55)
+		"web_bomb", "impact_web":
+			var projectile := GadgetProjectileScript.new()
+			projectile.setup(start, Vector2(float(facing), -0.035).normalized(), self, gadget_id, level)
+			get_parent().add_child(projectile)
+			SoundFX.play_sfx("thwip")
+			_spawn_popup(global_position + Vector2(0.0, -112.0), "WEB BOMB!" if gadget_id == "web_bomb" else "IMPACT WEB!", Color(0.72, 0.91, 1.0), false, 0.58)
+		"spider_drone":
+			var drone := SpiderDroneScript.new()
+			drone.setup(self, level)
+			get_parent().add_child(drone)
+			SoundFX.play_sfx("repulsor", 0.08)
+			_spawn_popup(global_position + Vector2(0.0, -112.0), "DRONE ONLINE!", Color(0.43, 0.88, 1.0), false, 0.62)
+
+
+func _perform_gadget_web_burst(start: Vector2, level: int) -> void:
+	var spread := 0.14 - float(level) * 0.009
+	var directions := [
+		Vector2(float(facing), -spread).normalized(),
+		Vector2(float(facing), 0.0),
+		Vector2(float(facing), spread).normalized()
+	]
+	for index in range(directions.size()):
+		var projectile := WebProjectileScript.new()
+		projectile.speed = float(GameProgress.get_gadget_stat("web_shooters", "speed"))
+		projectile.max_distance = 690.0 + float(level) * 28.0
+		projectile.setup(start + Vector2(0.0, float(index - 1) * 5.0), directions[index], self, "gadget_web_burst")
+		get_parent().add_child(projectile)
+
+
+func on_gadget_hit(action_id: String, _enemy: Node = null) -> void:
+	var style_action := action_id
+	match action_id:
+		"gadget_web_burst": style_action = "gadget_web_burst"
+		"web_bomb": style_action = "gadget_web_bomb"
+		"impact_web": style_action = "gadget_impact_web"
+		"spider_drone": style_action = "gadget_drone_hit"
+		_: return
+	combat_action_performed.emit(style_action, 1, true)
+	_register_combo_hit(6)
+	_add_focus(4)
+	_add_hype(4)
 
 
 func _perform_web_zip() -> void:
