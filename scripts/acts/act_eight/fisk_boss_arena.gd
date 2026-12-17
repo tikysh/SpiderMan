@@ -25,11 +25,18 @@ func _process(delta: float) -> void:
 
 
 func _build_collision() -> void:
- _add_static_rect(Vector2(1320.0, 642.0), Vector2(2640.0, 84.0), "ArenaFloor")
- _add_static_rect(Vector2(-28.0, 340.0), Vector2(56.0, 720.0), "ArenaLeftWall")
- _add_static_rect(Vector2(2668.0, 340.0), Vector2(56.0, 720.0), "ArenaRightWall")
- _add_static_rect(Vector2(740.0, 566.0), Vector2(142.0, 34.0), "WestVent")
- _add_static_rect(Vector2(1850.0, 566.0), Vector2(142.0, 34.0), "EastVent")
+ # The boss arena is an open rooftop deck. The HVAC units and rails are
+ # decorative / damageable set dressing only; they must never block actors.
+ # One broad floor is the entire solid geometry of this arena.
+ _add_static_rect(Vector2(1320.0, 626.0), Vector2(3400.0, 84.0), "ArenaFloor")
+
+
+func get_solid_body_count() -> int:
+ var count := 0
+ for child in get_children():
+  if child is StaticBody2D:
+   count += 1
+ return count
 
 
 func _add_static_rect(at: Vector2, dimensions: Vector2, node_name: String) -> void:
