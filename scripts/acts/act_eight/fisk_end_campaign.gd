@@ -641,6 +641,8 @@ func _begin_world(scene: PackedScene, origin_x: float, start_position: Vector2, 
   player.set_physics_process(true)
   player.set_process_input(true)
   player.set_symbiote_mode(false)
+  if player.has_method("prepare_for_isolated_world"):
+   player.call("prepare_for_isolated_world")
 
 
 func _update_camera(delta: float) -> void:
