@@ -25,6 +25,25 @@ func _run_test() -> void:
  if not arena.has_method("get_floor_collision_width") or float(arena.call("get_floor_collision_width")) < 3200.0:
   _fail("The Fisk arena floor must extend beyond the complete playable combat area.")
   return
+ if not arena.has_method("get_billboard_world_position") or not arena.has_method("get_lightning_world_position"):
+  _fail("The Fisk arena must expose world-space billboard and lightning anchors.")
+  return
+ var billboard_position: Vector2 = arena.call("get_billboard_world_position")
+ if not billboard_position.is_equal_approx(arena.to_global(Vector2(1960.0, 270.0))):
+  _fail("The Jameson media facade must be anchored to the arena world, not the camera.")
+  return
+ for child in arena.get_children():
+  if child is CanvasLayer:
+   _fail("The skyline, lightning and JJJ facade must not be attached to a screen-space CanvasLayer.")
+   return
+ arena.call("trigger_lightning", 1)
+ arena.call("trigger_impact_flash", 0.8)
+ if int(arena.call("get_solid_body_count")) != 1:
+  _fail("World-space lighting effects must not add hidden collision blockers.")
+  return
+ if not SoundFX.get_music_theme_names().has("fisk_finale") or SoundFX.get_music_theme_stream("fisk_finale") == null:
+  _fail("The original Fisk Finale score must be generated and registered.")
+  return
 
  var player := SpiderManScene.instantiate() as CharacterBody2D
  player.global_position = Vector2(620.0, 584.0)
@@ -189,6 +208,13 @@ func _run_test() -> void:
  await get_tree().create_timer(0.14).timeout
  if float(visual.get_motion_blends().get("land", 0.0)) < 0.55:
   _fail("Fisk must have a visible landing recovery pose.")
+  return
+ visual.set_locomotion_speed(900.0)
+ visual.set_motion("run")
+ await get_tree().create_timer(0.28).timeout
+ var gait_pose: Dictionary = visual.get_gait_debug_pose()
+ if float(gait_pose.get("front_foot_x", -100.0)) - float(gait_pose.get("rear_foot_x", 100.0)) < 32.0:
+  _fail("Fisk's front and rear feet must retain a clear separation during the run cycle.")
   return
 
  # Preserve explicit coverage of phase three and the terminal defeat signal.
