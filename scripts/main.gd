@@ -128,6 +128,7 @@ var _debug_paused_kind := ""
 var _debug_paused_part := ""
 var _city_events = null
 var _act_eight_campaign_manager: Node = null
+var _debug_act_eight_state: Dictionary = {}
 var _world_event_label: Label
 var _news_headline_label: Label
 var _rage_label: Label
@@ -906,6 +907,142 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+
+func _capture_act_eight_debug_state() -> void:
+	_debug_act_eight_state.clear()
+	var state: Dictionary = {}
+
+	if is_instance_valid(player):
+		state["player"] = {
+			"node": player,
+			"position": player.global_position,
+			"velocity": player.velocity,
+			"visible": player.visible,
+			"process": player.is_processing(),
+			"physics": player.is_physics_processing(),
+			"input": player.is_processing_input()
+		}
+
+	if is_instance_valid(camera):
+		state["camera"] = {
+			"node": camera,
+			"position": camera.global_position,
+			"zoom": camera.zoom,
+			"limit_left": camera.limit_left,
+			"limit_top": camera.limit_top,
+			"limit_right": camera.limit_right,
+			"limit_bottom": camera.limit_bottom
+		}
+
+	var hud_states: Array[Dictionary] = []
+	for node in [
+		$HUD/TopLeft, $HUD/TopRight, $HUD/TopCenter, $HUD/ControlsHint,
+		_world_event_label, _news_headline_label,
+		_boss_hud, _venom_boss_hud, _shocker_boss_hud
+	]:
+		if is_instance_valid(node) and node is CanvasItem:
+			hud_states.append({"node": node, "visible": (node as CanvasItem).visible})
+	state["hud"] = hud_states
+
+	var city_states: Array[Dictionary] = []
+	for node in [street_art, get_node_or_null("PizzaSign"), get_node_or_null("TaxiPlatform"), get_node_or_null("DumpsterPlatform")]:
+		if not is_instance_valid(node):
+			continue
+		var entry: Dictionary = {"node": node}
+		if node is CanvasItem:
+			entry["visible"] = (node as CanvasItem).visible
+		if node is CollisionObject2D:
+			entry["layer"] = (node as CollisionObject2D).collision_layer
+			entry["mask"] = (node as CollisionObject2D).collision_mask
+		city_states.append(entry)
+	state["city"] = city_states
+
+	var shape_states: Array[Dictionary] = []
+	for path in ["TaxiPlatform/TaxiShape", "DumpsterPlatform/DumpsterShape"]:
+		var shape := get_node_or_null(path) as CollisionShape2D
+		if is_instance_valid(shape):
+			shape_states.append({"node": shape, "disabled": shape.disabled})
+	state["collision_shapes"] = shape_states
+
+	var enemy_states: Array[Dictionary] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and not enemy.is_dead:
+			enemy_states.append({
+				"node": enemy,
+				"process": enemy.is_processing(),
+				"physics": enemy.is_physics_processing(),
+				"input": enemy.is_processing_input(),
+				"visible": enemy.visible if enemy is CanvasItem else true
+			})
+	state["enemies"] = enemy_states
+
+	if is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("suspend_for_developer_preview"):
+		state["manager"] = _act_eight_campaign_manager.call("suspend_for_developer_preview")
+	_debug_act_eight_state = state
+
+
+func _restore_act_eight_debug_state() -> void:
+	if _debug_act_eight_state.is_empty():
+		return
+	var state := _debug_act_eight_state
+
+	for entry in state.get("city", []):
+		var node := entry.get("node") as Node
+		if not is_instance_valid(node):
+			continue
+		if node is CanvasItem and entry.has("visible"):
+			(node as CanvasItem).visible = bool(entry["visible"])
+		if node is CollisionObject2D:
+			(node as CollisionObject2D).collision_layer = int(entry.get("layer", 0))
+			(node as CollisionObject2D).collision_mask = int(entry.get("mask", 0))
+
+	for entry in state.get("collision_shapes", []):
+		var shape := entry.get("node") as CollisionShape2D
+		if is_instance_valid(shape):
+			shape.set_deferred("disabled", bool(entry.get("disabled", false)))
+
+	for entry in state.get("enemies", []):
+		var enemy := entry.get("node") as Node
+		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+			continue
+		enemy.set_process(bool(entry.get("process", false)))
+		enemy.set_physics_process(bool(entry.get("physics", false)))
+		enemy.set_process_input(bool(entry.get("input", false)))
+		if enemy is CanvasItem:
+			(enemy as CanvasItem).visible = bool(entry.get("visible", true))
+	_debug_frozen_enemies.clear()
+
+	for entry in state.get("hud", []):
+		var node := entry.get("node") as CanvasItem
+		if is_instance_valid(node):
+			node.visible = bool(entry.get("visible", true))
+
+	var camera_state: Dictionary = state.get("camera", {})
+	var saved_camera := camera_state.get("node") as Camera2D
+	if is_instance_valid(saved_camera):
+		saved_camera.zoom = camera_state.get("zoom", Vector2.ONE)
+		saved_camera.limit_left = int(camera_state.get("limit_left", saved_camera.limit_left))
+		saved_camera.limit_top = int(camera_state.get("limit_top", saved_camera.limit_top))
+		saved_camera.limit_right = int(camera_state.get("limit_right", saved_camera.limit_right))
+		saved_camera.limit_bottom = int(camera_state.get("limit_bottom", saved_camera.limit_bottom))
+		saved_camera.global_position = camera_state.get("position", saved_camera.global_position)
+		saved_camera.reset_smoothing()
+
+	var player_state: Dictionary = state.get("player", {})
+	var saved_player := player_state.get("node") as CharacterBody2D
+	if is_instance_valid(saved_player):
+		saved_player.global_position = player_state.get("position", saved_player.global_position)
+		saved_player.velocity = player_state.get("velocity", saved_player.velocity)
+		saved_player.visible = bool(player_state.get("visible", true))
+		saved_player.set_process(bool(player_state.get("process", true)))
+		saved_player.set_physics_process(bool(player_state.get("physics", true)))
+		saved_player.set_process_input(bool(player_state.get("input", true)))
+
+	if is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("resume_after_developer_preview"):
+		_act_eight_campaign_manager.call("resume_after_developer_preview", state.get("manager", {}))
+	_debug_act_eight_state.clear()
+
+
 func _open_openworld_debug_panel() -> void:
 	if not _game_started or not is_instance_valid(player) or _debug_story_preview or _debug_boss_preview:
 		return
@@ -923,6 +1060,8 @@ func _open_openworld_debug_panel() -> void:
 			_debug_saved_music_theme = active_theme
 	_debug_paused_kind = _detect_debug_interruption()
 	_debug_paused_story = null
+	if _debug_paused_kind == "act_eight":
+		_capture_act_eight_debug_state()
 	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else (_act_six_active_part if _debug_paused_kind == "act_six" else "")
 	if _debug_paused_kind == "act_one_story":
 		var legacy_story := hud_layer.get_node_or_null("StorySequence")
@@ -989,6 +1128,10 @@ func _open_openworld_debug_panel() -> void:
 
 
 func _detect_debug_interruption() -> String:
+	# Act VIII owns a separate world and must be resumed in place, not cancelled
+	# and re-armed through the city-event system.
+	if _act_eight_active:
+		return "act_eight"
 	# Which campaign owner (if any) has to be cancelled and re-armed when the
 	# developer overlay closes. Bosses are checked first: they hide the hero and
 	# the HUD too, so they must win over the segment flags.
@@ -1254,6 +1397,17 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	_debug_return_watchdog = 0.0
 	_debug_boss_return_watchdog = 0.0
 	_return_debug_boss_to_city(had_boss_preview)
+	if interrupted_kind == "act_eight":
+		# Do not route the isolated Fisk world through the normal city recovery:
+		# that path clamps city coordinates and would discard the live setpiece.
+		_detach_developer_preview_story()
+		_restore_act_eight_debug_state()
+		_restore_debug_city_state(false)
+		_debug_paused_kind = ""
+		_debug_paused_story = null
+		_debug_paused_part = ""
+		_write_debug_log("Act VIII F10 overlay exited; active chapter state resumed in place.")
+		return true
 	_cancel_paused_campaign_content()
 	_detach_developer_preview_story()
 	_restore_city_after_debug_preview()
@@ -1422,6 +1576,9 @@ func _cancel_paused_campaign_content() -> void:
 			_act_five_active_part = ""
 			_act_five_return_watchdog = 0.0
 			_act_five_frozen_enemies.clear()
+		"act_eight":
+			# Act VIII is suspended and resumed in place by its dedicated exit path.
+			pass
 		"act_six":
 			# F10 destroys the isolated preview node, but the live campaign resumes at
 			# the exact Act VI part that was active when the overlay was opened.
@@ -1669,6 +1826,9 @@ func _rearm_campaign_after_debug_exit(kind: String, skip_boss_restart: bool = fa
 		"act_five", "act_five_boss":
 			_act_five_campaign_started = false
 			_act_five_events_completed = 0
+		"act_eight":
+			# The Fisk campaign manager retains its exact episode/mode/world state.
+			pass
 		"act_six":
 			# Keep the persistent campaign facts; only re-arm the Act VI scene.
 			_act_six_campaign_started = false
