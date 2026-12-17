@@ -76,10 +76,11 @@ func _refresh_gait_debug_pose() -> void:
  if (_attack_blend > 0.2 or _hurt_blend > 0.2) and _fall_blend < 0.2:
   front_knee = front_knee.lerp(Vector2(24.0 * facing_sign, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * facing_sign, -5.0), _attack_blend * 0.34)
- front_knee.x = facing_sign * maxf(8.0, front_knee.x * facing_sign)
- front_foot.x = facing_sign * maxf(16.0, front_foot.x * facing_sign)
- rear_knee.x = -facing_sign * maxf(8.0, -rear_knee.x * facing_sign)
- rear_foot.x = -facing_sign * maxf(16.0, -rear_foot.x * facing_sign)
+ if _fall_blend < 0.35:
+  front_knee.x = maxf(8.0, front_knee.x)
+  front_foot.x = maxf(16.0, front_foot.x)
+  rear_knee.x = minf(-8.0, rear_knee.x)
+  rear_foot.x = minf(-16.0, rear_foot.x)
  _last_gait_pose = {
   "phase": _stride_phase,
   "speed": _locomotion_speed,
@@ -217,10 +218,11 @@ func _draw() -> void:
   front_knee = front_knee.lerp(Vector2(24.0 * f, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * f, -5.0), _attack_blend * 0.34)
  # Clamp both sides after all overlay blends so the feet never cross the body.
- front_knee.x = f * maxf(8.0, front_knee.x * f)
- front_foot.x = f * maxf(16.0, front_foot.x * f)
- rear_knee.x = -f * maxf(8.0, -rear_knee.x * f)
- rear_foot.x = -f * maxf(16.0, -rear_foot.x * f)
+ if fall_splay < 0.35:
+  front_knee.x = maxf(8.0, front_knee.x)
+  front_foot.x = maxf(16.0, front_foot.x)
+  rear_knee.x = minf(-8.0, rear_knee.x)
+  rear_foot.x = minf(-16.0, rear_foot.x)
  _last_gait_pose = {
   "phase": _stride_phase,
   "speed": _locomotion_speed,
