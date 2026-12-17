@@ -77,10 +77,10 @@ func _refresh_gait_debug_pose() -> void:
   front_knee = front_knee.lerp(Vector2(24.0 * facing_sign, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * facing_sign, -5.0), _attack_blend * 0.34)
  if _fall_blend < 0.35:
-  front_knee.x = maxf(8.0, front_knee.x)
-  front_foot.x = maxf(16.0, front_foot.x)
-  rear_knee.x = minf(-8.0, rear_knee.x)
-  rear_foot.x = minf(-16.0, rear_foot.x)
+  front_knee.x = facing_sign * maxf(8.0, front_knee.x * facing_sign)
+  front_foot.x = facing_sign * maxf(16.0, front_foot.x * facing_sign)
+  rear_knee.x = -facing_sign * maxf(8.0, -rear_knee.x * facing_sign)
+  rear_foot.x = -facing_sign * maxf(16.0, -rear_foot.x * facing_sign)
  _last_gait_pose = {
   "phase": _stride_phase,
   "speed": _locomotion_speed,
@@ -219,10 +219,10 @@ func _draw() -> void:
   front_foot = front_foot.lerp(Vector2(35.0 * f, -5.0), _attack_blend * 0.34)
  # Clamp both sides after all overlay blends so the feet never cross the body.
  if fall_splay < 0.35:
-  front_knee.x = maxf(8.0, front_knee.x)
-  front_foot.x = maxf(16.0, front_foot.x)
-  rear_knee.x = minf(-8.0, rear_knee.x)
-  rear_foot.x = minf(-16.0, rear_foot.x)
+  front_knee.x = f * maxf(8.0, front_knee.x * f)
+  front_foot.x = f * maxf(16.0, front_foot.x * f)
+  rear_knee.x = -f * maxf(8.0, -rear_knee.x * f)
+  rear_foot.x = -f * maxf(16.0, -rear_foot.x * f)
  _last_gait_pose = {
   "phase": _stride_phase,
   "speed": _locomotion_speed,
@@ -233,10 +233,10 @@ func _draw() -> void:
   "rear_foot_x": rear_foot.x
  }
  var trouser := SUIT.lerp(SUIT_SHADOW, 0.22)
- _draw_segment(hip + Vector2(-12.0, 0.0), rear_knee, trouser, 22.0, SUIT_LIGHT)
+ _draw_segment(hip + Vector2(-12.0 * f, 0.0), rear_knee, trouser, 22.0, SUIT_LIGHT)
  _draw_segment(rear_knee, rear_foot, trouser, 19.0, SUIT_LIGHT)
  _draw_boot(rear_foot, -f)
- _draw_segment(hip + Vector2(12.0, 0.0), front_knee, SUIT, 23.0, SUIT_LIGHT)
+ _draw_segment(hip + Vector2(12.0 * f, 0.0), front_knee, SUIT, 23.0, SUIT_LIGHT)
  _draw_segment(front_knee, front_foot, SUIT, 19.0, SUIT_LIGHT)
  _draw_boot(front_foot, f)
  # Broad, connected torso and shoulder silhouette.
