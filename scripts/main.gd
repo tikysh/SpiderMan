@@ -9,6 +9,7 @@ const DoctorOctopusScene := preload("res://scenes/doc_ock.tscn")
 const BossArenaScene := preload("res://scenes/boss_arena.tscn")
 const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
+const GadgetLabScript := preload("res://scripts/gadget_lab.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
@@ -56,6 +57,7 @@ var player: CharacterBody2D = null
 var _combat_style_system = CombatStyleSystemScript.new()
 var _display_combo_count := 0
 var _pause_menu: Control = null
+var _gadget_lab: Control = null
 var _skill_tree_menu: Control = null
 var _pedestrian_manager: Node2D = null
 var _academy_active := false
@@ -106,6 +108,7 @@ var _gang_encounter_active: bool = false
 var _active_gang_zone: int = -1
 var _gang_zones: Array[float] = []
 var _gang_zone_triggered: Array[bool] = []
+var _bandit_rewarded_zones: Array[bool] = []
 var _first_venom_scene_done: bool = false
 var _first_venom_scene_started: bool = false
 var _street_story: Control = null
@@ -359,6 +362,10 @@ func _restore_campaign_flags(snapshot: Dictionary) -> void:
 		_act_seven_zone_triggered.clear()
 		for value in snapshot["act_seven_zone_triggered"]:
 			_act_seven_zone_triggered.append(bool(value))
+	if snapshot.has("bandit_rewarded_zones"):
+		_bandit_rewarded_zones.clear()
+		for value in snapshot["bandit_rewarded_zones"]:
+			_bandit_rewarded_zones.append(bool(value))
 	if is_instance_valid(_city_events):
 		_city_events.player = player
 		_city_events.set_enabled(not _act_seven_campaign_active)
@@ -397,7 +404,8 @@ func _capture_save_state() -> Dictionary:
 		"symbiote_suit": symbiote,
 		"act_flags": flags,
 		"gang_zone_triggered": _gang_zone_triggered.duplicate(),
-		"act_seven_zone_triggered": _act_seven_zone_triggered.duplicate()
+		"act_seven_zone_triggered": _act_seven_zone_triggered.duplicate(),
+		"bandit_rewarded_zones": _bandit_rewarded_zones.duplicate()
 	}
 
 
@@ -446,6 +454,36 @@ func _open_pause_menu() -> void:
 	_pause_menu.main_scene = self
 	hud_layer.add_child(_pause_menu)
 	get_tree().paused = true
+
+
+func _can_open_gadget_lab() -> bool:
+	if not _game_started or not is_instance_valid(player) or player.is_dead:
+		return false
+	if _academy_active or _debug_story_preview or _debug_boss_preview or _act_eight_active:
+		return false
+	if is_instance_valid(_pause_menu) or is_instance_valid(_gadget_lab) or is_instance_valid(_skill_tree_menu):
+		return false
+	if _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active:
+		return false
+	if is_instance_valid(_street_story) and _street_story.visible:
+		return false
+	return true
+
+
+func _open_gadget_lab() -> void:
+	if not _can_open_gadget_lab():
+		return
+	_gadget_lab = GadgetLabScript.new()
+	_gadget_lab.name = "GadgetLab"
+	_gadget_lab.main_scene = self
+	_gadget_lab.closed.connect(_on_gadget_lab_closed)
+	hud_layer.add_child(_gadget_lab)
+	get_tree().paused = true
+
+
+func _on_gadget_lab_closed() -> void:
+	_gadget_lab = null
+	get_tree().paused = false
 
 
 func open_combat_academy() -> void:
@@ -818,14 +856,14 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 
 func _update_hero_ui() -> void:
 	if current_hero_id == "spider_man":
-		hero_label.text = "SPIDER-MAN  [Tab: Сменить]"
-		controls_hint.text = "A/D: Бег | W/Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: Паутина | Shift: Рывок/Чутьё | E: Тяга | H: ХИЛ | T: БАФФ | F: УЛЬТА"
+		hero_label.text = "SPIDER-MAN  [F2: СМЕНА]"
+		controls_hint.text = "A/D: Бег | W/Space: Прыжок | J: Комбо | K: Паутина | R: ГАДЖЕТ | Tab: СНАРЯЖЕНИЕ | F2: ГЕРОЙ"
 		if is_instance_valid(player) and player.get("symbiote_suit") == true:
 			hero_label.text = "SPIDER-MAN  •  SYMBIOTE"
-			controls_hint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ПАУТИНА | V: ЩУПАЛЬЦЕ | B: ЩИТ | L: РЫВОК | H: ХИЛ | T: БАФФ | F: УЛЬТА"
+			controls_hint.text = "A/D: Бег | Space: Прыжок | J: Комбо | K: Паутина | R: ГАДЖЕТ | V: Щупальце | B: Щит | Tab: СНАРЯЖЕНИЕ | F2: ГЕРОЙ"
 	else:
-		hero_label.text = "IRON MAN  [Tab: Сменить]"
-		controls_hint.text = "A/D: Бег | W/Space: Полёт | J/ЛКМ: Комбо | K/ПКМ: Репульсор | Shift: Таран | E: Ракета | H: ХИЛ | T: БАФФ | F: UNIBEAM"
+		hero_label.text = "IRON MAN  [F2: СМЕНА]"
+		controls_hint.text = "A/D: Движение | W/Space: Полёт | J: Комбо | K: Репульсор | Shift: Таран | E: Ракета | F2: СМЕНА ГЕРОЯ"
 	_set_rage_hud_visible(current_hero_id == "spider_man" and is_instance_valid(player) and bool(player.get("symbiote_suit")))
 
 
@@ -859,6 +897,11 @@ func _input(event: InputEvent) -> void:
 		return
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == KEY_TAB:
+		if _can_open_gadget_lab():
+			_open_gadget_lab()
+		get_viewport().set_input_as_handled()
 		return
 	if key_event.keycode == KEY_N and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
 		_open_skill_tree()
@@ -2559,6 +2602,8 @@ func _activate_open_world() -> void:
 	camera.limit_right = 7000
 	street_art.time_of_day = 0.78
 	_gang_zones = [1550.0, 2850.0, 4150.0, 5450.0, 6750.0]
+	if _bandit_rewarded_zones.size() != _gang_zones.size():
+		_bandit_rewarded_zones.resize(_gang_zones.size())
 	_gang_zone_triggered.clear()
 	for zone in _gang_zones:
 		_gang_zone_triggered.append(false)
@@ -4970,6 +5015,16 @@ func _on_act_two_segment_finished() -> void:
 
 
 func _finish_gang_encounter() -> void:
+	var cleared_bandit_zone := _active_gang_zone
+	if not _act_seven_campaign_active and cleared_bandit_zone >= 0:
+		if _bandit_rewarded_zones.size() <= cleared_bandit_zone:
+			_bandit_rewarded_zones.resize(cleared_bandit_zone + 1)
+		if not _bandit_rewarded_zones[cleared_bandit_zone]:
+			_bandit_rewarded_zones[cleared_bandit_zone] = true
+			GameProgress.add_bandit_tokens(1)
+			var token_popup := ComicPopupScript.new()
+			token_popup.setup(player.global_position + Vector2(0.0, -172.0), "BANDIT TOKEN  +1", Color(1.0, 0.78, 0.26), false, 1.0)
+			add_child(token_popup)
 	_gang_encounter_active = false
 	_active_gang_zone = -1
 	if _act_seven_campaign_active:
