@@ -28,6 +28,8 @@ func _setup_actions() -> void:
 	_bind_keys("select_2", [KEY_2])
 	_bind_keys("confirm", [KEY_ENTER, KEY_KP_ENTER])
 	_bind_keys("investigate", [KEY_G])
+	_bind_keys("fisk_camera_toggle", [KEY_R])
+	_bind_mouse("fisk_camera_shutter", MOUSE_BUTTON_RIGHT)
 	_bind_keys("skill_tree", [KEY_N])
 	_bind_keys("pause_menu", [KEY_ESCAPE])
 

@@ -64,6 +64,7 @@ var _mask_blink_cooldown: float = 2.1
 var _mask_expression_timer: float = 0.0
 var _mask_expression: String = "neutral"
 var _cinematic_injured := false
+var _fisk_photo_mode := false
 var menu_showcase_mode: bool = false
 var _counter_buff: bool = false
 var _ult_timer: float = 0.0
@@ -176,6 +177,44 @@ func configure_menu_showcase() -> void:
 	queue_redraw()
 
 
+func set_fisk_photo_mode(enabled: bool) -> void:
+	_fisk_photo_mode = enabled
+	if enabled:
+		if _web_swing_active:
+			_release_web_swing(false)
+		_web_press_pending = false
+		_web_press_swing_attempted = false
+		_zip_timer = 0.0
+		_pull_line_timer = 0.0
+		_attack_timer = 0.0
+		_tendril_timer = 0.0
+		_ult_timer = 0.0
+		velocity = Vector2.ZERO
+	queue_redraw()
+
+
+func _process_fisk_photo_movement(delta: float) -> void:
+	_anim_time += delta
+	_update_timers(delta)
+	_update_mask_expression(delta)
+	var direction: float = Input.get_axis("move_left", "move_right")
+	if not is_on_floor():
+		velocity.y += GRAVITY * delta
+	else:
+		_jumps_left = 1
+		_air_combo_step = 0
+	if direction != 0.0:
+		facing = 1 if direction > 0.0 else -1
+		velocity.x = move_toward(velocity.x, direction * SPEED * 0.68, 2100.0 * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 1850.0 * delta)
+	if Input.is_action_just_pressed("jump") and _jumps_left > 0:
+		velocity.y = JUMP_VELOCITY * 0.88
+		_jumps_left -= 1
+	move_and_slide()
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
 	if menu_showcase_mode:
 		_anim_time += delta
@@ -200,6 +239,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y += GRAVITY * delta
 		move_and_slide()
 		queue_redraw()
+		return
+
+	if _fisk_photo_mode:
+		_process_fisk_photo_movement(delta)
 		return
 
 	_anim_time += delta
@@ -1035,6 +1078,8 @@ func set_cinematic_injured(enabled: bool) -> void:
 
 
 func _draw() -> void:
+	if _fisk_photo_mode:
+		return
 	if _cinematic_injured:
 		_draw_cinematic_injured()
 		return
