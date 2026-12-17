@@ -271,6 +271,7 @@ func get_gadget_stat(gadget_id: String, stat_name: String) -> float:
 	match gadget_id:
 		"web_shooters":
 			match stat_name:
+				"damage": return 4.0 + float(level) * 1.5
 				"speed": return 1100.0 + float(level) * 38.0
 				"cooldown": return maxf(0.27, 0.38 - float(level) * 0.022)
 				"burst_cooldown": return maxf(0.85, 1.35 - float(level) * 0.08)

@@ -837,11 +837,13 @@ func is_web_swinging() -> bool:
 
 
 func _perform_web_shot() -> void:
-	_web_cooldown = float(GameProgress.get_gadget_stat("web_shooters", "cooldown"))
+	var shooter_cooldown := float(GameProgress.get_gadget_stat("web_shooters", "cooldown"))
 	if GameProgress.has_skill("inventor_web_snares"):
-		_web_cooldown *= 0.90
+		shooter_cooldown = minf(shooter_cooldown, 0.22)
 	elif GameProgress.has_skill("inventor_rapid_web"):
-		_web_cooldown *= 0.94
+		shooter_cooldown = minf(shooter_cooldown, 0.27)
+	var shooter_level := GameProgress.get_gadget_level("web_shooters")
+	_web_cooldown = shooter_cooldown * maxf(0.82, 1.0 - float(shooter_level) * 0.03)
 	SoundFX.play_sfx("thwip")
 	var proj := WebProjectileScript.new()
 	proj.speed = float(GameProgress.get_gadget_stat("web_shooters", "speed"))
