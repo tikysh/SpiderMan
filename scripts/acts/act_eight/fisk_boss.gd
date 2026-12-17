@@ -53,6 +53,13 @@ var _recovery_after_stagger := State.APPROACH
 var _last_position := Vector2.ZERO
 var _was_airborne := false
 var _landing_timer := 0.0
+var _rooftop_world: Node2D
+var _rooftop_platforms: Array[Dictionary] = []
+var _rooftop_platform_index := 0
+var _rooftop_jump_target_index := -1
+var _rooftop_jump_horizontal_speed := 0.0
+var _rooftop_jump_timer := 0.0
+var _rooftop_jump_count := 0
 var _visual: FiskVisual
 
 
@@ -86,6 +93,75 @@ func start_pursuit(player: CharacterBody2D) -> void:
  _set_motion("run")
 
 
+func configure_rooftop_route(world: Node2D) -> void:
+ _rooftop_world = world
+ _rooftop_platforms.clear()
+ _rooftop_platform_index = 0
+ _rooftop_jump_target_index = -1
+ _rooftop_jump_horizontal_speed = 0.0
+ _rooftop_jump_timer = 0.0
+ _rooftop_jump_count = 0
+ if not is_instance_valid(world) or not world.has_method("get_platform_data"):
+  _rooftop_world = null
+  return
+ var route: Array = world.call("get_platform_data")
+ for entry in route:
+  if entry is Dictionary:
+   _rooftop_platforms.append(entry.duplicate(true))
+ if _rooftop_platforms.is_empty():
+  _rooftop_world = null
+  return
+ var local_x := world.to_local(global_position).x
+ for index in range(_rooftop_platforms.size()):
+  var platform: Dictionary = _rooftop_platforms[index]
+  var left_edge := float(platform["x"]) - float(platform["width"]) * 0.5
+  var right_edge := left_edge + float(platform["width"])
+  if local_x <= right_edge + 110.0:
+   _rooftop_platform_index = index
+   return
+ _rooftop_platform_index = _rooftop_platforms.size() - 1
+
+
+func get_rooftop_platform_index() -> int:
+ return _rooftop_platform_index
+
+
+func get_rooftop_jump_count() -> int:
+ return _rooftop_jump_count
+
+
+func _try_start_rooftop_jump() -> bool:
+ if not is_instance_valid(_rooftop_world) or _rooftop_platforms.size() < 2:
+  return false
+ if _rooftop_jump_target_index >= 0 or _rooftop_platform_index >= _rooftop_platforms.size() - 1:
+  return false
+ var current: Dictionary = _rooftop_platforms[_rooftop_platform_index]
+ var next: Dictionary = _rooftop_platforms[_rooftop_platform_index + 1]
+ var local_x := _rooftop_world.to_local(global_position).x
+ var current_right := float(current["x"]) + float(current["width"]) * 0.5
+ if local_x < current_right - 105.0:
+  return false
+ var next_left := float(next["x"]) - float(next["width"]) * 0.5
+ var target_x := next_left + minf(154.0, float(next["width"]) * 0.30)
+ var travel_x := target_x - local_x
+ if travel_x <= 120.0:
+  return false
+ # Solve the ballistic arc for the actual roof-height difference. Fisk is
+ # heavy, so he uses a forceful, low forward leap rather than a floaty jump.
+ var flight_time := clampf(travel_x / 500.0, 0.64, 0.80)
+ var height_delta := float(next["top"]) - float(current["top"])
+ velocity.x = travel_x / flight_time
+ velocity.y = (height_delta - 0.5 * GRAVITY * flight_time * flight_time) / flight_time
+ _rooftop_jump_horizontal_speed = velocity.x
+ _rooftop_jump_timer = flight_time
+ _rooftop_jump_target_index = _rooftop_platform_index + 1
+ _set_motion("fall")
+ if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+  main_scene.add_shake(3.0)
+ SoundFX.boost_music(0.5, 1.0)
+ return true
+
+
 func hold_for_note_standoff(player: CharacterBody2D, distance: float = 250.0) -> void:
  if not is_instance_valid(player) or is_dead:
   return
@@ -94,14 +170,15 @@ func hold_for_note_standoff(player: CharacterBody2D, distance: float = 250.0) ->
  state = State.INTRO
  _state_timer = 9999.0
  velocity = Vector2.ZERO
- global_position = player.global_position + Vector2(absf(distance), 0.0)
- facing = -1 if global_position.x > player.global_position.x else 1
+ global_position = player.global_position + Vector2(-absf(distance), 0.0)
+ facing = 1
  _set_motion("idle")
  set_physics_process(false)
 
 
 func begin_boss_fight(player: CharacterBody2D, host: Node, arena_node: Node2D = null) -> void:
  setup(player, host, arena_node)
+ configure_rooftop_route(null)
  pursuit_mode = false
  state = State.INTRO
  _state_timer = 1.45
@@ -183,6 +260,11 @@ func _update_phase() -> void:
  if next_phase != phase:
   phase = next_phase
   phase_changed.emit(phase)
+  if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+   main_scene.add_shake(13.0 if phase == 2 else 18.0)
+  SoundFX.boost_music(1.0, 3.8 if phase == 2 else 7.0)
+  if is_instance_valid(arena) and arena.has_method("trigger_impact_flash"):
+   arena.call("trigger_impact_flash", 0.90)
   if phase == 2:
    _set_motion("roar")
    _state_timer = 0.55
@@ -214,6 +296,8 @@ func _physics_process(delta: float) -> void:
  _anim_time += delta
  _web_timer = maxf(0.0, _web_timer - delta)
  _hurt_flash = maxf(0.0, _hurt_flash - delta)
+ if _visual:
+  _visual.set_locomotion_speed(absf(velocity.x))
  if state == State.DEFEATED:
   velocity.x = move_toward(velocity.x, 0.0, 1300.0 * delta)
   if not is_on_floor():
@@ -227,11 +311,27 @@ func _physics_process(delta: float) -> void:
  else:
   if _was_airborne:
    _was_airborne = false
-   _landing_timer = 0.26
+   _landing_timer = 0.30
    _set_motion("land")
+   if _rooftop_jump_target_index >= 0:
+    var route_position := _rooftop_world.to_local(global_position) if is_instance_valid(_rooftop_world) else global_position
+    var landing: Dictionary = _rooftop_platforms[_rooftop_jump_target_index]
+    var landing_left := float(landing["x"]) - float(landing["width"]) * 0.5
+    var landing_right := landing_left + float(landing["width"])
+    if route_position.x >= landing_left - 86.0 and route_position.x <= landing_right + 60.0:
+     _rooftop_platform_index = _rooftop_jump_target_index
+     _rooftop_jump_count += 1
+     if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+      main_scene.add_shake(11.5)
+     SoundFX.play_sfx("heavy")
+     SoundFX.boost_music(0.72, 1.8)
+    _rooftop_jump_target_index = -1
+    _rooftop_jump_timer = 0.0
    if velocity.y > 360.0:
     if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
      main_scene.add_shake(10.0)
+    if is_instance_valid(arena) and arena.has_method("trigger_impact_flash"):
+     arena.call("trigger_impact_flash", 0.52)
     SoundFX.play_sfx("heavy")
   velocity.y = 0.0
 
@@ -246,21 +346,42 @@ func _physics_process(delta: float) -> void:
  var desired_x := 0.0
 
  if pursuit_mode or state == State.PURSUIT:
+  if not is_on_floor() and _rooftop_jump_target_index >= 0:
+   _rooftop_jump_timer = maxf(0.0, _rooftop_jump_timer - delta)
+   velocity.x = _rooftop_jump_horizontal_speed
+   _set_motion("fall")
+   if _visual:
+    _visual.set_locomotion_speed(absf(velocity.x))
+   move_and_slide()
+   return
   var dir := signf(dx)
   if dir == 0.0:
    dir = float(facing)
-  desired_x = dir * RUN_SPEED * 1.26 * web_multiplier
-  if not is_on_floor():
-   _set_motion("fall")
-  elif _landing_timer > 0.0:
-   _landing_timer = maxf(0.0, _landing_timer - delta)
-   _set_motion("land")
-   velocity.x = move_toward(velocity.x, desired_x * 0.34, 1850.0 * delta)
+  if is_on_floor() and _try_start_rooftop_jump():
+   if _visual:
+    _visual.set_locomotion_speed(absf(velocity.x))
    move_and_slide()
    return
+  if distance <= 126.0:
+   desired_x = 0.0
+   _set_motion("idle")
   else:
-   _set_motion("run")
+   desired_x = dir * RUN_SPEED * 1.52 * web_multiplier
+   if not is_on_floor():
+    _set_motion("fall")
+   elif _landing_timer > 0.0:
+    _landing_timer = maxf(0.0, _landing_timer - delta)
+    _set_motion("land")
+    velocity.x = move_toward(velocity.x, desired_x * 0.34, 1850.0 * delta)
+    if _visual:
+     _visual.set_locomotion_speed(absf(velocity.x))
+    move_and_slide()
+    return
+   else:
+    _set_motion("run")
   velocity.x = move_toward(velocity.x, desired_x, 1550.0 * delta)
+  if _visual:
+   _visual.set_locomotion_speed(absf(velocity.x))
   move_and_slide()
   return
 
@@ -390,7 +511,10 @@ func _resolve_punch() -> void:
   var direction := 1.0 if dx >= 0.0 else -1.0
   _damage_player(17 if phase == 1 else 21, Vector2(direction * 480.0, -250.0))
  if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
-  main_scene.add_shake(7.5)
+  main_scene.add_shake(9.0 if phase >= 2 else 7.5)
+ if is_instance_valid(arena) and arena.has_method("trigger_impact_flash"):
+  arena.call("trigger_impact_flash", 0.34)
+ SoundFX.boost_music(0.62, 1.3)
 
 
 func _resolve_slam() -> void:
@@ -402,8 +526,13 @@ func _resolve_slam() -> void:
   _damage_player(26, Vector2(direction * 620.0, -390.0))
  if is_instance_valid(arena) and arena.has_method("damage_near"):
   arena.call("damage_near", global_position.x, 1.0)
+ if is_instance_valid(arena) and arena.has_method("trigger_impact_flash"):
+  arena.call("trigger_impact_flash", 1.0)
  if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
-  main_scene.add_shake(14.0)
+  main_scene.add_shake(18.0 if phase >= 3 else 15.0)
+ if is_instance_valid(main_scene) and main_scene.has_method("trigger_hit_stop"):
+  main_scene.call("trigger_hit_stop", 0.055)
+ SoundFX.boost_music(1.0, 2.6)
 
 
 func _damage_player(amount: int, knockback: Vector2) -> void:
