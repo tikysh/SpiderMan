@@ -698,7 +698,7 @@ func _update_camera(delta: float) -> void:
   return
  var look_x := player.global_position.x
  if is_instance_valid(_boss) and mode == Mode.BOSS:
-  look_x = lerpf(player.global_position.x, _boss.global_position.x, 0.32)
+  look_x = lerpf(player.global_position.x, _boss.global_position.x, 0.50)
  var target := Vector2(look_x, clampf(player.global_position.y - 105.0, 250.0, 460.0))
  camera.global_position = camera.global_position.lerp(target, clampf(delta * 7.5, 0.0, 1.0))
 
@@ -1473,6 +1473,13 @@ func _start_boss_fight() -> void:
   main.add_child(_boss)
  _boss.global_position = Vector2(BOSS_ORIGIN + 2030.0, 580.0)
  _boss.begin_boss_fight(player, main, _active_world)
+ # Frame both fighters and the skyline in one wide establishing shot. This is
+ # camera framing only; the billboard and lightning stay anchored to the arena.
+ var boss_camera := main.get_node_or_null("Camera2D") as Camera2D
+ if is_instance_valid(boss_camera):
+  boss_camera.zoom = Vector2(0.78, 0.78)
+  boss_camera.global_position = Vector2(BOSS_ORIGIN + 1295.0, 470.0)
+  boss_camera.reset_smoothing()
  _boss.health_changed.connect(_on_boss_health_changed)
  _boss.phase_changed.connect(_on_boss_phase_changed)
  _boss.defeated.connect(_on_boss_defeated)
