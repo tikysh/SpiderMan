@@ -26,6 +26,7 @@ var _attack_blend: float = 0.0
 var _hurt_blend: float = 0.0
 var _roar_blend: float = 0.0
 var _fall_blend: float = 0.0
+var _jump_blend: float = 0.0
 var _land_blend: float = 0.0
 var _defeat_blend: float = 0.0
 var _blink_clock: float = 0.0
@@ -108,6 +109,7 @@ func get_motion_blends() -> Dictionary:
   "hurt": _hurt_blend,
   "roar": _roar_blend,
   "fall": _fall_blend,
+  "jump": _jump_blend,
   "land": _land_blend,
   "defeat": _defeat_blend
  }
@@ -137,6 +139,7 @@ func _process(delta: float) -> void:
  var target_hurt := 1.0 if motion == "hurt" else 0.0
  var target_roar := 1.0 if motion == "roar" else 0.0
  var target_fall := 1.0 if motion == "fall" else 0.0
+ var target_jump := 1.0 if motion == "jump" else 0.0
  var target_land := 1.0 if motion == "land" else 0.0
  var target_defeat := 1.0 if motion == "defeated" else 0.0
  # Exponential easing is frame-rate independent and avoids a hard pose snap
@@ -151,6 +154,7 @@ func _process(delta: float) -> void:
  var step_rate := (3.0 * _walk_blend + 5.8 * _run_blend) * speed_ratio
  _stride_phase = fposmod(_stride_phase + delta * step_rate, TAU)
  _fall_blend = lerpf(_fall_blend, target_fall, locomotion_alpha)
+ _jump_blend = lerpf(_jump_blend, target_jump, action_alpha)
  _land_blend = lerpf(_land_blend, target_land, action_alpha)
  _attack_blend = lerpf(_attack_blend, target_attack, action_alpha)
  _hurt_blend = lerpf(_hurt_blend, target_hurt, reaction_alpha)
@@ -195,10 +199,11 @@ func _draw() -> void:
  var slump := _defeat_blend * 12.0
  var f := float(facing)
  var fall_splay := clampf(_fall_blend * (0.88 + 0.08 * sin(_clock * 4.2)), 0.0, 1.0)
+ var jump_drive := clampf(_jump_blend * (1.0 - _action_clock / 0.24), 0.0, 1.0)
  var landing_squat := maxf(0.0, sin(minf(1.0, _action_clock / 0.24) * PI)) * _land_blend
- var lean := -0.035 * _run_blend + 0.018 * _walk_blend + f * attack_swing * 0.045 - f * fall_splay * 0.12
- var root_offset := Vector2(hurt_recoil * -f - f * fall_splay * 3.0, -bounce - roar_lift + slump + fall_splay * sin(_clock * 3.0) * 2.0 + landing_squat * 5.0)
- var squash := landing_squat * 0.035
+ var lean := -0.035 * _run_blend + 0.018 * _walk_blend + f * attack_swing * 0.045 - f * fall_splay * 0.12 - f * jump_drive * 0.085
+ var root_offset := Vector2(hurt_recoil * -f - f * fall_splay * 3.0, -bounce - roar_lift + slump + fall_splay * sin(_clock * 3.0) * 2.0 + landing_squat * 5.0 + jump_drive * 5.0)
+ var squash := landing_squat * 0.035 + jump_drive * 0.028
  draw_set_transform(root_offset, lean, Vector2(uniform_scale * (1.0 + squash), uniform_scale * (1.0 - squash)))
 
  # Ground shadow and complete leg rig.
@@ -214,6 +219,11 @@ func _draw() -> void:
   front_foot = front_foot.lerp(Vector2(58.0 * f, -43.0), fall_splay)
   rear_knee = rear_knee.lerp(Vector2(-31.0 * f, -23.0), fall_splay)
   rear_foot = rear_foot.lerp(Vector2(-57.0 * f, -40.0), fall_splay)
+ if jump_drive > 0.01 and fall_splay < 0.2:
+  front_knee = front_knee.lerp(Vector2(17.0 * f, -33.0), jump_drive * 0.72)
+  front_foot = front_foot.lerp(Vector2(25.0 * f, -6.0), jump_drive * 0.45)
+  rear_knee = rear_knee.lerp(Vector2(-17.0 * f, -34.0), jump_drive * 0.72)
+  rear_foot = rear_foot.lerp(Vector2(-25.0 * f, -6.0), jump_drive * 0.45)
  if (_attack_blend > 0.2 or _hurt_blend > 0.2) and fall_splay < 0.2:
   front_knee = front_knee.lerp(Vector2(24.0 * f, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * f, -5.0), _attack_blend * 0.34)
@@ -288,8 +298,8 @@ func _draw() -> void:
  # Arms swing from the shoulder sockets; attack extension is eased by a sine curve.
  var arm_swing := stride * (7.0 * _walk_blend + 15.0 * _run_blend)
  var back_shoulder := Vector2(-59.0, -143.0)
- var back_elbow := back_shoulder + Vector2(-12.0 * f - arm_swing * f - 27.0 * f * fall_splay, 34.0 - 20.0 * fall_splay)
- var back_hand := back_elbow + Vector2(-5.0 * f - 22.0 * f * fall_splay, 29.0 - 18.0 * fall_splay)
+ var back_elbow := back_shoulder + Vector2(-12.0 * f - arm_swing * f - 27.0 * f * fall_splay - 15.0 * f * jump_drive, 34.0 - 20.0 * fall_splay - 11.0 * jump_drive)
+ var back_hand := back_elbow + Vector2(-5.0 * f - 22.0 * f * fall_splay - 10.0 * f * jump_drive, 29.0 - 18.0 * fall_splay - 8.0 * jump_drive)
  _draw_segment(back_shoulder, back_elbow, SUIT, 22.0, SUIT_LIGHT)
  _draw_segment(back_elbow, back_hand, SUIT, 18.0, SUIT_LIGHT)
  draw_circle(back_hand, 10.0, SKIN)
