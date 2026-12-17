@@ -1478,6 +1478,8 @@ func _start_boss_fight() -> void:
  _boss.defeated.connect(_on_boss_defeated)
  _create_boss_hud()
  _on_boss_health_changed(_boss.hp, _boss.max_hp)
+ SoundFX.set_music_theme("fisk_finale")
+ SoundFX.boost_music(0.55, 2.8)
  _show_objective("БОСС: УИЛСОН ФИСК  •  ИСПОЛЬЗУЙ ПАУТИНУ, PERFECT DODGE И STAGGER")
  SoundFX.set_music_theme("kingpin_battle")
 
@@ -1543,6 +1545,14 @@ func _on_boss_phase_changed(next_phase: int) -> void:
  if is_instance_valid(_boss_phase_label):
   var names := ["I  •  КОНТРОЛЬ", "II  •  ЯРОСТЬ", "III  •  ПОСЛЕДНИЙ ПРИКАЗ"]
   _boss_phase_label.text = names[clampi(next_phase - 1, 0, 2)]
+ if next_phase == 2:
+  SoundFX.boost_music(0.88, 5.0)
+ elif next_phase >= 3:
+  SoundFX.boost_music(1.0, 10.0)
+ if is_instance_valid(_active_world) and _active_world.has_method("trigger_lightning"):
+  _active_world.call("trigger_lightning", 0 if next_phase == 2 else 2)
+ if is_instance_valid(_active_world) and _active_world.has_method("trigger_impact_flash"):
+  _active_world.call("trigger_impact_flash", 0.72 if next_phase == 2 else 1.0)
 
 
 func _process_boss() -> void:
