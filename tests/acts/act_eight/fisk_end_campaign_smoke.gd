@@ -96,6 +96,30 @@ func _run_test() -> void:
  if get_tree().get_nodes_in_group("fisk_cameras").size() != 3:
   _fail("The archive infiltration must have three active security cameras.")
   return
+ if original_player.collision_mask != 1 or original_player.collision_layer != 2:
+  _fail("Entering the isolated archive must restore Spider-Man's world-only collision profile.")
+  return
+ if bool(original_player.get("menu_showcase_mode")) or bool(original_player.get("_cinematic_injured")) or bool(original_player.get("_web_swing_active")):
+  _fail("Entering the isolated archive must clear inherited movement locks.")
+  return
+
+ # Prove the archive corridor is traversable using real movement input, not
+ # teleports. The guard is deliberately placed across the player's route.
+ var movement_start_x: float = original_player.global_position.x
+ manager._spawn_guard("basic", movement_start_x + 78.0)
+ var corridor_guard: CharacterBody2D = manager._guards.back() as CharacterBody2D
+ corridor_guard.set_physics_process(false)
+ Input.action_press("move_right")
+ for frame in range(30):
+  await get_tree().physics_frame
+ Input.action_release("move_right")
+ if original_player.global_position.x <= movement_start_x + 95.0:
+  _fail("Spider-Man must be able to walk through the archive security guard without hitting an invisible barrier.")
+  return
+ manager._clear_mission_guards()
+ original_player.global_position = Vector2(6200.0 + 310.0, 580.0)
+ original_player.velocity = Vector2.ZERO
+ await get_tree().process_frame
 
  # A second F10 pass happens inside the isolated archive world, with live
  # cameras and a world-space camera limit. The world must survive unchanged.
