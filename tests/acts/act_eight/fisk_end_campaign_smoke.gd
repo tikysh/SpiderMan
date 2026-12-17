@@ -285,8 +285,8 @@ func _run_test() -> void:
   _fail("The rooftop chase must not launch Spider-Man automatically.")
   return
  manager._process_rooftop_chase(20.1)
- if manager.mode != FiskEndScript.Mode.ROOFTOP_CHASE:
-  _fail("The chase must wait until Fisk has actually cleared the rooftop route.")
+ if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != 17:
+  _fail("The chase must hand off only after Fisk has actually cleared the rooftop route.")
   return
  var chase_episode: int = int(manager._episode_index)
  while manager._episode_index == chase_episode and manager._line_index < manager._lines.size():
