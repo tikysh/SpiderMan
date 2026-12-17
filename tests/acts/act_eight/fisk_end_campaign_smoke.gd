@@ -275,9 +275,17 @@ func _run_test() -> void:
  manager._boss.configure_rooftop_route(manager._active_world)
  manager._boss.start_pursuit(original_player)
  var rooftop_physics_frames := 0
+ var saw_rooftop_jump_pose := false
+ var saw_rooftop_fall_pose := false
+ var fisk_visual: FiskVisual = manager._boss.get_node("FiskVisual") as FiskVisual
  while manager._boss.get_rooftop_jump_count() < 7 and rooftop_physics_frames < 1800:
   await get_tree().physics_frame
   rooftop_physics_frames += 1
+  saw_rooftop_jump_pose = saw_rooftop_jump_pose or fisk_visual.motion == "jump"
+  saw_rooftop_fall_pose = saw_rooftop_fall_pose or fisk_visual.motion == "fall"
+ if not saw_rooftop_jump_pose or not saw_rooftop_fall_pose:
+  _fail("Each rooftop jump must show a deliberate takeoff pose followed by an airborne falling pose.")
+  return
  if manager._boss.get_rooftop_jump_count() != 7 or manager._boss.get_rooftop_platform_index() != 7 or not manager._boss.is_on_floor():
   _fail("Fisk must physically jump and land across all seven gaps, reaching the final rooftop without teleport corrections.")
   return
