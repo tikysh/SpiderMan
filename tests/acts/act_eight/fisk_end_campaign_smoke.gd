@@ -262,7 +262,36 @@ func _run_test() -> void:
  if not manager._boss.global_position.is_equal_approx(fall_boss_landing_position):
   _fail("Fisk must continue from his actual tenth-floor landing instead of teleporting to a rooftop spawn point.")
   return
- original_player.global_position.x = 11600.0 + 5600.0
+
+ # The rooftop run must be completable with ordinary forward movement. The
+ # campaign controller automatically launches a forgiving jump at each gap.
+ if not manager._active_world.has_method("get_jump_trigger_xs"):
+  _fail("The Fisk rooftop route must provide guided jump points for the chase.")
+  return
+ var rooftop_jump_points: Array = manager._active_world.call("get_jump_trigger_xs")
+ if rooftop_jump_points.size() != 7:
+  _fail("The rooftop route must guide all seven platform gaps.")
+  return
+ manager._boss.set_physics_process(false)
+ original_player.global_position = Vector2(11600.0 + 560.0, 580.0)
+ original_player.velocity = Vector2.ZERO
+ await get_tree().physics_frame
+ Input.action_press("move_right")
+ for frame in range(90):
+  await get_tree().physics_frame
+ Input.action_release("move_right")
+ if original_player.global_position.x < 11600.0 + 950.0 or not original_player.is_on_floor():
+  _fail("Spider-Man must automatically clear the first rooftop gap and land on the next roof while holding D.")
+  return
+ if manager._rooftop_jump_trigger_index < 1:
+  _fail("The first rooftop gap must trigger the story jump assist.")
+  return
+
+ # Continue the story test at the far end after proving a real physics jump.
+ manager._rooftop_jump_trigger_index = rooftop_jump_points.size()
+ original_player.global_position = Vector2(11600.0 + 5600.0, 585.0)
+ original_player.velocity = Vector2.ZERO
+ manager._boss.set_physics_process(true)
  manager._process_rooftop_chase(20.1)
  if manager._episode_index != 17 or manager.mode != FiskEndScript.Mode.STORY:
   _fail("The rooftop chase must reach the final gap and the prepared note.")
@@ -276,6 +305,16 @@ func _run_test() -> void:
  if not is_instance_valid(manager._paper_note) or manager._paper_note.get_parent() != original_player:
   _fail("Peter must visibly take out the prepared paper note on the same Spider-Man actor.")
   return
+ var note_standoff_position: Vector2 = manager._boss.global_position
+ var note_standoff_distance := absf(manager._boss.global_position.x - original_player.global_position.x)
+ if manager._boss.is_physics_processing() or note_standoff_distance < 235.0 or note_standoff_distance > 265.0:
+  _fail("Fisk must stop roughly a couple of metres from Peter while he reads the prepared note.")
+  return
+ for frame in range(20):
+  await get_tree().physics_frame
+ if not manager._boss.global_position.is_equal_approx(note_standoff_position) or manager._boss.velocity.length() > 0.1:
+  _fail("Fisk must remain completely still at his standoff position throughout Peter's note dialogue.")
+  return
  while manager._line_index < manager._lines.size():
   manager._advance_dialogue()
  if is_instance_valid(manager._paper_note):
@@ -283,6 +322,9 @@ func _run_test() -> void:
   return
  if manager.mode != FiskEndScript.Mode.QTE:
   _fail("The taunt must hand off to the slow-motion C-button dodge.")
+  return
+ if not manager._boss.is_physics_processing() or not manager._boss.pursuit_mode:
+  _fail("Fisk must resume his charge immediately after Peter finishes reading the note.")
   return
 
  # Slow-motion QTE time is frozen while F10 is open, then resumes with the
