@@ -857,10 +857,10 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 func _update_hero_ui() -> void:
 	if current_hero_id == "spider_man":
 		hero_label.text = "SPIDER-MAN  [F2: СМЕНА]"
-		controls_hint.text = "A/D: Бег | W/Space: Прыжок | J: Комбо | K: Паутина | R: ГАДЖЕТ | Tab: СНАРЯЖЕНИЕ | F2: ГЕРОЙ"
+		controls_hint.text = "A/D: Бег | W/Space: Прыжок | J: Комбо • W+J: Подброс • S+J в воздухе: Slam | K: Паутина | E: Стянуть/бросить | 1–4: Гаджет | R: Применить | Tab: Снаряжение | F2: Герой"
 		if is_instance_valid(player) and player.get("symbiote_suit") == true:
 			hero_label.text = "SPIDER-MAN  •  SYMBIOTE"
-			controls_hint.text = "A/D: Бег | Space: Прыжок | J: Комбо | K: Паутина | R: ГАДЖЕТ | V: Щупальце | B: Щит | Tab: СНАРЯЖЕНИЕ | F2: ГЕРОЙ"
+			controls_hint.text = "A/D: Бег | Space: Прыжок | J: Комбо • W+J: Подброс | K: Паутина | E: Стянуть/бросить | 1–4: Гаджет | R: Применить | V: Щупальце | B: Щит | Tab: Снаряжение | F2: Герой"
 	else:
 		hero_label.text = "IRON MAN  [F2: СМЕНА]"
 		controls_hint.text = "A/D: Движение | W/Space: Полёт | J: Комбо | K: Репульсор | Shift: Таран | E: Ракета | F2: СМЕНА ГЕРОЯ"

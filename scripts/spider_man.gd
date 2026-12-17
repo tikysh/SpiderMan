@@ -330,6 +330,15 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("web_pull") and _pull_cooldown <= 0.0:
 		_perform_web_action()
 
+	if Input.is_action_just_pressed("select_1"):
+		_select_gadget_slot(0)
+	elif Input.is_action_just_pressed("select_2"):
+		_select_gadget_slot(1)
+	elif Input.is_action_just_pressed("select_3"):
+		_select_gadget_slot(2)
+	elif Input.is_action_just_pressed("select_4"):
+		_select_gadget_slot(3)
+
 	if Input.is_action_just_pressed("gadget_use"):
 		_use_selected_gadget()
 
@@ -419,6 +428,8 @@ func _check_spider_sense() -> void:
 
 
 func _perform_attack() -> void:
+	if _try_combat_finisher():
+		return
 	var vertical_input := Input.get_axis("move_up", "move_down")
 	var in_air := not is_on_floor()
 	if in_air and vertical_input > 0.55:
@@ -539,6 +550,13 @@ func _perform_attack() -> void:
 				velocity.y = -430.0 if _air_combo_step == 3 else -320.0
 				_zip_cooldown = 0.0
 
+			if launcher or in_air:
+				var pursuit_dx := enemy.global_position.x - global_position.x
+				if absf(pursuit_dx) > 12.0:
+					var pursuit_direction := signf(pursuit_dx)
+					facing = int(pursuit_direction)
+					velocity.x = clampf(pursuit_dx * 2.25, -430.0, 430.0)
+
 	if hit_any:
 		_counter_buff = false
 		SoundFX.play_sfx("heavy" if is_heavy else "punch")
@@ -555,6 +573,75 @@ func _perform_attack() -> void:
 
 	var action_id := "launcher" if launcher else ("air_attack" if in_air else "ground_attack")
 	combat_action_performed.emit(action_id, _air_combo_step if in_air else _combo_step, hit_any)
+
+
+func _try_combat_finisher() -> bool:
+	var best_enemy: Node2D = null
+	var best_distance := 138.0
+	var now := Time.get_ticks_msec()
+	for value in get_tree().get_nodes_in_group("enemies"):
+		var enemy := value as Node2D
+		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or bool(enemy.get("is_dead")):
+			continue
+		if not bool(enemy.get_meta("combat_staggered", false)):
+			continue
+		if now > int(enemy.get_meta("combat_stagger_until", 0)):
+			continue
+		var offset := enemy.global_position - global_position
+		if offset.x * float(facing) < -24.0 or absf(offset.y) > 128.0:
+			continue
+		var distance := offset.length()
+		if distance < best_distance:
+			best_distance = distance
+			best_enemy = enemy
+
+	if not is_instance_valid(best_enemy):
+		return false
+
+	var max_hp_value: Variant = best_enemy.get("max_hp")
+	var enemy_max_hp := int(max_hp_value) if max_hp_value != null else 100
+	var is_boss := enemy_max_hp >= 400
+	var enemy_role := str(best_enemy.get("combat_role"))
+	var damage_ratio := 0.085 if is_boss else (0.38 if enemy_role == "heavy" else 0.55)
+	var damage := maxi(18, int(round(float(enemy_max_hp) * damage_ratio)))
+	if not is_boss:
+		damage = maxi(36, damage)
+	damage = int(round(float(damage) * get_focus_damage_multiplier()))
+	if symbiote_suit:
+		damage = int(round(float(damage) * 1.12 * get_symbiote_attack_multiplier()))
+
+	var away := signf(best_enemy.global_position.x - global_position.x)
+	if is_zero_approx(away):
+		away = float(facing)
+	var impact_pos := best_enemy.global_position + Vector2(0.0, -48.0)
+	best_enemy.take_hit(damage, Vector2(away * (210.0 if is_boss else 570.0), -145.0 if is_boss else -305.0), not is_boss)
+	if is_boss and best_enemy.has_method("apply_web"):
+		best_enemy.apply_web(0.18)
+
+	_counter_buff = false
+	_combo_step = 3
+	_air_combo_step = 0
+	_attack_timer = 0.30
+	_attack_cooldown = 0.38
+	_combo_reset_timer = 0.85
+	velocity.x = float(facing) * 250.0
+	velocity.y = minf(velocity.y, -90.0)
+	_register_combo_hit(15)
+	combat_action_performed.emit("combat_finisher", 1, true)
+
+	var burst := HitBurstScript.new()
+	burst.setup(impact_pos, Color(1.0, 0.77, 0.24) if not is_boss else Color(0.42, 0.9, 1.0), 62.0)
+	get_parent().add_child(burst)
+	var title := "BOSS PUNISH!" if is_boss else ("HEAVY TAKEDOWN!" if enemy_role == "heavy" else "WEB FINISHER!")
+	_spawn_popup(impact_pos + Vector2(0.0, -42.0), title, Color(1.0, 0.78, 0.22), false, 0.86)
+	SoundFX.play_sfx("heavy", 0.04)
+	SoundFX.boost_music(0.96, 3.4)
+	if is_instance_valid(main_scene):
+		if main_scene.has_method("add_shake"):
+			main_scene.call("add_shake", 8.5 if not is_boss else 6.0)
+		if main_scene.has_method("trigger_hit_stop"):
+			main_scene.call("trigger_hit_stop", 0.06)
+	return true
 
 
 func _start_dive_slam() -> void:
@@ -920,6 +1007,31 @@ func _perform_gadget_web_burst(start: Vector2, level: int) -> void:
 		get_parent().add_child(projectile)
 
 
+func on_environment_throw_hit(hit_count: int = 1) -> void:
+	if hit_count <= 0:
+		return
+	var style_step := mini(hit_count, 3)
+	combat_action_performed.emit("environment_throw", style_step, true)
+	_register_combo_hit(7 + mini(hit_count, 3) * 2)
+
+
+func _select_gadget_slot(slot_index: int) -> bool:
+	if slot_index < 0 or slot_index >= GameProgress.GADGET_DEFS.size():
+		return false
+	var definition: Dictionary = GameProgress.GADGET_DEFS[slot_index]
+	var gadget_id := str(definition.get("id", ""))
+	if not GameProgress.is_gadget_owned(gadget_id):
+		_spawn_popup(global_position + Vector2(0.0, -116.0), "LOCKED  •  %d TOKENS" % GameProgress.get_gadget_purchase_cost(gadget_id), Color(1.0, 0.75, 0.28), false, 0.62)
+		return false
+	if GameProgress.get_selected_gadget() == gadget_id:
+		return true
+	if not GameProgress.select_gadget(gadget_id):
+		return false
+	_spawn_popup(global_position + Vector2(0.0, -116.0), str(definition.get("title", gadget_id)), Color(0.45, 0.91, 1.0), false, 0.52)
+	SoundFX.play_sfx("thwip", 0.035)
+	return true
+
+
 func on_gadget_hit(action_id: String, _enemy: Node = null) -> void:
 	var style_action := action_id
 	match action_id:
@@ -968,7 +1080,58 @@ func _perform_web_zip() -> void:
 	combat_action_performed.emit("spider_counter", 1, perfect_counter)
 
 
+func _perform_web_counter() -> bool:
+	var best_enemy: Node2D = null
+	var best_score := INF
+	for value in get_tree().get_nodes_in_group("enemies"):
+		var enemy := value as Node2D
+		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or bool(enemy.get("is_dead")):
+			continue
+		var offset := enemy.global_position - global_position
+		if offset.x * float(facing) < -28.0:
+			continue
+		var distance := offset.length()
+		if distance < 48.0 or distance > 520.0:
+			continue
+		var committing := enemy.has_method("is_committing_attack") and bool(enemy.call("is_committing_attack"))
+		var score := distance - (105.0 if committing else 0.0)
+		if score < best_score:
+			best_score = score
+			best_enemy = enemy
+	if not is_instance_valid(best_enemy):
+		return false
+
+	var max_hp_value: Variant = best_enemy.get("max_hp")
+	var enemy_max_hp := int(max_hp_value) if max_hp_value != null else 100
+	var is_boss := enemy_max_hp >= 400
+	var damage := maxi(12, int(round(float(enemy_max_hp) * 0.025))) if is_boss else 20
+	var pull_direction := -1.0 if best_enemy.global_position.x > global_position.x else 1.0
+	var impact_pos := best_enemy.global_position + Vector2(0.0, -46.0)
+	best_enemy.take_hit(damage, Vector2(pull_direction * (155.0 if is_boss else 350.0), -135.0), true)
+	if best_enemy.has_method("apply_web"):
+		best_enemy.apply_web(0.22 if is_boss else 1.18)
+
+	_counter_buff = false
+	_pull_cooldown = 0.82
+	_pull_line_timer = 0.22
+	_pull_target_pos = impact_pos
+	_register_combo_hit(11)
+	_add_focus(8)
+	combat_action_performed.emit("spider_web_counter", 1, true)
+	_spawn_popup(impact_pos + Vector2(0.0, -30.0), "WEB COUNTER!", Color(0.42, 0.93, 1.0), false, 0.68)
+	SoundFX.play_sfx("thwip", 0.04)
+	SoundFX.boost_music(0.84, 2.8)
+	if is_instance_valid(main_scene):
+		if main_scene.has_method("add_shake"):
+			main_scene.call("add_shake", 4.2)
+		if main_scene.has_method("trigger_hit_stop"):
+			main_scene.call("trigger_hit_stop", 0.035)
+	return true
+
+
 func _perform_web_action() -> void:
+	if _counter_buff and _perform_web_counter():
+		return
 	var best_prop: Node2D = null
 	var best_prop_dist := 240.0
 	for prop in get_tree().get_nodes_in_group("props"):

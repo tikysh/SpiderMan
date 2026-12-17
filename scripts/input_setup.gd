@@ -28,6 +28,8 @@ func _setup_actions() -> void:
 	_bind_keys("gadget_use", [KEY_R])
 	_bind_keys("select_1", [KEY_1])
 	_bind_keys("select_2", [KEY_2])
+	_bind_keys("select_3", [KEY_3])
+	_bind_keys("select_4", [KEY_4])
 	_bind_keys("confirm", [KEY_ENTER, KEY_KP_ENTER])
 	_bind_keys("investigate", [KEY_G])
 	_bind_keys("skill_tree", [KEY_N])

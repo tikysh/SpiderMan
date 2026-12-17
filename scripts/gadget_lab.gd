@@ -162,7 +162,7 @@ func _build_interface() -> void:
 	_upgrade_button.pressed.connect(_upgrade_selected)
 	add_child(_upgrade_button)
 
-	var footer := _make_label("R — ПРИМЕНИТЬ ГАДЖЕТ     TAB / ESC — ЗАКРЫТЬ     F2 — СМЕНИТЬ ГЕРОЯ", Vector2(70.0, 638.0), Vector2(1140.0, 28.0), 12, Color(0.55, 0.70, 0.79))
+	var footer := _make_label("1–4 — ВЫБОР     R — ПРИМЕНИТЬ В БОЮ     ← / → ИЛИ МЫШЬ — ВРАЩЕНИЕ     TAB / ESC — ЗАКРЫТЬ", Vector2(70.0, 638.0), Vector2(1140.0, 28.0), 12, Color(0.55, 0.70, 0.79))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(footer)
 
@@ -197,7 +197,7 @@ func _refresh_interface() -> void:
 		var selected := GameProgress.get_selected_gadget() == gadget_id
 		var state_text := "УРОВЕНЬ %d" % level if owned else "ЗАКРЫТО"
 		var marker := "ВЫБРАНО" if selected else ("ДОСТУПНО" if owned else "%d ТОКЕНОВ" % int(definition["cost"]))
-		button.text = "%s\n%s  •  %s" % [str(definition["title"]), state_text, marker]
+		button.text = "%d  /  %s\n%s  •  %s" % [GameProgress.GADGET_DEFS.find(definition) + 1, str(definition["title"]), state_text, marker]
 		button.add_theme_color_override("font_color", Color(0.98, 0.84, 0.48) if selected else (Color(0.88, 0.95, 1.0) if owned else Color(0.52, 0.62, 0.70)))
 
 	var definition := GameProgress.get_gadget_definition(_selected_id)
@@ -348,6 +348,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_RIGHT:
 		_spin_angle += 0.55
+		get_viewport().set_input_as_handled()
+	elif key.keycode in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		var slot_index := int(key.keycode - KEY_1)
+		if slot_index < GameProgress.GADGET_DEFS.size():
+			_select_item(str(GameProgress.GADGET_DEFS[slot_index]["id"]))
 		get_viewport().set_input_as_handled()
 
 

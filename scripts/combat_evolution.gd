@@ -95,7 +95,8 @@ func register_hit(target: Node, damage: int, heavy: bool = false) -> void:
 			target.set("_state_timer", duration)
 
 	var popup := ComicPopupScript.new()
-	popup.setup(target.global_position + Vector2(0.0, -158.0), "STAGGER BREAK!", Color(1.0, 0.79, 0.22) if is_boss else Color(0.45, 0.96, 1.0), false, 0.88)
+	var popup_text := "BOSS EXPOSED!" if is_boss else "STAGGER!  •  J: FINISH"
+	popup.setup(target.global_position + Vector2(0.0, -158.0), popup_text, Color(1.0, 0.79, 0.22) if is_boss else Color(0.45, 0.96, 1.0), false, 0.88)
 	target.get_parent().add_child(popup)
 	SoundFX.play_sfx("heavy", 0.02)
 

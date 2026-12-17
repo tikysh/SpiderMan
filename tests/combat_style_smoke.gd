@@ -23,7 +23,10 @@ func _run_test() -> void:
 	if not _expect(style.get_variety_count() == 2 and style.get_rank() in ["AWESOME", "SPECTACULAR", "LEGENDARY"], "A varied aerial finisher should rank higher than repeated ground attacks"):
 		return
 	style.register_action("web_swing_trick", 1, true)
-	if not _expect(style.get_variety_count() == 3 and style.get_score() > first_score, "Traversal tricks must contribute to style variety"):
+	style.register_action("combat_finisher", 1, true)
+	style.register_action("spider_web_counter", 1, true)
+	style.register_action("environment_throw", 2, true)
+	if not _expect(style.get_variety_count() == 6 and style.get_score() > first_score, "Traversal, finishers, web counters and environmental throws must all count as distinct style actions"):
 		return
 	style.tick(StyleSystemScript.CHAIN_WINDOW + 0.1)
 	if not _expect(style.get_score() == 0 and style.get_rank().is_empty() and style.get_variety_count() == 0, "Style chains must expire cleanly without infinite carry-over"):

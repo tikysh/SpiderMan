@@ -1,6 +1,7 @@
 extends Node
 
 const GadgetLabScript := preload("res://scripts/gadget_lab.gd")
+const SpiderManScene := preload("res://scenes/spider_man.tscn")
 const StyleSystemScript := preload("res://scripts/combat_style_system.gd")
 
 
@@ -22,6 +23,11 @@ func _run_test() -> void:
 	if GameProgress.get_bandit_tokens() != 0:
 		_fail("A fresh profile must start without bandit tokens.")
 		return
+	var quick_player := SpiderManScene.instantiate() as CharacterBody2D
+	add_child(quick_player)
+	if not quick_player.call("_select_gadget_slot", 0) or GameProgress.get_selected_gadget() != "web_shooters":
+		_fail("Quick slot one must select the free web shooters.")
+		return
 	if not GameProgress.is_gadget_owned("web_shooters") or GameProgress.is_gadget_owned("web_bomb"):
 		_fail("Web shooters should be free and web bomb should start locked.")
 		return
@@ -35,6 +41,12 @@ func _run_test() -> void:
 	GameProgress.add_bandit_tokens(5)
 	if not GameProgress.purchase_gadget("web_bomb"):
 		_fail("The web bomb must unlock with five tokens.")
+		return
+	if not quick_player.call("_select_gadget_slot", 0) or GameProgress.get_selected_gadget() != "web_shooters":
+		_fail("Quick slot one must switch back to owned web shooters.")
+		return
+	if not quick_player.call("_select_gadget_slot", 1) or GameProgress.get_selected_gadget() != "web_bomb":
+		_fail("Quick slot two must switch to an owned web bomb.")
 		return
 	if GameProgress.get_bandit_tokens() != 0 or GameProgress.get_selected_gadget() != "web_bomb":
 		_fail("Purchasing a gadget must spend its price and equip it.")
