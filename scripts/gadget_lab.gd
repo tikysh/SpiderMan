@@ -228,11 +228,11 @@ func _refresh_interface() -> void:
 	var stat_values: Array[float]
 	match _selected_id:
 		"web_shooters":
-			stat_names = ["СКОРОСТЬ СНАРЯДА", "ПЕРЕЗАРЯДКА", "ДЛИТЕЛЬНОСТЬ СКОВЫВАНИЯ"]
-			stat_values = [GameProgress.get_gadget_stat(_selected_id, "speed"), GameProgress.get_gadget_stat(_selected_id, "cooldown"), GameProgress.get_gadget_stat(_selected_id, "web_duration")]
+			stat_names = ["УРОН", "СКОРОСТЬ СНАРЯДА", "ПЕРЕЗАРЯДКА"]
+			stat_values = [GameProgress.get_gadget_stat(_selected_id, "damage"), GameProgress.get_gadget_stat(_selected_id, "speed"), GameProgress.get_gadget_stat(_selected_id, "cooldown")]
 		"web_bomb":
-			stat_names = ["УРОН", "РАДИУС ВЗРЫВА", "ПЕРЕЗАРЯДКА"]
-			stat_values = [GameProgress.get_gadget_stat(_selected_id, "damage"), GameProgress.get_gadget_stat(_selected_id, "radius"), GameProgress.get_gadget_stat(_selected_id, "cooldown")]
+			stat_names = ["УРОН", "СКОРОСТЬ ПОЛЁТА", "ПЕРЕЗАРЯДКА"]
+			stat_values = [GameProgress.get_gadget_stat(_selected_id, "damage"), GameProgress.get_gadget_stat(_selected_id, "speed"), GameProgress.get_gadget_stat(_selected_id, "cooldown")]
 		"impact_web":
 			stat_names = ["УРОН", "СКОРОСТЬ СНАРЯДА", "ПЕРЕЗАРЯДКА"]
 			stat_values = [GameProgress.get_gadget_stat(_selected_id, "damage"), GameProgress.get_gadget_stat(_selected_id, "speed"), GameProgress.get_gadget_stat(_selected_id, "cooldown")]
@@ -245,17 +245,36 @@ func _refresh_interface() -> void:
 		var suffix := ""
 		match _selected_id:
 			"web_shooters":
-				ratio = (value - (0.42 if i == 1 else (1.75 if i == 2 else 900.0))) / (0.42 if i == 1 else (0.8 if i == 2 else 210.0))
-				suffix = "с" if i > 0 else " px/s"
+				if i == 2:
+					ratio = (0.38 - value) / 0.11
+					suffix = "с"
+				else:
+					ratio = (value - [4.0, 1100.0, 0.0][i]) / [7.5, 190.0, 1.0][i]
+					suffix = "" if i == 0 else " px/s"
 			"web_bomb":
-				ratio = (value - [21.0, 142.0, 8.5][i]) / [15.0, 35.0, 2.3][i]
-				suffix = "с" if i == 2 else (" px" if i == 1 else "")
+				if i == 2:
+					ratio = (8.5 - value) / 2.3
+					suffix = "с"
+				else:
+					ratio = (value - [21.0, 610.0, 0.0][i]) / [15.0, 190.0, 1.0][i]
+					suffix = "" if i == 0 else " px/s"
 			"impact_web":
-				ratio = (value - [34.0, 980.0, 5.8][i]) / [20.0, 240.0, 1.55][i]
-				suffix = "с" if i == 2 else (" px/s" if i == 1 else "")
+				if i == 2:
+					ratio = (5.8 - value) / 1.55
+					suffix = "с"
+				else:
+					ratio = (value - [34.0, 980.0, 0.0][i]) / [20.0, 240.0, 1.0][i]
+					suffix = "" if i == 0 else " px/s"
 			_:
-				ratio = (value - [6.0, 4.6, 0.62][i]) / [8.0, 1.4, 0.24][i]
-				suffix = "с"
+				if i == 0:
+					ratio = (value - 6.0) / 8.0
+					suffix = ""
+				elif i == 1:
+					ratio = (value - 4.6) / 1.4
+					suffix = "с"
+				else:
+					ratio = (0.62 - value) / 0.24
+					suffix = "с"
 		ratio = clampf(ratio, 0.0, 1.0)
 		_stat_labels[i].text = "%s     %.1f%s" % [stat_names[i], value, suffix]
 		_stat_bars[i].size.x = 370.0 * ratio

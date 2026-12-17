@@ -59,8 +59,8 @@ func _run_test() -> void:
 	if not GameProgress.upgrade_gadget("web_shooters"):
 		_fail("The free web shooters should also be upgradeable.")
 		return
-	if GameProgress.get_gadget_stat("web_shooters", "speed") <= 1100.0 or GameProgress.get_gadget_stat("web_shooters", "cooldown") >= 0.38:
-		_fail("Web-shooter upgrades must increase speed and reduce cooldown.")
+	if GameProgress.get_gadget_stat("web_shooters", "damage") <= 4.0 or GameProgress.get_gadget_stat("web_shooters", "speed") <= 1100.0 or GameProgress.get_gadget_stat("web_shooters", "cooldown") >= 0.38:
+		_fail("Web-shooter upgrades must improve damage and speed and reduce cooldown.")
 		return
 
 	var legacy_profile := GameProgress._default_profile()
