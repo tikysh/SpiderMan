@@ -1481,7 +1481,6 @@ func _start_boss_fight() -> void:
  SoundFX.set_music_theme("fisk_finale")
  SoundFX.boost_music(0.55, 2.8)
  _show_objective("БОСС: УИЛСОН ФИСК  •  ИСПОЛЬЗУЙ ПАУТИНУ, PERFECT DODGE И STAGGER")
- SoundFX.set_music_theme("kingpin_battle")
 
 
 func _create_boss_hud() -> void:
