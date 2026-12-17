@@ -38,15 +38,11 @@ func get_finish_x() -> float:
  return 6740.0
 
 
-func get_jump_trigger_xs() -> Array[float]:
- var triggers: Array[float] = []
- for index in range(PLATFORM_DATA.size() - 1):
-  var entry: Dictionary = PLATFORM_DATA[index]
-  var right_edge := float(entry["x"]) + float(entry["width"]) * 0.5
-  # Trigger early enough that a normal run speed carries Spider-Man across
-  # the gap and onto the next roof before the jump arc ends.
-  triggers.append(right_edge - 135.0)
- return triggers
+func get_platform_data() -> Array[Dictionary]:
+ var result: Array[Dictionary] = []
+ for entry in PLATFORM_DATA:
+  result.append(entry.duplicate(true))
+ return result
 
 
 func get_platform_tops() -> Array[float]:
