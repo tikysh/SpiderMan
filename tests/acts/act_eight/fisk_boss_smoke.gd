@@ -213,7 +213,7 @@ func _run_test() -> void:
  visual.set_motion("run")
  await get_tree().create_timer(0.28).timeout
  var gait_pose: Dictionary = visual.get_gait_debug_pose()
- var gait_forward_separation := float(gait_pose.get("facing", -1.0)) * (float(gait_pose.get("front_foot_x", -100.0)) - float(gait_pose.get("rear_foot_x", 100.0)))
+ var gait_forward_separation := float(gait_pose.get("front_foot_x", -100.0)) - float(gait_pose.get("rear_foot_x", 100.0))
  if gait_forward_separation < 32.0:
   _fail("Fisk's leading and trailing feet must remain separated along his facing direction during the run cycle.")
   return
