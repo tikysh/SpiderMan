@@ -1,6 +1,5 @@
 extends Node
 
-const FiskVisualScript := preload("res://scripts/acts/act_eight/fisk_visual.gd")
 const FiskBossScene := preload("res://scenes/acts/act_eight/fisk_boss.tscn")
 const FiskArenaScene := preload("res://scenes/acts/act_eight/fisk_boss_arena.tscn")
 const SpiderManScene := preload("res://scenes/spider_man.tscn")
@@ -13,16 +12,34 @@ func _ready() -> void:
 func _run_test() -> void:
  var arena := FiskArenaScene.instantiate() as Node2D
  add_child(arena)
+
+ # Use the arena's real floor collision so both CharacterBody2D actors run
+ # through their normal physics callbacks rather than a manually-driven fake loop.
  var player := SpiderManScene.instantiate() as CharacterBody2D
- player.global_position = Vector2(420.0, 540.0)
+ player.global_position = Vector2(1200.0, 600.0)
  add_child(player)
- var boss := FiskBossScene.instantiate() as CharacterBody2D
- boss.global_position = Vector2(920.0, 540.0)
+
+ var boss := FiskBossScene.instantiate() as FiskBoss
+ boss.global_position = Vector2(1600.0, 600.0)
  add_child(boss)
  boss.begin_boss_fight(player, self, arena)
  await get_tree().process_frame
 
- var visual := boss.get_node_or_null("FiskVisual") as FiskVisual
+ var attack_events: Array[String] = []
+ boss.attack_committed.connect(func(attack_name: String):
+  attack_events.append(attack_name)
+ )
+ var phase_events: Array[int] = []
+ boss.phase_changed.connect(func(next_phase: int):
+  phase_events.append(next_phase)
+ )
+ var player_attack_confirmed := [false]
+ player.combat_action_performed.connect(func(action_id: String, _step: int, confirmed: bool):
+  if action_id == "ground_attack":
+   player_attack_confirmed[0] = confirmed
+ )
+
+ var visual = boss.get_node_or_null("FiskVisual")
  if not is_instance_valid(visual):
   _fail("Fisk boss must contain the shared articulated visual component.")
   return
@@ -30,8 +47,87 @@ func _run_test() -> void:
   _fail("Fisk head/neck anchor contract must remain connected.")
   return
 
- # Keep the boss AI from replacing the explicit animation states under test.
- # FiskVisual remains independently animated by its own _process callback.
+ # First exercise the real boss AI: approach, telegraph, Spider-Sense, player
+ # input, committed punch and actual damage to the player.
+ var start_boss_x: float = boss.global_position.x
+ var reached_punch_telegraph: bool = await _wait_for_boss_state(
+  boss, boss.State.TELEGRAPH_PUNCH, 420
+ )
+ if not reached_punch_telegraph:
+  _fail("Fisk AI must approach the player and enter a real punch telegraph.")
+  return
+ if boss.global_position.x >= start_boss_x:
+  _fail("Fisk must physically advance toward Spider-Man before attacking.")
+  return
+
+ await get_tree().physics_frame
+ if not boss.is_winding_up() or not bool(player.get("_sense_active")):
+  _fail("Fisk's live attack telegraph must activate Spider-Sense at combat range.")
+  return
+
+ Input.action_press("attack")
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ Input.action_release("attack")
+ if not player_attack_confirmed[0] or boss.hp >= boss.max_hp:
+  _fail("A real Spider-Man attack input must connect with Fisk through the shared enemy combat API.")
+  return
+
+ var punch_committed: bool = await _wait_for_attack_event(attack_events, "punch", 90)
+ if not punch_committed:
+  _fail("Fisk must resolve and commit the telegraphed punch through his live physics state.")
+  return
+ var player_hp_before_punch: int = player.hp
+ var reached_recovery: bool = await _wait_for_boss_state(boss, boss.State.RECOVERY, 90)
+ if not reached_recovery:
+  _fail("Fisk's punch must transition into a punishable recovery window.")
+  return
+ if player.hp >= player.max_hp or player.hp >= player_hp_before_punch:
+  _fail("Fisk's committed punch must damage Spider-Man rather than only changing an animation state.")
+  return
+
+ # Webbing in recovery must interrupt the boss and create a short stagger.
+ boss.apply_web(1.1)
+ if not boss.is_webbed() or boss.state != boss.State.STAGGER:
+  _fail("A sustained web hit during recovery must stagger Fisk.")
+  return
+
+ # Cross the phase-two threshold, then wait for the AI's real charge telegraph
+ # and charge attack. This verifies the phase is not just a health-bar label.
+ var hp_before_standard_hit: int = boss.hp
+ boss.take_hit(260, Vector2(-140.0, -110.0), false)
+ if boss.hp != hp_before_standard_hit - 260:
+  _fail("Fisk must receive damage through the standard enemy take_hit contract.")
+  return
+ boss.take_hit(620, Vector2(-220.0, -140.0), true)
+ if boss.phase != 2 or phase_events != [2]:
+  _fail("The second boss phase must activate below its health threshold.")
+  return
+
+ var reached_charge_telegraph: bool = await _wait_for_boss_state(
+  boss, boss.State.TELEGRAPH_CHARGE, 500
+ )
+ if not reached_charge_telegraph:
+  _fail("Phase two must use its distinct, telegraphed charge attack in live AI.")
+  return
+ if not boss.is_winding_up():
+  _fail("The phase-two charge must advertise its danger to Spider-Sense.")
+  return
+ var player_hp_before_charge: int = player.hp
+ var charge_committed: bool = await _wait_for_attack_event(attack_events, "charge", 90)
+ if not charge_committed:
+  _fail("The phase-two charge must transition from telegraph into its committed attack.")
+  return
+ var charge_finished: bool = await _wait_for_boss_state(boss, boss.State.RECOVERY, 120)
+ if not charge_finished:
+  _fail("The phase-two charge must finish and expose a recovery window.")
+  return
+ if player.hp >= player_hp_before_charge:
+  _fail("The phase-two charge must resolve actual player damage when Spider-Man remains in its lane.")
+  return
+
+ # Keep the boss AI from replacing explicit animation states under test.
+ # FiskVisual continues blending independently while the physics AI is paused.
  boss.set_physics_process(false)
  visual.set_motion("walk")
  await get_tree().create_timer(0.35).timeout
@@ -61,29 +157,42 @@ func _run_test() -> void:
   _fail("Fisk must have a visible landing recovery pose.")
   return
 
- var original_hp: int = boss.hp
- boss.take_hit(260, Vector2(-140.0, -110.0), false)
- if boss.hp != original_hp - 260:
-  _fail("Fisk must receive damage through the standard enemy take_hit contract.")
-  return
- boss.take_hit(620, Vector2(-220.0, -120.0), true)
- if boss.phase < 2:
-  _fail("The second boss phase must activate below its health threshold.")
-  return
+ # Preserve explicit coverage of phase three and the terminal defeat signal.
  boss.take_hit(850, Vector2(-260.0, -140.0), true)
- if boss.phase != 3:
+ if boss.phase != 3 or phase_events != [2, 3]:
   _fail("The final boss phase must activate below the last health threshold.")
   return
  if boss.hp <= 0:
   _fail("The test should reach phase three before the final defeat check.")
   return
+
+ var defeated_count := [0]
+ boss.defeated.connect(func(_node: CharacterBody2D):
+  defeated_count[0] += 1
+ )
  boss.take_hit(9999, Vector2.ZERO, true)
- if not boss.is_dead:
-  _fail("Fisk must emit a terminal defeat state when health reaches zero.")
+ if not boss.is_dead or defeated_count[0] != 1:
+  _fail("Fisk must emit one terminal defeat signal when health reaches zero.")
   return
 
- print("FISK BOSS SMOKE PASSED: shared head/neck anchor, eased walk/run/attack/fall/landing blends, standard enemy damage contract and all three boss phases.")
+ print("FISK BOSS SMOKE PASSED: live approach, Spider-Sense telegraph, player attack input, committed punch damage, web stagger, phase-two charge AI, articulated animation blends and all three boss phases.")
  get_tree().quit(0)
+
+
+func _wait_for_boss_state(boss: FiskBoss, expected_state: int, max_frames: int) -> bool:
+ for _frame in range(max_frames):
+  if boss.state == expected_state:
+   return true
+  await get_tree().physics_frame
+ return boss.state == expected_state
+
+
+func _wait_for_attack_event(events: Array[String], expected_attack: String, max_frames: int) -> bool:
+ for _frame in range(max_frames):
+  if events.has(expected_attack):
+   return true
+  await get_tree().physics_frame
+ return events.has(expected_attack)
 
 
 func _fail(message: String) -> void:
