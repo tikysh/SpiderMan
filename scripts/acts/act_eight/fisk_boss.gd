@@ -222,6 +222,11 @@ func take_hit(amount: int, knockback: Vector2, heavy: bool = false) -> void:
  _hurt_flash = 0.2
  if _visual:
   _visual.play_hit_flash()
+ if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+  main_scene.add_shake(8.5 if heavy else 4.8)
+ if is_instance_valid(arena) and arena.has_method("trigger_impact_flash"):
+  arena.call("trigger_impact_flash", 0.58 if heavy else 0.28)
+ SoundFX.boost_music(0.82 if heavy else 0.48, 1.4)
  health_changed.emit(hp, max_hp)
  _update_phase()
  if heavy and state not in [State.DEFEATED, State.TELEGRAPH_SLAM]:
@@ -430,6 +435,9 @@ func _physics_process(delta: float) -> void:
     _charge_hit = false
     _set_motion("run")
     attack_committed.emit("charge")
+    if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+     main_scene.add_shake(5.5)
+    SoundFX.boost_music(0.72, 1.4)
   State.CHARGE:
    velocity.x = move_toward(velocity.x, _charge_direction * CHARGE_SPEED * web_multiplier, 2200.0 * delta)
    _state_timer -= delta
@@ -538,6 +546,12 @@ func _resolve_slam() -> void:
 func _damage_player(amount: int, knockback: Vector2) -> void:
  if is_instance_valid(target_player) and target_player.has_method("take_damage"):
   target_player.take_damage(amount, knockback)
+  if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
+   main_scene.add_shake(6.0 if amount < 22 else 10.5)
+  if is_instance_valid(arena) and arena.has_method("trigger_impact_flash"):
+   arena.call("trigger_impact_flash", 0.42 if amount < 22 else 0.76)
+  SoundFX.play_sfx("heavy" if amount >= 22 else "punch")
+  SoundFX.boost_music(0.7 if amount < 22 else 0.92, 1.6)
 
 
 func _defeat() -> void:
