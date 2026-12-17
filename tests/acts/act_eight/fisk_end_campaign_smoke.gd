@@ -107,7 +107,8 @@ func _run_test() -> void:
   _fail("The original Spider-Man node must stay active; only its body drawing is suppressed.")
   return
 
- var attack_timer_before: float = float(original_player.get("_attack_timer"))
+ original_player.set("_attack_timer", 0.0)
+ original_player.set("_zip_timer", 0.0)
  Input.action_press("attack")
  Input.action_press("web_shot")
  Input.action_press("web_zip")
@@ -116,7 +117,7 @@ func _run_test() -> void:
  Input.action_release("attack")
  Input.action_release("web_shot")
  Input.action_release("web_zip")
- if float(original_player.get("_attack_timer")) != attack_timer_before or float(original_player.get("_zip_timer")) > 0.0:
+ if float(original_player.get("_attack_timer")) > 0.0 or float(original_player.get("_zip_timer")) > 0.0:
   _fail("Attacks and web abilities must be disabled while the evidence camera is raised.")
   return
 
