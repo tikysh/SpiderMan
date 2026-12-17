@@ -299,8 +299,8 @@ func _run_test() -> void:
   return
  var note_standoff_position: Vector2 = manager._boss.global_position
  var note_standoff_distance := absf(manager._boss.global_position.x - original_player.global_position.x)
- if manager._boss.is_physics_processing() or note_standoff_distance < 235.0 or note_standoff_distance > 265.0:
-  _fail("Fisk must stop roughly a couple of metres from Peter while he reads the prepared note.")
+ if manager._boss.is_physics_processing() or manager._boss.global_position.x >= original_player.global_position.x or note_standoff_distance < 235.0 or note_standoff_distance > 265.0:
+  _fail("Fisk must stop 250 game pixels to Peter's left and remain still while he reads the prepared note.")
   return
  for frame in range(20):
   await get_tree().physics_frame
