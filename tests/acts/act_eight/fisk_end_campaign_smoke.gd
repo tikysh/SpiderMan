@@ -308,6 +308,10 @@ func _run_test() -> void:
  if not manager._boss.global_position.is_equal_approx(note_standoff_position) or manager._boss.velocity.length() > 0.1:
   _fail("Fisk must remain completely still at his standoff position throughout Peter's note dialogue.")
   return
+ var held_gait: Dictionary = manager._boss.get_node("FiskVisual").get_gait_debug_pose()
+ if float(held_gait.get("speed", 1.0)) > 0.1:
+  _fail("Fisk's procedural footsteps must stop while he is frozen beside Peter's note scene.")
+  return
  while manager._line_index < manager._lines.size():
   manager._advance_dialogue()
  if is_instance_valid(manager._paper_note):
