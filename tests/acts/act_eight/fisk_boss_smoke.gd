@@ -131,13 +131,13 @@ func _run_test() -> void:
  boss.set_physics_process(false)
  visual.set_motion("walk")
  await get_tree().create_timer(0.35).timeout
- var walking := visual.get_motion_blends()
+ var walking: Dictionary = visual.get_motion_blends()
  if float(walking.get("walk", 0.0)) < 0.55:
   _fail("Walk animation should blend in smoothly rather than switch abruptly.")
   return
  visual.set_motion("run")
  await get_tree().create_timer(0.32).timeout
- var running := visual.get_motion_blends()
+ var running: Dictionary = visual.get_motion_blends()
  if float(running.get("run", 0.0)) < 0.55:
   _fail("Run animation should blend in smoothly.")
   return
