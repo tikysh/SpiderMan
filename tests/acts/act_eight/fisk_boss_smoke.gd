@@ -22,8 +22,7 @@ func _run_test() -> void:
  if not is_instance_valid(arena_floor):
   _fail("The open Fisk arena must contain its own ArenaFloor.")
   return
- var floor_shape := arena_floor.get_node_or_null("CollisionShape2D") as CollisionShape2D
- if not is_instance_valid(floor_shape) or not (floor_shape.shape is RectangleShape2D) or (floor_shape.shape as RectangleShape2D).size.x < 3200.0:
+ if not arena.has_method("get_floor_collision_width") or float(arena.call("get_floor_collision_width")) < 3200.0:
   _fail("The Fisk arena floor must extend beyond the complete playable combat area.")
   return
 
