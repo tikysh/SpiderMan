@@ -9,6 +9,11 @@ var _clock := 0.0
 var _damage := [0.0, 0.0, 0.0]
 var _broken := [false, false, false]
 var _flash := [0.0, 0.0, 0.0]
+var _lightning_timer := 4.2
+var _lightning_flash := 0.0
+var _lightning_variant := 0
+var _impact_flash := 0.0
+var _impact_strength := 0.0
 
 
 func _ready() -> void:
@@ -19,9 +24,41 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
  _clock += delta
+ _lightning_timer -= delta
+ _lightning_flash = maxf(0.0, _lightning_flash - delta * 2.8)
+ _impact_flash = maxf(0.0, _impact_flash - delta * 5.5)
  for i in range(_flash.size()):
   _flash[i] = maxf(0.0, _flash[i] - delta)
+ if _lightning_timer <= 0.0:
+  trigger_lightning(randi_range(0, 2))
+  _lightning_timer = randf_range(5.2, 8.6)
  queue_redraw()
+
+
+func trigger_lightning(variant: int = -1) -> void:
+ _lightning_variant = randi_range(0, 2) if variant < 0 else posmod(variant, 3)
+ _lightning_flash = 0.34
+ if get_parent() != null and get_parent().has_method("add_shake"):
+  get_parent().call("add_shake", 2.6)
+
+
+func trigger_impact_flash(strength: float = 0.6) -> void:
+ _impact_strength = clampf(strength, 0.0, 1.0)
+ _impact_flash = maxf(_impact_flash, 0.11 + _impact_strength * 0.08)
+ queue_redraw()
+
+
+func get_billboard_world_position() -> Vector2:
+ return to_global(Vector2(1960.0, 270.0))
+
+
+func get_billboard_local_rect() -> Rect2:
+ return Rect2(1690.0, 150.0, 570.0, 240.0)
+
+
+func get_lightning_world_position() -> Vector2:
+ var x_values := [410.0, 2210.0, 1310.0]
+ return to_global(Vector2(float(x_values[_lightning_variant]), 72.0))
 
 
 func _build_collision() -> void:
@@ -91,6 +128,13 @@ func get_broken_count() -> int:
 
 func _draw() -> void:
  draw_rect(Rect2(0.0, 0.0, 2640.0, 720.0), Color(0.012, 0.019, 0.035))
+ # Brief light from lightning and heavy impacts is painted into the arena
+ # itself: these are world-space surfaces, not screen-fixed overlays.
+ if _lightning_flash > 0.0:
+  draw_rect(Rect2(0.0, 0.0, 2640.0, 584.0), Color(0.56, 0.72, 0.94, _lightning_flash * 0.20))
+ if _impact_flash > 0.0:
+  draw_rect(Rect2(0.0, 0.0, 2640.0, 584.0), Color(0.72, 0.82, 0.96, _impact_flash * (0.08 + _impact_strength * 0.14)))
+ _draw_lightning()
  # Manhattan depth: fixed silhouettes, windows and tower lights.
  for layer in range(3):
   for i in range(18):
@@ -106,6 +150,22 @@ func _draw() -> void:
      var lit := (i * 5 + row * 3 + col * 7 + layer) % 8 < 3
      var light := Color(0.92, 0.68, 0.36, 0.42) if lit else Color(0.10, 0.21, 0.34, 0.24)
      draw_rect(Rect2(x + 13.0 + float(col) * 31.0, top + 23.0 + float(row) * 39.0, 12.0, 19.0), light)
+ # Large foreground skyline silhouettes give the fight a deeper Manhattan scale.
+ var towers := [
+  {"rect": Rect2(72.0, 112.0, 188.0, 472.0), "color": Color(0.015, 0.027, 0.047)},
+  {"rect": Rect2(292.0, 64.0, 226.0, 520.0), "color": Color(0.020, 0.035, 0.060)},
+  {"rect": Rect2(1580.0, 82.0, 170.0, 502.0), "color": Color(0.014, 0.026, 0.048)},
+  {"rect": Rect2(2290.0, 138.0, 242.0, 446.0), "color": Color(0.020, 0.032, 0.056)}
+ ]
+ for tower in towers:
+  var tower_rect: Rect2 = tower["rect"]
+  draw_rect(tower_rect, tower["color"])
+  draw_rect(tower_rect, Color(0.004, 0.008, 0.016), false, 5.0)
+  for row in range(8):
+   for column in range(3):
+    var lit := (row * 7 + column * 5 + int(tower_rect.position.x)) % 9 < 4
+    if lit:
+     draw_rect(Rect2(tower_rect.position.x + 24.0 + float(column) * 52.0, tower_rect.position.y + 24.0 + float(row) * 53.0, 20.0, 29.0), Color(0.84, 0.68, 0.48, 0.35))
  # Fisk tower in the distance.
  draw_rect(Rect2(900.0, 54.0, 660.0, 470.0), Color(0.018, 0.030, 0.048))
  draw_rect(Rect2(900.0, 54.0, 660.0, 470.0), Color(0.32, 0.37, 0.43), false, 5.0)
@@ -116,6 +176,10 @@ func _draw() -> void:
  draw_rect(Rect2(1002.0, 126.0, 430.0, 84.0), Color(0.012, 0.020, 0.031, 0.95))
  draw_rect(Rect2(1002.0, 126.0, 430.0, 84.0), GOLD, false, 2.0)
  draw_string(ThemeDB.fallback_font, Vector2(1044.0, 178.0), "FISK  /  CITY PROTECTION", HORIZONTAL_ALIGNMENT_LEFT, 350.0, 25, Color(0.93, 0.84, 0.67))
+ # World-space Daily Bugle media facade. The head sway and mouth animation
+ # are drawn at fixed arena coordinates, so camera movement reveals new world
+ # space instead of dragging this display across the screen.
+ _draw_jjj_billboard()
  # Antenna, cranes and safety lights.
  for i in range(6):
   var lx := 110.0 + float(i) * 482.0
@@ -149,3 +213,77 @@ func _draw() -> void:
  draw_rect(Rect2(0.0, 576.0, 2640.0, 9.0), Color(0.82, 0.55, 0.18))
  for x in range(0, 2640, 48):
   draw_line(Vector2(float(x), 576.0), Vector2(float(x + 20), 585.0), INK, 4.0)
+
+
+func _draw_lightning() -> void:
+ if _lightning_flash <= 0.01:
+  return
+ var bolt_x := [410.0, 2210.0, 1310.0][_lightning_variant]
+ var points := PackedVector2Array([
+  Vector2(bolt_x, -18.0),
+  Vector2(bolt_x - 30.0, 62.0),
+  Vector2(bolt_x + 18.0, 112.0),
+  Vector2(bolt_x - 46.0, 184.0),
+  Vector2(bolt_x + 4.0, 225.0),
+  Vector2(bolt_x - 62.0, 318.0)
+ ])
+ draw_polyline(points, Color(0.42, 0.65, 1.0, _lightning_flash * 0.42), 19.0, true)
+ draw_polyline(points, Color(0.76, 0.88, 1.0, _lightning_flash * 0.96), 4.0, true)
+ draw_line(points[2], points[2] + Vector2(82.0, 38.0), Color(0.66, 0.82, 1.0, _lightning_flash * 0.82), 3.0, true)
+ draw_line(points[3], points[3] + Vector2(-72.0, 48.0), Color(0.66, 0.82, 1.0, _lightning_flash * 0.72), 2.5, true)
+
+
+func _draw_jjj_billboard() -> void:
+ var board := get_billboard_local_rect()
+ draw_rect(board.grow(10.0), Color(0.002, 0.004, 0.010, 0.96))
+ draw_rect(board, Color(0.025, 0.060, 0.092, 0.98))
+ draw_rect(board, Color(0.46, 0.67, 0.78), false, 5.0)
+ draw_rect(Rect2(board.position + Vector2(13.0, 12.0), Vector2(board.size.x - 26.0, 33.0)), Color(0.67, 0.12, 0.13))
+ draw_string(ThemeDB.fallback_font, board.position + Vector2(28.0, 37.0), "DAILY BUGLE  •  LIVE", HORIZONTAL_ALIGNMENT_LEFT, 310.0, 23, Color(1.0, 0.96, 0.88))
+ draw_string(ThemeDB.fallback_font, board.position + Vector2(26.0, 80.0), "THE CITY DESERVES ANSWERS!", HORIZONTAL_ALIGNMENT_LEFT, 320.0, 18, Color(0.92, 0.95, 0.96))
+ draw_string(ThemeDB.fallback_font, board.position + Vector2(26.0, 112.0), "SPIDER-MAN: MENACE OR HERO?", HORIZONTAL_ALIGNMENT_LEFT, 330.0, 16, Color(0.65, 0.82, 0.90))
+ draw_string(ThemeDB.fallback_font, board.position + Vector2(25.0, 207.0), "J. JONAH JAMESON  /  EDITOR IN CHIEF", HORIZONTAL_ALIGNMENT_LEFT, 500.0, 16, Color(1.0, 0.76, 0.64))
+ var panel := Rect2(board.position + Vector2(378.0, 52.0), Vector2(165.0, 150.0))
+ draw_rect(panel, Color(0.045, 0.090, 0.125))
+ draw_rect(panel, Color(0.50, 0.69, 0.78), false, 2.0)
+ var sway := sin(_clock * 1.35) * 5.5
+ var talk := 0.5 + 0.5 * sin(_clock * 13.0)
+ var head := Vector2(panel.position.x + 82.0 + sway, panel.position.y + 69.0 + sin(_clock * 2.0) * 2.0)
+ # Suit and collar.
+ draw_polygon(PackedVector2Array([
+  head + Vector2(-65.0, 74.0), head + Vector2(-48.0, 40.0),
+  head + Vector2(0.0, 25.0), head + Vector2(48.0, 40.0),
+  head + Vector2(66.0, 74.0)
+ ]), PackedColorArray([Color(0.025, 0.035, 0.055)]))
+ draw_polygon(PackedVector2Array([
+  head + Vector2(-18.0, 37.0), head + Vector2(0.0, 55.0),
+  head + Vector2(18.0, 37.0), head + Vector2(8.0, 72.0),
+  head + Vector2(-8.0, 72.0)
+ ]), PackedColorArray([Color(0.74, 0.11, 0.12)]))
+ # Face and the unmistakable swept-back grey hair.
+ draw_circle(head, 42.0, Color(0.72, 0.55, 0.43))
+ draw_polygon(PackedVector2Array([
+  head + Vector2(-42.0, -8.0), head + Vector2(-40.0, -39.0),
+  head + Vector2(-10.0, -48.0), head + Vector2(22.0, -43.0),
+  head + Vector2(46.0, -22.0), head + Vector2(23.0, -24.0),
+  head + Vector2(3.0, -15.0), head + Vector2(-18.0, -27.0)
+ ]), PackedColorArray([Color(0.72, 0.75, 0.75)]))
+ draw_line(head + Vector2(-25.0, -5.0), head + Vector2(-8.0, -8.0), Color(0.08, 0.06, 0.06), 4.0)
+ draw_line(head + Vector2(8.0, -8.0), head + Vector2(25.0, -5.0), Color(0.08, 0.06, 0.06), 4.0)
+ draw_circle(head + Vector2(-16.0, 2.0), 3.0, Color(0.02, 0.02, 0.025))
+ draw_circle(head + Vector2(16.0, 2.0), 3.0, Color(0.02, 0.02, 0.025))
+ # Animated jaw: mouth opens on the loud syllables and closes between them.
+ draw_ellipse_jjj(head + Vector2(0.0, 22.0), Vector2(12.0, 3.0 + 8.0 * talk), Color(0.12, 0.018, 0.022))
+ draw_line(head + Vector2(-8.0, 16.0), head + Vector2(8.0, 16.0), Color(0.92, 0.76, 0.64), 1.5)
+ # Broadcast sound bars pulse independently of the camera.
+ for index in range(5):
+  var height := 5.0 + 15.0 * (0.5 + 0.5 * sin(_clock * 10.0 + float(index) * 0.9))
+  draw_rect(Rect2(board.position.x + 335.0 + float(index) * 7.0, board.position.y + 178.0 - height, 4.0, height), Color(0.39, 0.84, 0.92, 0.86))
+
+
+func draw_ellipse_jjj(center: Vector2, radii: Vector2, color: Color) -> void:
+ var points := PackedVector2Array()
+ for index in range(24):
+  var angle := TAU * float(index) / 24.0
+  points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+ draw_colored_polygon(points, color)
