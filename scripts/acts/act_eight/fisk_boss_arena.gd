@@ -49,11 +49,11 @@ func trigger_impact_flash(strength: float = 0.6) -> void:
 
 
 func get_billboard_world_position() -> Vector2:
- return to_global(Vector2(1960.0, 270.0))
+ return to_global(Vector2(1635.0, 270.0))
 
 
 func get_billboard_local_rect() -> Rect2:
- return Rect2(1690.0, 150.0, 570.0, 240.0)
+ return Rect2(1350.0, 150.0, 570.0, 240.0)
 
 
 func get_lightning_world_position() -> Vector2:
