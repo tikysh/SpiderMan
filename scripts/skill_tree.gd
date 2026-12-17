@@ -323,7 +323,7 @@ func _on_skill_unlocked(_skill_id: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and key.keycode in [KEY_ESCAPE,KEY_N]:
+		if key.pressed and not key.echo and key.keycode in [KEY_ESCAPE, KEY_N, KEY_TAB]:
 			_close()
 			get_viewport().set_input_as_handled()
 

@@ -457,13 +457,13 @@ func _open_pause_menu() -> void:
 
 
 func _can_open_gadget_lab() -> bool:
-	if not _game_started or not is_instance_valid(player) or player.is_dead:
+	if not _game_started or current_hero_id != "spider_man" or not is_instance_valid(player) or player.is_dead:
 		return false
-	if _academy_active or _debug_story_preview or _debug_boss_preview or _act_eight_active:
+	if _academy_active or _debug_story_preview or _debug_boss_preview:
 		return false
 	if is_instance_valid(_pause_menu) or is_instance_valid(_gadget_lab) or is_instance_valid(_skill_tree_menu):
 		return false
-	if _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active:
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_six_world_scene_active or _act_seven_story_active or _act_seven_infiltration_active:
 		return false
 	if is_instance_valid(_street_story) and _street_story.visible:
 		return false
@@ -899,15 +899,34 @@ func _input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 	if key_event.keycode == KEY_TAB:
+		if is_instance_valid(_gadget_lab):
+			if _gadget_lab.visible:
+				_gadget_lab.call("_close")
+				get_viewport().set_input_as_handled()
+				return
+			return
+		if is_instance_valid(_skill_tree_menu):
+			return
 		if _can_open_gadget_lab():
 			_open_gadget_lab()
 		get_viewport().set_input_as_handled()
 		return
 	if key_event.keycode == KEY_N and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
-		_open_skill_tree()
+		if is_instance_valid(_gadget_lab) and _gadget_lab.visible:
+			_gadget_lab.call("_open_skill_tree")
+		elif not is_instance_valid(_gadget_lab):
+			_open_skill_tree()
 		get_viewport().set_input_as_handled()
 		return
 	if key_event.keycode == KEY_ESCAPE and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
+		if is_instance_valid(_gadget_lab):
+			if _gadget_lab.visible:
+				_gadget_lab.call("_close")
+				get_viewport().set_input_as_handled()
+				return
+			return
+		if is_instance_valid(_skill_tree_menu):
+			return
 		_open_pause_menu()
 		get_viewport().set_input_as_handled()
 		return
