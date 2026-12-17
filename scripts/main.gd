@@ -976,9 +976,12 @@ func _capture_act_eight_debug_state() -> void:
 			})
 	state["enemies"] = enemy_states
 
+	state["time_scale"] = Engine.time_scale
 	if is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("suspend_for_developer_preview"):
 		state["manager"] = _act_eight_campaign_manager.call("suspend_for_developer_preview")
 	_debug_act_eight_state = state
+	# The picker is not part of the Fisk slow-motion setpiece.
+	Engine.time_scale = 1.0
 
 
 func _restore_act_eight_debug_state() -> void:
@@ -1040,6 +1043,7 @@ func _restore_act_eight_debug_state() -> void:
 
 	if is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("resume_after_developer_preview"):
 		_act_eight_campaign_manager.call("resume_after_developer_preview", state.get("manager", {}))
+	Engine.time_scale = float(state.get("time_scale", 1.0))
 	_debug_act_eight_state.clear()
 
 
@@ -1947,7 +1951,13 @@ func _ensure_playable_city_player() -> void:
 
 
 func _process(delta: float) -> void:
-	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
+	var act_eight_owns_slow_motion := (
+		_act_eight_active
+		and is_instance_valid(_act_eight_campaign_manager)
+		and _act_eight_campaign_manager.has_method("owns_time_scale")
+		and bool(_act_eight_campaign_manager.call("owns_time_scale"))
+	)
+	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms and not act_eight_owns_slow_motion:
 		Engine.time_scale = 1.0
 	if _academy_active:
 		return
