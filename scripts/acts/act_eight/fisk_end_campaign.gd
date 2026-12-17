@@ -2,6 +2,7 @@ extends Node
 class_name FiskEndCampaign
 
 const ArchiveScene := preload("res://scenes/acts/act_eight/fisk_archive_floor.tscn")
+const ArchiveOpenWorldScene := preload("res://scenes/acts/act_eight/fisk_archive_open_world.tscn")
 const RooftopScene := preload("res://scenes/acts/act_eight/fisk_rooftop_chase.tscn")
 const BossArenaScene := preload("res://scenes/acts/act_eight/fisk_boss_arena.tscn")
 const BossScene := preload("res://scenes/acts/act_eight/fisk_boss.tscn")
@@ -29,7 +30,9 @@ enum Mode {
  COMPLETE
 }
 
-const ARCHIVE_ORIGIN := 6200.0
+const ARCHIVE_ORIGIN := 42000.0
+const LEGACY_ARCHIVE_ORIGIN := 6200.0
+const ARCHIVE_WORLD_WIDTH := 5200
 const ROOFTOP_ORIGIN := 11600.0
 const BOSS_ORIGIN := 20200.0
 const FINAL_ORIGIN := 25400.0
@@ -92,6 +95,7 @@ var _witness: FiskWitness
 var _guards: Array[Node2D] = []
 var _cameras: Array[Node2D] = []
 var _frozen_city_nodes: Array[Dictionary] = []
+var _suspended_city_colliders: Array[Dictionary] = []
 var _saved_player_position := Vector2(720.0, 580.0)
 var _saved_camera_position := Vector2.ZERO
 var _saved_camera_zoom := Vector2.ONE
@@ -295,17 +299,17 @@ func _restore_resume_world(resume_mode: String, snapshot: Dictionary) -> void:
    _begin_archive()
    _archive_step = clampi(int(snapshot.get("fisk_end_archive_step", 0)), 0, 6)
    if is_instance_valid(player):
-    player.global_position = saved_position
+    player.global_position = _migrate_legacy_archive_position(saved_position)
    if _archive_step == 5 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
     _active_world.call("show_recording", 1)
    elif _archive_step == 6 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
     _active_world.call("show_recording", 2)
   "after_disk", "after_window":
-   _begin_world(ArchiveScene, ARCHIVE_ORIGIN, Vector2(310.0, 580.0), 2600)
+   _begin_world(ArchiveOpenWorldScene, ARCHIVE_ORIGIN, Vector2(340.0, 600.0), ARCHIVE_WORLD_WIDTH)
    if is_instance_valid(player):
-    player.global_position = saved_position
+    player.global_position = _migrate_legacy_archive_position(saved_position)
    _spawn_carried_archive_disc()
-   _spawn_pursuing_fisk(Vector2(ARCHIVE_ORIGIN + 2390.0, 580.0))
+   _spawn_pursuing_fisk(Vector2(ARCHIVE_ORIGIN + 4940.0, 600.0))
    _boss.set_physics_process(false)
   "after_landing", "landing", "after_chase", "after_paper":
    _begin_world(RooftopScene, ROOFTOP_ORIGIN, Vector2(470.0, 580.0), 7200)
@@ -509,12 +513,50 @@ func _freeze_city_groups() -> void:
    node.remove_from_group("props")
 
 
+func _suspend_city_collisions() -> void:
+ if not _suspended_city_colliders.is_empty() or not is_instance_valid(main):
+  return
+ var pending: Array[Node] = [main]
+ while not pending.is_empty():
+  var node: Node = pending.pop_back()
+  if not is_instance_valid(node) or node.is_queued_for_deletion() or node == player:
+   continue
+  if node is StaticBody2D or node is AnimatableBody2D or node is Area2D:
+   var collider := node as CollisionObject2D
+   _suspended_city_colliders.append({
+    "node": collider,
+    "layer": collider.collision_layer,
+    "mask": collider.collision_mask
+   })
+   collider.collision_layer = 0
+   collider.collision_mask = 0
+  for child in node.get_children():
+   pending.append(child)
+
+
+func _migrate_legacy_archive_position(saved_position: Vector2) -> Vector2:
+ var migrated := saved_position
+ # Old Act VIII checkpoints used x=6200..8800 for the narrow archive.
+ # Move those saves into the equivalent place in the new map.
+ if migrated.x >= LEGACY_ARCHIVE_ORIGIN - 100.0 and migrated.x <= LEGACY_ARCHIVE_ORIGIN + 3000.0:
+  migrated.x = ARCHIVE_ORIGIN + (migrated.x - LEGACY_ARCHIVE_ORIGIN)
+ if migrated.y < 560.0 or migrated.y > 650.0:
+  migrated.y = 600.0
+ return migrated
+
+
 func _restore_city() -> void:
  if _restoring:
   return
  _restoring = true
  _hide_prepared_note()
  _free_active_world()
+ for state in _suspended_city_colliders:
+  var collider := state.get("node") as CollisionObject2D
+  if is_instance_valid(collider):
+   collider.collision_layer = int(state.get("layer", 0))
+   collider.collision_mask = int(state.get("mask", 0))
+ _suspended_city_colliders.clear()
  _remove_boss()
  _remove_disc()
  if is_instance_valid(_police_car):
@@ -619,6 +661,7 @@ func _remove_disc() -> void:
 func _begin_world(scene: PackedScene, origin_x: float, start_position: Vector2, width: int) -> void:
  _hide_city_for_isolated_world()
  _free_active_world()
+ _suspend_city_collisions()
  _world_origin = origin_x
  _active_world = scene.instantiate() as Node2D
  _active_world.name = "FiskEndWorld_%d" % int(origin_x)
@@ -1137,7 +1180,8 @@ func _clear_mission_guards() -> void:
 func _begin_archive() -> void:
  _remove_boss()
  _remove_disc()
- _begin_world(ArchiveScene, ARCHIVE_ORIGIN, Vector2(310.0, 580.0), 2600)
+ # This is a completely separate wide map, not the old 2,600 px corridor.
+ _begin_world(ArchiveOpenWorldScene, ARCHIVE_ORIGIN, Vector2(340.0, 600.0), ARCHIVE_WORLD_WIDTH)
  mode = Mode.ARCHIVE
  _archive_step = 0
  _archive_alarm = 0.0
@@ -1145,9 +1189,9 @@ func _begin_archive() -> void:
  _mission_interaction_done = false
  _cameras.clear()
  for entry in [
-  {"x": 820.0, "y": 206.0},
-  {"x": 1450.0, "y": 190.0},
-  {"x": 1940.0, "y": 205.0}
+  {"x": 1240.0, "y": 232.0},
+  {"x": 2760.0, "y": 218.0},
+  {"x": 3970.0, "y": 226.0}
  ]:
   var camera := CameraScene.instantiate() as Node2D
   camera.global_position = Vector2(ARCHIVE_ORIGIN + float(entry["x"]), float(entry["y"]))
@@ -1161,11 +1205,11 @@ func _update_archive_objective() -> void:
  var objective := ""
  match _archive_step:
   0:
-   objective = "НАЙДИ СЛУЖЕБНЫЙ ПУЛЬТ  •  G — ВЗАИМОДЕЙСТВИЕ"
+   objective = "НАЙДИ ПАНЕЛЬ ДОСТУПА В ЗОНЕ 01  •  G"
   1:
-   objective = "ДОБЕРИСЬ ДО КОРИДОРА НАБЛЮДЕНИЯ"
+   objective = "ПЕРЕСЕКИ ОТКРЫТЫЙ АРХИВНЫЙ ЗАЛ ДО ЗОНЫ 02"
   2:
-   objective = "НАЙДИ ЛОКАЛЬНЫЙ АРХИВНЫЙ ТЕРМИНАЛ"
+   objective = "ДОБЕРИСЬ ДО ЦЕНТРАЛЬНОГО CCTV-ТЕРМИНАЛА В ЗОНЕ 03"
   3:
    objective = "ВЫБЕРИ НУЖНУЮ ДАТУ И КАМЕРУ  •  G"
   4:
@@ -1192,23 +1236,23 @@ func _process_archive(delta: float) -> void:
   _archive_alarm = maxf(0.0, _archive_alarm - delta * 0.72)
  if _archive_alarm >= 2.45 and not _archive_alarm_spawned:
   _archive_alarm_spawned = true
-  # Security enters behind Spider-Man. Fixed forward spawn points used to turn
-  # the only corridor to the terminal into a two-guard roadblock.
-  var basic_x := clampf(player.global_position.x - 360.0, ARCHIVE_ORIGIN + 160.0, ARCHIVE_ORIGIN + 2200.0)
-  var ranged_max_x := maxf(ARCHIVE_ORIGIN + 80.0, basic_x - 180.0)
-  var ranged_x := clampf(player.global_position.x - 620.0, ARCHIVE_ORIGIN + 80.0, ranged_max_x)
+  # Security enters behind Spider-Man across the open hall. The map itself
+  # contains no solid props, walls or narrow corridors.
+  var basic_x := clampf(player.global_position.x - 460.0, ARCHIVE_ORIGIN + 120.0, ARCHIVE_ORIGIN + 4900.0)
+  var ranged_max_x := maxf(ARCHIVE_ORIGIN + 70.0, basic_x - 220.0)
+  var ranged_x := clampf(player.global_position.x - 820.0, ARCHIVE_ORIGIN + 70.0, ranged_max_x)
   _spawn_guard("basic", basic_x)
   _spawn_guard("ranged", ranged_x)
-  _show_objective("ТРЕВОГА! ОХРАНА ЗА СПИНОЙ  •  ПРОДОЛЖАЙ К ТЕРМИНАЛУ")
+  _show_objective("ТРЕВОГА! ОХРАНА ПОЗАДИ  •  БЕГИ К CCTV-ТЕРМИНАЛУ")
  if Input.is_action_just_pressed("investigate"):
-  var target_x := ARCHIVE_ORIGIN + 300.0
+  var target_x := ARCHIVE_ORIGIN + 720.0
   if _archive_step == 0:
-   target_x = ARCHIVE_ORIGIN + 300.0
+   target_x = ARCHIVE_ORIGIN + 720.0
   elif _archive_step == 1:
-   target_x = ARCHIVE_ORIGIN + 1110.0
+   target_x = ARCHIVE_ORIGIN + 2500.0
   else:
-   target_x = ARCHIVE_ORIGIN + 2180.0
-  if absf(player.global_position.x - target_x) <= 150.0 and absf(player.global_position.y - 580.0) <= 120.0:
+   target_x = ARCHIVE_ORIGIN + 4480.0
+  if absf(player.global_position.x - target_x) <= 220.0 and absf(player.global_position.y - 600.0) <= 150.0:
    if _archive_step <= 4:
     _begin_episode(8 + _archive_step, "archive")
    elif _archive_step == 5:
@@ -1230,7 +1274,7 @@ func _take_archive_disc() -> void:
   _boss.queue_free()
  _boss = BossScene.instantiate() as FiskBoss
  main.add_child(_boss)
- _boss.global_position = Vector2(ARCHIVE_ORIGIN + 2390.0, 580.0)
+ _boss.global_position = Vector2(ARCHIVE_ORIGIN + 4940.0, 600.0)
  _boss.begin_boss_fight(player, main)
  _boss.start_pursuit(player)
  _boss.set_physics_process(false)
