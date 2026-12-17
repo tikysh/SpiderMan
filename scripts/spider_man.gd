@@ -614,9 +614,9 @@ func _try_combat_finisher() -> bool:
 	if is_zero_approx(away):
 		away = float(facing)
 	var impact_pos := best_enemy.global_position + Vector2(0.0, -48.0)
-	best_enemy.take_hit(damage, Vector2(away * (210.0 if is_boss else 570.0), -145.0 if is_boss else -305.0), not is_boss)
+	best_enemy.call("take_hit", damage, Vector2(away * (210.0 if is_boss else 570.0), -145.0 if is_boss else -305.0), not is_boss)
 	if is_boss and best_enemy.has_method("apply_web"):
-		best_enemy.apply_web(0.18)
+		best_enemy.call("apply_web", 0.18)
 
 	_counter_buff = false
 	_combo_step = 3
@@ -1107,9 +1107,9 @@ func _perform_web_counter() -> bool:
 	var damage := maxi(12, int(round(float(enemy_max_hp) * 0.025))) if is_boss else 20
 	var pull_direction := -1.0 if best_enemy.global_position.x > global_position.x else 1.0
 	var impact_pos := best_enemy.global_position + Vector2(0.0, -46.0)
-	best_enemy.take_hit(damage, Vector2(pull_direction * (155.0 if is_boss else 350.0), -135.0), true)
+	best_enemy.call("take_hit", damage, Vector2(pull_direction * (155.0 if is_boss else 350.0), -135.0), true)
 	if best_enemy.has_method("apply_web"):
-		best_enemy.apply_web(0.22 if is_boss else 1.18)
+		best_enemy.call("apply_web", 0.22 if is_boss else 1.18)
 
 	_counter_buff = false
 	_pull_cooldown = 0.82
