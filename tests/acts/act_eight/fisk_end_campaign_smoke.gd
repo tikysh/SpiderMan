@@ -143,10 +143,14 @@ func _run_test() -> void:
  if manager._episode_index != 16 or manager.mode != FiskEndScript.Mode.STORY:
   _fail("Spider-Man must land on the adjacent rooftop before Fisk's jump beat.")
   return
+ var fall_boss_landing_position: Vector2 = manager._boss.global_position
  while manager._line_index < manager._lines.size():
   manager._advance_dialogue()
  if manager.mode != FiskEndScript.Mode.ROOFTOP_CHASE:
   _fail("The rooftop landing dialogue must begin the live rooftop chase.")
+  return
+ if not manager._boss.global_position.is_equal_approx(fall_boss_landing_position):
+  _fail("Fisk must continue from his actual tenth-floor landing instead of teleporting to a rooftop spawn point.")
   return
  original_player.global_position.x = 11600.0 + 5600.0
  manager._process_rooftop_chase(20.1)

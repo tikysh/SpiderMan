@@ -1182,11 +1182,14 @@ func _start_rooftop_chase() -> void:
  if not is_instance_valid(_boss):
   _boss = BossScene.instantiate() as FiskBoss
   main.add_child(_boss)
- _boss.global_position = Vector2(ROOFTOP_ORIGIN + 105.0, 580.0)
- _boss.start_pursuit(player)
+  _boss.global_position = Vector2(ROOFTOP_ORIGIN + 105.0, 580.0)
+  _boss.start_pursuit(player)
+ elif not _boss.pursuit_mode:
+  _boss.start_pursuit(player)
+ else:
+  _boss.target_player = player
  _show_objective("ПОГОНЯ ПО КРЫШАМ  •  НЕ ДАЙ ФИСКУ ТЕБЯ ДОГНАТЬ")
  SoundFX.set_music_theme("kingpin")
-
 
 func _process_rooftop_chase(delta: float) -> void:
  _chase_timer += delta

@@ -52,6 +52,7 @@ var _anim_time := 0.0
 var _recovery_after_stagger := State.APPROACH
 var _last_position := Vector2.ZERO
 var _was_airborne := false
+var _landing_timer := 0.0
 var _visual: FiskVisual
 
 
@@ -80,6 +81,7 @@ func start_pursuit(player: CharacterBody2D) -> void:
  is_dead = false
  state = State.PURSUIT
  _state_timer = 0.0
+ _landing_timer = 0.0
  _set_motion("run")
 
 
@@ -210,6 +212,8 @@ func _physics_process(delta: float) -> void:
  else:
   if _was_airborne:
    _was_airborne = false
+   _landing_timer = 0.26
+   _set_motion("land")
    if velocity.y > 360.0:
     if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
      main_scene.add_shake(10.0)
@@ -231,7 +235,16 @@ func _physics_process(delta: float) -> void:
   if dir == 0.0:
    dir = float(facing)
   desired_x = dir * RUN_SPEED * 1.26 * web_multiplier
-  _set_motion("run")
+  if not is_on_floor():
+   _set_motion("fall")
+  elif _landing_timer > 0.0:
+   _landing_timer = maxf(0.0, _landing_timer - delta)
+   _set_motion("land")
+   velocity.x = move_toward(velocity.x, desired_x * 0.34, 1850.0 * delta)
+   move_and_slide()
+   return
+  else:
+   _set_motion("run")
   velocity.x = move_toward(velocity.x, desired_x, 1550.0 * delta)
   move_and_slide()
   return

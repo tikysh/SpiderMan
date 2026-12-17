@@ -50,6 +50,16 @@ func _run_test() -> void:
  if float(visual.get_motion_blends().get("attack", 0.0)) < 0.5:
   _fail("Attack animation blend should become active.")
   return
+ visual.set_motion("fall")
+ await get_tree().create_timer(0.20).timeout
+ if float(visual.get_motion_blends().get("fall", 0.0)) < 0.55:
+  _fail("Fisk must transition smoothly into a full-body falling pose.")
+  return
+ visual.set_motion("land")
+ await get_tree().create_timer(0.14).timeout
+ if float(visual.get_motion_blends().get("land", 0.0)) < 0.55:
+  _fail("Fisk must have a visible landing recovery pose.")
+  return
 
  var original_hp: int = boss.hp
  boss.take_hit(260, Vector2(-140.0, -110.0), false)
@@ -72,7 +82,7 @@ func _run_test() -> void:
   _fail("Fisk must emit a terminal defeat state when health reaches zero.")
   return
 
- print("FISK BOSS SMOKE PASSED: shared head/neck anchor, smooth idle/walk/run/attack blends, standard enemy damage contract and all three boss phases.")
+ print("FISK BOSS SMOKE PASSED: shared head/neck anchor, eased walk/run/attack/fall/landing blends, standard enemy damage contract and all three boss phases.")
  get_tree().quit(0)
 
 
