@@ -78,6 +78,11 @@ const MUSIC_SPECS: Dictionary = {
 		"tempo": 132.0, "roots": [45, 50, 43, 48], "thirds": [3, 3, 3, 4],
 		"motif": [12, 15, 17, 20, 17, 15, 12, 10, 7, 10, 12, 15, 17, 15, 12, 8],
 		"volume_db": -15.5, "drum_style": 6
+	},
+	"fisk_finale": {
+		"tempo": 138.0, "roots": [43, 46, 41, 48], "thirds": [3, 4, 3, 3],
+		"motif": [-1, 0, 7, 10, 8, 3, -1, 12, 10, 8, 7, 3, -1, 6, 8, 10],
+		"volume_db": -14.8, "drum_style": 7
 	}
 }
 
@@ -363,21 +368,30 @@ func _make_music_theme(theme_name: String) -> AudioStreamWAV:
 
 		var beat_in_bar := beat_index % 4
 		var kick := 0.0
-		if beat_in_bar == 0 or beat_in_bar == 2:
-			var kick_env := exp(-beat_phase * 17.0)
-			kick = sin(TAU * (57.0 - 24.0 * beat_phase) * beat_phase) * kick_env * (0.19 if drum_style == 5 else 0.26)
+		if beat_in_bar == 0 or beat_in_bar == 2 or (drum_style == 7 and beat_in_bar == 3):
+			var kick_env := exp(-beat_phase * (19.0 if drum_style == 7 else 17.0))
+			kick = sin(TAU * (60.0 - 27.0 * beat_phase) * beat_phase) * kick_env * (0.19 if drum_style == 5 else (0.31 if drum_style == 7 else 0.26))
 		var snare := 0.0
 		if beat_in_bar == 1 or beat_in_bar == 3:
 			var snare_env := exp(-beat_phase * 22.0)
-			snare = (sin(TAU * 183.0 * beat_phase) + sin(TAU * 271.0 * beat_phase) * 0.42 + sin(TAU * 397.0 * beat_phase) * 0.18) * snare_env * 0.052
+			snare = (sin(TAU * 183.0 * beat_phase) + sin(TAU * 271.0 * beat_phase) * 0.42 + sin(TAU * 397.0 * beat_phase) * 0.18) * snare_env * (0.074 if drum_style == 7 else 0.052)
 		var hat_phase := fposmod(beat_position * 2.0, 1.0)
-		var hat := sin(TAU * (1850.0 + 90.0 * sin(t * 2.0)) * t) * exp(-hat_phase * 36.0) * 0.018
+		var hat := sin(TAU * ((2450.0 if drum_style == 7 else 1850.0) + 90.0 * sin(t * 2.0)) * t) * exp(-hat_phase * 36.0) * (0.024 if drum_style == 7 else 0.018)
 		var accent := sin(TAU * _midi_to_hz(root_midi + 24) * t) * (0.012 if drum_style in [0, 1] else 0.021)
 		var raw := bass + pad + lead + kick + snare + hat + accent
 		if drum_style == 3:
 			raw += sin(TAU * _midi_to_hz(root_midi + 19) * t) * (0.018 + 0.009 * sin(t * 9.0))
 		elif drum_style in [4, 6]:
 			raw += sin(TAU * _midi_to_hz(root_midi - 5) * t) * 0.036
+		elif drum_style == 7:
+			# Original industrial villain texture: gated low-mid ostinato and
+			# clipped, slightly saturated upper harmonics; no sampled source.
+			var riff_phase := fposmod(beat_position * 2.0, 1.0)
+			var riff_envelope := exp(-riff_phase * 4.6)
+			var riff_hz := _midi_to_hz(root_midi + 19)
+			var riff := sin(TAU * riff_hz * t) + sin(TAU * riff_hz * 2.01 * t) * 0.42
+			raw += tanh(riff * 2.1) * riff_envelope * 0.055
+			raw += sin(TAU * _midi_to_hz(root_midi - 24) * t) * (0.045 + 0.018 * sin(t * 1.7))
 		elif drum_style == 5:
 			raw *= 0.74
 
@@ -413,16 +427,16 @@ func _make_music_intensity_layer(theme_name: String) -> AudioStreamWAV:
 		var beat_in_bar := beat_index % 4
 		var kick := 0.0
 		if beat_in_bar == 0 or beat_in_bar == 2:
-			kick = sin(TAU * (68.0 - 30.0 * beat_phase) * beat_phase) * exp(-beat_phase * 20.0) * 0.40
+			kick = sin(TAU * (68.0 - 30.0 * beat_phase) * beat_phase) * exp(-beat_phase * 20.0) * (0.50 if style == 7 else 0.40)
 		var snare := 0.0
 		if beat_in_bar == 1 or beat_in_bar == 3:
 			var env := exp(-beat_phase * 25.0)
-			snare = (sin(TAU * 190.0 * beat_phase) + sin(TAU * 286.0 * beat_phase) * 0.5 + sin(TAU * 412.0 * beat_phase) * 0.24) * env * 0.18
+			snare = (sin(TAU * 190.0 * beat_phase) + sin(TAU * 286.0 * beat_phase) * 0.5 + sin(TAU * 412.0 * beat_phase) * 0.24) * env * (0.23 if style == 7 else 0.18)
 		var hat_phase := fposmod(beat_position * 2.0, 1.0)
 		var hat := sin(TAU * (2050.0 + float(style * 37) + 115.0 * sin(t * 2.5)) * t) * exp(-hat_phase * 42.0) * 0.08
 		var tom := 0.0
-		if style in [2, 4, 6] and beat_in_bar == 3:
-			tom = sin(TAU * (112.0 - 28.0 * beat_phase) * beat_phase) * exp(-beat_phase * 10.0) * 0.10
+		if style in [2, 4, 6, 7] and beat_in_bar == 3:
+			tom = sin(TAU * (112.0 - 28.0 * beat_phase) * beat_phase) * exp(-beat_phase * 10.0) * (0.15 if style == 7 else 0.10)
 		var raw := kick + snare + hat + tom
 		var seam := clampf(minf(t / 0.09, (duration - t) / 0.09), 0.0, 1.0)
 		var sample := int(clampf(raw * seam * 14500.0, -32768.0, 32767.0)) & 0xFFFF
