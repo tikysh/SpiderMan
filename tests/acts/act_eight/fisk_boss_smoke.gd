@@ -73,11 +73,11 @@ func _run_test() -> void:
   _fail("A real Spider-Man attack input must connect with Fisk through the shared enemy combat API.")
   return
 
+ var player_hp_before_punch: int = int(player.get("hp"))
  var punch_committed: bool = await _wait_for_attack_event(attack_events, "punch", 90)
  if not punch_committed:
   _fail("Fisk must resolve and commit the telegraphed punch through his live physics state.")
   return
- var player_hp_before_punch: int = int(player.get("hp"))
  var reached_recovery: bool = await _wait_for_boss_state(boss, boss.State.RECOVERY, 90)
  if not reached_recovery:
   _fail("Fisk's punch must transition into a punishable recovery window.")
