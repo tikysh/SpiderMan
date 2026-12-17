@@ -10,7 +10,7 @@ const PLATFORM_DATA := [
  {"x": 3820.0, "width": 740.0, "top": 586.0},
  {"x": 4700.0, "width": 700.0, "top": 544.0},
  {"x": 5580.0, "width": 740.0, "top": 585.0},
- {"x": 6510.0, "width": 660.0, "top": 555.0}
+ {"x": 6435.0, "width": 700.0, "top": 555.0}
 ]
 
 var _clock := 0.0
@@ -36,6 +36,17 @@ func get_start_position() -> Vector2:
 
 func get_finish_x() -> float:
  return 6740.0
+
+
+func get_jump_trigger_xs() -> Array[float]:
+ var triggers: Array[float] = []
+ for index in range(PLATFORM_DATA.size() - 1):
+  var entry: Dictionary = PLATFORM_DATA[index]
+  var right_edge := float(entry["x"]) + float(entry["width"]) * 0.5
+  # Trigger early enough that a normal run speed carries Spider-Man across
+  # the gap and onto the next roof before the jump arc ends.
+  triggers.append(right_edge - 135.0)
+ return triggers
 
 
 func get_platform_tops() -> Array[float]:
