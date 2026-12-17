@@ -15,12 +15,46 @@ func _run_test() -> void:
 
  # Use the arena's real floor collision so both CharacterBody2D actors run
  # through their normal physics callbacks rather than a manually-driven fake loop.
- var player := SpiderManScene.instantiate() as CharacterBody2D
- player.global_position = Vector2(1200.0, 600.0)
- add_child(player)
+ if not arena.has_method("get_solid_body_count") or int(arena.call("get_solid_body_count")) != 1:
+  _fail("The Fisk boss arena must have only one solid body: its continuous open floor.")
+  return
+ var arena_floor := arena.get_node_or_null("ArenaFloor") as StaticBody2D
+ if not is_instance_valid(arena_floor):
+  _fail("The open Fisk arena must contain its own ArenaFloor.")
+  return
+ var floor_shape := arena_floor.get_node_or_null("CollisionShape2D") as CollisionShape2D
+ if not is_instance_valid(floor_shape) or not (floor_shape.shape is RectangleShape2D) or (floor_shape.shape as RectangleShape2D).size.x < 3200.0:
+  _fail("The Fisk arena floor must extend beyond the complete playable combat area.")
+  return
 
+ var player := SpiderManScene.instantiate() as CharacterBody2D
+ player.global_position = Vector2(620.0, 584.0)
+ add_child(player)
+ await get_tree().physics_frame
+
+ # Cross the exact x-positions where the old invisible vent blockers lived.
+ Input.action_press("move_right")
+ for frame in range(70):
+  await get_tree().physics_frame
+ Input.action_release("move_right")
+ if player.global_position.x < 1030.0:
+  _fail("Spider-Man must run through the old west-side invisible arena blocker.")
+  return
+ player.global_position = Vector2(1680.0, 584.0)
+ player.velocity = Vector2.ZERO
+ await get_tree().physics_frame
+ Input.action_press("move_right")
+ for frame in range(60):
+  await get_tree().physics_frame
+ Input.action_release("move_right")
+ if player.global_position.x < 2050.0:
+  _fail("Spider-Man must run through the old east-side invisible arena blocker.")
+  return
+
+ player.global_position = Vector2(1200.0, 584.0)
+ player.velocity = Vector2.ZERO
  var boss := FiskBossScene.instantiate() as FiskBoss
- boss.global_position = Vector2(1600.0, 600.0)
+ boss.global_position = Vector2(1600.0, 584.0)
  add_child(boss)
  boss.begin_boss_fight(player, self, arena)
  await get_tree().process_frame
