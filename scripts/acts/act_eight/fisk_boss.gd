@@ -170,6 +170,8 @@ func hold_for_note_standoff(player: CharacterBody2D, distance: float = 250.0) ->
  state = State.INTRO
  _state_timer = 9999.0
  velocity = Vector2.ZERO
+ if _visual:
+  _visual.set_locomotion_speed(0.0)
  global_position = player.global_position + Vector2(-absf(distance), 0.0)
  facing = 1
  _set_motion("idle")
@@ -183,6 +185,8 @@ func begin_boss_fight(player: CharacterBody2D, host: Node, arena_node: Node2D = 
  state = State.INTRO
  _state_timer = 1.45
  velocity = Vector2.ZERO
+ if _visual:
+  _visual.set_locomotion_speed(0.0)
  _set_motion("idle")
 
 
