@@ -597,6 +597,8 @@ func _free_active_world() -> void:
  if is_instance_valid(_active_world):
   _active_world.queue_free()
  _active_world = null
+ if is_instance_valid(_witness):
+  _witness.queue_free()
  _witness = null
 
 func _remove_boss() -> void:
