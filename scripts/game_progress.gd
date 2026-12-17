@@ -4,7 +4,7 @@ signal profile_changed
 signal experience_gained(amount: int, levelled_up: bool)
 signal skill_unlocked(skill_id: String)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SLOT_COUNT := 3
 const SAVE_DIRECTORY := "user://saves"
 const SAVE_PATH_TEMPLATE := "user://saves/slot_%d.json"
@@ -51,6 +51,14 @@ func _default_profile() -> Dictionary:
 		"skill_points": 0,
 		"unlocked_skills": [],
 		"completed_training": [],
+		"bandit_tokens": 0,
+		"gadgets": {
+			"web_shooters": {"owned": true, "level": 0},
+			"web_bomb": {"owned": false, "level": 0},
+			"impact_web": {"owned": false, "level": 0},
+			"spider_drone": {"owned": false, "level": 0}
+		},
+		"selected_gadget": "web_shooters",
 		"playtime_seconds": 0,
 		"hero_id": "spider_man",
 		"saved_at": "",
@@ -64,6 +72,7 @@ func _ensure_profile() -> void:
 	for key in _default_profile().keys():
 		if not profile.has(key):
 			profile[key] = _default_profile()[key]
+	_ensure_gadget_inventory()
 
 
 func begin_new_game(slot: int) -> bool:
@@ -137,6 +146,162 @@ func unlock_skill(skill_id: String) -> bool:
 	if has_active_slot():
 		save_game(active_snapshot)
 	return true
+
+
+const GADGET_DEFS: Array[Dictionary] = [
+	{"id": "web_shooters", "title": "WEB SHOOTERS", "name": "ПАУТИННЫЕ ШУТЕРЫ", "cost": 0, "description": "Быстрая тройная очередь. Обычный выстрел паутиной на K остаётся бесплатным и доступным всегда.", "role": "СЕРИЯ / КОНТРОЛЬ"},
+	{"id": "web_bomb", "title": "WEB BOMB", "name": "ПАУТИННАЯ БОМБА", "cost": 5, "description": "Взрывается облаком паутины, связывает группу врагов и сбивает их натиск.", "role": "КОНТРОЛЬ ПО ПЛОЩАДИ"},
+	{"id": "impact_web", "title": "IMPACT WEB", "name": "УДАРНАЯ ПАУТИНА", "cost": 7, "description": "Тяжёлый снаряд с мощным отбрасыванием. Особенно полезен против опасной цели.", "role": "ОДИНОЧНАЯ ЦЕЛЬ"},
+	{"id": "spider_drone", "title": "SPIDER DRONE", "name": "ПАУЧИЙ ДРОН", "cost": 10, "description": "Автономный дрон кружит рядом и короткими импульсами атакует ближайших противников.", "role": "ПОДДЕРЖКА"}
+]
+const MAX_GADGET_LEVEL := 5
+
+
+func _ensure_gadget_inventory() -> void:
+	var saved: Variant = profile.get("gadgets", {})
+	var inventory: Dictionary = saved.duplicate(true) if saved is Dictionary else {}
+	for definition in GADGET_DEFS:
+		var gadget_id := str(definition["id"])
+		var current: Variant = inventory.get(gadget_id, {})
+		var state: Dictionary = current.duplicate(true) if current is Dictionary else {}
+		state["owned"] = true if gadget_id == "web_shooters" else bool(state.get("owned", false))
+		state["level"] = clampi(int(state.get("level", 0)), 0, MAX_GADGET_LEVEL)
+		inventory[gadget_id] = state
+	profile["gadgets"] = inventory
+	profile["bandit_tokens"] = maxi(0, int(profile.get("bandit_tokens", 0)))
+	var selected := str(profile.get("selected_gadget", "web_shooters"))
+	if not is_gadget_owned(selected):
+		selected = "web_shooters"
+	profile["selected_gadget"] = selected
+
+
+func get_gadget_definition(gadget_id: String) -> Dictionary:
+	for definition in GADGET_DEFS:
+		if str(definition.get("id", "")) == gadget_id:
+			return definition.duplicate(true)
+	return {}
+
+
+func get_gadget_level(gadget_id: String) -> int:
+	var inventory: Dictionary = profile.get("gadgets", {})
+	var state: Variant = inventory.get(gadget_id, {})
+	if not state is Dictionary:
+		return 0
+	return clampi(int(state.get("level", 0)), 0, MAX_GADGET_LEVEL)
+
+
+func is_gadget_owned(gadget_id: String) -> bool:
+	if gadget_id == "web_shooters":
+		return true
+	var inventory: Dictionary = profile.get("gadgets", {})
+	var state: Variant = inventory.get(gadget_id, {})
+	return state is Dictionary and bool(state.get("owned", false))
+
+
+func get_bandit_tokens() -> int:
+	return maxi(0, int(profile.get("bandit_tokens", 0)))
+
+
+func get_selected_gadget() -> String:
+	var selected := str(profile.get("selected_gadget", "web_shooters"))
+	return selected if is_gadget_owned(selected) else "web_shooters"
+
+
+func get_gadget_purchase_cost(gadget_id: String) -> int:
+	return int(get_gadget_definition(gadget_id).get("cost", -1))
+
+
+func get_gadget_upgrade_cost(gadget_id: String) -> int:
+	if not is_gadget_owned(gadget_id):
+		return -1
+	var level := get_gadget_level(gadget_id)
+	if level >= MAX_GADGET_LEVEL:
+		return -1
+	return level + 1
+
+
+func select_gadget(gadget_id: String) -> bool:
+	if not is_gadget_owned(gadget_id) or get_gadget_definition(gadget_id).is_empty():
+		return false
+	profile["selected_gadget"] = gadget_id
+	_notify_gadget_profile_changed()
+	return true
+
+
+func purchase_gadget(gadget_id: String) -> bool:
+	var definition := get_gadget_definition(gadget_id)
+	if definition.is_empty() or gadget_id == "web_shooters" or is_gadget_owned(gadget_id):
+		return false
+	var cost := int(definition.get("cost", 999999))
+	if get_bandit_tokens() < cost:
+		return false
+	profile["bandit_tokens"] = get_bandit_tokens() - cost
+	var inventory: Dictionary = profile.get("gadgets", {}).duplicate(true)
+	inventory[gadget_id] = {"owned": true, "level": 0}
+	profile["gadgets"] = inventory
+	profile["selected_gadget"] = gadget_id
+	_notify_gadget_profile_changed()
+	return true
+
+
+func upgrade_gadget(gadget_id: String) -> bool:
+	var cost := get_gadget_upgrade_cost(gadget_id)
+	if cost < 0 or get_bandit_tokens() < cost:
+		return false
+	profile["bandit_tokens"] = get_bandit_tokens() - cost
+	var inventory: Dictionary = profile.get("gadgets", {}).duplicate(true)
+	var state: Dictionary = inventory.get(gadget_id, {}).duplicate(true)
+	state["owned"] = true
+	state["level"] = mini(MAX_GADGET_LEVEL, int(state.get("level", 0)) + 1)
+	inventory[gadget_id] = state
+	profile["gadgets"] = inventory
+	_notify_gadget_profile_changed()
+	return true
+
+
+func add_bandit_tokens(amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	profile["bandit_tokens"] = get_bandit_tokens() + amount
+	_notify_gadget_profile_changed()
+
+
+func get_gadget_stat(gadget_id: String, stat_name: String) -> float:
+	var level := get_gadget_level(gadget_id)
+	match gadget_id:
+		"web_shooters":
+			match stat_name:
+				"speed": return 900.0 + float(level) * 42.0
+				"cooldown": return maxf(0.25, 0.42 - float(level) * 0.026)
+				"burst_cooldown": return maxf(0.85, 1.35 - float(level) * 0.08)
+				"web_duration": return 1.75 + float(level) * 0.16
+		"web_bomb":
+			match stat_name:
+				"damage": return 21.0 + float(level) * 3.0
+				"radius": return 142.0 + float(level) * 7.0
+				"cooldown": return maxf(6.2, 8.5 - float(level) * 0.43)
+				"speed": return 610.0 + float(level) * 38.0
+				"web_duration": return 1.85 + float(level) * 0.15
+		"impact_web":
+			match stat_name:
+				"damage": return 34.0 + float(level) * 4.0
+				"cooldown": return maxf(4.25, 5.8 - float(level) * 0.30)
+				"speed": return 980.0 + float(level) * 48.0
+				"distance": return 760.0 + float(level) * 36.0
+		"spider_drone":
+			match stat_name:
+				"damage": return 6.0 + float(level) * 1.6
+				"duration": return 4.6 + float(level) * 0.28
+				"interval": return maxf(0.38, 0.62 - float(level) * 0.045)
+				"cooldown": return maxf(9.8, 13.0 - float(level) * 0.60)
+				"range": return 385.0 + float(level) * 14.0
+	return 0.0
+
+
+func _notify_gadget_profile_changed() -> void:
+	profile_changed.emit()
+	if has_active_slot():
+		save_game()
 
 
 func xp_to_next_level(level: int = -1) -> int:
