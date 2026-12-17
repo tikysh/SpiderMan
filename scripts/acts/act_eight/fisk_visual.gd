@@ -59,6 +59,37 @@ func get_gait_debug_pose() -> Dictionary:
  return _last_gait_pose.duplicate(true)
 
 
+func _refresh_gait_debug_pose() -> void:
+ var stride := sin(_stride_phase)
+ var opposite_stride := sin(_stride_phase + PI)
+ var leg_span := 17.0 + 5.0 * _run_blend
+ var front_knee := Vector2(maxf(10.0, leg_span + stride * (8.0 * _walk_blend + 15.0 * _run_blend)), -38.0 + maxf(0.0, -stride) * 5.0)
+ var front_foot := Vector2(maxf(18.0, leg_span + stride * (14.0 * _walk_blend + 25.0 * _run_blend)), -7.0 + maxf(0.0, -stride) * 5.0)
+ var rear_knee := Vector2(minf(-10.0, -leg_span + opposite_stride * (8.0 * _walk_blend + 15.0 * _run_blend)), -39.0 + maxf(0.0, -opposite_stride) * 5.0)
+ var rear_foot := Vector2(minf(-18.0, -leg_span + opposite_stride * (14.0 * _walk_blend + 25.0)), -7.0 + maxf(0.0, -opposite_stride) * 5.0)
+ var facing_sign := float(facing)
+ if _fall_blend > 0.01:
+  front_knee = front_knee.lerp(Vector2(29.0 * facing_sign, -27.0), _fall_blend)
+  front_foot = front_foot.lerp(Vector2(58.0 * facing_sign, -43.0), _fall_blend)
+  rear_knee = rear_knee.lerp(Vector2(-31.0 * facing_sign, -23.0), _fall_blend)
+  rear_foot = rear_foot.lerp(Vector2(-57.0 * facing_sign, -40.0), _fall_blend)
+ if (_attack_blend > 0.2 or _hurt_blend > 0.2) and _fall_blend < 0.2:
+  front_knee = front_knee.lerp(Vector2(24.0 * facing_sign, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
+  front_foot = front_foot.lerp(Vector2(35.0 * facing_sign, -5.0), _attack_blend * 0.34)
+ front_knee.x = maxf(8.0, front_knee.x)
+ front_foot.x = maxf(16.0, front_foot.x)
+ rear_knee.x = minf(-8.0, rear_knee.x)
+ rear_foot.x = minf(-16.0, rear_foot.x)
+ _last_gait_pose = {
+  "phase": _stride_phase,
+  "speed": _locomotion_speed,
+  "front_knee_x": front_knee.x,
+  "rear_knee_x": rear_knee.x,
+  "front_foot_x": front_foot.x,
+  "rear_foot_x": rear_foot.x
+ }
+
+
 func set_facing(direction: int) -> void:
  facing = 1 if direction >= 0 else -1
 
@@ -119,6 +150,7 @@ func _process(delta: float) -> void:
  _stride_phase = fposmod(_stride_phase + delta * step_rate, TAU)
  _fall_blend = lerpf(_fall_blend, target_fall, locomotion_alpha)
  _land_blend = lerpf(_land_blend, target_land, action_alpha)
+ _refresh_gait_debug_pose()
  _attack_blend = lerpf(_attack_blend, target_attack, action_alpha)
  _hurt_blend = lerpf(_hurt_blend, target_hurt, reaction_alpha)
  _roar_blend = lerpf(_roar_blend, target_roar, 1.0 - exp(-delta * 5.2))
