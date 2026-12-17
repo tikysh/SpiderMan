@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/street_art.gd" id="2_street"]
-[ext_resource type="Texture2D" path="res://assets/daily_bugle/daily_bugle_broadcast.png" id="3_bugle_broadcast"]
+[ext_resource type="Texture2D" path="res://assets/daily_bugle/daily_bugle_broadcast.svg" id="3_bugle_broadcast"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(2400, 160)
