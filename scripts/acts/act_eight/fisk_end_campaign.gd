@@ -1195,7 +1195,8 @@ func _process_archive(delta: float) -> void:
   # Security enters behind Spider-Man. Fixed forward spawn points used to turn
   # the only corridor to the terminal into a two-guard roadblock.
   var basic_x := clampf(player.global_position.x - 360.0, ARCHIVE_ORIGIN + 160.0, ARCHIVE_ORIGIN + 2200.0)
-  var ranged_x := clampf(player.global_position.x - 620.0, ARCHIVE_ORIGIN + 80.0, basic_x - 180.0)
+  var ranged_max_x := maxf(ARCHIVE_ORIGIN + 80.0, basic_x - 180.0)
+  var ranged_x := clampf(player.global_position.x - 620.0, ARCHIVE_ORIGIN + 80.0, ranged_max_x)
   _spawn_guard("basic", basic_x)
   _spawn_guard("ranged", ranged_x)
   _show_objective("ТРЕВОГА! ОХРАНА ЗА СПИНОЙ  •  ПРОДОЛЖАЙ К ТЕРМИНАЛУ")
