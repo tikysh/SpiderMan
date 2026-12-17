@@ -352,6 +352,17 @@ func _run_test() -> void:
  if SoundFX.get_current_music_theme() != "fisk_finale":
   _fail("The three-phase Fisk boss fight must use its own original finale score, not the generic Kingpin battle loop.")
   return
+ if not is_equal_approx(SoundFX.get_music_phase_intensity(), 0.34):
+  _fail("The Fisk theme must start with its own restrained first-phase arrangement.")
+  return
+ manager._on_boss_phase_changed(2)
+ if SoundFX.get_music_phase_intensity() < 0.70:
+  _fail("The second phase must permanently raise the Fisk score's intensity layer.")
+  return
+ manager._on_boss_phase_changed(3)
+ if SoundFX.get_music_phase_intensity() < 0.99:
+  _fail("The final phase must hold the score at maximum intensity through the end of the fight.")
+  return
  if manager.player != original_player or main.player != original_player:
   _fail("The Fisk boss fight must continue using the same Spider-Man instance.")
   return
