@@ -30,6 +30,9 @@ var _land_blend: float = 0.0
 var _defeat_blend: float = 0.0
 var _blink_clock: float = 0.0
 var _hit_flash: float = 0.0
+var _locomotion_speed: float = 0.0
+var _stride_phase: float = 0.0
+var _last_gait_pose: Dictionary = {}
 
 
 func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
@@ -46,6 +49,14 @@ func set_motion(next_motion: String) -> void:
  _action_clock = 0.0
  if motion == "hurt":
   _hit_flash = 0.22
+
+
+func set_locomotion_speed(speed: float) -> void:
+ _locomotion_speed = maxf(0.0, speed)
+
+
+func get_gait_debug_pose() -> Dictionary:
+ return _last_gait_pose.duplicate(true)
 
 
 func set_facing(direction: int) -> void:
@@ -102,6 +113,10 @@ func _process(delta: float) -> void:
  var reaction_alpha := 1.0 - exp(-delta * 8.0)
  _walk_blend = lerpf(_walk_blend, target_walk, locomotion_alpha)
  _run_blend = lerpf(_run_blend, target_run, locomotion_alpha)
+ # Step phase follows actual horizontal movement instead of a fixed treadmill.
+ var speed_ratio := clampf(_locomotion_speed / 390.0, 0.0, 1.15)
+ var step_rate := (3.0 * _walk_blend + 5.8 * _run_blend) * speed_ratio
+ _stride_phase = fposmod(_stride_phase + delta * step_rate, TAU)
  _fall_blend = lerpf(_fall_blend, target_fall, locomotion_alpha)
  _land_blend = lerpf(_land_blend, target_land, action_alpha)
  _attack_blend = lerpf(_attack_blend, target_attack, action_alpha)
@@ -135,7 +150,7 @@ func _draw_boot(center: Vector2, direction: float) -> void:
 
 func _draw() -> void:
  var locomotion := maxf(_walk_blend, _run_blend)
- var run_phase := _clock * lerpf(3.2, 8.6, _run_blend)
+ var run_phase := _stride_phase
  var stride := sin(run_phase)
  var opposite_stride := sin(run_phase + PI)
  var bounce := absf(cos(run_phase)) * (2.5 * _walk_blend + 4.0 * _run_blend)
@@ -156,10 +171,10 @@ func _draw() -> void:
  _draw_ellipse(Vector2(0.0, 2.0), Vector2(66.0 + bounce * 1.3, 10.0), Color(0.0, 0.0, 0.0, 0.26))
  var hip := Vector2(0.0, -68.0)
  var leg_span := 17.0 + 5.0 * _run_blend
- var front_knee := Vector2(leg_span + stride * (11.0 * _walk_blend + 20.0 * _run_blend), -38.0 + maxf(0.0, -stride) * 7.0)
- var front_foot := Vector2(leg_span + stride * (22.0 * _walk_blend + 35.0 * _run_blend), -7.0 + maxf(0.0, -stride) * 7.0)
- var rear_knee := Vector2(-leg_span + opposite_stride * (11.0 * _walk_blend + 20.0 * _run_blend), -39.0 + maxf(0.0, -opposite_stride) * 7.0)
- var rear_foot := Vector2(-leg_span + opposite_stride * (22.0 * _walk_blend + 35.0 * _run_blend), -7.0 + maxf(0.0, -opposite_stride) * 7.0)
+ var front_knee := Vector2(maxf(10.0, leg_span + stride * (8.0 * _walk_blend + 15.0 * _run_blend)), -38.0 + maxf(0.0, -stride) * 5.0)
+ var front_foot := Vector2(maxf(18.0, leg_span + stride * (14.0 * _walk_blend + 25.0 * _run_blend)), -7.0 + maxf(0.0, -stride) * 5.0)
+ var rear_knee := Vector2(minf(-10.0, -leg_span + opposite_stride * (8.0 * _walk_blend + 15.0 * _run_blend)), -39.0 + maxf(0.0, -opposite_stride) * 5.0)
+ var rear_foot := Vector2(minf(-18.0, -leg_span + opposite_stride * (14.0 * _walk_blend + 25.0 * _run_blend)), -7.0 + maxf(0.0, -opposite_stride) * 5.0)
  if fall_splay > 0.01:
   front_knee = front_knee.lerp(Vector2(29.0 * f, -27.0), fall_splay)
   front_foot = front_foot.lerp(Vector2(58.0 * f, -43.0), fall_splay)
@@ -175,6 +190,19 @@ func _draw() -> void:
  _draw_segment(hip + Vector2(12.0, 0.0), front_knee, SUIT, 23.0, SUIT_LIGHT)
  _draw_segment(front_knee, front_foot, SUIT, 19.0, SUIT_LIGHT)
  _draw_boot(front_foot, f)
+ # Clamp both sides after all overlay blends so the feet never cross the body.
+ front_knee.x = maxf(8.0, front_knee.x)
+ front_foot.x = maxf(16.0, front_foot.x)
+ rear_knee.x = minf(-8.0, rear_knee.x)
+ rear_foot.x = minf(-16.0, rear_foot.x)
+ _last_gait_pose = {
+  "phase": _stride_phase,
+  "speed": _locomotion_speed,
+  "front_knee_x": front_knee.x,
+  "rear_knee_x": rear_knee.x,
+  "front_foot_x": front_foot.x,
+  "rear_foot_x": rear_foot.x
+ }
 
  # Broad, connected torso and shoulder silhouette.
  var torso := PackedVector2Array([
