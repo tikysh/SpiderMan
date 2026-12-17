@@ -153,7 +153,8 @@ func _run_test() -> void:
  if manager._episode_index != 17 or manager.mode != FiskEndScript.Mode.STORY:
   _fail("The rooftop chase must reach the final gap and the prepared note.")
   return
- while manager._line_index < manager._lines.size():
+ var chase_episode := manager._episode_index
+ while manager._episode_index == chase_episode and manager._line_index < manager._lines.size():
   manager._advance_dialogue()
  if manager._episode_index != 18:
   _fail("Peter must deliver his prepared jokes before Fisk's charge.")
