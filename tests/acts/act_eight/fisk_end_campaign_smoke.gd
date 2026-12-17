@@ -263,38 +263,30 @@ func _run_test() -> void:
   _fail("Fisk must continue from his actual tenth-floor landing instead of teleporting to a rooftop spawn point.")
   return
 
- # The rooftop run must be completable with ordinary forward movement. The
- # campaign controller automatically launches a forgiving jump at each gap.
- if not manager._active_world.has_method("get_jump_trigger_xs"):
-  _fail("The Fisk rooftop route must provide guided jump points for the chase.")
-  return
- var rooftop_jump_points: Array = manager._active_world.call("get_jump_trigger_xs")
- if rooftop_jump_points.size() != 7:
-  _fail("The rooftop route must guide all seven platform gaps.")
-  return
- manager._boss.set_physics_process(false)
- original_player.global_position = Vector2(11600.0 + 560.0, 580.0)
+ # Fisk, not Spider-Man, must clear all seven roof gaps. Freeze the player
+ # at the final roof and let Fisk's real CharacterBody2D traverse the full route.
+ manager.set_process(false)
+ original_player.set_process_input(false)
+ original_player.set_physics_process(false)
+ original_player.global_position = Vector2(11600.0 + 6380.0, 555.0)
  original_player.velocity = Vector2.ZERO
- await get_tree().physics_frame
- Input.action_press("move_right")
- for frame in range(90):
+ manager._boss.global_position = Vector2(11600.0 + 150.0, 580.0)
+ manager._boss.velocity = Vector2.ZERO
+ manager._boss.configure_rooftop_route(manager._active_world)
+ manager._boss.start_pursuit(original_player)
+ var rooftop_physics_frames := 0
+ while manager._boss.get_rooftop_jump_count() < 7 and rooftop_physics_frames < 1800:
   await get_tree().physics_frame
- Input.action_release("move_right")
- if original_player.global_position.x < 11600.0 + 950.0 or not original_player.is_on_floor():
-  _fail("Spider-Man must automatically clear the first rooftop gap and land on the next roof while holding D.")
+  rooftop_physics_frames += 1
+ if manager._boss.get_rooftop_jump_count() != 7 or manager._boss.get_rooftop_platform_index() != 7 or not manager._boss.is_on_floor():
+  _fail("Fisk must physically jump and land across all seven gaps, reaching the final rooftop without teleport corrections.")
   return
- if manager._rooftop_jump_trigger_index < 1:
-  _fail("The first rooftop gap must trigger the story jump assist.")
+ if original_player.global_position.x != 11600.0 + 6380.0 or absf(original_player.velocity.y) > 0.1:
+  _fail("The rooftop chase must not launch Spider-Man automatically.")
   return
-
- # Continue the story test at the far end after proving a real physics jump.
- manager._rooftop_jump_trigger_index = rooftop_jump_points.size()
- original_player.global_position = Vector2(11600.0 + 5600.0, 585.0)
- original_player.velocity = Vector2.ZERO
- manager._boss.set_physics_process(true)
  manager._process_rooftop_chase(20.1)
- if manager._episode_index != 17 or manager.mode != FiskEndScript.Mode.STORY:
-  _fail("The rooftop chase must reach the final gap and the prepared note.")
+ if manager.mode != FiskEndScript.Mode.ROOFTOP_CHASE:
+  _fail("The chase must wait until Fisk has actually cleared the rooftop route.")
   return
  var chase_episode: int = int(manager._episode_index)
  while manager._episode_index == chase_episode and manager._line_index < manager._lines.size():
