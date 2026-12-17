@@ -122,6 +122,8 @@ func suspend_for_developer_preview() -> Dictionary:
 	if not _active or _developer_suspended:
 		return {}
 	var state: Dictionary = {"active": true, "process": is_processing(), "nodes": [], "ui": []}
+	if mode == Mode.QTE:
+		state["qte_remaining_ms"] = maxi(0, _qte_deadline_ms - Time.get_ticks_msec())
 	var owned_nodes: Array = [
 		_active_world, _boss, _disc, _police_car, _paper_note,
 		_witness, _web_line, _ending_fisk_visual
@@ -171,8 +173,14 @@ func resume_after_developer_preview(state: Dictionary) -> void:
 		var node := entry.get("node") as CanvasItem
 		if is_instance_valid(node):
 			node.visible = bool(entry.get("visible", true))
+	if mode == Mode.QTE and state.has("qte_remaining_ms"):
+		_qte_deadline_ms = Time.get_ticks_msec() + maxi(1, int(state["qte_remaining_ms"]))
 	_developer_suspended = false
 	set_process(bool(state.get("process", true)))
+
+
+func owns_time_scale() -> bool:
+	return _active and mode == Mode.QTE
 
 
 func _ready() -> void:
