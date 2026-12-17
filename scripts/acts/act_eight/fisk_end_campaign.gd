@@ -1094,6 +1094,10 @@ func _spawn_guard(role: String, x: float, civilian: Node2D = null) -> void:
  guard.global_position = Vector2(x, 580.0)
  guard.call("configure", role, player, civilian)
  main.add_child(guard)
+ if mode == Mode.ARCHIVE and is_instance_valid(player):
+  # Archive security can chase and attack, but must never become a solid wall
+  # across the narrow route to the CCTV terminal.
+  guard.add_collision_exception_with(player)
  _guards.append(guard)
 
 
@@ -1188,9 +1192,13 @@ func _process_archive(delta: float) -> void:
   _archive_alarm = maxf(0.0, _archive_alarm - delta * 0.72)
  if _archive_alarm >= 2.45 and not _archive_alarm_spawned:
   _archive_alarm_spawned = true
-  _spawn_guard("basic", ARCHIVE_ORIGIN + 1730.0)
-  _spawn_guard("ranged", ARCHIVE_ORIGIN + 1980.0)
-  _show_objective("ТРЕВОГА! ОХРАНА ИДЁТ К АРХИВУ  •  ОТКЛЮЧИ КАМЕРЫ И УХОДИ")
+  # Security enters behind Spider-Man. Fixed forward spawn points used to turn
+  # the only corridor to the terminal into a two-guard roadblock.
+  var basic_x := clampf(player.global_position.x - 360.0, ARCHIVE_ORIGIN + 160.0, ARCHIVE_ORIGIN + 2200.0)
+  var ranged_x := clampf(player.global_position.x - 620.0, ARCHIVE_ORIGIN + 80.0, basic_x - 180.0)
+  _spawn_guard("basic", basic_x)
+  _spawn_guard("ranged", ranged_x)
+  _show_objective("ТРЕВОГА! ОХРАНА ЗА СПИНОЙ  •  ПРОДОЛЖАЙ К ТЕРМИНАЛУ")
  if Input.is_action_just_pressed("investigate"):
   var target_x := ARCHIVE_ORIGIN + 300.0
   if _archive_step == 0:
