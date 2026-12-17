@@ -48,7 +48,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_selected_sprite) or _dragging:
+	if not visible or not is_instance_valid(_selected_sprite) or _dragging:
 		return
 	_spin_angle += delta * 0.42
 	var depth := absf(cos(_spin_angle))
@@ -57,19 +57,17 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var viewport_size := get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.005, 0.012, 0.025, 0.97))
-	for y in range(0, int(viewport_size.y), 34):
-		for x in range(0, int(viewport_size.x), 34):
-			var alpha := 0.024 if ((x / 34 + y / 34) % 2 == 0) else 0.010
-			draw_circle(Vector2(float(x), float(y)), 1.1, Color(0.23, 0.72, 0.88, alpha))
-	for ring in range(5):
-		draw_arc(Vector2(555.0, 393.0), 142.0 + float(ring) * 36.0, 0.0, TAU, 96, Color(0.10, 0.72, 0.92, 0.035), 1.0)
-	draw_line(Vector2(68.0, 151.0), Vector2(1210.0, 151.0), Color(0.17, 0.78, 0.92, 0.27), 1.0)
-	draw_line(Vector2(68.0, 618.0), Vector2(1210.0, 618.0), Color(0.17, 0.78, 0.92, 0.19), 1.0)
+	pass
 
 
 func _build_interface() -> void:
+	var backdrop := TextureRect.new()
+	backdrop.texture = load("res://assets/gadgets/gadget_lab_backdrop.svg") as Texture2D
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
 	var heading := _make_label("SPIDER-MAN  /  GADGET LAB", Vector2(70.0, 34.0), Vector2(650.0, 48.0), 30, Color(0.94, 0.98, 1.0))
 	heading.add_theme_color_override("font_outline_color", Color(0.02, 0.16, 0.25))
 	heading.add_theme_constant_override("outline_size", 3)
@@ -89,10 +87,6 @@ func _build_interface() -> void:
 	var skills_tab := _make_button("02  /  ДРЕВО НАВЫКОВ", Vector2(286.0, 98.0), Vector2(245.0, 42.0), 15)
 	skills_tab.pressed.connect(_open_skill_tree)
 	add_child(skills_tab)
-
-	_add_panel(Vector2(68.0, 166.0), Vector2(270.0, 438.0), Color(0.018, 0.045, 0.072, 0.94), Color(0.14, 0.58, 0.72, 0.50))
-	_add_panel(Vector2(354.0, 166.0), Vector2(414.0, 438.0), Color(0.014, 0.032, 0.052, 0.95), Color(0.12, 0.68, 0.82, 0.56))
-	_add_panel(Vector2(784.0, 166.0), Vector2(428.0, 438.0), Color(0.018, 0.045, 0.072, 0.94), Color(0.14, 0.58, 0.72, 0.50))
 
 	add_child(_make_label("ДОСТУПНОЕ СНАРЯЖЕНИЕ", Vector2(88.0, 184.0), Vector2(232.0, 28.0), 13, Color(0.55, 0.83, 0.91)))
 	for index in range(GameProgress.GADGET_DEFS.size()):
@@ -322,7 +316,7 @@ func _on_sprite_gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey:
+	if not visible or not event is InputEventKey:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo:

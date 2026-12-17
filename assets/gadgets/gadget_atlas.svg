@@ -1,73 +1,70 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<g stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="square">
-<!-- Web-shooter -->
-<g transform="translate(8 8)">
-<path fill="#273650" d="M36 91 70 47 170 28 218 57 246 107 223 172 163 206 66 190 24 149Z"/>
-<path fill="#0874bd" d="M26 115 59 80 108 83 132 124 112 181 57 180 25 151Z"/>
-<path fill="#ef3545" d="M55 84 101 57 154 74 190 117 168 160 112 169 67 145Z"/>
-<path fill="#9d1d31" d="M101 60 152 73 190 117 172 138 131 123 90 96Z"/>
-<path fill="#e7efff" d="M96 50 126 21 185 13 225 36 228 68 174 80 128 72Z"/>
-<path fill="#71839e" d="M123 37 175 28 202 42 199 58 150 66 122 58Z"/>
-<path fill="#28baff" d="M140 37 180 33 190 47 151 54Z" stroke="none"/>
-<path fill="#aebbd0" d="M188 90 230 96 264 130 249 160 214 158 183 126Z"/>
-<path fill="#71839e" d="M213 106 250 119 275 147 257 164 230 152Z"/>
-<path fill="#e7efff" d="M249 133 298 144 309 177 282 191 255 169Z"/>
-<path fill="#0874bd" d="M281 163 327 186 348 211 330 235 302 218Z"/>
-<path d="M319 200 389 227 402 263 386 286 366 269 347 247 330 233" fill="none" stroke="#dff4ff" stroke-width="9"/>
-<path d="M352 219 387 244 365 262 402 263 382 282 366 267 350 243" fill="none" stroke="#b9dfff" stroke-width="5"/>
-<path d="M84 108 115 130 150 138M76 130 110 151 143 157" fill="none" stroke="#07101c" stroke-width="5"/>
+<defs><style>
+.ink{stroke:#09111f;stroke-width:8;stroke-linejoin:round;stroke-linecap:round}
+.steel{fill:#aebbd0}.steel2{fill:#71839e}.light{fill:#e7efff}.shade{fill:#35445d}
+.red{fill:#ef3545}.red2{fill:#9d1d31}.blue{fill:#28baff}.blue2{fill:#0874bd}
+</style></defs>
+<g transform="translate(0 0)">
+<path class="ink shade" d="M35 91 63 58 162 36 210 62 231 107 218 154 182 193 89 205 43 169 25 127Z"/>
+<path class="ink blue2" d="M28 119 54 87 91 82 119 111 109 171 64 184 34 156Z"/>
+<path class="ink red" d="M54 87 92 63 145 71 178 106 165 150 118 173 67 152Z"/>
+<path class="ink red2" d="M101 67 146 73 179 106 163 128 128 115 88 93Z"/>
+<path class="ink light" d="M91 53 124 28 178 22 213 43 217 73 170 84 126 76Z"/>
+<path class="ink steel2" d="M121 39 171 31 194 44 194 60 151 68 121 58Z"/>
+<path fill="#28baff" d="M139 39 177 35 184 48 151 56Z"/>
+<path class="ink steel" d="M174 91 211 94 235 121 225 153 195 159 170 127Z"/>
+<path class="ink steel2" d="M199 104 231 115 246 140 232 160 210 149Z"/>
+<path class="ink light" d="M229 132 245 139 250 158 237 172 224 159Z"/>
+<path d="M235 146 248 153 251 168" fill="none" stroke="#dcecff" stroke-width="6"/>
+<path d="M81 108 111 128 142 134M74 129 105 151 137 159" fill="none" stroke="#07101c" stroke-width="5"/>
+<path d="M47 99 65 111 69 142" fill="none" stroke="#263853" stroke-width="5"/>
+<circle cx="194" cy="94" r="8" fill="#081426"/>
 </g>
-<!-- Web bomb -->
 <g transform="translate(256 0)">
-<path fill="#35445d" d="M106 48 163 30 218 48 259 95 271 152 251 211 209 249 151 265 94 245 54 204 37 145 55 91Z"/>
-<path fill="#e7efff" d="M105 54 151 37 194 46 226 84 242 131 227 181 192 218 148 235 105 221 70 185 57 137 70 91Z"/>
-<path fill="#aebbd0" d="M65 96 106 62 133 77 112 125 68 137Z"/>
-<path fill="#71839e" d="M151 39 194 49 216 83 176 91 145 73Z"/>
-<path fill="#e7efff" d="M214 87 242 129 230 175 195 165 191 122Z"/>
-<path fill="#71839e" d="M75 175 112 147 135 194 109 224 80 200Z"/>
-<path fill="#aebbd0" d="M146 117 185 96 215 118 202 157 169 182 137 159Z"/>
-<path fill="#71839e" d="M119 193 157 171 194 198 180 225 142 235Z"/>
-<path d="M128 54 152 94 133 124 157 161 145 207M62 140 103 141 130 124 157 161 195 151 233 169" fill="none" stroke="#17243b" stroke-width="11"/>
-<path fill="#35445d" d="M126 20 160 9 194 23 197 53 160 65 126 52Z"/>
-<path fill="#ef3545" d="M147 16 175 14 189 32 171 47 143 37Z"/>
-<path fill="#35445d" d="M147 51 176 48 188 82 173 112 148 107 135 79Z"/>
-<path fill="#ef3545" d="M153 69 174 69 174 82 153 82ZM153 88 174 88 174 101 153 101Z"/>
-<path d="M99 246 148 258 198 244" fill="none" stroke="#07101c" stroke-width="10"/>
+<path class="ink shade" d="M128 22 174 32 211 67 232 117 226 166 198 210 156 232 109 224 69 194 44 150 46 103 72 58Z"/>
+<path class="ink light" d="M128 31 168 41 202 75 220 119 213 162 188 197 153 218 115 211 81 185 59 148 60 109 83 70Z"/>
+<path class="ink steel" d="M72 86 103 54 133 66 114 103 70 126Z"/>
+<path class="ink steel2" d="M139 39 174 50 194 78 164 92 128 73Z"/>
+<path class="ink light" d="M193 87 217 122 209 164 182 154 169 116Z"/>
+<path class="ink steel2" d="M64 151 101 124 125 163 106 196 79 181Z"/>
+<path class="ink steel" d="M127 112 162 95 192 117 183 151 154 176 124 155Z"/>
+<path class="ink steel2" d="M116 183 153 162 184 188 167 212 132 218Z"/>
+<path d="M128 46 146 85 129 120 151 158 142 207M65 130 102 130 129 120 151 158 184 150 215 169" fill="none" stroke="#17243b" stroke-width="9"/>
+<path class="ink shade" d="M109 15 144 8 177 22 182 51 151 67 117 54Z"/>
+<path class="ink red" d="M132 14 160 13 173 29 155 45 127 35Z"/>
+<path class="ink shade" d="M130 52 165 51 179 79 166 108 139 105 124 78Z"/>
+<path class="ink red" d="M139 68 161 68 161 81 139 81ZM139 87 161 87 161 100 139 100Z"/>
+<path d="M97 222 145 234 191 217" fill="none" stroke="#07101c" stroke-width="8"/>
 </g>
-<!-- Impact-web launcher -->
-<g transform="translate(6 258)">
-<path fill="#35445d" d="M32 117 51 69 120 45 217 62 266 94 301 134 284 198 240 226 145 228 61 204 25 170Z"/>
-<path fill="#aebbd0" d="M40 104 92 71 152 78 185 118 169 177 119 203 62 183 33 147Z"/>
-<path fill="#71839e" d="M128 70 211 77 252 111 261 160 222 195 167 174 157 126Z"/>
-<path fill="#e7efff" d="M50 98 91 84 111 105 89 131 53 132Z"/>
-<path fill="#35445d" d="M88 117 146 105 179 129 176 176 128 199 88 181Z"/>
-<path fill="#ef3545" d="M147 83 195 85 224 111 195 130 143 117Z"/>
-<path fill="#aebbd0" d="M213 107 273 112 319 139 332 179 313 217 263 215 231 178Z"/>
-<path fill="#71839e" d="M274 132 321 145 334 179 312 198 283 182Z"/>
-<path fill="#e7efff" d="M310 139 359 138 392 161 394 198 367 218 328 203Z"/>
-<path fill="#0874bd" d="M337 157 373 155 389 175 385 204 356 210 336 191Z"/>
-<path fill="#28baff" d="M346 163 374 161 381 180 376 198 353 202Z" stroke="none"/>
-<path fill="#dfe7f7" d="M18 114 33 95 47 99 40 178 24 173Z"/>
-<path d="M80 80 104 91 113 111M109 69 133 78 142 99" fill="none" stroke="#e9f2ff" stroke-width="6"/>
+<g transform="translate(0 256)">
+<path class="ink shade" d="M24 112 49 70 103 54 168 63 199 87 223 119 220 165 191 202 130 217 64 204 27 165Z"/>
+<path class="ink steel" d="M34 106 76 77 126 80 151 116 144 166 105 194 61 181 34 148Z"/>
+<path class="ink steel2" d="M125 78 172 82 202 112 207 154 179 187 144 169 148 119Z"/>
+<path class="ink light" d="M46 102 80 83 103 101 83 128 48 135Z"/>
+<path class="ink shade" d="M75 131 119 111 153 132 148 176 112 197 78 181Z"/>
+<path class="ink red" d="M135 85 176 88 199 111 176 129 137 119Z"/>
+<path class="ink steel" d="M177 109 216 115 233 140 226 177 203 192 183 168Z"/>
+<path class="ink steel2" d="M210 124 238 131 249 156 238 183 218 175Z"/>
+<path class="ink light" d="M228 133 247 139 251 168 235 185 221 173Z"/>
+<path class="ink blue2" d="M230 146 249 151 250 171 236 180 226 167Z"/>
+<path d="M18 117 34 99 47 105 39 177 24 170Z" fill="#dfe7f7" stroke="#09111f" stroke-width="7"/>
+<path d="M79 82 105 94 117 114M110 69 136 81 147 101" fill="none" stroke="#e9f2ff" stroke-width="6"/>
+<path d="M202 136 225 136 241 148" fill="none" stroke="#2abaff" stroke-width="7"/>
 </g>
-<!-- Spider drone -->
 <g transform="translate(256 256)">
-<path fill="#35445d" d="M102 79 143 52 190 59 221 92 224 139 200 174 151 188 105 172 78 136Z"/>
-<path fill="#ef3545" d="M115 82 151 61 189 75 203 104 176 127 130 119 99 105Z"/>
-<path fill="#9d1d31" d="M148 66 178 80 181 110 153 119 130 97Z"/>
-<path d="M146 83 158 94 168 82 164 106 146 115 139 101Z" fill="none" stroke="#09111f" stroke-width="6"/>
-<path fill="#aebbd0" d="M80 99 44 88 23 113 36 133 73 128ZM205 100 239 84 262 109 247 132 212 131Z"/>
-<path fill="#71839e" d="M91 153 59 177 53 211 73 222 101 190ZM190 152 219 177 227 211 207 226 180 190Z"/>
-<path fill="#e7efff" d="M54 105 31 126 24 158 40 169 63 135ZM238 103 260 124 268 158 251 169 229 135Z"/>
-<path fill="#0874bd" d="M104 133 130 126 144 145 129 164 106 158ZM154 145 176 128 197 143 184 163 160 166Z"/>
-<circle cx="132" cy="148" r="13" fill="#28baff"/>
-<circle cx="132" cy="148" r="6" fill="#d8f6ff" stroke="none"/>
-<circle cx="177" cy="148" r="13" fill="#28baff"/>
-<circle cx="177" cy="148" r="6" fill="#d8f6ff" stroke="none"/>
-<path d="M82 111 71 93 48 90 42 102M214 112 227 94 249 91 256 104" fill="none" stroke="#09111f" stroke-width="11"/>
-<path d="M61 126 42 143 34 169M231 126 250 144 257 170M83 162 62 191 67 220M210 162 231 190 223 220" fill="none" stroke="#09111f" stroke-width="15"/>
-<path d="M61 126 42 143 34 169M231 126 250 144 257 170M83 162 62 191 67 220M210 162 231 190 223 220" fill="none" stroke="#8798b5" stroke-width="8"/>
-<path d="M25 166 38 170 45 160M248 166 260 170 267 160" fill="none" stroke="#e5edff" stroke-width="5"/>
-</g>
-</g>
-</svg>
+<path class="ink shade" d="M127 54 166 65 193 96 200 135 183 174 151 197 111 185 85 156 78 116 94 80Z"/>
+<path class="ink red" d="M112 72 147 60 178 79 189 109 165 133 126 128 94 101Z"/>
+<path class="ink red2" d="M143 66 171 80 172 109 149 121 124 99Z"/>
+<path d="M132 82 147 96 160 82 157 110 140 119 127 101Z" fill="none" stroke="#09111f" stroke-width="6"/>
+<path class="ink steel" d="M91 96 63 80 41 99 48 128 82 132ZM186 96 213 79 237 97 230 128 195 132Z"/>
+<path class="ink steel2" d="M92 148 62 167 55 204 76 221 102 188ZM181 148 210 168 216 204 196 222 172 187Z"/>
+<path class="ink light" d="M78 112 51 126 34 157 49 174 80 141ZM198 112 225 126 243 157 228 174 197 141Z"/>
+<path class="ink blue" d="M103 128 128 119 145 139 130 164 106 158Z"/>
+<path class="ink blue" d="M151 139 174 121 194 137 182 161 158 164Z"/>
+<circle cx="128" cy="146" r="12" fill="#0874bd" stroke="#09111f" stroke-width="6"/>
+<circle cx="128" cy="146" r="5" fill="#d8f6ff"/>
+<circle cx="174" cy="146" r="12" fill="#0874bd" stroke="#09111f" stroke-width="6"/>
+<circle cx="174" cy="146" r="5" fill="#d8f6ff"/>
+<path d="M84 112 72 94 48 91 42 105M196 112 208 94 233 91 239 105M89 156 66 190 69 219M191 156 214 190 211 219" fill="none" stroke="#09111f" stroke-width="14"/>
+<path d="M84 112 72 94 48 91 42 105M196 112 208 94 233 91 239 105M89 156 66 190 69 219M191 156 214 190 211 219" fill="none" stroke="#8798b5" stroke-width="7"/>
+</g></svg>
