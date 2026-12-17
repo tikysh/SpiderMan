@@ -115,6 +115,64 @@ var _disc_collected := false
 var _ending_fisk_visual: FiskVisual
 var _typewriter_progress := 0.0
 var _typewriter_last_tick := 0
+var _developer_suspended := false
+
+
+func suspend_for_developer_preview() -> Dictionary:
+	if not _active or _developer_suspended:
+		return {}
+	var state: Dictionary = {"active": true, "process": is_processing(), "nodes": [], "ui": []}
+	var owned_nodes: Array = [
+		_active_world, _boss, _disc, _police_car, _paper_note,
+		_witness, _web_line, _ending_fisk_visual
+	]
+	owned_nodes.append_array(_guards)
+	owned_nodes.append_array(_cameras)
+	var seen: Dictionary = {}
+	for node in owned_nodes:
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or seen.has(node.get_instance_id()):
+			continue
+		seen[node.get_instance_id()] = true
+		var entry: Dictionary = {
+			"node": node,
+			"process": node.is_processing(),
+			"physics": node.is_physics_processing(),
+			"input": node.is_processing_input(),
+			"visible": node.visible if node is CanvasItem else true
+		}
+		state["nodes"].append(entry)
+		if node is CanvasItem:
+			(node as CanvasItem).visible = false
+		node.set_process(false)
+		node.set_physics_process(false)
+		node.set_process_input(false)
+	for node in [_ui_panel, _objective_label, _boss_panel]:
+		if is_instance_valid(node) and node is CanvasItem:
+			state["ui"].append({"node": node, "visible": (node as CanvasItem).visible})
+			(node as CanvasItem).visible = false
+	set_process(false)
+	_developer_suspended = true
+	return state
+
+
+func resume_after_developer_preview(state: Dictionary) -> void:
+	if not bool(state.get("active", false)):
+		return
+	for entry in state.get("nodes", []):
+		var node := entry.get("node") as Node
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		if node is CanvasItem:
+			(node as CanvasItem).visible = bool(entry.get("visible", true))
+		node.set_process(bool(entry.get("process", false)))
+		node.set_physics_process(bool(entry.get("physics", false)))
+		node.set_process_input(bool(entry.get("input", false)))
+	for entry in state.get("ui", []):
+		var node := entry.get("node") as CanvasItem
+		if is_instance_valid(node):
+			node.visible = bool(entry.get("visible", true))
+	_developer_suspended = false
+	set_process(bool(state.get("process", true)))
 
 
 func _ready() -> void:
