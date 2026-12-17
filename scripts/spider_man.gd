@@ -551,7 +551,7 @@ func _perform_attack() -> void:
 				_zip_cooldown = 0.0
 
 			if launcher or in_air:
-				var pursuit_dx := enemy.global_position.x - global_position.x
+				var pursuit_dx: float = enemy.global_position.x - global_position.x
 				if absf(pursuit_dx) > 12.0:
 					var pursuit_direction := signf(pursuit_dx)
 					facing = int(pursuit_direction)
