@@ -221,6 +221,7 @@ var _act_seven_intro_timer := 0.0
 var _act_seven_campaign_active := false
 var _act_seven_campaign_complete := false
 var _act_eight_active := false
+var _act_eight_world_active := false
 var _act_seven_story_active := false
 var _act_seven_active_story_part := ""
 var _act_seven_story_return_watchdog := 0.0

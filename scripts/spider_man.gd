@@ -735,9 +735,29 @@ func _perform_web_shot() -> void:
 	SoundFX.play_sfx("thwip")
 	var proj := WebProjectileScript.new()
 	var start := global_position + Vector2(facing * 28.0, -56.0)
-	proj.setup(start, Vector2(facing, 0.0), self)
+	var shot_direction := Vector2(float(facing), 0.0)
+	var best_camera: Node2D = null
+	var best_distance := 700.0
+	for candidate in get_tree().get_nodes_in_group("fisk_cameras"):
+		if not candidate is Node2D or not is_instance_valid(candidate):
+			continue
+		if bool(candidate.get("is_disabled")):
+			continue
+		var target_point: Vector2 = (candidate as Node2D).global_position + Vector2(0.0, -40.0)
+		var offset := target_point - start
+		var distance := offset.length()
+		if distance > best_distance or distance < 1.0:
+			continue
+		var direction_to_target := offset / distance
+		if direction_to_target.dot(Vector2(float(facing), 0.0)) < 0.28:
+			continue
+		best_camera = candidate as Node2D
+		best_distance = distance
+	if is_instance_valid(best_camera):
+		shot_direction = (best_camera.global_position + Vector2(0.0, -40.0) - start).normalized()
+	proj.setup(start, shot_direction, self)
 	get_parent().add_child(proj)
-	_spawn_popup(start + Vector2(facing * 24.0, -24.0), "THWIP!", Color.WHITE, false, 0.5)
+	_spawn_popup(start + shot_direction * 30.0 + Vector2(0.0, -12.0), "THWIP!", Color.WHITE, false, 0.5)
 
 
 func _perform_web_zip() -> void:

@@ -176,6 +176,37 @@ func configure(seed_value: int, spawn_position: Vector2, patrol_bounds: Vector2)
 	modulate = Color.WHITE
 	queue_redraw()
 
+func configure_named_character(identity: String) -> void:
+	if identity != "lina_ortiz":
+		return
+	appearance_gender = "female"
+	appearance_age = "adult"
+	hair_style = "wavy"
+	hair_color = Color(0.19, 0.105, 0.072)
+	_hair_shadow = hair_color.darkened(0.30)
+	_skin_color = Color(0.79, 0.54, 0.43)
+	_skin_shadow = _skin_color.darkened(0.25)
+	outfit_color = Color(0.12, 0.27, 0.39)
+	_pants_color = Color(0.13, 0.17, 0.23)
+	_accent_color = Color(0.76, 0.43, 0.22)
+	_shirt_color = Color(0.91, 0.86, 0.76)
+	_shoe_color = Color(0.075, 0.085, 0.11)
+	_dress_style = false
+	_has_tie = false
+	_has_scarf = false
+	_glasses = true
+	_has_bag = true
+	_has_phone = false
+	_accessory = 3
+	_body_scale = 1.0
+	_direction = 1.0
+	behaviour = Behaviour.IDLE
+	_state_timer = 100000.0
+	_reaction_cooldown = 0.0
+	_threat_active = false
+	_redraw_timer = 0.0
+	queue_redraw()
+
 
 func set_patrol_bounds(bounds: Vector2) -> void:
 	_patrol_left = minf(bounds.x, bounds.y)

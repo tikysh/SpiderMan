@@ -16,8 +16,6 @@ func _ready() -> void:
  _add_rect(Vector2(1300.0, 640.0), Vector2(2600.0, 80.0), "ArchiveFloor")
  _add_rect(Vector2(-28.0, 340.0), Vector2(56.0, 720.0), "ArchiveLeftWall")
  _add_rect(Vector2(2628.0, 340.0), Vector2(56.0, 720.0), "ArchiveRightWall")
- _add_rect(Vector2(990.0, 575.0), Vector2(124.0, 34.0), "ServerCabinetWest")
- _add_rect(Vector2(1530.0, 575.0), Vector2(124.0, 34.0), "ServerCabinetEast")
  queue_redraw()
 
 

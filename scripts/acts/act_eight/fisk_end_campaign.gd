@@ -113,6 +113,8 @@ var _mission_interaction_done := false
 var _police_arrived := false
 var _disc_collected := false
 var _ending_fisk_visual: FiskVisual
+var _typewriter_progress := 0.0
+var _typewriter_last_tick := 0
 
 
 func _ready() -> void:
@@ -187,8 +189,12 @@ func _process(delta: float) -> void:
  _update_camera(delta)
  match mode:
   Mode.STORY:
+   _update_dialogue_typewriter(delta)
    if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("jump"):
-    _advance_dialogue()
+    if is_instance_valid(_body_label) and _body_label.visible_characters < _body_label.text.length():
+     _body_label.visible_characters = _body_label.text.length()
+    else:
+     _advance_dialogue()
   Mode.WITNESS_MISSION:
    _process_witness_mission()
   Mode.ARCHIVE:
@@ -342,6 +348,7 @@ func _ensure_spider_man() -> void:
 
 func _prepare_city() -> void:
  main.set("_act_eight_active", true)
+ main.set("_act_eight_world_active", false)
  if is_instance_valid(player):
   _saved_player_position = player.global_position
  var camera := main.get_node_or_null("Camera2D") as Camera2D
@@ -349,26 +356,23 @@ func _prepare_city() -> void:
   _saved_camera_position = camera.global_position
   _saved_camera_zoom = camera.zoom
   _saved_camera_limits = Vector4i(camera.limit_left, camera.limit_top, camera.limit_right, camera.limit_bottom)
+ # Save the real city presentation. Keep it visible for the Act VIII opening
+ # and hide it only when the player enters a dedicated setpiece world.
  var street := main.get_node_or_null("StreetArt") as CanvasItem
  if is_instance_valid(street):
   _saved_city_nodes_visible["StreetArt"] = street.visible
-  street.visible = false
  for node_path in ["PizzaSign", "TaxiPlatform", "DumpsterPlatform"]:
   var node := main.get_node_or_null(node_path)
   if is_instance_valid(node) and node is CanvasItem:
    _saved_city_nodes_visible[node_path] = (node as CanvasItem).visible
-   (node as CanvasItem).visible = false
   if is_instance_valid(node) and node is CollisionObject2D:
    var collision := node as CollisionObject2D
    _saved_city_nodes_visible[node_path + "_layer"] = collision.collision_layer
    _saved_city_nodes_visible[node_path + "_mask"] = collision.collision_mask
-   collision.collision_layer = 0
-   collision.collision_mask = 0
  for collision_path in ["TaxiPlatform/TaxiShape", "DumpsterPlatform/DumpsterShape"]:
   var shape := main.get_node_or_null(collision_path) as CollisionShape2D
   if is_instance_valid(shape):
    _saved_city_nodes_visible[collision_path + "_disabled"] = shape.disabled
-   shape.set_deferred("disabled", true)
  _freeze_city_groups()
  if is_instance_valid(main.get("_city_events")):
   var events: Node = main.get("_city_events")
@@ -388,10 +392,29 @@ func _prepare_city() -> void:
   player.set_process_input(true)
 
 
+func _hide_city_for_isolated_world() -> void:
+ main.set("_act_eight_world_active", true)
+ var street := main.get_node_or_null("StreetArt") as CanvasItem
+ if is_instance_valid(street):
+  street.visible = false
+ for node_path in ["PizzaSign", "TaxiPlatform", "DumpsterPlatform"]:
+  var node := main.get_node_or_null(node_path)
+  if is_instance_valid(node) and node is CanvasItem:
+   (node as CanvasItem).visible = false
+  if is_instance_valid(node) and node is CollisionObject2D:
+   var collision := node as CollisionObject2D
+   collision.collision_layer = 0
+   collision.collision_mask = 0
+ for collision_path in ["TaxiPlatform/TaxiShape", "DumpsterPlatform/DumpsterShape"]:
+  var shape := main.get_node_or_null(collision_path) as CollisionShape2D
+  if is_instance_valid(shape):
+   shape.set_deferred("disabled", true)
+
+
 func _freeze_city_groups() -> void:
  _frozen_city_nodes.clear()
  var seen: Dictionary = {}
- for group_name in ["enemies", "props", "enemy_projectiles"]:
+ for group_name in ["enemies", "enemy_projectiles"]:
   for node in get_tree().get_nodes_in_group(group_name):
    if not is_instance_valid(node) or node == player or seen.has(node.get_instance_id()):
     continue
@@ -494,6 +517,7 @@ func _restore_city() -> void:
   events.player = player
   if events.has_method("set_enabled"):
    events.set_enabled(true)
+ main.set("_act_eight_world_active", false)
  main.set("_act_eight_active", false)
  main.set("_act_seven_campaign_complete", true)
  _restoring = false
@@ -525,6 +549,7 @@ func _remove_disc() -> void:
 
 
 func _begin_world(scene: PackedScene, origin_x: float, start_position: Vector2, width: int) -> void:
+ _hide_city_for_isolated_world()
  _free_active_world()
  _world_origin = origin_x
  _active_world = scene.instantiate() as Node2D
@@ -694,7 +719,25 @@ func _show_dialogue_line() -> void:
  var line: Dictionary = _lines[_line_index]
  _speaker_label.text = str(line.get("speaker", "ЧЕЛОВЕК-ПАУК"))
  _body_label.text = str(line.get("text", ""))
- _prompt_label.text = "ENTER — ДАЛЬШЕ"
+ _body_label.visible_characters = 0
+ _typewriter_progress = 0.0
+ _typewriter_last_tick = 0
+ _prompt_label.text = "ENTER — ПРОДОЛЖИТЬ"
+
+
+func _update_dialogue_typewriter(delta: float) -> void:
+ if not is_instance_valid(_body_label):
+  return
+ var total := _body_label.text.length()
+ if total <= 0 or _body_label.visible_characters >= total:
+  return
+ _typewriter_progress = minf(float(total), _typewriter_progress + delta * 43.0)
+ var target := int(_typewriter_progress)
+ if target > maxi(0, _body_label.visible_characters):
+  _body_label.visible_characters = target
+  if target >= _typewriter_last_tick + 3:
+   SoundFX.play_story_sfx("dialogue_tick", 0.04, -24.0)
+   _typewriter_last_tick = target
 
 
 func _advance_dialogue() -> void:
@@ -803,20 +846,25 @@ func _episode_lines(index: int) -> Array:
    ]
   4:
    return [
-    {"speaker":"ГАРРИ ОСБОРН","text":"Лина Ортис работала финансовым контролёром у одного из подрядчиков. Она заметила повторяющиеся платежи и сохранила копии."},
-    {"speaker":"ПИТЕР ПАРКЕР","text":"И она готова говорить?"},
-    {"speaker":"ГАРРИ ОСБОРН","text":"Готова встретиться. Но люди Фиска уже ищут её."}
+    {"speaker":"ГАРРИ ОСБОРН","text":"Лина Ортис. Бывший финансовый контролёр подрядчика Fisk City Protection. Она сверяла счета на оборудование и обслуживание систем наблюдения."},
+    {"speaker":"ГАРРИ ОСБОРН","text":"Лина обнаружила, что разные компании выставляли счета за одну и ту же поставку. В документах повторялся закрытый код согласования."},
+    {"speaker":"ПИТЕР ПАРКЕР","text":"И она сохранила копии?"},
+    {"speaker":"ГАРРИ ОСБОРН","text":"Да. После того как её запрос исчез из внутреннего аудита, она поняла, что её могут сделать крайней. Она согласилась встретиться, но боится Фиска."}
    ]
   5:
    return [
-    {"speaker":"ЛИНА ОРТИС","text":"Я не знаю всей структуры. Мне выдавали отдельные счета и говорили, что это обычные расходы на безопасность."},
-    {"speaker":"ПИТЕР ПАРКЕР","text":"Ты не обязана разбираться во всей его империи. Просто останься рядом со мной и не отходи от укрытия."},
-    {"speaker":"ГАРРИ ОСБОРН","text":"На терминал уже едут люди Фиска. Пит, прикрой её!"}
+    {"speaker":"ЛИНА ОРТИС","text":"Я не знала, что это деньги Фиска. Я видела только счета. Когда спросила, почему одна поставка оплачена трижды, мне велели закрыть вопрос."},
+    {"speaker":"ПИТЕР ПАРКЕР","text":"Ты сохранила документы, потому что понимала, что тебя могут обвинить."},
+    {"speaker":"ЛИНА ОРТИС","text":"Потому что подпись внизу моя. Если я молчу, виноватой останусь я, а они продолжат."},
+    {"speaker":"ПИТЕР ПАРКЕР","text":"Ты больше не одна. Я не позволю им тебя запугать."},
+    {"speaker":"ГАРРИ ОСБОРН","text":"Люди Фиска нашли место встречи. Пит, охрана уже рядом!"}
    ]
   6:
    return [
-    {"speaker":"ЛИНА ОРТИС","text":"Эти платежи проходили через разные компании, но у них повторяется один и тот же закрытый код согласования."},
-    {"speaker":"ПИТЕР ПАРКЕР","text":"Значит, это не случайность. Кто-то на вершине проверял каждую операцию."}
+    {"speaker":"ЛИНА ОРТИС","text":"Спасибо. Я боялась, что вы просто заберёте документы и исчезнете."},
+    {"speaker":"ПИТЕР ПАРКЕР","text":"Я обещал защитить тебя, а не только бумаги."},
+    {"speaker":"ЛИНА ОРТИС","text":"Здесь второй журнал. Его отправляли на склад оборудования каждый раз, когда меняли маршруты охраны. Он поможет найти действующий узел сети."},
+    {"speaker":"ГАРРИ ОСБОРН","text":"Платёжные документы дают общий код, а журнал поставок — адрес последней базы. Это то, что нам нужно."}
    ]
   7:
    return [
