@@ -82,7 +82,22 @@ func start_pursuit(player: CharacterBody2D) -> void:
  state = State.PURSUIT
  _state_timer = 0.0
  _landing_timer = 0.0
+ set_physics_process(true)
  _set_motion("run")
+
+
+func hold_for_note_standoff(player: CharacterBody2D, distance: float = 250.0) -> void:
+ if not is_instance_valid(player) or is_dead:
+  return
+ target_player = player
+ pursuit_mode = false
+ state = State.INTRO
+ _state_timer = 9999.0
+ velocity = Vector2.ZERO
+ global_position = player.global_position + Vector2(absf(distance), 0.0)
+ facing = -1 if global_position.x > player.global_position.x else 1
+ _set_motion("idle")
+ set_physics_process(false)
 
 
 func begin_boss_fight(player: CharacterBody2D, host: Node, arena_node: Node2D = null) -> void:
