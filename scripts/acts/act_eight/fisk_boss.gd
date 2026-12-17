@@ -155,7 +155,7 @@ func _try_start_rooftop_jump() -> bool:
  _rooftop_jump_horizontal_speed = velocity.x
  _rooftop_jump_timer = flight_time
  _rooftop_jump_target_index = _rooftop_platform_index + 1
- _set_motion("fall")
+ _set_motion("jump")
  if is_instance_valid(main_scene) and main_scene.has_method("add_shake"):
   main_scene.add_shake(3.0)
  SoundFX.boost_music(0.5, 1.0)
@@ -358,7 +358,7 @@ func _physics_process(delta: float) -> void:
   if not is_on_floor() and _rooftop_jump_target_index >= 0:
    _rooftop_jump_timer = maxf(0.0, _rooftop_jump_timer - delta)
    velocity.x = _rooftop_jump_horizontal_speed
-   _set_motion("fall")
+   _set_motion("jump" if velocity.y < -110.0 else "fall")
    if _visual:
     _visual.set_locomotion_speed(absf(velocity.x))
    move_and_slide()
