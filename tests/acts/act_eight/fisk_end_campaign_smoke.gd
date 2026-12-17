@@ -349,6 +349,13 @@ func _run_test() -> void:
  if manager.mode != FiskEndScript.Mode.BOSS or not is_instance_valid(manager._boss):
   _fail("Completing the web dodge must start Fisk's playable boss fight.")
   return
+ var boss_camera := main.get_node_or_null("Camera2D") as Camera2D
+ if not is_instance_valid(boss_camera) or boss_camera.zoom.x >= 0.9 or absf(boss_camera.global_position.x - (manager.player.global_position.x + manager._boss.global_position.x) * 0.5) > 1.0:
+  _fail("The Fisk arena must open on a wide world-space shot framing both fighters.")
+  return
+ if not manager._active_world.get_billboard_local_rect().has_point(Vector2(1635.0, 270.0)):
+  _fail("The JJJ media facade must remain in the world-space establishing shot.")
+  return
  if SoundFX.get_current_music_theme() != "fisk_finale":
   _fail("The three-phase Fisk boss fight must use its own original finale score, not the generic Kingpin battle loop.")
   return
