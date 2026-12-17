@@ -95,9 +95,10 @@ func _run_test() -> void:
  # Cross the phase-two threshold, then wait for the AI's real charge telegraph
  # and charge attack. This verifies the phase is not just a health-bar label.
  var hp_before_standard_hit: int = boss.hp
+ var expected_standard_damage := int(round(260.0 * (1.12 if boss.is_webbed() else 1.0)))
  boss.take_hit(260, Vector2(-140.0, -110.0), false)
- if boss.hp != hp_before_standard_hit - 260:
-  _fail("Fisk must receive damage through the standard enemy take_hit contract.")
+ if boss.hp != hp_before_standard_hit - expected_standard_damage:
+  _fail("Fisk must receive standard damage, including the intended webbed damage bonus.")
   return
  boss.take_hit(620, Vector2(-220.0, -140.0), true)
  if boss.phase != 2 or phase_events != [2]:
