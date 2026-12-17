@@ -9,6 +9,8 @@ const DiscScene := preload("res://scenes/acts/act_eight/fisk_evidence_disc.tscn"
 const WitnessScene := preload("res://scenes/acts/act_eight/fisk_witness.tscn")
 const PoliceArrivalScene := preload("res://scenes/acts/act_eight/fisk_police_arrival.tscn")
 const FiskNoteScript := preload("res://scripts/acts/act_eight/fisk_note_visual.gd")
+const PhotoEvidenceScript := preload("res://scripts/acts/act_eight/fisk_photo_evidence.gd")
+const PhotoHudScript := preload("res://scripts/acts/act_eight/fisk_photo_hud.gd")
 const GuardScene := preload("res://scenes/fisk_security_guard.tscn")
 const CameraScene := preload("res://scenes/fisk_security_camera.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
@@ -88,6 +90,11 @@ var _boss: FiskBoss
 var _disc: FiskEvidenceDisc
 var _police_car: FiskPoliceArrival
 var _paper_note: Node2D
+var _photo_targets: Array[Node2D] = []
+var _photo_evidence_ids: Array[String] = []
+var _photo_camera_equipped := false
+var _photo_hud: Control
+var _photo_bob := 0.0
 var _witness: FiskWitness
 var _guards: Array[Node2D] = []
 var _cameras: Array[Node2D] = []
@@ -171,7 +178,11 @@ func start_campaign(resume_episode: int = -1) -> void:
  elif saved_episode < 0:
   saved_episode = 0
  if is_resume:
-  _archive_step = clampi(int(saved_snapshot.get("fisk_end_archive_step", 0)), 0, 6)
+  _photo_evidence_ids.clear()
+  var saved_photos: Array = saved_snapshot.get("fisk_end_photos", [])
+  for photo_id in saved_photos:
+   _photo_evidence_ids.append(str(photo_id))
+  _archive_step = clampi(int(saved_snapshot.get("fisk_end_archive_step", 0)), 0, 4)
   _restore_resume_world(resume_mode, saved_snapshot)
  _begin_episode(clampi(saved_episode, 0, 24), resume_mode)
  _save_checkpoint(_episode_index)
@@ -219,15 +230,12 @@ func _restore_resume_world(resume_mode: String, snapshot: Dictionary) -> void:
   float(snapshot.get("position_y", _saved_player_position.y))
  )
  match resume_mode:
-  "archive":
-   _begin_archive()
-   _archive_step = clampi(int(snapshot.get("fisk_end_archive_step", 0)), 0, 6)
+  "archive", "archive_intro", "after_photos":
+   _begin_archive(false, false)
    if is_instance_valid(player):
     player.global_position = saved_position
-   if _archive_step == 5 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
-    _active_world.call("show_recording", 1)
-   elif _archive_step == 6 and is_instance_valid(_active_world) and _active_world.has_method("show_recording"):
-    _active_world.call("show_recording", 2)
+   _archive_step = _photo_evidence_ids.size()
+   _update_archive_objective()
   "after_disk", "after_window":
    _begin_world(ArchiveScene, ARCHIVE_ORIGIN, Vector2(310.0, 580.0), 2600)
    if is_instance_valid(player):
@@ -424,6 +432,8 @@ func _restore_city() -> void:
  if _restoring:
   return
  _restoring = true
+ _set_photo_camera_equipped(false)
+ _remove_photo_hud()
  _hide_prepared_note()
  _free_active_world()
  _remove_boss()
@@ -503,6 +513,10 @@ func _free_active_world() -> void:
   if is_instance_valid(camera):
    camera.queue_free()
  _cameras.clear()
+ for photo_target in _photo_targets:
+  if is_instance_valid(photo_target):
+   photo_target.queue_free()
+ _photo_targets.clear()
  _clear_mission_guards()
  if is_instance_valid(_active_world):
   _active_world.queue_free()
@@ -556,12 +570,22 @@ func _update_camera(delta: float) -> void:
  var camera := main.get_node_or_null("Camera2D") as Camera2D
  if not is_instance_valid(camera):
   return
+ if _photo_camera_equipped:
+  var speed := absf(player.velocity.x)
+  var bob_strength := clampf(speed / 420.0, 0.0, 1.0)
+  _photo_bob += delta * (5.5 if bob_strength > 0.1 else 1.8)
+  var facing := float(int(player.get("facing")))
+  var bob := sin(_photo_bob * 2.0) * 3.2 * bob_strength
+  var head_anchor := player.global_position + Vector2(facing * 22.0, -58.0 + bob)
+  camera.zoom = Vector2(1.38, 1.38)
+  camera.global_position = camera.global_position.lerp(head_anchor, clampf(delta * 12.0, 0.0, 1.0))
+  return
+ camera.zoom = Vector2.ONE
  var look_x := player.global_position.x
  if is_instance_valid(_boss) and mode == Mode.BOSS:
   look_x = lerpf(player.global_position.x, _boss.global_position.x, 0.32)
  var target := Vector2(look_x, clampf(player.global_position.y - 105.0, 250.0, 460.0))
  camera.global_position = camera.global_position.lerp(target, clampf(delta * 7.5, 0.0, 1.0))
-
 
 func _create_hud() -> void:
  var hud := main.get_node_or_null("HUD") as CanvasLayer
@@ -712,10 +736,10 @@ func _advance_dialogue() -> void:
   player.set_physics_process(true)
   player.set_process_input(true)
  match resume:
-  "archive":
-   _archive_step += 1
+  "archive", "archive_intro", "after_photos":
    mode = Mode.ARCHIVE
    _update_archive_objective()
+   _save_checkpoint(_episode_index)
   "after_disk":
    _start_window_escape()
   "after_window":
@@ -732,7 +756,7 @@ func _advance_dialogue() -> void:
    _begin_episode(22, "after_disc_line")
   "after_disc_line":
    mode = Mode.POLICE_PICKUP
-   _show_objective("DVD ПОВРЕЖДЁН. ПОДОЙДИ К НОСИТЕЛЮ И НАЖМИ G — ПЕРЕДАТЬ ПОЛИЦИИ")
+   _show_objective("КАРТА ПАМЯТИ ПОВРЕЖДЕНА. ПОДОЙДИ К НОСИТЕЛЮ И НАЖМИ G — ПЕРЕДАТЬ ПОЛИЦИИ")
   "after_arrest":
    _begin_episode(23, "final_briefing")
   "final_briefing":
@@ -1012,12 +1036,15 @@ func _clear_mission_guards() -> void:
  _guards.clear()
 
 
-func _begin_archive() -> void:
+func _begin_archive(reset_photo_data: bool = true, play_intro: bool = true) -> void:
+ _set_photo_camera_equipped(false)
  _remove_boss()
  _remove_disc()
  _begin_world(ArchiveScene, ARCHIVE_ORIGIN, Vector2(310.0, 580.0), 2600)
  mode = Mode.ARCHIVE
- _archive_step = 0
+ if reset_photo_data:
+  _photo_evidence_ids.clear()
+ _archive_step = _photo_evidence_ids.size()
  _archive_alarm = 0.0
  _archive_alarm_spawned = false
  _mission_interaction_done = false
@@ -1027,41 +1054,142 @@ func _begin_archive() -> void:
   {"x": 1450.0, "y": 190.0},
   {"x": 1940.0, "y": 205.0}
  ]:
-  var camera := CameraScene.instantiate() as Node2D
-  camera.global_position = Vector2(ARCHIVE_ORIGIN + float(entry["x"]), float(entry["y"]))
-  main.add_child(camera)
-  _cameras.append(camera)
- _show_objective("ПРОНИКНИ В АРХИВ  •  K / ПКМ ОТКЛЮЧАЕТ КАМЕРЫ  •  G — ВЗАИМОДЕЙСТВИЕ")
+  var security_camera := CameraScene.instantiate() as Node2D
+  security_camera.global_position = Vector2(ARCHIVE_ORIGIN + float(entry["x"]), float(entry["y"]))
+  main.add_child(security_camera)
+  _cameras.append(security_camera)
+ _spawn_photo_targets()
  SoundFX.set_music_theme("kingpin")
+ if play_intro:
+  _begin_episode(8, "archive_intro")
+ else:
+  mode = Mode.ARCHIVE
+  _update_archive_objective()
+
+func _spawn_photo_targets() -> void:
+ for old_target in _photo_targets:
+  if is_instance_valid(old_target):
+   old_target.queue_free()
+ _photo_targets.clear()
+ var specs: Array[Dictionary] = [
+  {"id":"signed_contract","title":"ПОДПИСАННЫЙ КОНТРАКТ","kind":"contract","position":Vector2(760.0, 430.0)},
+  {"id":"finance_ledger","title":"ФИНАНСОВЫЙ РЕЕСТР","kind":"ledger","position":Vector2(1320.0, 430.0)},
+  {"id":"scorpion_order","title":"ПЛАТЁЖ СКОРПИОНУ","kind":"scorpion_order","position":Vector2(1840.0, 430.0)},
+  {"id":"fisk_authorization","title":"ЛИЧНОЕ РАСПОРЯЖЕНИЕ","kind":"authorization","position":Vector2(2270.0, 430.0)}
+ ]
+ for spec in specs:
+  var target := PhotoEvidenceScript.new() as Node2D
+  target.call("configure", str(spec["id"]), str(spec["title"]), str(spec["kind"]))
+  var local_position: Vector2 = spec["position"]
+  target.position = local_position
+  _active_world.add_child(target)
+  _photo_targets.append(target)
+  if _photo_evidence_ids.has(str(spec["id"])):
+   target.call("set_photographed", true)
+
+
+func _create_photo_hud() -> void:
+ var hud := main.get_node_or_null("HUD") as CanvasLayer
+ if not is_instance_valid(hud):
+  return
+ _remove_photo_hud()
+ _photo_hud = PhotoHudScript.new() as Control
+ _photo_hud.name = "FiskEvidencePhotoHUD"
+ hud.add_child(_photo_hud)
+ _photo_hud.call("set_photo_count", _photo_evidence_ids.size())
+
+
+func _remove_photo_hud() -> void:
+ if is_instance_valid(_photo_hud):
+  _photo_hud.queue_free()
+ _photo_hud = null
+
+
+func _set_photo_camera_equipped(enabled: bool) -> void:
+ if _photo_camera_equipped == enabled:
+  return
+ _photo_camera_equipped = enabled
+ if is_instance_valid(player) and player.has_method("set_fisk_photo_mode"):
+  player.call("set_fisk_photo_mode", enabled)
+ if enabled:
+  _create_photo_hud()
+  if is_instance_valid(_photo_hud):
+   _photo_hud.call("show_feedback", "КАМЕРА ГОТОВА  •  НАВЕДИ КАДР НА ДОКУМЕНТ")
+ else:
+  _remove_photo_hud()
+  var camera := main.get_node_or_null("Camera2D") as Camera2D
+  if is_instance_valid(camera):
+   camera.zoom = Vector2.ONE
+
+
+func _get_photo_target_in_frame() -> Node2D:
+ if not is_instance_valid(player):
+  return null
+ var facing := float(int(player.get("facing")))
+ var head_position := player.global_position + Vector2(facing * 22.0, -58.0)
+ for target in _photo_targets:
+  if not is_instance_valid(target) or bool(target.get("photographed")):
+   continue
+  var offset := target.global_position - head_position
+  var forward_distance := offset.x * facing
+  if forward_distance < 35.0 or forward_distance > 360.0:
+   continue
+  if absf(offset.y) > 145.0:
+   continue
+  if offset.length() > 385.0:
+   continue
+  return target
+ return null
+
+
+func _capture_photo() -> void:
+ if not _photo_camera_equipped or not is_instance_valid(player):
+  return
+ var target := _get_photo_target_in_frame()
+ if not is_instance_valid(target):
+  if is_instance_valid(_photo_hud):
+   _photo_hud.call("show_feedback", "УЛИКА НЕ ПОПАЛА В КАДР", Color(1.0, 0.50, 0.38))
+  SoundFX.play_sfx("camera_focus_fail")
+  return
+ var evidence_id := str(target.get("evidence_id"))
+ if _photo_evidence_ids.has(evidence_id):
+  if is_instance_valid(_photo_hud):
+   _photo_hud.call("show_feedback", "ЭТОТ КАДР УЖЕ СОХРАНЁН")
+  return
+ _photo_evidence_ids.append(evidence_id)
+ _archive_step = _photo_evidence_ids.size()
+ target.call("set_photographed", true)
+ SoundFX.play_sfx("camera_shutter")
+ if is_instance_valid(_photo_hud):
+  _photo_hud.call("flash")
+  _photo_hud.call("set_photo_count", _photo_evidence_ids.size())
+  _photo_hud.call("show_feedback", "СНИМОК СОХРАНЁН  •  " + str(target.get("evidence_title")))
+ _update_archive_objective()
+ if _photo_evidence_ids.size() >= 4:
+  _set_photo_camera_equipped(false)
+  _begin_episode(13, "after_photos")
+ else:
+  _save_checkpoint(_episode_index)
 
 
 func _update_archive_objective() -> void:
  var objective := ""
- match _archive_step:
-  0:
-   objective = "НАЙДИ СЛУЖЕБНЫЙ ПУЛЬТ  •  G — ВЗАИМОДЕЙСТВИЕ"
-  1:
-   objective = "ДОБЕРИСЬ ДО КОРИДОРА НАБЛЮДЕНИЯ"
-  2:
-   objective = "НАЙДИ ЛОКАЛЬНЫЙ АРХИВНЫЙ ТЕРМИНАЛ"
-  3:
-   objective = "ВЫБЕРИ НУЖНУЮ ДАТУ И КАМЕРУ  •  G"
-  4:
-   objective = "ПРОСМОТРИ ЗАПИСЬ  •  G"
-  5:
-   objective = "ДОСМОТРИ ФРАГМЕНТ С ФИСКОМ И СКОРПИОНОМ  •  G"
-  6:
-   objective = "ИЗВЛЕКИ ОРИГИНАЛЬНЫЙ DVD  •  G"
-  _:
-   objective = "АРХИВ ОБНАРУЖЕН  •  БЕГИ К ОКНУ СЛЕВА"
+ if _photo_evidence_ids.size() < 4:
+  objective = "ФОТОГРАФИИ УЛИК  •  %d / 4  •  R — КАМЕРА  •  ПКМ — СНИМОК" % _photo_evidence_ids.size()
+ else:
+  objective = "ЗАБЕРИ КАРТУ ПАМЯТИ С ОРИГИНАЛАМИ  •  ПОДОЙДИ К СТОЛУ И НАЖМИ G"
  _show_objective(objective)
 
 func _process_archive(delta: float) -> void:
  if not is_instance_valid(player):
   return
+ if Input.is_action_just_pressed("fisk_camera_toggle"):
+  _set_photo_camera_equipped(not _photo_camera_equipped)
+ if _photo_camera_equipped and Input.is_action_just_pressed("fisk_camera_shutter"):
+  _capture_photo()
  var detected := false
- for camera in _cameras:
-  if is_instance_valid(camera) and camera.has_method("is_player_detected") and camera.call("is_player_detected", player):
+ for security_camera in _cameras:
+  if is_instance_valid(security_camera) and security_camera.has_method("is_player_detected") and security_camera.call("is_player_detected", player):
    detected = true
    break
  if detected:
@@ -1072,28 +1200,17 @@ func _process_archive(delta: float) -> void:
   _archive_alarm_spawned = true
   _spawn_guard("basic", ARCHIVE_ORIGIN + 1730.0)
   _spawn_guard("ranged", ARCHIVE_ORIGIN + 1980.0)
-  _show_objective("ТРЕВОГА! ОХРАНА ИДЁТ К АРХИВУ  •  ОТКЛЮЧИ КАМЕРЫ И УХОДИ")
- if Input.is_action_just_pressed("investigate"):
-  var target_x := ARCHIVE_ORIGIN + 300.0
-  if _archive_step == 0:
-   target_x = ARCHIVE_ORIGIN + 300.0
-  elif _archive_step == 1:
-   target_x = ARCHIVE_ORIGIN + 1110.0
-  else:
-   target_x = ARCHIVE_ORIGIN + 2180.0
-  if absf(player.global_position.x - target_x) <= 150.0 and absf(player.global_position.y - 580.0) <= 120.0:
-   if _archive_step <= 4:
-    _begin_episode(8 + _archive_step, "archive")
-   elif _archive_step == 5:
-    _begin_episode(13, "archive")
-   elif _archive_step == 6:
-    _take_archive_disc()
+  _show_objective("ТРЕВОГА! ОХРАНА ИДЁТ К КАБИНЕТУ  •  УБЕРИ КАМЕРУ И УХОДИ")
+ if _photo_evidence_ids.size() >= 4 and Input.is_action_just_pressed("investigate"):
+  if absf(player.global_position.x - (ARCHIVE_ORIGIN + 2180.0)) <= 170.0:
+   _take_camera_card()
  _update_camera(delta)
 
-func _take_archive_disc() -> void:
- if _disc_collected:
+func _take_camera_card() -> void:
+ if _disc_collected or _photo_evidence_ids.size() < 4:
   return
  _disc_collected = true
+ _set_photo_camera_equipped(false)
  if is_instance_valid(_active_world) and _active_world.has_method("interrupt_recording"):
   _active_world.call("interrupt_recording")
  _disc = DiscScene.instantiate() as FiskEvidenceDisc
@@ -1108,9 +1225,9 @@ func _take_archive_disc() -> void:
  _boss.start_pursuit(player)
  _boss.set_physics_process(false)
  _boss.visible = true
- for camera in _cameras:
-  if is_instance_valid(camera):
-   camera.queue_free()
+ for security_camera in _cameras:
+  if is_instance_valid(security_camera):
+   security_camera.queue_free()
  _cameras.clear()
  SoundFX.play_sfx("metal_clang")
  _begin_episode(14, "after_disk")
@@ -1546,8 +1663,9 @@ func _save_checkpoint(episode: int) -> void:
  snapshot["fisk_end_active"] = episode < 25
  snapshot["fisk_end_episode"] = episode
  snapshot["fisk_end_completed"] = episode >= 25
- snapshot["fisk_end_resume_mode"] = _dialogue_resume
+ snapshot["fisk_end_resume_mode"] = "archive" if mode == Mode.ARCHIVE else _dialogue_resume
  snapshot["fisk_end_archive_step"] = _archive_step
+ snapshot["fisk_end_photos"] = _photo_evidence_ids.duplicate()
  snapshot["fisk_end_return_x"] = _saved_player_position.x
  snapshot["fisk_end_return_y"] = _saved_player_position.y
  snapshot["fisk_end_return_camera_x"] = _saved_camera_position.x
