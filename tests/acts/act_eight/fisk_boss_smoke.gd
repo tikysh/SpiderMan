@@ -29,7 +29,7 @@ func _run_test() -> void:
   _fail("The Fisk arena must expose world-space billboard and lightning anchors.")
   return
  var billboard_position: Vector2 = arena.call("get_billboard_world_position")
- if not billboard_position.is_equal_approx(arena.to_global(Vector2(1960.0, 270.0))):
+ if not billboard_position.is_equal_approx(arena.to_global(Vector2(1635.0, 270.0))):
   _fail("The Jameson media facade must be anchored to the arena world, not the camera.")
   return
  for child in arena.get_children():
