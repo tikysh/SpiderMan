@@ -59,6 +59,36 @@ func _run_test() -> void:
   _fail("The initial Fisk End checkpoint must preserve the original city return X coordinate.")
   return
 
+ # F10 must suspend the current Fisk chapter instead of routing it through the
+ # city-reset path used by the earlier campaigns.
+ var episode_before_f10: int = int(manager._episode_index)
+ var line_before_f10: int = int(manager._line_index)
+ var player_visible_before_f10: bool = original_player.visible
+ var player_physics_before_f10: bool = original_player.is_physics_processing()
+ var camera_before_f10: Vector2 = main.camera.global_position
+ main._open_openworld_debug_panel()
+ await get_tree().process_frame
+ if main._debug_paused_kind != "act_eight" or not main._debug_story_preview:
+  _fail("F10 must identify Act VIII as a live campaign and open its story picker.")
+  return
+ if manager.is_processing() or original_player.visible:
+  _fail("F10 must pause the Fisk manager and hide the live Spider-Man actor underneath the preview.")
+  return
+ main.exit_developer_preview("Act VIII F10 smoke")
+ await get_tree().process_frame
+ if not manager.is_processing() or not manager._active or not main._act_eight_active:
+  _fail("F10 must resume Act VIII without cancelling the active campaign.")
+  return
+ if manager._episode_index != episode_before_f10 or manager._line_index != line_before_f10:
+  _fail("F10 must restore the exact Act VIII episode and dialogue position.")
+  return
+ if original_player.visible != player_visible_before_f10 or original_player.is_physics_processing() != player_physics_before_f10:
+  _fail("F10 must restore the Spider-Man visibility and physics state from before the overlay.")
+  return
+ if not main.camera.global_position.is_equal_approx(camera_before_f10):
+  _fail("F10 must preserve the active Fisk world camera instead of snapping back to city coordinates.")
+  return
+
  manager._begin_archive()
  await get_tree().process_frame
  if not is_instance_valid(manager._active_world):
@@ -189,10 +219,78 @@ func _run_test() -> void:
   _fail("The Fisk boss fight must continue using the same Spider-Man instance.")
   return
 
- manager._restore_city()
+ # Defeat Kingpin and verify the cracked original DVD reaches the police.
+ manager._on_boss_defeated(manager._boss)
  await get_tree().process_frame
- if main._act_eight_active:
-  _fail("Leaving the campaign must release the city gameplay lock.")
+ if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != 20:
+  _fail("Defeating Fisk must begin the post-boss police-call scene.")
+  return
+ if not is_instance_valid(manager._disc) or not manager._disc.cracked:
+  _fail("The defeated Fisk must leave a visibly cracked but recoverable original DVD.")
+  return
+ if not manager._police_arrived or not is_instance_valid(manager._police_car):
+  _fail("The post-boss scene must bring the police to the rooftop.")
+  return
+
+ while manager._episode_index == 20 and manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager._episode_index != 21 or manager._dialogue_resume != "after_police_call":
+  _fail("The police-call dialogue must hand off into the damaged-DVD exchange.")
+  return
+ while manager._episode_index == 21 and manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager._episode_index != 22 or manager._dialogue_resume != "after_disc_line":
+  _fail("The cracked-DVD exchange must be a separate story beat.")
+  return
+ while manager._episode_index == 22 and manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.POLICE_PICKUP:
+  _fail("The damaged DVD must become a real pickup objective after the police dialogue.")
+  return
+
+ original_player.global_position = manager._disc.global_position
+ Input.action_press("investigate")
+ manager._process_police_pickup()
+ Input.action_release("investigate")
+ if not manager._disc_collected or is_instance_valid(manager._disc):
+  _fail("Peter must physically hand the cracked DVD to the police.")
+  return
+ if manager._episode_index != 23 or manager._dialogue_resume != "final_briefing":
+  _fail("The police evidence handoff must unlock the final Fisk network briefing.")
+  return
+
+ while manager._episode_index == 23 and manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.FINAL_MISSION or not is_instance_valid(manager._witness):
+  _fail("The final briefing must launch the playable mission to protect Lina.")
+  return
+ manager._clear_mission_guards()
+ await get_tree().process_frame
+ if manager._mission_guards_remaining() != 0:
+  _fail("The final Fisk security wave must be clear before copying the archive.")
+  return
+ original_player.global_position = Vector2(25400.0 + 2210.0, 580.0)
+ Input.action_press("investigate")
+ manager._process_final_mission()
+ Input.action_release("investigate")
+ if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != 24 or not manager._witness.rescued:
+  _fail("Protecting Lina and copying the last archive must unlock the final epilogue.")
+  return
+
+ var ending_dialogue := ""
+ for line in manager._episode_lines(24):
+  ending_dialogue += str(line.get("text", "")) + " "
+ if not ending_dialogue.contains("тюрьму"):
+  _fail("The epilogue must explicitly confirm that Fisk is imprisoned after the corroborating evidence is secured.")
+  return
+ while manager._episode_index == 24 and manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ await get_tree().process_frame
+ if manager._active or manager.mode != FiskEndScript.Mode.COMPLETE or not bool(GameProgress.profile.get("fisk_end_completed", false)):
+  _fail("Completing the epilogue must finish Act VIII and persist the Fisk conviction.")
+  return
+ if main._act_eight_active or main._act_eight_world_active:
+  _fail("Completing Act VIII must restore the playable New York city.")
   return
  if not main._act_seven_campaign_complete:
   _fail("Act VII must remain completed after the Fisk chapter handoff.")
@@ -200,7 +298,10 @@ func _run_test() -> void:
  if not original_player.global_position.is_equal_approx(expected_return_position):
   _fail("Finishing Act VIII must return Spider-Man to his original city position.")
   return
- print("FISK END CAMPAIGN SMOKE PASSED: auto-start after Act VII, same player instance, 25 story beats, persisted return point, two CCTV clips, interrupted DVD extraction, Fisk pursuit and city restoration.")
+ if not bool(GameProgress.active_snapshot.get("fisk_end_completed", false)):
+  _fail("The final save slot must record the completed Fisk campaign.")
+  return
+ print("FISK END CAMPAIGN SMOKE PASSED: F10 suspend/resume, 25 story beats, CCTV/DVD extraction, Fisk boss, cracked DVD police handoff, Lina rescue, final archive and city restoration.")
  get_tree().quit(0)
 
 
