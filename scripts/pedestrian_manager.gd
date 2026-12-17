@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 	var tick_delta := _manager_timer
 	_manager_timer = 0.0
 
-	var world_right := 7100.0 if bool(_main_scene.get("_open_world_active")) else 2200.0
+	var world_right := 7100.0 if _main_scene.get("_open_world_active") == true else 2200.0
 	if not is_equal_approx(world_right, _last_world_right):
 		_last_world_right = world_right
 		_recycle_all_to_near_player(world_right)
@@ -102,32 +102,32 @@ func _process(delta: float) -> void:
 func _is_city_context_allowed() -> bool:
 	if not is_instance_valid(_main_scene):
 		return false
-	if not bool(_main_scene.get("_game_started")):
+	if not _main_scene.get("_game_started") == true:
 		return false
 	var current_player := _main_scene.get("player") as Node2D
 	if not is_instance_valid(current_player):
 		return false
-	if current_player.get("is_dead") != null and bool(current_player.get("is_dead")):
+	if current_player.get("is_dead") != null and current_player.get("is_dead") == true:
 		return false
 
 	if (
-		bool(_main_scene.get("_academy_active"))
-		or bool(_main_scene.get("_debug_story_preview"))
-		or bool(_main_scene.get("_debug_boss_preview"))
-		or bool(_main_scene.get("_boss_active"))
-		or bool(_main_scene.get("_venom_boss_active"))
-		or bool(_main_scene.get("_shocker_boss_active"))
-		or bool(_main_scene.get("_scorpion_boss_active"))
-		or bool(_main_scene.get("_scorpion_hunt_active"))
-		or bool(_main_scene.get("_act_two_segment_active"))
-		or bool(_main_scene.get("_act_three_segment_active"))
-		or bool(_main_scene.get("_act_four_segment_active"))
-		or bool(_main_scene.get("_act_five_segment_active"))
-		or bool(_main_scene.get("_act_six_segment_active"))
-		or bool(_main_scene.get("_act_six_world_scene_active"))
-		or bool(_main_scene.get("_act_seven_story_active"))
-		or bool(_main_scene.get("_act_seven_infiltration_active"))
-		or bool(_main_scene.get("_act_eight_world_active"))
+		_main_scene.get("_academy_active") == true
+		or _main_scene.get("_debug_story_preview") == true
+		or _main_scene.get("_debug_boss_preview") == true
+		or _main_scene.get("_boss_active") == true
+		or _main_scene.get("_venom_boss_active") == true
+		or _main_scene.get("_shocker_boss_active") == true
+		or _main_scene.get("_scorpion_boss_active") == true
+		or _main_scene.get("_scorpion_hunt_active") == true
+		or _main_scene.get("_act_two_segment_active") == true
+		or _main_scene.get("_act_three_segment_active") == true
+		or _main_scene.get("_act_four_segment_active") == true
+		or _main_scene.get("_act_five_segment_active") == true
+		or _main_scene.get("_act_six_segment_active") == true
+		or _main_scene.get("_act_six_world_scene_active") == true
+		or _main_scene.get("_act_seven_story_active") == true
+		or _main_scene.get("_act_seven_infiltration_active") == true
+		or _main_scene.get("_act_eight_world_active") == true
 	):
 		return false
 	var story_node := _main_scene.get("_street_story") as CanvasItem
@@ -153,7 +153,7 @@ func _set_population_enabled(enabled: bool) -> void:
 		if is_instance_valid(pedestrian):
 			pedestrian.set_population_active(enabled)
 	if enabled and is_instance_valid(_player):
-		_recycle_all_to_near_player(7100.0 if bool(_main_scene.get("_open_world_active")) else 2200.0)
+		_recycle_all_to_near_player(7100.0 if _main_scene.get("_open_world_active") == true else 2200.0)
 
 
 func _maintain_population(target_count: int, world_right: float) -> void:
@@ -297,7 +297,7 @@ func _update_neighbourhood_reactions() -> void:
 			var enemy_node := enemy as Node2D
 			if not is_instance_valid(enemy_node):
 				continue
-			if enemy_node.get("is_dead") != null and bool(enemy_node.get("is_dead")):
+			if enemy_node.get("is_dead") != null and enemy_node.get("is_dead") == true:
 				continue
 			var distance: float = pedestrian.global_position.distance_to(enemy_node.global_position)
 			if distance < nearest_distance:
