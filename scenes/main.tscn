@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/street_art.gd" id="2_street"]
+[ext_resource type="Texture2D" path="res://assets/daily_bugle/daily_bugle_broadcast.png" id="3_bugle_broadcast"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(2400, 160)
@@ -20,6 +21,12 @@ script = ExtResource("1_main")
 
 [node name="StreetArt" type="Node2D" parent="."]
 script = ExtResource("2_street")
+
+[node name="DailyBugleBroadcast" type="Sprite2D" parent="StreetArt"]
+z_index = 1
+position = Vector2(880, 261.625)
+texture_filter = 1
+texture = ExtResource("3_bugle_broadcast")
 
 [node name="PizzaSign" type="ColorRect" parent="."]
 z_index = -2

@@ -45,6 +45,16 @@ func _run_test() -> void:
 	main._start_with_hero("spider_man")
 	await get_tree().process_frame
 	main._activate_open_world()
+	var bugle_screen := main.street_art.get_node_or_null("DailyBugleBroadcast") as Sprite2D
+	if bugle_screen == null or bugle_screen.texture == null:
+		_fail("The main-city Daily Bugle must display the authored Jameson broadcast Sprite2D.")
+		return
+	if bugle_screen.texture.get_width() != 276 or bugle_screen.texture.get_height() != 155:
+		_fail("The Daily Bugle broadcast texture must fit the 16:9 TV screen cleanly.")
+		return
+	if bugle_screen.get_parent() != main.street_art or bugle_screen.z_index <= 0:
+		_fail("The broadcast screen must be a world-space child layered over the StreetArt facade.")
+		return
 	var billboard_rect: Rect2 = main.street_art.call("get_daily_bugle_billboard_world_rect")
 	var initial_view_size: Vector2 = main.get_viewport_rect().size / main.camera.zoom
 	var initial_view := Rect2(main.camera.get_screen_center_position() - initial_view_size * 0.5, initial_view_size)
