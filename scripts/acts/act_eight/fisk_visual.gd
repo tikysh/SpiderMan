@@ -76,13 +76,14 @@ func _refresh_gait_debug_pose() -> void:
  if (_attack_blend > 0.2 or _hurt_blend > 0.2) and _fall_blend < 0.2:
   front_knee = front_knee.lerp(Vector2(24.0 * facing_sign, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * facing_sign, -5.0), _attack_blend * 0.34)
- front_knee.x = maxf(8.0, front_knee.x)
- front_foot.x = maxf(16.0, front_foot.x)
- rear_knee.x = minf(-8.0, rear_knee.x)
- rear_foot.x = minf(-16.0, rear_foot.x)
+ front_knee.x = facing_sign * maxf(8.0, front_knee.x * facing_sign)
+ front_foot.x = facing_sign * maxf(16.0, front_foot.x * facing_sign)
+ rear_knee.x = -facing_sign * maxf(8.0, -rear_knee.x * facing_sign)
+ rear_foot.x = -facing_sign * maxf(16.0, -rear_foot.x * facing_sign)
  _last_gait_pose = {
   "phase": _stride_phase,
   "speed": _locomotion_speed,
+  "facing": facing,
   "front_knee_x": front_knee.x,
   "rear_knee_x": rear_knee.x,
   "front_foot_x": front_foot.x,
@@ -150,11 +151,11 @@ func _process(delta: float) -> void:
  _stride_phase = fposmod(_stride_phase + delta * step_rate, TAU)
  _fall_blend = lerpf(_fall_blend, target_fall, locomotion_alpha)
  _land_blend = lerpf(_land_blend, target_land, action_alpha)
- _refresh_gait_debug_pose()
  _attack_blend = lerpf(_attack_blend, target_attack, action_alpha)
  _hurt_blend = lerpf(_hurt_blend, target_hurt, reaction_alpha)
  _roar_blend = lerpf(_roar_blend, target_roar, 1.0 - exp(-delta * 5.2))
  _defeat_blend = lerpf(_defeat_blend, target_defeat, 1.0 - exp(-delta * 3.1))
+ _refresh_gait_debug_pose()
  queue_redraw()
 
 func _draw_segment(a: Vector2, b: Vector2, base: Color, width: float, highlight: Color = SUIT_LIGHT) -> void:
@@ -216,13 +217,14 @@ func _draw() -> void:
   front_knee = front_knee.lerp(Vector2(24.0 * f, -33.0), _attack_blend * 0.35 + _hurt_blend * 0.35)
   front_foot = front_foot.lerp(Vector2(35.0 * f, -5.0), _attack_blend * 0.34)
  # Clamp both sides after all overlay blends so the feet never cross the body.
- front_knee.x = maxf(8.0, front_knee.x)
- front_foot.x = maxf(16.0, front_foot.x)
- rear_knee.x = minf(-8.0, rear_knee.x)
- rear_foot.x = minf(-16.0, rear_foot.x)
+ front_knee.x = f * maxf(8.0, front_knee.x * f)
+ front_foot.x = f * maxf(16.0, front_foot.x * f)
+ rear_knee.x = -f * maxf(8.0, -rear_knee.x * f)
+ rear_foot.x = -f * maxf(16.0, -rear_foot.x * f)
  _last_gait_pose = {
   "phase": _stride_phase,
   "speed": _locomotion_speed,
+  "facing": facing,
   "front_knee_x": front_knee.x,
   "rear_knee_x": rear_knee.x,
   "front_foot_x": front_foot.x,
