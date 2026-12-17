@@ -81,7 +81,6 @@ var _archive_step := 0
 var _archive_alarm := 0.0
 var _archive_alarm_spawned := false
 var _chase_timer := 0.0
-var _rooftop_jump_trigger_index := 0
 var _fall_timer := 0.0
 var _qte_timer := 0.0
 var _qte_deadline_ms := 0
@@ -1355,52 +1354,32 @@ func _start_rooftop_chase() -> void:
  _begin_world(RooftopScene, ROOFTOP_ORIGIN, Vector2(470.0, 580.0), 7200)
  mode = Mode.ROOFTOP_CHASE
  _chase_timer = 0.0
- _rooftop_jump_trigger_index = 0
  if not is_instance_valid(_boss):
   _boss = BossScene.instantiate() as FiskBoss
   main.add_child(_boss)
   _boss.global_position = Vector2(ROOFTOP_ORIGIN + 105.0, 580.0)
-  _boss.start_pursuit(player)
- elif not _boss.pursuit_mode:
-  _boss.start_pursuit(player)
- else:
-  _boss.target_player = player
+ if is_instance_valid(_boss):
+  _boss.configure_rooftop_route(_active_world)
+  if not _boss.pursuit_mode:
+   _boss.start_pursuit(player)
+  else:
+   _boss.target_player = player
  _show_objective("ПОГОНЯ ПО КРЫШАМ  •  НЕ ДАЙ ФИСКУ ТЕБЯ ДОГНАТЬ")
  SoundFX.set_music_theme("kingpin")
 
 func _process_rooftop_chase(delta: float) -> void:
  _chase_timer += delta
  if is_instance_valid(player):
-  _update_rooftop_jump_assist()
-  # Keep the player on the final roof while the minimum chase time elapses.
-  # The previous clamp was beyond the last platform edge, making Spider-Man
-  # walk off the roof even after reaching the objective.
-  if player.global_position.x >= ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X:
-   player.global_position.x = ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X
+  var finish_x := ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X
+  if player.global_position.x >= finish_x and player.is_on_floor():
+   player.global_position.x = finish_x
    player.velocity.x = 0.0
-  if _chase_timer >= CHASE_TARGET_SECONDS and player.global_position.x >= ROOFTOP_ORIGIN + 5600.0:
-   _finish_rooftop_chase()
-  elif _chase_timer >= 28.0:
-   player.global_position.x = ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X
-   player.velocity = Vector2.ZERO
-   _finish_rooftop_chase()
- if is_instance_valid(_boss):
-  if is_instance_valid(player) and _boss.global_position.x > player.global_position.x - 180.0:
-   _boss.global_position.x = player.global_position.x - 180.0
+  # The chase only hands off after Fisk has physically reached the final roof.
+  # There is no player auto-jump, timeout teleport, or boss position correction.
+  if _chase_timer >= CHASE_TARGET_SECONDS and player.global_position.x >= finish_x - 12.0:
+   if is_instance_valid(_boss) and _boss.is_on_floor() and _boss.get_rooftop_platform_index() >= 7:
+    _finish_rooftop_chase()
  _update_camera(delta)
-
-
-func _update_rooftop_jump_assist() -> void:
- if not is_instance_valid(player) or not is_instance_valid(_active_world) or not _active_world.has_method("get_jump_trigger_xs"):
-  return
- var triggers: Array = _active_world.call("get_jump_trigger_xs")
- while _rooftop_jump_trigger_index < triggers.size():
-  var trigger_x := ROOFTOP_ORIGIN + float(triggers[_rooftop_jump_trigger_index])
-  if player.global_position.x < trigger_x:
-   break
-  if player.has_method("trigger_story_jump_assist"):
-   player.call("trigger_story_jump_assist")
-  _rooftop_jump_trigger_index += 1
 
 
 func _finish_rooftop_chase() -> void:
@@ -1408,13 +1387,7 @@ func _finish_rooftop_chase() -> void:
   return
  _freeze_player()
  if is_instance_valid(player):
-  player.global_position.x = ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X
   player.velocity = Vector2.ZERO
- if is_instance_valid(_boss):
-  _boss.start_pursuit(player)
-  _boss.global_position.x = player.global_position.x + 220.0
-  _boss.global_position.y = player.global_position.y - 5.0
-  _boss.velocity = Vector2(-390.0, -180.0)
  _begin_episode(17, "after_chase")
 
 func _begin_qte() -> void:
@@ -1424,10 +1397,11 @@ func _begin_qte() -> void:
  _qte_deadline_ms = Time.get_ticks_msec() + 1900
  _freeze_player()
  if is_instance_valid(_boss):
-  _boss.global_position = player.global_position + Vector2(220.0, -5.0)
+  _boss.global_position = player.global_position + Vector2(-250.0, -5.0)
+  _boss.facing = 1
   _boss.set_physics_process(true)
   _boss.start_pursuit(player)
-  _boss.velocity = Vector2(-390.0, -180.0)
+  _boss.velocity = Vector2(390.0, -180.0)
  Engine.time_scale = 0.30
  _show_objective("НАЖИМАЙ C!  •  УКЛОН НА ПАУТИНЕ!")
  SoundFX.play_sfx("sense")
