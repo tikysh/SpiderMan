@@ -288,6 +288,7 @@ func _run_test() -> void:
  if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != 17:
   _fail("The chase must hand off only after Fisk has actually cleared the rooftop route.")
   return
+ manager.set_process(true)
  var chase_episode: int = int(manager._episode_index)
  while manager._episode_index == chase_episode and manager._line_index < manager._lines.size():
   manager._advance_dialogue()
@@ -343,6 +344,9 @@ func _run_test() -> void:
  await get_tree().process_frame
  if manager.mode != FiskEndScript.Mode.BOSS or not is_instance_valid(manager._boss):
   _fail("Completing the web dodge must start Fisk's playable boss fight.")
+  return
+ if SoundFX.get_current_music_theme() != "fisk_finale":
+  _fail("The three-phase Fisk boss fight must use its own original finale score, not the generic Kingpin battle loop.")
   return
  if manager.player != original_player or main.player != original_player:
   _fail("The Fisk boss fight must continue using the same Spider-Man instance.")
