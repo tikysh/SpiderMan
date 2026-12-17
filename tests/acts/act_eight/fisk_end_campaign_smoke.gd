@@ -90,8 +90,23 @@ func _run_test() -> void:
   return
  manager._begin_archive()
  await get_tree().process_frame
- if not is_instance_valid(manager._active_world):
-  _fail("The Fisk security archive must instantiate as a playable world-space level.")
+ if not is_instance_valid(manager._active_world) or not manager._active_world.has_method("is_open_archive_world"):
+  _fail("Fisk infiltration must use the new standalone open-world archive scene.")
+  return
+ var open_floor := manager._active_world.get_node_or_null("OpenArchiveFloor") as StaticBody2D
+ var old_city_floor := main.get_node_or_null("FloorBody") as StaticBody2D
+ if not is_instance_valid(open_floor) or open_floor.collision_layer != 1:
+  _fail("The new archive must create its own walkable floor.")
+  return
+ if not is_instance_valid(old_city_floor) or old_city_floor.collision_layer != 0:
+  _fail("The old city floor must be removed from physics while the archive is active.")
+  return
+ var archive_solid_count := 0
+ for world_child in manager._active_world.get_children():
+  if world_child is StaticBody2D:
+   archive_solid_count += 1
+ if archive_solid_count != 1:
+  _fail("The open archive must contain exactly one solid body: its continuous floor.")
   return
  if get_tree().get_nodes_in_group("fisk_cameras").size() != 3:
   _fail("The archive infiltration must have three active security cameras.")
@@ -106,7 +121,7 @@ func _run_test() -> void:
  # Trigger the same alarm reinforcements used in live play. They must enter
  # behind Spider-Man, remain non-blocking, and let him cross their spawn lane
  # with ordinary movement input (no teleports during the traversal).
- original_player.global_position = Vector2(6200.0 + 1600.0, 580.0)
+ original_player.global_position = Vector2(42000.0 + 1600.0, 600.0)
  original_player.velocity = Vector2.ZERO
  manager._archive_alarm = 2.6
  manager._archive_alarm_spawned = false
@@ -128,16 +143,16 @@ func _run_test() -> void:
    _fail("Archive reinforcements must not physically block Spider-Man's route.")
    return
  Input.action_press("move_right")
- for frame in range(48):
+ for frame in range(150):
   await get_tree().physics_frame
  Input.action_release("move_right")
- if original_player.global_position.x <= movement_start_x + 300.0:
-  _fail("Spider-Man must run through the archive alarm sequence toward the CCTV terminal without an invisible roadblock.")
+ if original_player.global_position.x <= movement_start_x + 900.0:
+  _fail("Spider-Man must cross the open archive records hall under real input without any invisible city or room barrier.")
   return
  manager._clear_mission_guards()
  manager._archive_alarm = 0.0
  manager._archive_alarm_spawned = false
- original_player.global_position = Vector2(6200.0 + 310.0, 580.0)
+ original_player.global_position = Vector2(42000.0 + 340.0, 600.0)
  original_player.velocity = Vector2.ZERO
  await get_tree().process_frame
 
@@ -166,12 +181,12 @@ func _run_test() -> void:
  # Play through the six archive interactions. The first clip is Fisk with
  # Scorpion; the second is the killing of Fisk's subordinate.
  for archive_step in range(6):
-  var target_x := 6200.0 + 300.0
+  var target_x := 42000.0 + 720.0
   if archive_step == 1:
-   target_x = 6200.0 + 1110.0
+   target_x = 42000.0 + 2500.0
   elif archive_step >= 2:
-   target_x = 6200.0 + 2180.0
-  original_player.global_position = Vector2(target_x, 580.0)
+   target_x = 42000.0 + 4480.0
+  original_player.global_position = Vector2(target_x, 600.0)
   Input.action_press("investigate")
   manager._process_archive(0.016)
   Input.action_release("investigate")
@@ -193,7 +208,7 @@ func _run_test() -> void:
  if manager._archive_step != 6 or manager.mode != FiskEndScript.Mode.ARCHIVE:
   _fail("Completing both CCTV recordings must unlock original DVD extraction.")
   return
- original_player.global_position = Vector2(6200.0 + 2180.0, 580.0)
+ original_player.global_position = Vector2(42000.0 + 4480.0, 600.0)
  Input.action_press("investigate")
  manager._process_archive(0.016)
  Input.action_release("investigate")
@@ -222,7 +237,7 @@ func _run_test() -> void:
 
  # Break the tenth-floor window, web down to the next roof, then run to the
  # final gap. The next story beats must hand off into the real C-only QTE.
- original_player.global_position.x = 6200.0 + 205.0
+ original_player.global_position = Vector2(42000.0 + 205.0, 600.0)
  Input.action_press("jump")
  manager._process_window_escape()
  Input.action_release("jump")
@@ -381,12 +396,15 @@ func _run_test() -> void:
  if not bool(GameProgress.active_snapshot.get("fisk_end_completed", false)):
   _fail("The final save slot must record the completed Fisk campaign.")
   return
+ if old_city_floor.collision_layer != 1:
+  _fail("Completing the Fisk chapter must restore the original city collision layer.")
+  return
 
  # Exercise checkpoint restoration in the same scene using the real campaign
  # start path, then cleanly hand each temporary resumed world back to the city.
  var resume_cases: Array[Dictionary] = [
-  {"episode":13, "resume_mode":"archive", "archive_step":5, "x":6200.0 + 2180.0, "assert":"archive"},
-  {"episode":14, "resume_mode":"after_disk", "archive_step":6, "x":6200.0 + 2180.0, "assert":"carried_disc"},
+  {"episode":13, "resume_mode":"archive", "archive_step":5, "x":42000.0 + 4480.0, "assert":"archive"},
+  {"episode":14, "resume_mode":"after_disk", "archive_step":6, "x":42000.0 + 4480.0, "assert":"carried_disc"},
   {"episode":16, "resume_mode":"after_landing", "archive_step":6, "x":11600.0 + 470.0, "assert":"rooftop"},
   {"episode":20, "resume_mode":"after_boss", "archive_step":6, "x":20200.0 + 560.0, "assert":"police_disc"},
   {"episode":23, "resume_mode":"final_briefing", "archive_step":6, "x":25400.0 + 340.0, "assert":"final_briefing"},
@@ -402,7 +420,7 @@ func _run_test() -> void:
   resume_snapshot["fisk_end_resume_mode"] = str(resume_case["resume_mode"])
   resume_snapshot["fisk_end_archive_step"] = int(resume_case["archive_step"])
   resume_snapshot["position_x"] = float(resume_case["x"])
-  resume_snapshot["position_y"] = 580.0
+  resume_snapshot["position_y"] = 600.0
   resume_snapshot["fisk_end_return_x"] = expected_return_position.x
   resume_snapshot["fisk_end_return_y"] = expected_return_position.y
   resume_snapshot["fisk_end_return_camera_x"] = main.camera.global_position.x
