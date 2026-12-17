@@ -20,6 +20,7 @@ var _music_streams: Dictionary = {}
 var _music_layer_streams: Dictionary = {}
 var _current_music: String = ""
 var _music_intensity := 0.0
+var _music_phase_intensity := 0.0
 var _music_intensity_timer := 0.0
 var _music_layer_target_db := -48.0
 
@@ -161,8 +162,8 @@ func _process(delta: float) -> void:
 	if _music_intensity_timer > 0.0:
 		_music_intensity_timer = maxf(0.0, _music_intensity_timer - delta)
 		if _music_intensity_timer <= 0.0:
-			_music_intensity = 0.0
-			_set_music_layer_gain(0.0)
+			_music_intensity = _music_phase_intensity
+			_set_music_layer_gain(_music_intensity)
 
 
 func play_sfx(sfx_name: String, pitch_jitter: float = 0.08) -> void:
@@ -200,6 +201,7 @@ func set_music_theme(theme_name: String) -> void:
 	if theme_name == "none":
 		_current_music = ""
 		_music_intensity = 0.0
+		_music_phase_intensity = 0.0
 		_music_intensity_timer = 0.0
 		if is_instance_valid(_music_fade) and _music_fade.is_running():
 			_music_fade.kill()
@@ -216,6 +218,13 @@ func set_music_theme(theme_name: String) -> void:
 		return
 	if _current_music == theme_name and (_music_player.playing or _music_crossfade_player.playing):
 		return
+	# Phase intensity belongs to one boss encounter. A new musical scene starts
+	# cleanly instead of carrying Fisk's final-phase percussion into the city.
+	if _current_music != theme_name:
+		_music_intensity = 0.0
+		_music_phase_intensity = 0.0
+		_music_intensity_timer = 0.0
+		_set_music_layer_gain(0.0)
 
 	_current_music = theme_name
 	if is_instance_valid(_music_fade) and _music_fade.is_running():
@@ -254,9 +263,24 @@ func _finish_music_crossfade(outgoing: AudioStreamPlayer, incoming: AudioStreamP
 func boost_music(intensity: float = 1.0, duration: float = 2.8) -> void:
 	if _current_music.is_empty() or not _music_layer_streams.has(_current_music):
 		return
-	_music_intensity = clampf(intensity, 0.0, 1.0)
+	_music_intensity = maxf(_music_phase_intensity, clampf(intensity, 0.0, 1.0))
 	_music_intensity_timer = maxf(_music_intensity_timer, maxf(0.25, duration))
 	_set_music_layer_gain(_music_intensity)
+
+
+func set_music_phase_intensity(intensity: float) -> void:
+	if _current_music.is_empty() or not _music_layer_streams.has(_current_music):
+		return
+	_music_phase_intensity = clampf(intensity, 0.0, 1.0)
+	if _music_intensity_timer <= 0.0:
+		_music_intensity = _music_phase_intensity
+	else:
+		_music_intensity = maxf(_music_intensity, _music_phase_intensity)
+	_set_music_layer_gain(_music_intensity)
+
+
+func get_music_phase_intensity() -> float:
+	return _music_phase_intensity
 
 
 func _set_music_layer_gain(intensity: float) -> void:
@@ -315,7 +339,7 @@ func get_current_music_theme() -> String:
 
 
 func is_music_intensity_active() -> bool:
-	return _music_intensity_timer > 0.0
+	return _music_intensity > 0.02
 
 
 func _midi_to_hz(note: int) -> float:
@@ -378,7 +402,15 @@ func _make_music_theme(theme_name: String) -> AudioStreamWAV:
 		var hat_phase := fposmod(beat_position * 2.0, 1.0)
 		var hat := sin(TAU * ((2450.0 if drum_style == 7 else 1850.0) + 90.0 * sin(t * 2.0)) * t) * exp(-hat_phase * 36.0) * (0.024 if drum_style == 7 else 0.018)
 		var accent := sin(TAU * _midi_to_hz(root_midi + 24) * t) * (0.012 if drum_style in [0, 1] else 0.021)
-		var raw := bass + pad + lead + kick + snare + hat + accent
+		var brass_stab := 0.0
+		if drum_style == 7 and (beat_in_bar == 0 or beat_in_bar == 3):
+			var stab_envelope := exp(-beat_phase * 5.8)
+			var brass_root := TAU * _midi_to_hz(root_midi + 12) * t
+			var brass_third := TAU * _midi_to_hz(root_midi + int(thirds[bar_index]) + 12) * t
+			var brass_fifth := TAU * _midi_to_hz(root_midi + 19) * t
+			var brass_wave := sin(brass_root) + sin(brass_root * 2.0) * 0.36 + sin(brass_third) * 0.72 + sin(brass_third * 2.0) * 0.22 + sin(brass_fifth) * 0.46
+			brass_stab = tanh(brass_wave * 1.45) * stab_envelope * 0.074
+		var raw := bass + pad + lead + kick + snare + hat + accent + brass_stab
 		if drum_style == 3:
 			raw += sin(TAU * _midi_to_hz(root_midi + 19) * t) * (0.018 + 0.009 * sin(t * 9.0))
 		elif drum_style in [4, 6]:
