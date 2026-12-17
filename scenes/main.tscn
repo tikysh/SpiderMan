@@ -28,6 +28,34 @@ position = Vector2(880, 261.625)
 texture_filter = 1
 texture = ExtResource("3_bugle_broadcast")
 
+[node name="BugleMasthead" type="Label" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 2
+layout_mode = 0
+offset_left = -126.0
+offset_top = -66.0
+offset_right = -36.0
+offset_bottom = -22.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 14
+text = "DAILY\nBUGLE"
+
+[node name="JamesonNameplate" type="Label" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 2
+layout_mode = 0
+offset_left = -92.0
+offset_top = 55.0
+offset_right = 92.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.08, 1)
+theme_override_constants/outline_size = 1
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "J. JONAH JAMESON"
+
 [node name="PizzaSign" type="ColorRect" parent="."]
 z_index = -2
 offset_left = 420.0

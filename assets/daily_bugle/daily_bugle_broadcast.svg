@@ -14,10 +14,6 @@
 <path d="M16 86 39 68l12 3 15-13 17 8 12-8 11 8 18-9 20 8 12-7 18 9 19-17 18 8 12-10 25 15v26H16Z" fill="#9ae7c4" opacity=".07"/>
 <path d="M217 0h59v155h-18L229 86Z" fill="#00c98c" opacity=".18"/>
 <rect x="7" y="5" width="84" height="43" rx="1" fill="#032820" opacity=".25"/>
-<text x="12" y="14" font-family="Arial,sans-serif" font-size="5" font-weight="700" letter-spacing="1.8" fill="#e7fff4">THE</text>
-<text x="12" y="31" font-family="Arial,sans-serif" font-size="19" font-weight="900" letter-spacing="-.8" fill="#ffffff">DAILY</text>
-<text x="12" y="46" font-family="Arial,sans-serif" font-size="19" font-weight="900" letter-spacing="-.8" fill="#ffffff">BUGLE</text>
-<text x="79" y="45" font-family="Arial,sans-serif" font-size="5.5" font-weight="700" letter-spacing=".2" fill="#e7fff4">.NET</text>
 <path d="M96 155 101 129q4-18 23-25l21-6 22 5q19 6 25 25l8 27Z" fill="url(#suit)"/>
 <path d="M119 108 139 120 160 108 170 155h-62Z" fill="#b9d9e6"/>
 <path d="m138 119 7 1 6 35h-17Z" fill="#a51d2b"/>
@@ -49,7 +45,6 @@
 <path d="M0 133h276" stroke="#b5f7e7" stroke-width=".7" opacity=".56"/>
 <path d="M14 151h248" stroke="#31c7a4" stroke-width="1" opacity=".5"/>
 <path d="M0 146h276" stroke="#0a1722" stroke-width=".8" opacity=".7"/>
-<text x="138" y="146" font-family="Arial,sans-serif" font-size="10" font-weight="900" letter-spacing=".15" text-anchor="middle" fill="#f8ffff">J. JONAH JAMESON</text>
 <path d="M15 122q14-9 28-5l21 9-4 5H20Z" fill="#e8ece8"/>
 <path d="M16 122h43M21 125h37M26 128h31" stroke="#7a9497" stroke-width=".9"/>
 <path d="M213 122q14-8 26-2l21 10h-45Z" fill="#e7ece7"/>

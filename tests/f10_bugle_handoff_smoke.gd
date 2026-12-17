@@ -55,6 +55,14 @@ func _run_test() -> void:
 	if bugle_screen.get_parent() != main.street_art or bugle_screen.z_index <= 0:
 		_fail("The broadcast screen must be a world-space child layered over the StreetArt facade.")
 		return
+	var bugle_masthead := main.street_art.get_node_or_null("DailyBugleBroadcast/BugleMasthead") as Label
+	var jameson_nameplate := main.street_art.get_node_or_null("DailyBugleBroadcast/JamesonNameplate") as Label
+	if bugle_masthead == null or bugle_masthead.text != "DAILY\nBUGLE":
+		_fail("The Daily Bugle broadcast must show its masthead over the studio image.")
+		return
+	if jameson_nameplate == null or jameson_nameplate.text != "J. JONAH JAMESON":
+		_fail("The Daily Bugle broadcast must show Jameson’s lower-third nameplate.")
+		return
 	var billboard_rect: Rect2 = main.street_art.call("get_daily_bugle_billboard_world_rect")
 	var initial_view_size: Vector2 = main.get_viewport_rect().size / main.camera.zoom
 	var initial_view := Rect2(main.camera.get_screen_center_position() - initial_view_size * 0.5, initial_view_size)
