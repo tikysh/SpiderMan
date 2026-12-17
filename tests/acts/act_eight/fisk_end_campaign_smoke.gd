@@ -405,8 +405,10 @@ func _run_test() -> void:
     ui_node.queue_free()
   manager._ui_panel = null
   manager._objective_label = null
+  manager.set_process(false)
   await get_tree().process_frame
 
+ manager.set_process(true)
  GameProgress.profile["fisk_end_completed"] = true
  var completed_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
  completed_snapshot["fisk_end_active"] = false
