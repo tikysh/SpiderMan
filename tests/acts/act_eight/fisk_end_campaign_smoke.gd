@@ -103,20 +103,40 @@ func _run_test() -> void:
   _fail("Entering the isolated archive must clear inherited movement locks.")
   return
 
- # Prove the archive corridor is traversable using real movement input, not
- # teleports. The guard is deliberately placed across the player's route.
+ # Trigger the same alarm reinforcements used in live play. They must enter
+ # behind Spider-Man, remain non-blocking, and let him cross their spawn lane
+ # with ordinary movement input (no teleports during the traversal).
+ original_player.global_position = Vector2(6200.0 + 1600.0, 580.0)
+ original_player.velocity = Vector2.ZERO
+ manager._archive_alarm = 2.6
+ manager._archive_alarm_spawned = false
+ manager._process_archive(0.016)
+ await get_tree().process_frame
+ if manager._guards.size() != 2:
+  _fail("The archive alarm must spawn both security reinforcements.")
+  return
  var movement_start_x: float = original_player.global_position.x
- manager._spawn_guard("basic", movement_start_x + 78.0)
- var corridor_guard: CharacterBody2D = manager._guards.back() as CharacterBody2D
- corridor_guard.set_physics_process(false)
+ for guard_node in manager._guards:
+  var archive_guard := guard_node as CharacterBody2D
+  if not is_instance_valid(archive_guard):
+   _fail("Archive reinforcements must remain valid chase actors.")
+   return
+  if archive_guard.global_position.x >= movement_start_x:
+   _fail("Archive reinforcements must spawn behind Spider-Man, never as a roadblock ahead.")
+   return
+  if not archive_guard.get_collision_exceptions().has(original_player):
+   _fail("Archive reinforcements must not physically block Spider-Man's route.")
+   return
  Input.action_press("move_right")
- for frame in range(30):
+ for frame in range(48):
   await get_tree().physics_frame
  Input.action_release("move_right")
- if original_player.global_position.x <= movement_start_x + 95.0:
-  _fail("Spider-Man must be able to walk through the archive security guard without hitting an invisible barrier.")
+ if original_player.global_position.x <= movement_start_x + 300.0:
+  _fail("Spider-Man must run through the archive alarm sequence toward the CCTV terminal without an invisible roadblock.")
   return
  manager._clear_mission_guards()
+ manager._archive_alarm = 0.0
+ manager._archive_alarm_spawned = false
  original_player.global_position = Vector2(6200.0 + 310.0, 580.0)
  original_player.velocity = Vector2.ZERO
  await get_tree().process_frame
