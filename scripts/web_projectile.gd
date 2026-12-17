@@ -42,10 +42,10 @@ func _process(delta: float) -> void:
 			var burst := HitBurstScript.new()
 			burst.setup(hit_center, burst_color, 26.0)
 			get_parent().add_child(burst)
-			if owner_node and owner_node.has_method("on_web_hit"):
-				owner_node.on_web_hit(enemy)
 			if not gadget_style_id.is_empty() and is_instance_valid(owner_node) and owner_node.has_method("on_gadget_hit"):
 				owner_node.call("on_gadget_hit", gadget_style_id, enemy)
+			elif owner_node and owner_node.has_method("on_web_hit"):
+				owner_node.on_web_hit(enemy)
 			queue_free()
 			return
 

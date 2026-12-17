@@ -927,6 +927,9 @@ func on_gadget_hit(action_id: String, _enemy: Node = null) -> void:
 		"spider_drone": style_action = "gadget_drone_hit"
 		_: return
 	combat_action_performed.emit(style_action, 1, true)
+	if action_id == "spider_drone":
+		_register_combo_hit(2)
+		return
 	_register_combo_hit(6)
 	_add_focus(4)
 	_add_hype(4)
