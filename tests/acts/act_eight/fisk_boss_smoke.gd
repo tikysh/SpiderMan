@@ -34,7 +34,7 @@ func _run_test() -> void:
   phase_events.append(next_phase)
  )
  var player_attack_confirmed := [false]
- player.combat_action_performed.connect(func(action_id: String, _step: int, confirmed: bool):
+ player.connect("combat_action_performed", func(action_id: String, _step: int, confirmed: bool):
   if action_id == "ground_attack":
    player_attack_confirmed[0] = confirmed
  )
@@ -77,12 +77,12 @@ func _run_test() -> void:
  if not punch_committed:
   _fail("Fisk must resolve and commit the telegraphed punch through his live physics state.")
   return
- var player_hp_before_punch: int = player.hp
+ var player_hp_before_punch: int = int(player.get("hp"))
  var reached_recovery: bool = await _wait_for_boss_state(boss, boss.State.RECOVERY, 90)
  if not reached_recovery:
   _fail("Fisk's punch must transition into a punishable recovery window.")
   return
- if player.hp >= player.max_hp or player.hp >= player_hp_before_punch:
+ if int(player.get("hp")) >= 100 or int(player.get("hp")) >= player_hp_before_punch:
   _fail("Fisk's committed punch must damage Spider-Man rather than only changing an animation state.")
   return
 
@@ -113,7 +113,7 @@ func _run_test() -> void:
  if not boss.is_winding_up():
   _fail("The phase-two charge must advertise its danger to Spider-Sense.")
   return
- var player_hp_before_charge: int = player.hp
+ var player_hp_before_charge: int = int(player.get("hp"))
  var charge_committed: bool = await _wait_for_attack_event(attack_events, "charge", 90)
  if not charge_committed:
   _fail("The phase-two charge must transition from telegraph into its committed attack.")
@@ -122,7 +122,7 @@ func _run_test() -> void:
  if not charge_finished:
   _fail("The phase-two charge must finish and expose a recovery window.")
   return
- if player.hp >= player_hp_before_charge:
+ if int(player.get("hp")) >= player_hp_before_charge:
   _fail("The phase-two charge must resolve actual player damage when Spider-Man remains in its lane.")
   return
 
