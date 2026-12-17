@@ -16,25 +16,21 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
- # A compact SD memory card extracted from Peter's evidence camera.
- draw_polygon(PackedVector2Array([
-  Vector2(-31.0, -35.0), Vector2(19.0, -35.0),
-  Vector2(33.0, -21.0), Vector2(33.0, 35.0), Vector2(-31.0, 35.0)
- ]), PackedColorArray([Color(0.08, 0.12, 0.16)]))
- draw_polyline(PackedVector2Array([
-  Vector2(-31.0, -35.0), Vector2(19.0, -35.0),
-  Vector2(33.0, -21.0), Vector2(33.0, 35.0), Vector2(-31.0, 35.0), Vector2(-31.0, -35.0)
- ]), Color(0.70, 0.78, 0.80), 2.5, true)
- draw_rect(Rect2(-21.0, -29.0, 9.0, 9.0), Color(0.70, 0.75, 0.76))
- draw_rect(Rect2(-8.0, -29.0, 9.0, 9.0), Color(0.70, 0.75, 0.76))
- draw_rect(Rect2(5.0, -29.0, 9.0, 9.0), Color(0.70, 0.75, 0.76))
- draw_string(ThemeDB.fallback_font, Vector2(-22.0, 5.0), "FISK", HORIZONTAL_ALIGNMENT_LEFT, 46.0, 9, Color(0.85, 0.91, 0.90))
- draw_string(ThemeDB.fallback_font, Vector2(-22.0, 18.0), "RAW FILES", HORIZONTAL_ALIGNMENT_LEFT, 54.0, 6, Color(0.55, 0.76, 0.80))
+ # A real, visible DVD silhouette with the data-side ring and hub.
+ draw_circle(Vector2(0.0, 0.0), 35.0, Color(0.70, 0.75, 0.80))
+ draw_circle(Vector2(0.0, 0.0), 32.0, Color(0.12, 0.18, 0.24))
+ draw_circle(Vector2(0.0, 0.0), 27.0, Color(0.62, 0.73, 0.80))
+ draw_circle(Vector2(0.0, 0.0), 22.0, Color(0.18, 0.28, 0.35))
+ draw_circle(Vector2(0.0, 0.0), 8.0, Color(0.035, 0.052, 0.070))
+ draw_arc(Vector2.ZERO, 29.0, 0.12, 2.25, 48, Color(0.93, 0.58, 0.34, 0.62), 2.0)
+ draw_arc(Vector2.ZERO, 25.0, 2.35, 5.7, 48, Color(0.40, 0.78, 0.88, 0.42), 1.4)
+ draw_string(ThemeDB.fallback_font, Vector2(-14.0, -12.0), "DVD", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 8, Color(0.90, 0.94, 0.95))
  if cracked:
-  var fracture := PackedVector2Array([
-   Vector2(29.0, -17.0), Vector2(14.0, -8.0),
-   Vector2(7.0, 1.0), Vector2(-2.0, 7.0), Vector2(-10.0, 22.0)
+  # Hairline fracture starts at the outer edge and stops before the data hub.
+  var crack := PackedVector2Array([
+   Vector2(31.0, -7.0), Vector2(23.0, -3.0), Vector2(20.0, 5.0),
+   Vector2(13.0, 7.0), Vector2(10.0, 13.0), Vector2(4.0, 15.0)
   ])
-  draw_polyline(fracture, Color(0.005, 0.009, 0.014), 4.0, true)
-  draw_polyline(fracture, Color(0.98, 0.91, 0.78), 1.3, true)
-  draw_line(Vector2(7.0, 1.0), Vector2(17.0, 12.0), Color(0.95, 0.90, 0.79), 1.1)
+  draw_polyline(crack, Color(0.008, 0.012, 0.020), 3.0)
+  draw_polyline(crack, Color(0.95, 0.90, 0.78, 0.95), 1.2)
+  draw_line(Vector2(20.0, 5.0), Vector2(25.0, 13.0), Color(0.90, 0.90, 0.82, 0.9), 1.0)

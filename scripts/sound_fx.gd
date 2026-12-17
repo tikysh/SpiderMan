@@ -115,8 +115,6 @@ func _ready() -> void:
 	_streams["security_alert"] = _make_sweep(560.0, 940.0, 0.38, 0.06)
 	_streams["police_siren"] = _make_police_siren(0.9)
 	_streams["evidence_pickup"] = _make_chime([659.25, 830.61, 987.77], 0.2)
-	_streams["camera_shutter"] = _make_chime([1760.0, 2217.46, 2637.02], 0.16)
-	_streams["camera_focus_fail"] = _make_chime([260.0, 195.0], 0.12)
 	_streams["symbiote"] = _make_sweep(125.0, 38.0, 0.76, 0.72)
 	_streams["soft_transition"] = _make_sweep(520.0, 240.0, 0.32, 0.16)
 	_streams["venom_roar"] = _make_sweep(92.0, 28.0, 0.82, 0.42)
