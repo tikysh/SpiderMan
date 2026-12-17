@@ -46,8 +46,8 @@ func _run_test() -> void:
  if not SoundFX._music_streams.has("kingpin_battle"):
   _fail("The dedicated Kingpin boss battle theme must be generated and available.")
   return
- if not SoundFX._streams.has("police_siren") or not SoundFX._streams.has("evidence_pickup"):
-  _fail("Police arrival and DVD evidence pickup must have registered sound effects.")
+ if not SoundFX._streams.has("police_siren") or not SoundFX._streams.has("evidence_pickup") or not SoundFX._streams.has("camera_shutter") or not SoundFX._streams.has("camera_focus_fail"):
+  _fail("Police, evidence and photo-camera sound effects must be registered.")
   return
 
  var expected_return_position: Vector2 = manager._saved_player_position
@@ -62,61 +62,119 @@ func _run_test() -> void:
  manager._begin_archive()
  await get_tree().process_frame
  if not is_instance_valid(manager._active_world):
-  _fail("The Fisk security archive must instantiate as a playable world-space level.")
+  _fail("The Fisk private office must instantiate as a playable world-space level.")
   return
  if get_tree().get_nodes_in_group("fisk_cameras").size() != 3:
-  _fail("The archive infiltration must have three active security cameras.")
+  _fail("The office infiltration must retain three active security cameras.")
+  return
+ if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != 8:
+  _fail("The office entry must first show the camera tutorial dialogue.")
+  return
+ while manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.ARCHIVE or manager._photo_targets.size() != 4:
+  _fail("The office should expose four real, photographable pieces of evidence.")
   return
 
- # Play through the six archive interactions. The first clip is Fisk with
- # Scorpion; the second is the killing of Fisk's subordinate.
- for archive_step in range(6):
-  var target_x := 6200.0 + 300.0
-  if archive_step == 1:
-   target_x = 6200.0 + 1110.0
-  elif archive_step >= 2:
-   target_x = 6200.0 + 2180.0
-  original_player.global_position = Vector2(target_x, 580.0)
-  Input.action_press("investigate")
+ var toggle_events := InputMap.action_get_events("fisk_camera_toggle")
+ if toggle_events.size() != 1 or not (toggle_events[0] is InputEventKey) or (toggle_events[0] as InputEventKey).physical_keycode != KEY_R:
+  _fail("R must equip the evidence camera, with no restart binding.")
+  return
+ var shutter_events := InputMap.action_get_events("fisk_camera_shutter")
+ if shutter_events.size() != 1 or not (shutter_events[0] is InputEventMouseButton) or (shutter_events[0] as InputEventMouseButton).button_index != MOUSE_BUTTON_RIGHT:
+  _fail("Right mouse button must be the contextual camera shutter.")
+  return
+ if InputMap.has_action("restart_game"):
+  for restart_event in InputMap.action_get_events("restart_game"):
+   if restart_event is InputEventKey and (restart_event as InputEventKey).physical_keycode == KEY_R:
+    _fail("R must no longer restart or reload the game.")
+    return
+
+ Input.action_press("fisk_camera_toggle")
+ manager._process_archive(0.016)
+ Input.action_release("fisk_camera_toggle")
+ if not manager._photo_camera_equipped or not bool(original_player.get("_fisk_photo_mode")):
+  _fail("Pressing R must equip the POV camera while keeping the same Spider-Man actor active.")
+  return
+ if not is_instance_valid(manager._photo_hud):
+  _fail("Equipping the camera must display the first-person 2D viewfinder.")
+  return
+ var active_camera := main.get_node_or_null("Camera2D") as Camera2D
+ if active_camera.zoom.x < 1.30:
+  _fail("The equipped camera must tighten the view around Spider-Man's head.")
+  return
+ if not original_player.visible:
+  _fail("The original Spider-Man node must stay active; only its body drawing is suppressed.")
+  return
+
+ var attack_timer_before: float = float(original_player.get("_attack_timer"))
+ Input.action_press("attack")
+ Input.action_press("web_shot")
+ Input.action_press("web_zip")
+ manager._process_archive(0.016)
+ original_player._physics_process(0.016)
+ Input.action_release("attack")
+ Input.action_release("web_shot")
+ Input.action_release("web_zip")
+ if float(original_player.get("_attack_timer")) != attack_timer_before or float(original_player.get("_zip_timer")) > 0.0:
+  _fail("Attacks and web abilities must be disabled while the evidence camera is raised.")
+  return
+
+ var photo_spots: Array[Vector2] = [
+  Vector2(620.0, 580.0), Vector2(1180.0, 580.0),
+  Vector2(1700.0, 580.0), Vector2(2130.0, 580.0)
+ ]
+ for photo_index in range(4):
+  original_player.global_position = Vector2(6200.0 + photo_spots[photo_index].x, photo_spots[photo_index].y)
+  original_player.facing = 1
+  Input.action_press("fisk_camera_shutter")
   manager._process_archive(0.016)
-  Input.action_release("investigate")
-  var expected_episode := 8 + archive_step
-  if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != expected_episode:
-   _fail("Archive interaction %d must play story episode %d." % [archive_step + 1, expected_episode + 1])
+  Input.action_release("fisk_camera_shutter")
+  if manager._photo_evidence_ids.size() != photo_index + 1:
+   _fail("Each right-click photo must only count when a real evidence target is inside the viewfinder.")
    return
-  if archive_step == 4:
-   if int(manager._active_world.get("_recording_stage")) != 1:
-    _fail("The first CCTV clip must show Fisk giving Scorpion orders.")
-    return
-  if archive_step == 5:
-   if int(manager._active_world.get("_recording_stage")) != 2:
-    _fail("The second CCTV clip must show Fisk killing his subordinate.")
-    return
-  while manager._line_index < manager._lines.size():
-   manager._advance_dialogue()
+  if manager.mode == FiskEndScript.Mode.STORY and photo_index < 3:
+   _fail("The camera mission must remain playable until all four evidence photos are captured.")
+   return
 
- if manager._archive_step != 6 or manager.mode != FiskEndScript.Mode.ARCHIVE:
-  _fail("Completing both CCTV recordings must unlock original DVD extraction.")
+ if manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != 13:
+  _fail("Four valid photographs must unlock the evidence debrief dialogue.")
   return
+ if manager._photo_camera_equipped or bool(original_player.get("_fisk_photo_mode")):
+  _fail("The camera must stow automatically once the four required photographs are saved.")
+  return
+ if is_instance_valid(manager._photo_hud):
+  _fail("The photo viewfinder must close before the story dialogue.")
+  return
+ if not manager._photo_evidence_ids.has("signed_contract") or not manager._photo_evidence_ids.has("finance_ledger") or not manager._photo_evidence_ids.has("scorpion_order") or not manager._photo_evidence_ids.has("fisk_authorization"):
+  _fail("The saved photos must identify all four concrete evidence categories.")
+  return
+
+ while manager._line_index < manager._lines.size():
+  manager._advance_dialogue()
+ if manager.mode != FiskEndScript.Mode.ARCHIVE or manager._archive_step != 4:
+  _fail("The four photographs must unlock the physical camera-memory-card pickup.")
+  return
+
  original_player.global_position = Vector2(6200.0 + 2180.0, 580.0)
  Input.action_press("investigate")
  manager._process_archive(0.016)
  Input.action_release("investigate")
  await get_tree().process_frame
  if not bool(manager._active_world.get("_recording_interrupted")):
-  _fail("Extracting the DVD must interrupt the CCTV display and show SIGNAL LOST.")
+  _fail("Removing the camera memory card must interrupt the security display.")
   return
  if not is_instance_valid(manager._boss):
-  _fail("Removing the original archive disc must trigger Fisk's pursuit actor.")
+  _fail("Removing the original camera memory card must trigger Fisk's pursuit actor.")
   return
  if not original_player.has_node("FiskEvidenceDisc"):
-  _fail("The original DVD must be carried by the existing Spider-Man actor.")
+  _fail("The physical SD card must be carried by the existing Spider-Man actor.")
   return
  if manager._boss.target_player != original_player:
   _fail("Fisk's pursuit must target the same existing Spider-Man actor.")
   return
  if manager._boss.is_physics_processing():
-  _fail("Fisk must hold back during the archive dialogue, then chase when the escape starts.")
+  _fail("Fisk must hold back during the card-pickup dialogue, then chase when the escape starts.")
   return
 
  while manager._line_index < manager._lines.size():
