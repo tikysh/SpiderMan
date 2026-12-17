@@ -225,6 +225,21 @@ func _run_test() -> void:
  if manager.mode != FiskEndScript.Mode.QTE:
   _fail("The taunt must hand off to the slow-motion C-button dodge.")
   return
+
+ # Slow-motion QTE time is frozen while F10 is open, then resumes with the
+ # same remaining reaction window instead of expiring behind the picker.
+ var qte_scale_before_f10: float = Engine.time_scale
+ var qte_remaining_before_f10: int = manager._qte_deadline_ms - Time.get_ticks_msec()
+ main._open_openworld_debug_panel()
+ await get_tree().process_frame
+ if Engine.time_scale != 1.0 or manager.is_processing():
+  _fail("F10 must use normal time while pausing the Fisk slow-motion QTE.")
+  return
+ main.exit_developer_preview("Act VIII QTE F10 smoke")
+ var qte_remaining_after_f10: int = manager._qte_deadline_ms - Time.get_ticks_msec()
+ if not is_equal_approx(Engine.time_scale, qte_scale_before_f10) or abs(qte_remaining_after_f10 - qte_remaining_before_f10) > 160:
+  _fail("F10 must restore both Fisk slow motion and the remaining C-dodge reaction window.")
+  return
  Input.action_press("fisk_qte_dodge")
  manager._process_qte(0.0)
  Input.action_release("fisk_qte_dodge")
