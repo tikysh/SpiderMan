@@ -337,7 +337,90 @@ func _run_test() -> void:
  if not bool(GameProgress.active_snapshot.get("fisk_end_completed", false)):
   _fail("The final save slot must record the completed Fisk campaign.")
   return
- print("FISK END CAMPAIGN SMOKE PASSED: F10 suspend/resume, 25 story beats, CCTV/DVD extraction, Fisk boss, cracked DVD police handoff, Lina rescue, final archive and city restoration.")
+
+ # Exercise checkpoint restoration in the same scene using the real campaign
+ # start path, then cleanly hand each temporary resumed world back to the city.
+ var resume_cases: Array[Dictionary] = [
+  {"episode":13, "resume_mode":"archive", "archive_step":5, "x":6200.0 + 2180.0, "assert":"archive"},
+  {"episode":14, "resume_mode":"after_disk", "archive_step":6, "x":6200.0 + 2180.0, "assert":"carried_disc"},
+  {"episode":16, "resume_mode":"after_landing", "archive_step":6, "x":11600.0 + 470.0, "assert":"rooftop"},
+  {"episode":20, "resume_mode":"after_boss", "archive_step":6, "x":20200.0 + 560.0, "assert":"police_disc"},
+  {"episode":23, "resume_mode":"final_briefing", "archive_step":6, "x":25400.0 + 340.0, "assert":"final_briefing"},
+  {"episode":24, "resume_mode":"ending", "archive_step":6, "x":25400.0 + 340.0, "assert":"ending"}
+ ]
+ for resume_case in resume_cases:
+  GameProgress.profile["fisk_end_completed"] = false
+  var resume_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
+  resume_snapshot["open_world"] = true
+  resume_snapshot["fisk_end_active"] = true
+  resume_snapshot["fisk_end_completed"] = false
+  resume_snapshot["fisk_end_episode"] = int(resume_case["episode"])
+  resume_snapshot["fisk_end_resume_mode"] = str(resume_case["resume_mode"])
+  resume_snapshot["fisk_end_archive_step"] = int(resume_case["archive_step"])
+  resume_snapshot["position_x"] = float(resume_case["x"])
+  resume_snapshot["position_y"] = 580.0
+  resume_snapshot["fisk_end_return_x"] = expected_return_position.x
+  resume_snapshot["fisk_end_return_y"] = expected_return_position.y
+  resume_snapshot["fisk_end_return_camera_x"] = main.camera.global_position.x
+  resume_snapshot["fisk_end_return_camera_y"] = main.camera.global_position.y
+  resume_snapshot["fisk_end_return_zoom_x"] = main.camera.zoom.x
+  resume_snapshot["fisk_end_return_zoom_y"] = main.camera.zoom.y
+  resume_snapshot["fisk_end_return_limits"] = [main.camera.limit_left, main.camera.limit_top, main.camera.limit_right, main.camera.limit_bottom]
+  GameProgress.active_snapshot = resume_snapshot
+  manager.start_campaign(int(resume_case["episode"]))
+  await get_tree().process_frame
+  if not manager._active or manager.mode != FiskEndScript.Mode.STORY or manager._episode_index != int(resume_case["episode"]):
+   _fail("Fisk checkpoint %s must restore its exact story episode." % str(resume_case["resume_mode"]))
+   return
+  match str(resume_case["assert"]):
+   "archive":
+    if not is_instance_valid(manager._active_world) or manager._archive_step != 5 or get_tree().get_nodes_in_group("fisk_cameras").size() != 3:
+     _fail("An archive checkpoint must restore the recording station, step and security cameras.")
+     return
+   "carried_disc":
+    if not is_instance_valid(manager._disc) or manager._disc.get_parent() != original_player or not is_instance_valid(manager._boss) or manager._boss.is_physics_processing():
+     _fail("An after-disk checkpoint must restore the carried DVD and paused Fisk pursuit.")
+     return
+   "rooftop":
+    if not is_instance_valid(manager._active_world) or not is_instance_valid(manager._boss) or not str(manager._active_world.name).contains("11600"):
+     _fail("An after-landing checkpoint must restore the rooftop chase world and Fisk actor.")
+     return
+   "police_disc":
+    if not is_instance_valid(manager._disc) or not manager._disc.cracked or not is_instance_valid(manager._police_car):
+     _fail("An after-boss checkpoint must restore the cracked DVD and police arrival.")
+     return
+   "final_briefing":
+    if not is_instance_valid(manager._active_world) or not str(manager._active_world.name).contains("25400"):
+     _fail("A final briefing checkpoint must restore the last Fisk network location.")
+     return
+   "ending":
+    if not is_instance_valid(manager._witness) or not manager._witness.rescued:
+     _fail("An ending checkpoint must restore Lina as already rescued.")
+     return
+  manager._restore_city()
+  manager._active = false
+  manager.mode = FiskEndScript.Mode.IDLE
+  for ui_node in [manager._ui_panel, manager._objective_label]:
+   if is_instance_valid(ui_node):
+    ui_node.queue_free()
+  manager._ui_panel = null
+  manager._objective_label = null
+  await get_tree().process_frame
+
+ GameProgress.profile["fisk_end_completed"] = true
+ var completed_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
+ completed_snapshot["fisk_end_active"] = false
+ completed_snapshot["fisk_end_completed"] = true
+ completed_snapshot["fisk_end_episode"] = 25
+ var completed_flags: Dictionary = completed_snapshot.get("act_flags", {}).duplicate(true)
+ completed_flags["_act_eight_active"] = false
+ completed_flags["_act_eight_world_active"] = false
+ completed_snapshot["act_flags"] = completed_flags
+ GameProgress.save_game(completed_snapshot)
+ if not main.player.global_position.is_equal_approx(expected_return_position) or main._act_eight_active or main._act_eight_world_active:
+  _fail("Checkpoint verification must finish in the restored playable city.")
+  return
+ print("FISK END CAMPAIGN SMOKE PASSED: full 25-beat finale, F10 in story/archive/QTE, six save-resume checkpoints, cracked DVD police handoff, Lina rescue and city restoration.")
  get_tree().quit(0)
 
 
