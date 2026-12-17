@@ -39,6 +39,16 @@ func get_solid_body_count() -> int:
  return count
 
 
+func get_floor_collision_width() -> float:
+ var body := get_node_or_null("ArenaFloor") as StaticBody2D
+ if not is_instance_valid(body):
+  return 0.0
+ for child in body.get_children():
+  if child is CollisionShape2D and (child as CollisionShape2D).shape is RectangleShape2D:
+   return ((child as CollisionShape2D).shape as RectangleShape2D).size.x
+ return 0.0
+
+
 func _add_static_rect(at: Vector2, dimensions: Vector2, node_name: String) -> void:
  var body := StaticBody2D.new()
  body.name = node_name
