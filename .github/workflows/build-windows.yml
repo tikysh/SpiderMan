@@ -133,6 +133,9 @@ jobs:
       - name: Test Game Progression, Skills and Save Slots
         run: timeout 45s godot --headless --path . res://tests/game_progress_smoke.tscn
 
+      - name: Test Gadget Lab, Bandit Tokens and Gadget Upgrades
+        run: timeout 45s godot --headless --path . res://tests/gadget_system_smoke.tscn
+
       - name: Test Cinematic Front End, Skill Tree and Pause Menu
         run: timeout 45s godot --headless --path . res://tests/front_end_menu_smoke.tscn
 
