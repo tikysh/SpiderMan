@@ -179,18 +179,6 @@ func prepare_for_isolated_world() -> void:
 	queue_redraw()
 
 
-func trigger_story_jump_assist() -> bool:
-	# Fisk's rooftop escape is a guided chase beat: gently auto-launch at each
-	# gap so the player can keep holding A/D without falling between rooftops.
-	if menu_showcase_mode or _cinematic_injured or is_dead:
-		return false
-	facing = 1
-	velocity.y = JUMP_VELOCITY
-	_jumps_left = 1
-	queue_redraw()
-	return true
-
-
 func configure_menu_showcase() -> void:
 	menu_showcase_mode = true
 	symbiote_suit = false
