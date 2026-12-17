@@ -5,6 +5,9 @@ const CYCLE_DURATION := 105.0
 var time_of_day: float = 0.14 # 0.0=Dawn, 0.22=Day, 0.48=Sunset, 0.74=Night
 var camera_ref: Camera2D = null
 var _redraw_timer := 0.0
+var _clock := 0.0
+
+const DAILY_BUGLE_BILLBOARD_LOCAL_RECT := Rect2(736.0, 176.0, 288.0, 172.0)
 
 var _stars: Array = []
 
@@ -44,6 +47,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	time_of_day = fmod(time_of_day + delta / CYCLE_DURATION, 1.0)
 	_redraw_timer -= delta
 	if _redraw_timer <= 0.0:
@@ -93,6 +97,11 @@ func get_web_swing_anchors() -> Array[Vector2]:
 		anchors.append(Vector2(bx + bw * 0.50, roof_y - 10.0))
 		anchors.append(Vector2(bx + bw * 0.78, roof_y))
 	return anchors
+
+
+func get_daily_bugle_billboard_world_rect() -> Rect2:
+	var local_rect := DAILY_BUGLE_BILLBOARD_LOCAL_RECT
+	return Rect2(to_global(local_rect.position), local_rect.size)
 
 
 func _draw() -> void:
@@ -231,6 +240,9 @@ func _draw() -> void:
 				draw_line(Vector2(bx + 14.0, fy - 10.0), Vector2(bx + 96.0, fy - 10.0), outline, 2.0)
 				draw_line(Vector2(bx + 32.0, fy), Vector2(bx + 76.0, fy + 52.0), outline, 2.5)
 
+	# The Daily Bugle screen is painted onto a fixed foreground facade in world space.
+	_draw_daily_bugle_billboard()
+
 	# Sidewalk & road
 	var sidewalk_col := Color(0.46, 0.48, 0.54) * shade_tint
 	var road_col := Color(0.14, 0.15, 0.19) * shade_tint
@@ -295,6 +307,57 @@ func _draw() -> void:
 				var h_above := maxf(0.0, shadow_y - n.global_position.y)
 				var s := clampf(1.0 - h_above / 380.0, 0.35, 1.0)
 				_draw_ellipse(Vector2(n.global_position.x, shadow_y), 26.0 * s, 7.5 * s, Color(0, 0, 0, 0.36))
+
+
+
+func _draw_daily_bugle_billboard() -> void:
+	var rect := DAILY_BUGLE_BILLBOARD_LOCAL_RECT
+	var pulse := 0.5 + 0.5 * sin(_clock * 2.1)
+	var ink := Color(0.012, 0.019, 0.035, 1.0)
+	var screen := Color(0.018, 0.043, 0.078, 1.0)
+	var red := Color(0.88, 0.12, 0.17, 1.0)
+	var cyan := Color(0.40, 0.87, 1.0, 1.0)
+	draw_rect(rect.grow(7.0), Color(1.0, 0.12, 0.16, 0.08 + pulse * 0.05), true)
+	draw_rect(rect, ink, true)
+	draw_rect(rect, Color(0.62, 0.72, 0.83), false, 4.0)
+	draw_rect(Rect2(rect.position + Vector2(5.0, 5.0), rect.size - Vector2(10.0, 10.0)), screen, true)
+	var header := Rect2(rect.position + Vector2(6.0, 6.0), Vector2(rect.size.x - 12.0, 30.0))
+	draw_rect(header, red, true)
+	draw_string(ThemeDB.fallback_font, header.position + Vector2(10.0, 22.0), "DAILY BUGLE", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 20, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, header.position + Vector2(190.0, 20.0), "LIVE  *", HORIZONTAL_ALIGNMENT_LEFT, 76.0, 11, Color(1.0, 0.95, 0.82))
+	var copy_origin := rect.position + Vector2(15.0, 57.0)
+	draw_string(ThemeDB.fallback_font, copy_origin, "JAMESON:", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 12, Color(1.0, 0.63, 0.50))
+	draw_string(ThemeDB.fallback_font, copy_origin + Vector2(0.0, 25.0), "SPIDER-MAN:", HORIZONTAL_ALIGNMENT_LEFT, 170.0, 17, Color(0.96, 0.98, 1.0))
+	draw_string(ThemeDB.fallback_font, copy_origin + Vector2(0.0, 45.0), "HERO OR MENACE?", HORIZONTAL_ALIGNMENT_LEFT, 177.0, 15, Color(1.0, 0.84, 0.38))
+	draw_line(copy_origin + Vector2(0.0, 58.0), copy_origin + Vector2(168.0, 58.0), Color(0.37, 0.77, 0.91, 0.52), 2.0)
+	draw_string(ThemeDB.fallback_font, copy_origin + Vector2(0.0, 75.0), "J. JONAH JAMESON  *  NYC", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 9, Color(0.65, 0.82, 0.94))
+	var portrait := Rect2(rect.position + Vector2(205.0, 42.0), Vector2(72.0, 119.0))
+	draw_rect(portrait, Color(0.07, 0.11, 0.17), true)
+	draw_rect(portrait, Color(0.36, 0.72, 0.87, 0.70), false, 2.0)
+	var head := portrait.position + Vector2(36.0 + sin(_clock * 1.7) * 2.4, 43.0 + sin(_clock * 2.8) * 1.4)
+	var jaw_open := 2.5 + absf(sin(_clock * 5.2)) * 7.0
+	draw_set_transform(head, sin(_clock * 1.45) * 0.055, Vector2.ONE)
+	draw_rect(Rect2(-10.0, 24.0, 20.0, 28.0), Color(0.75, 0.51, 0.40), true)
+	draw_polygon(PackedVector2Array([Vector2(-31.0, 67.0), Vector2(-25.0, 44.0), Vector2(-10.0, 34.0), Vector2(10.0, 34.0), Vector2(26.0, 44.0), Vector2(32.0, 67.0)]), PackedColorArray([Color(0.12, 0.17, 0.25)]))
+	draw_polygon(PackedVector2Array([Vector2(-11.0, 35.0), Vector2(0.0, 48.0), Vector2(11.0, 35.0), Vector2(5.0, 68.0), Vector2(-5.0, 68.0)]), PackedColorArray([Color(0.91, 0.92, 0.88)]))
+	draw_polygon(PackedVector2Array([Vector2(-4.0, 47.0), Vector2(4.0, 47.0), Vector2(2.0, 69.0), Vector2(-2.0, 69.0)]), PackedColorArray([red]))
+	draw_circle(Vector2(-23.0, -2.0), 6.0, Color(0.76, 0.51, 0.39))
+	draw_circle(Vector2(23.0, -2.0), 6.0, Color(0.76, 0.51, 0.39))
+	draw_circle(Vector2.ZERO, 25.0, Color(0.91, 0.69, 0.53))
+	draw_polygon(PackedVector2Array([Vector2(-25.0, -8.0), Vector2(-26.0, -28.0), Vector2(-10.0, -34.0), Vector2(2.0, -31.0), Vector2(15.0, -34.0), Vector2(27.0, -20.0), Vector2(22.0, -9.0), Vector2(11.0, -17.0), Vector2(-3.0, -14.0)]), PackedColorArray([Color(0.76, 0.81, 0.84)]))
+	draw_line(Vector2(-16.0, -6.0), Vector2(-5.0, -8.0), Color(0.24, 0.17, 0.16), 2.2)
+	draw_line(Vector2(5.0, -8.0), Vector2(16.0, -6.0), Color(0.24, 0.17, 0.16), 2.2)
+	draw_circle(Vector2(-10.0, -2.0), 2.0, ink)
+	draw_circle(Vector2(10.0, -2.0), 2.0, ink)
+	draw_line(Vector2(0.0, -1.0), Vector2(-2.0, 9.0), Color(0.61, 0.39, 0.32), 1.5)
+	draw_rect(Rect2(-8.0, 13.0, 16.0, jaw_open), ink, true)
+	draw_line(Vector2(-5.0, 13.0), Vector2(5.0, 13.0), Color(0.96, 0.79, 0.73), 1.2)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for bar in range(5):
+		var bar_height := 5.0 + absf(sin(_clock * 7.0 + float(bar) * 0.8)) * 12.0
+		var bar_x := rect.position.x + 184.0 + float(bar) * 3.0
+		draw_rect(Rect2(bar_x, rect.end.y - 27.0 - bar_height, 2.0, bar_height), Color(cyan.r, cyan.g, cyan.b, 0.60 + pulse * 0.36), true)
+	draw_string(ThemeDB.fallback_font, rect.position + Vector2(13.0, rect.size.y - 13.0), "BREAKING NEWS  /  NEW YORK", HORIZONTAL_ALIGNMENT_LEFT, 173.0, 9, Color(0.54, 0.78, 0.89))
 
 
 func _draw_taxi(pos: Vector2, tint: Color, glow: float, outline: Color) -> void:

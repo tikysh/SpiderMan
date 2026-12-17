@@ -45,6 +45,18 @@ func _run_test() -> void:
 	main._start_with_hero("spider_man")
 	await get_tree().process_frame
 	main._activate_open_world()
+	var billboard_rect: Rect2 = main.street_art.call("get_daily_bugle_billboard_world_rect")
+	var initial_view_size: Vector2 = main.get_viewport_rect().size / main.camera.zoom
+	var initial_view := Rect2(main.camera.get_screen_center_position() - initial_view_size * 0.5, initial_view_size)
+	if not initial_view.encloses(billboard_rect):
+		_fail("The Daily Bugle media facade must be visible in the opening main-city camera view.")
+		return
+	if billboard_rect.position.x < 715.0 or billboard_rect.end.x > 1080.0 or billboard_rect.position.y < 158.0 or billboard_rect.end.y > 568.0:
+		_fail("The Daily Bugle screen must be anchored to the third foreground building, not to the HUD.")
+		return
+	if main.street_art is CanvasLayer:
+		_fail("The Daily Bugle must stay in world-space StreetArt rather than becoming a screen overlay.")
+		return
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
 	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 108:

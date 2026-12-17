@@ -1,66 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<defs><style>
-.ink{stroke:#09111f;stroke-width:8;stroke-linejoin:round;stroke-linecap:round}
-.steel{fill:#aebbd0}.steel2{fill:#71839e}.light{fill:#e7efff}.shade{fill:#35445d}
-.red{fill:#ef3545}.red2{fill:#9d1d31}.blue{fill:#28baff}.blue2{fill:#0874bd}
-</style></defs>
+
 <g transform="translate(0 0)">
-<path class="ink shade" d="M35 91 63 58 162 36 210 62 231 107 218 154 182 193 89 205 43 169 25 127Z"/>
-<path class="ink blue2" d="M28 119 54 87 91 82 119 111 109 171 64 184 34 156Z"/>
-<path class="ink red" d="M54 87 92 63 145 71 178 106 165 150 118 173 67 152Z"/>
-<path class="ink red2" d="M101 67 146 73 179 106 163 128 128 115 88 93Z"/>
-<path class="ink light" d="M91 53 124 28 178 22 213 43 217 73 170 84 126 76Z"/>
-<path class="ink steel2" d="M121 39 171 31 194 44 194 60 151 68 121 58Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M35 91 63 58 162 36 210 62 231 107 218 154 182 193 89 205 43 169 25 127Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#0874bd" d="M28 119 54 87 91 82 119 111 109 171 64 184 34 156Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#ef3545" d="M54 87 92 63 145 71 178 106 165 150 118 173 67 152Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#9d1d31" d="M101 67 146 73 179 106 163 128 128 115 88 93Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M91 53 124 28 178 22 213 43 217 73 170 84 126 76Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M121 39 171 31 194 44 194 60 151 68 121 58Z"/>
 <path fill="#28baff" d="M139 39 177 35 184 48 151 56Z"/>
-<path class="ink steel" d="M174 91 211 94 235 121 225 153 195 159 170 127Z"/>
-<path class="ink steel2" d="M199 104 231 115 246 140 232 160 210 149Z"/>
-<path class="ink light" d="M229 132 245 139 250 158 237 172 224 159Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#aebbd0" d="M174 91 211 94 235 121 225 153 195 159 170 127Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M199 104 231 115 246 140 232 160 210 149Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M229 132 245 139 250 158 237 172 224 159Z"/>
 <path d="M235 146 248 153 251 168" fill="none" stroke="#dcecff" stroke-width="6"/>
 <path d="M81 108 111 128 142 134M74 129 105 151 137 159" fill="none" stroke="#07101c" stroke-width="5"/>
 <path d="M47 99 65 111 69 142" fill="none" stroke="#263853" stroke-width="5"/>
 <circle cx="194" cy="94" r="8" fill="#081426"/>
 </g>
 <g transform="translate(256 0)">
-<path class="ink shade" d="M128 22 174 32 211 67 232 117 226 166 198 210 156 232 109 224 69 194 44 150 46 103 72 58Z"/>
-<path class="ink light" d="M128 31 168 41 202 75 220 119 213 162 188 197 153 218 115 211 81 185 59 148 60 109 83 70Z"/>
-<path class="ink steel" d="M72 86 103 54 133 66 114 103 70 126Z"/>
-<path class="ink steel2" d="M139 39 174 50 194 78 164 92 128 73Z"/>
-<path class="ink light" d="M193 87 217 122 209 164 182 154 169 116Z"/>
-<path class="ink steel2" d="M64 151 101 124 125 163 106 196 79 181Z"/>
-<path class="ink steel" d="M127 112 162 95 192 117 183 151 154 176 124 155Z"/>
-<path class="ink steel2" d="M116 183 153 162 184 188 167 212 132 218Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M128 22 174 32 211 67 232 117 226 166 198 210 156 232 109 224 69 194 44 150 46 103 72 58Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M128 31 168 41 202 75 220 119 213 162 188 197 153 218 115 211 81 185 59 148 60 109 83 70Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#aebbd0" d="M72 86 103 54 133 66 114 103 70 126Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M139 39 174 50 194 78 164 92 128 73Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M193 87 217 122 209 164 182 154 169 116Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M64 151 101 124 125 163 106 196 79 181Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#aebbd0" d="M127 112 162 95 192 117 183 151 154 176 124 155Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M116 183 153 162 184 188 167 212 132 218Z"/>
 <path d="M128 46 146 85 129 120 151 158 142 207M65 130 102 130 129 120 151 158 184 150 215 169" fill="none" stroke="#17243b" stroke-width="9"/>
-<path class="ink shade" d="M109 15 144 8 177 22 182 51 151 67 117 54Z"/>
-<path class="ink red" d="M132 14 160 13 173 29 155 45 127 35Z"/>
-<path class="ink shade" d="M130 52 165 51 179 79 166 108 139 105 124 78Z"/>
-<path class="ink red" d="M139 68 161 68 161 81 139 81ZM139 87 161 87 161 100 139 100Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M109 15 144 8 177 22 182 51 151 67 117 54Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#ef3545" d="M132 14 160 13 173 29 155 45 127 35Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M130 52 165 51 179 79 166 108 139 105 124 78Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#ef3545" d="M139 68 161 68 161 81 139 81ZM139 87 161 87 161 100 139 100Z"/>
 <path d="M97 222 145 234 191 217" fill="none" stroke="#07101c" stroke-width="8"/>
 </g>
 <g transform="translate(0 256)">
-<path class="ink shade" d="M24 112 49 70 103 54 168 63 199 87 223 119 220 165 191 202 130 217 64 204 27 165Z"/>
-<path class="ink steel" d="M34 106 76 77 126 80 151 116 144 166 105 194 61 181 34 148Z"/>
-<path class="ink steel2" d="M125 78 172 82 202 112 207 154 179 187 144 169 148 119Z"/>
-<path class="ink light" d="M46 102 80 83 103 101 83 128 48 135Z"/>
-<path class="ink shade" d="M75 131 119 111 153 132 148 176 112 197 78 181Z"/>
-<path class="ink red" d="M135 85 176 88 199 111 176 129 137 119Z"/>
-<path class="ink steel" d="M177 109 216 115 233 140 226 177 203 192 183 168Z"/>
-<path class="ink steel2" d="M210 124 238 131 249 156 238 183 218 175Z"/>
-<path class="ink light" d="M228 133 247 139 251 168 235 185 221 173Z"/>
-<path class="ink blue2" d="M230 146 249 151 250 171 236 180 226 167Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M24 112 49 70 103 54 168 63 199 87 223 119 220 165 191 202 130 217 64 204 27 165Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#aebbd0" d="M34 106 76 77 126 80 151 116 144 166 105 194 61 181 34 148Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M125 78 172 82 202 112 207 154 179 187 144 169 148 119Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M46 102 80 83 103 101 83 128 48 135Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M75 131 119 111 153 132 148 176 112 197 78 181Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#ef3545" d="M135 85 176 88 199 111 176 129 137 119Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#aebbd0" d="M177 109 216 115 233 140 226 177 203 192 183 168Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M210 124 238 131 249 156 238 183 218 175Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M228 133 247 139 251 168 235 185 221 173Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#0874bd" d="M230 146 249 151 250 171 236 180 226 167Z"/>
 <path d="M18 117 34 99 47 105 39 177 24 170Z" fill="#dfe7f7" stroke="#09111f" stroke-width="7"/>
 <path d="M79 82 105 94 117 114M110 69 136 81 147 101" fill="none" stroke="#e9f2ff" stroke-width="6"/>
 <path d="M202 136 225 136 241 148" fill="none" stroke="#2abaff" stroke-width="7"/>
 </g>
 <g transform="translate(256 256)">
-<path class="ink shade" d="M127 54 166 65 193 96 200 135 183 174 151 197 111 185 85 156 78 116 94 80Z"/>
-<path class="ink red" d="M112 72 147 60 178 79 189 109 165 133 126 128 94 101Z"/>
-<path class="ink red2" d="M143 66 171 80 172 109 149 121 124 99Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#35445d" d="M127 54 166 65 193 96 200 135 183 174 151 197 111 185 85 156 78 116 94 80Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#ef3545" d="M112 72 147 60 178 79 189 109 165 133 126 128 94 101Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#9d1d31" d="M143 66 171 80 172 109 149 121 124 99Z"/>
 <path d="M132 82 147 96 160 82 157 110 140 119 127 101Z" fill="none" stroke="#09111f" stroke-width="6"/>
-<path class="ink steel" d="M91 96 63 80 41 99 48 128 82 132ZM186 96 213 79 237 97 230 128 195 132Z"/>
-<path class="ink steel2" d="M92 148 62 167 55 204 76 221 102 188ZM181 148 210 168 216 204 196 222 172 187Z"/>
-<path class="ink light" d="M78 112 51 126 34 157 49 174 80 141ZM198 112 225 126 243 157 228 174 197 141Z"/>
-<path class="ink blue" d="M103 128 128 119 145 139 130 164 106 158Z"/>
-<path class="ink blue" d="M151 139 174 121 194 137 182 161 158 164Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#aebbd0" d="M91 96 63 80 41 99 48 128 82 132ZM186 96 213 79 237 97 230 128 195 132Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#71839e" d="M92 148 62 167 55 204 76 221 102 188ZM181 148 210 168 216 204 196 222 172 187Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#e7efff" d="M78 112 51 126 34 157 49 174 80 141ZM198 112 225 126 243 157 228 174 197 141Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#28baff" d="M103 128 128 119 145 139 130 164 106 158Z"/>
+<path stroke="#09111f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#28baff" d="M151 139 174 121 194 137 182 161 158 164Z"/>
 <circle cx="128" cy="146" r="12" fill="#0874bd" stroke="#09111f" stroke-width="6"/>
 <circle cx="128" cy="146" r="5" fill="#d8f6ff"/>
 <circle cx="174" cy="146" r="12" fill="#0874bd" stroke="#09111f" stroke-width="6"/>

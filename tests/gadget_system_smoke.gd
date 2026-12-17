@@ -98,9 +98,21 @@ func _run_test() -> void:
 	GameProgress._ensure_profile()
 	var lab := GadgetLabScript.new()
 	add_child(lab)
+	var atlas_texture := load("res://assets/gadgets/gadget_atlas.svg") as Texture2D
+	if not is_instance_valid(atlas_texture):
+		_fail("The pixel-art gadget sprite atlas must load.")
+		return
+	var atlas_image := atlas_texture.get_image()
+	if atlas_image.is_empty():
+		_fail("The gadget atlas must import into a readable image.")
+		return
+	for origin in [Vector2i(0, 0), Vector2i(256, 0), Vector2i(0, 256), Vector2i(256, 256)]:
+		if not _atlas_quadrant_has_colour(atlas_image, origin):
+			_fail("Every gadget atlas quadrant must contain coloured sprite pixels, not a black placeholder.")
+			return
 	var icon_texture: Variant = lab.call("_get_gadget_texture", "web_bomb")
 	if not icon_texture is Texture2D:
-		_fail("The pixel-art gadget sprite atlas must load.")
+		_fail("The Gadget Lab must create an AtlasTexture for each gadget.")
 		return
 	if lab.get_child_count() < 15:
 		_fail("The Gadget Lab must build its tabs, item list, preview and upgrade controls.")
@@ -114,6 +126,17 @@ func _run_test() -> void:
 	GameProgress._ensure_profile()
 	print("GADGET SYSTEM TEST PASSED: save migration, five-token bomb, upgrade prices, gadget stats, style actions, sprite atlas and Gadget Lab UI.")
 	get_tree().quit(0)
+
+
+func _atlas_quadrant_has_colour(image: Image, origin: Vector2i) -> bool:
+	for y in range(origin.y + 8, origin.y + 248, 5):
+		for x in range(origin.x + 8, origin.x + 248, 5):
+			var pixel := image.get_pixel(x, y)
+			var brightest := maxf(pixel.r, maxf(pixel.g, pixel.b))
+			var darkest := minf(pixel.r, minf(pixel.g, pixel.b))
+			if pixel.a > 0.65 and brightest > 0.58 and brightest - darkest > 0.18:
+				return true
+	return false
 
 
 func _fail(message: String) -> void:
