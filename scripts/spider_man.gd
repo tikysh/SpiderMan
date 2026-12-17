@@ -158,6 +158,27 @@ func set_symbiote_mode(enabled: bool) -> void:
 	queue_redraw()
 
 
+func prepare_for_isolated_world() -> void:
+	# Story-world handoffs must never inherit a preview, cinematic or web-traversal lock.
+	menu_showcase_mode = false
+	_cinematic_injured = false
+	_web_swing_active = false
+	_web_press_pending = false
+	_web_press_timer = 0.0
+	_web_press_swing_attempted = false
+	_zip_timer = 0.0
+	_pull_line_timer = 0.0
+	_attack_timer = 0.0
+	velocity = Vector2.ZERO
+	collision_layer = 2
+	collision_mask = 1
+	visible = true
+	set_process(true)
+	set_physics_process(true)
+	set_process_input(true)
+	queue_redraw()
+
+
 func configure_menu_showcase() -> void:
 	menu_showcase_mode = true
 	symbiote_suit = false
