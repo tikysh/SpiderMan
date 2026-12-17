@@ -218,7 +218,8 @@ func _draw() -> void:
 func _draw_lightning() -> void:
  if _lightning_flash <= 0.01:
   return
- var bolt_x := [410.0, 2210.0, 1310.0][_lightning_variant]
+ var bolt_positions: Array[float] = [410.0, 2210.0, 1310.0]
+ var bolt_x: float = bolt_positions[clampi(_lightning_variant, 0, bolt_positions.size() - 1)]
  var points := PackedVector2Array([
   Vector2(bolt_x, -18.0),
   Vector2(bolt_x - 30.0, 62.0),
