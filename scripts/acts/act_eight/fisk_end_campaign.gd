@@ -1471,13 +1471,13 @@ func _start_boss_fight() -> void:
  if not is_instance_valid(_boss):
   _boss = BossScene.instantiate() as FiskBoss
   main.add_child(_boss)
- _boss.global_position = Vector2(BOSS_ORIGIN + 2030.0, 580.0)
+ _boss.global_position = Vector2(BOSS_ORIGIN + 1510.0, 580.0)
  _boss.begin_boss_fight(player, main, _active_world)
  # Frame both fighters and the skyline in one wide establishing shot. This is
  # camera framing only; the billboard and lightning stay anchored to the arena.
  var boss_camera := main.get_node_or_null("Camera2D") as Camera2D
  if is_instance_valid(boss_camera):
-  boss_camera.zoom = Vector2(0.78, 0.78)
+  boss_camera.zoom = Vector2(0.98, 0.98)
   var boss_shot_center := (player.global_position.x + _boss.global_position.x) * 0.5
   boss_camera.global_position = Vector2(boss_shot_center, 470.0)
   boss_camera.reset_smoothing()

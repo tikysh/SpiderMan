@@ -135,6 +135,7 @@ func _ready() -> void:
 	_streams["charge_up"] = _make_sweep(160.0, 1180.0, 0.46, 0.10)
 	_streams["gauntlet_hit"] = _make_sweep(240.0, 54.0, 0.20, 0.62)
 	_streams["energy_overload"] = _make_sweep(70.0, 900.0, 0.70, 0.35)
+	_streams["thunder"] = _make_thunder()
 
 	_ambience_player = AudioStreamPlayer.new()
 	_ambience_player.volume_db = -25.0
@@ -503,6 +504,33 @@ func _make_police_siren(dur: float) -> AudioStreamWAV:
 	stream.stereo = false
 	stream.data = pcm
 	return stream
+
+
+func _make_thunder() -> AudioStreamWAV:
+	# Original low-frequency storm roll: a sharp distant crack followed by
+	# overlapping, slowly decaying rumbles. Generated once as a compact WAV.
+	const DURATION := 2.45
+	var count := int(float(MIX_RATE) * DURATION)
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(MIX_RATE)
+		var noise := randf_range(-1.0, 1.0)
+		var crack_envelope := exp(-t * 19.0)
+		var roll_envelope := exp(-maxf(0.0, t - 0.08) * 1.28)
+		var far_roll_envelope := exp(-maxf(0.0, t - 0.38) * 1.55)
+		var low := sin(TAU * (42.0 * t + 1.5 * sin(t * 2.8))) * 0.34
+		low += sin(TAU * (63.0 * t + 0.9 * sin(t * 2.1 + 0.4))) * 0.24
+		low += sin(TAU * (29.0 * t + 1.8 * sin(t * 1.7))) * 0.20
+		var mid := sin(TAU * (112.0 - 18.0 * minf(t, 1.0)) * t) * 0.12
+		var raw := noise * (0.48 * crack_envelope + 0.10 * roll_envelope)
+		raw += low * roll_envelope + mid * far_roll_envelope
+		raw += noise * 0.065 * far_roll_envelope
+		raw *= minf(1.0, t * 65.0)
+		var sample := int(clampf(tanh(raw * 1.35) * 24500.0, -32768.0, 32767.0)) & 0xFFFF
+		pcm[i * 2] = sample & 0xFF
+		pcm[i * 2 + 1] = (sample >> 8) & 0xFF
+	return _build_wav(pcm)
 
 
 func _make_sweep(start_freq: float, end_freq: float, dur: float, noise_mix: float) -> AudioStreamWAV:

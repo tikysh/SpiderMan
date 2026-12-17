@@ -29,13 +29,24 @@ func _run_test() -> void:
   _fail("The Fisk arena must expose world-space billboard and lightning anchors.")
   return
  var billboard_position: Vector2 = arena.call("get_billboard_world_position")
- if not billboard_position.is_equal_approx(arena.to_global(Vector2(1635.0, 270.0))):
+ var billboard_rect: Rect2 = arena.call("get_billboard_local_rect")
+ var billboard_host: Rect2 = arena.call("get_billboard_host_rect")
+ if not billboard_position.is_equal_approx(arena.to_global(billboard_rect.get_center())):
   _fail("The Jameson media facade must be anchored to the arena world, not the camera.")
+  return
+ if billboard_rect.size.x < billboard_rect.size.y * 2.5 or not billboard_host.encloses(billboard_rect):
+  _fail("The wide Daily Bugle screen must be structurally mounted within its own skyscraper facade.")
+  return
+ if float(arena.call("get_background_draw_height")) < 900.0:
+  _fail("The arena background must extend below the camera frame instead of exposing the default grey clear color.")
   return
  for child in arena.get_children():
   if child is CanvasLayer:
    _fail("The skyline, lightning and JJJ facade must not be attached to a screen-space CanvasLayer.")
    return
+ if not SoundFX._streams.has("thunder") or SoundFX._streams["thunder"] == null:
+  _fail("A generated thunder roll must be registered for the Fisk arena lightning strikes.")
+  return
  arena.call("trigger_lightning", 1)
  arena.call("trigger_impact_flash", 0.8)
  if int(arena.call("get_solid_body_count")) != 1:

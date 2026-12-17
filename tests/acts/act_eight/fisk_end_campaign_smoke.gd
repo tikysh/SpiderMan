@@ -358,15 +358,28 @@ func _run_test() -> void:
   _fail("Completing the web dodge must start Fisk's playable boss fight.")
   return
  var boss_camera := main.get_node_or_null("Camera2D") as Camera2D
- if not is_instance_valid(boss_camera) or boss_camera.zoom.x >= 0.9 or absf(boss_camera.global_position.x - (manager.player.global_position.x + manager._boss.global_position.x) * 0.5) > 1.0:
-  _fail("The Fisk arena must open on a wide world-space shot framing both fighters.")
+ if not is_instance_valid(boss_camera) or boss_camera.zoom.x < 0.94 or boss_camera.zoom.x > 1.02 or absf(boss_camera.global_position.x - (manager.player.global_position.x + manager._boss.global_position.x) * 0.5) > 1.0:
+  _fail("The Fisk arena must open on a close, balanced world-space shot framing both fighters.")
   return
  if not is_instance_valid(manager._active_world) or not manager._active_world.has_method("get_billboard_local_rect"):
   _fail("The boss arena must expose its world-space media facade geometry.")
   return
  var billboard_rect: Rect2 = manager._active_world.call("get_billboard_local_rect")
- if not billboard_rect.has_point(Vector2(1635.0, 270.0)):
-  _fail("The JJJ media facade must remain in the world-space establishing shot.")
+ var billboard_host: Rect2 = manager._active_world.call("get_billboard_host_rect")
+ if billboard_rect.size.x < billboard_rect.size.y * 2.5 or not billboard_host.encloses(billboard_rect):
+  _fail("The Daily Bugle billboard must be a wide screen mounted on the new left skyscraper.")
+  return
+ if not billboard_rect.has_point(billboard_rect.get_center()):
+  _fail("The JJJ media facade must remain anchored in the world-space establishing shot.")
+  return
+ if float(manager._active_world.call("get_background_draw_height")) < 900.0:
+  _fail("The boss arena must paint the lower camera area instead of showing a grey void.")
+  return
+ if absf(manager._boss.global_position.x - manager.player.global_position.x) > 1000.0:
+  _fail("The opening boss framing must not need an excessively distant camera.")
+  return
+ if not SoundFX._streams.has("thunder"):
+  _fail("The boss lightning must have its own thunder audio effect.")
   return
  if SoundFX.get_current_music_theme() != "fisk_finale":
   _fail("The three-phase Fisk boss fight must use its own original finale score, not the generic Kingpin battle loop.")
