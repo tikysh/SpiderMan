@@ -75,6 +75,9 @@ func _run_test() -> void:
   _fail("F10 must pause the Fisk manager and hide the live Spider-Man actor underneath the preview.")
   return
  main.exit_developer_preview("Act VIII F10 smoke")
+ if not main.camera.global_position.is_equal_approx(camera_before_f10):
+  _fail("F10 must preserve the active Fisk world camera instead of snapping back to city coordinates.")
+  return
  await get_tree().process_frame
  if not manager.is_processing() or not manager._active or not main._act_eight_active:
   _fail("F10 must resume Act VIII without cancelling the active campaign.")
@@ -85,10 +88,6 @@ func _run_test() -> void:
  if original_player.visible != player_visible_before_f10 or original_player.is_physics_processing() != player_physics_before_f10:
   _fail("F10 must restore the Spider-Man visibility and physics state from before the overlay.")
   return
- if not main.camera.global_position.is_equal_approx(camera_before_f10):
-  _fail("F10 must preserve the active Fisk world camera instead of snapping back to city coordinates.")
-  return
-
  manager._begin_archive()
  await get_tree().process_frame
  if not is_instance_valid(manager._active_world):
@@ -96,6 +95,28 @@ func _run_test() -> void:
   return
  if get_tree().get_nodes_in_group("fisk_cameras").size() != 3:
   _fail("The archive infiltration must have three active security cameras.")
+  return
+
+ # A second F10 pass happens inside the isolated archive world, with live
+ # cameras and a world-space camera limit. The world must survive unchanged.
+ var archive_world = manager._active_world
+ var archive_step_before_f10: int = int(manager._archive_step)
+ var archive_camera_before_f10: Vector2 = main.camera.global_position
+ main._open_openworld_debug_panel()
+ await get_tree().process_frame
+ if manager.is_processing() or original_player.visible or archive_world.visible:
+  _fail("F10 must hide and suspend the active archive actors under the developer preview.")
+  return
+ main.exit_developer_preview("Act VIII archive-world F10 smoke")
+ if not main.camera.global_position.is_equal_approx(archive_camera_before_f10):
+  _fail("F10 must preserve the isolated archive camera position and limits.")
+  return
+ await get_tree().process_frame
+ if not manager.is_processing() or manager.mode != FiskEndScript.Mode.ARCHIVE or manager._archive_step != archive_step_before_f10:
+  _fail("F10 must return to the same live archive stealth step.")
+  return
+ if not is_instance_valid(archive_world) or not archive_world.visible or get_tree().get_nodes_in_group("fisk_cameras").size() != 3:
+  _fail("F10 must restore the archive floor and its three active security cameras.")
   return
 
  # Play through the six archive interactions. The first clip is Fisk with
