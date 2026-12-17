@@ -250,41 +250,30 @@ func _draw_jjj_billboard() -> void:
  var sway := sin(_clock * 1.35) * 5.5
  var talk := 0.5 + 0.5 * sin(_clock * 13.0)
  var head := Vector2(panel.position.x + 82.0 + sway, panel.position.y + 69.0 + sin(_clock * 2.0) * 2.0)
- # Suit and collar.
- draw_polygon(PackedVector2Array([
-  head + Vector2(-65.0, 74.0), head + Vector2(-48.0, 40.0),
-  head + Vector2(0.0, 25.0), head + Vector2(48.0, 40.0),
-  head + Vector2(66.0, 74.0)
- ]), PackedColorArray([Color(0.025, 0.035, 0.055)]))
- draw_polygon(PackedVector2Array([
-  head + Vector2(-18.0, 37.0), head + Vector2(0.0, 55.0),
-  head + Vector2(18.0, 37.0), head + Vector2(8.0, 72.0),
-  head + Vector2(-8.0, 72.0)
- ]), PackedColorArray([Color(0.74, 0.11, 0.12)]))
+ # Suit and collar: simple comic shapes avoid concave polygon tessellation
+ # while retaining a readable broadcaster silhouette.
+ draw_rect(Rect2(head + Vector2(-65.0, 34.0), Vector2(130.0, 44.0)), Color(0.025, 0.035, 0.055))
+ draw_line(head + Vector2(-53.0, 42.0), head + Vector2(-24.0, 28.0), Color(0.16, 0.18, 0.21), 3.0)
+ draw_line(head + Vector2(53.0, 42.0), head + Vector2(24.0, 28.0), Color(0.16, 0.18, 0.21), 3.0)
+ draw_line(head + Vector2(-18.0, 35.0), head, Color(0.74, 0.11, 0.12), 8.0)
+ draw_line(head, head + Vector2(18.0, 35.0), Color(0.74, 0.11, 0.12), 8.0)
+ draw_line(head, head + Vector2(0.0, 72.0), Color(0.74, 0.11, 0.12), 7.0)
  # Face and the unmistakable swept-back grey hair.
  draw_circle(head, 42.0, Color(0.72, 0.55, 0.43))
- draw_polygon(PackedVector2Array([
-  head + Vector2(-42.0, -8.0), head + Vector2(-40.0, -39.0),
-  head + Vector2(-10.0, -48.0), head + Vector2(22.0, -43.0),
-  head + Vector2(46.0, -22.0), head + Vector2(23.0, -24.0),
-  head + Vector2(3.0, -15.0), head + Vector2(-18.0, -27.0)
- ]), PackedColorArray([Color(0.72, 0.75, 0.75)]))
+ draw_arc(head + Vector2(0.0, -4.0), 38.0, PI, TAU, 24, Color(0.72, 0.75, 0.75), 14.0, true)
+ draw_line(head + Vector2(-39.0, -9.0), head + Vector2(-31.0, -36.0), Color(0.72, 0.75, 0.75), 10.0, true)
+ draw_line(head + Vector2(-26.0, -26.0), head + Vector2(-6.0, -46.0), Color(0.82, 0.84, 0.84), 9.0, true)
+ draw_line(head + Vector2(-3.0, -41.0), head + Vector2(20.0, -43.0), Color(0.72, 0.75, 0.75), 8.0, true)
+ draw_line(head + Vector2(17.0, -34.0), head + Vector2(40.0, -18.0), Color(0.72, 0.75, 0.75), 8.0, true)
  draw_line(head + Vector2(-25.0, -5.0), head + Vector2(-8.0, -8.0), Color(0.08, 0.06, 0.06), 4.0)
  draw_line(head + Vector2(8.0, -8.0), head + Vector2(25.0, -5.0), Color(0.08, 0.06, 0.06), 4.0)
  draw_circle(head + Vector2(-16.0, 2.0), 3.0, Color(0.02, 0.02, 0.025))
  draw_circle(head + Vector2(16.0, 2.0), 3.0, Color(0.02, 0.02, 0.025))
  # Animated jaw: mouth opens on the loud syllables and closes between them.
- draw_ellipse_jjj(head + Vector2(0.0, 22.0), Vector2(12.0, 3.0 + 8.0 * talk), Color(0.12, 0.018, 0.022))
+ draw_rect(Rect2(head + Vector2(-12.0, 17.0), Vector2(24.0, 3.0 + 8.0 * talk)), Color(0.12, 0.018, 0.022))
  draw_line(head + Vector2(-8.0, 16.0), head + Vector2(8.0, 16.0), Color(0.92, 0.76, 0.64), 1.5)
  # Broadcast sound bars pulse independently of the camera.
  for index in range(5):
   var height := 5.0 + 15.0 * (0.5 + 0.5 * sin(_clock * 10.0 + float(index) * 0.9))
   draw_rect(Rect2(board.position.x + 335.0 + float(index) * 7.0, board.position.y + 178.0 - height, 4.0, height), Color(0.39, 0.84, 0.92, 0.86))
 
-
-func draw_ellipse_jjj(center: Vector2, radii: Vector2, color: Color) -> void:
- var points := PackedVector2Array()
- for index in range(24):
-  var angle := TAU * float(index) / 24.0
-  points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
- draw_colored_polygon(points, color)
