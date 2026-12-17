@@ -5089,6 +5089,8 @@ func _finish_gang_encounter() -> void:
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -128.0), "AREA CLEAR!", Color(0.35, 1.0, 0.5), false, 0.9)
 	add_child(popup)
+	# Persist the reward marker with the newly earned token so this fixed raid cannot pay twice after reload.
+	_autosave_checkpoint()
 
 
 func _start_first_venom_scene() -> void:
