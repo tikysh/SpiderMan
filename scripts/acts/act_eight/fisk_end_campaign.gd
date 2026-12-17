@@ -1134,7 +1134,7 @@ func _start_witness_mission() -> void:
 
 func _spawn_guard(role: String, x: float, civilian: Node2D = null) -> void:
  var guard := GuardScene.instantiate() as CharacterBody2D
- guard.global_position = Vector2(x, 580.0)
+ guard.global_position = Vector2(x, 600.0 if mode == Mode.ARCHIVE else 580.0)
  guard.call("configure", role, player, civilian)
  main.add_child(guard)
  if mode == Mode.ARCHIVE and is_instance_valid(player):
