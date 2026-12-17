@@ -2733,6 +2733,11 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 		return
 	score += reward
 	city_reputation += 1
+	GameProgress.add_bandit_tokens(1)
+	if is_instance_valid(player):
+		var token_popup := ComicPopupScript.new()
+		token_popup.setup(player.global_position + Vector2(0.0, -186.0), "BANDIT TOKEN  +1", Color(1.0, 0.78, 0.26), false, 0.95)
+		add_child(token_popup)
 	score_label.text = "ОЧКИ: %d" % score
 	if is_instance_valid(player):
 		if player.has_method("heal"):
