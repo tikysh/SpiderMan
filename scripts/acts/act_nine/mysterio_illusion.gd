@@ -15,6 +15,12 @@ var revealed := false
 var deactivated := false
 var _clock := 0.0
 var _opacity := 1.0
+var _contact_hazard: Area2D
+
+
+func _ready() -> void:
+	_sync_contact_hazard()
+	queue_redraw()
 
 
 func configure(kind: int, description: String) -> void:
@@ -27,6 +33,7 @@ func configure(kind: int, description: String) -> void:
 	revealed = false
 	deactivated = false
 	_opacity = 1.0
+	_sync_contact_hazard()
 	queue_redraw()
 
 
@@ -55,17 +62,20 @@ func probe_with_web() -> bool:
 		Reality.PURE_ILLUSION:
 			resolved = true
 			_opacity = 0.0
+			_sync_contact_hazard()
 			queue_redraw()
 			return false
 		Reality.REAL_TECH:
 			revealed = true
 			deactivated = true
 			resolved = true
+			_sync_contact_hazard()
 			queue_redraw()
 			return true
 		Reality.MIXED_REALITY:
 			revealed = true
 			resolved = true
+			_sync_contact_hazard()
 			queue_redraw()
 			return true
 	return false
@@ -75,9 +85,53 @@ func apply_contact_damage(target: Node) -> bool:
 	if not can_damage_player() or not is_instance_valid(target) or not target is Node2D or not target.has_method("take_damage"):
 		return false
 	var target_body := target as Node2D
-	var knockback := Vector2(global_position.x - target_body.global_position.x, -90.0).normalized() * 165.0
+	var knockback := Vector2(target_body.global_position.x - global_position.x, -90.0).normalized() * 165.0
 	target.call("take_damage", 8, knockback)
 	return true
+
+
+func _sync_contact_hazard() -> void:
+	if not can_damage_player():
+		if is_instance_valid(_contact_hazard):
+			_contact_hazard.monitoring = false
+			_contact_hazard.queue_free()
+			_contact_hazard = null
+		return
+	if is_instance_valid(_contact_hazard):
+		_contact_hazard.monitoring = true
+		return
+
+	_contact_hazard = Area2D.new()
+	_contact_hazard.name = "PhysicalContactHazard"
+	_contact_hazard.collision_layer = 0
+	_contact_hazard.collision_mask = 2 # Spider-Man CharacterBody2D collision layer.
+	_contact_hazard.monitoring = true
+	_contact_hazard.monitorable = false
+	_contact_hazard.body_entered.connect(_on_contact_hazard_body_entered)
+	var contact_shape := CollisionShape2D.new()
+	contact_shape.name = "ContactRadius"
+	var circle := CircleShape2D.new()
+	circle.radius = 48.0 if reality == Reality.MIXED_REALITY else 32.0
+	contact_shape.shape = circle
+	_contact_hazard.add_child(contact_shape)
+	add_child(_contact_hazard)
+
+
+func _on_contact_hazard_body_entered(body: Node2D) -> void:
+	if can_damage_player():
+		apply_contact_damage(body)
+
+
+func get_contact_hazard_probe() -> Dictionary:
+	var active := is_instance_valid(_contact_hazard) and _contact_hazard.monitoring
+	var radius := 0.0
+	var mask := 0
+	if active:
+		mask = _contact_hazard.collision_mask
+		var shape_node := _contact_hazard.get_node_or_null("ContactRadius") as CollisionShape2D
+		if is_instance_valid(shape_node) and shape_node.shape is CircleShape2D:
+			radius = (shape_node.shape as CircleShape2D).radius
+	return {"active": active, "radius": radius, "collision_mask": mask}
 
 
 func get_truth_label() -> String:
@@ -95,7 +149,8 @@ func get_probe_state() -> Dictionary:
 		"revealed": revealed,
 		"deactivated": deactivated,
 		"spider_sense": get_spider_sense_strength(),
-		"can_damage": can_damage_player()
+		"can_damage": can_damage_player(),
+		"contact_hazard": get_contact_hazard_probe()
 	}
 
 

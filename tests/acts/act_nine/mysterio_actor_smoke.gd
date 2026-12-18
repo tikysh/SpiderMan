@@ -1,5 +1,17 @@
 extends Node
 
+class DamageProbe:
+	extends Node2D
+	var damage_received := 0
+	var hit_count := 0
+	var last_knockback := Vector2.ZERO
+
+	func take_damage(amount: int, knockback: Vector2) -> void:
+		damage_received += amount
+		hit_count += 1
+		last_knockback = knockback
+
+
 const ActorScene := preload("res://scenes/acts/act_nine/mysterio_actor.tscn")
 
 
@@ -60,6 +72,9 @@ func _run_test() -> void:
 	if bool(fake.call("is_real_threat")) or float(fake.call("get_spider_sense_strength")) > 0.2:
 		_fail("A pure illusion must not behave like a physical threat.")
 		return
+	if bool(fake.call("get_contact_hazard_probe").get("active", false)):
+		_fail("A pure projection must have no physical contact area.")
+		return
 	if bool(fake.call("probe_with_web")):
 		_fail("A pure holographic projection must disappear without taking damage.")
 		return
@@ -73,8 +88,25 @@ func _run_test() -> void:
 	if not bool(real.call("is_real_threat")) or float(real.call("get_spider_sense_strength")) < 0.9:
 		_fail("A real mechanical device must create a clear Spider-Sense response.")
 		return
+	var real_hazard: Dictionary = real.call("get_contact_hazard_probe")
+	if not bool(real_hazard.get("active", false)) or int(real_hazard.get("collision_mask", 0)) != 2 or float(real_hazard.get("radius", 0.0)) < 25.0:
+		_fail("A real mechanical device must create a physical contact-damage area.")
+		return
+	real.global_position = Vector2(100.0, 0.0)
+	var real_damage_probe := DamageProbe.new()
+	add_child(real_damage_probe)
+	real_damage_probe.global_position = Vector2(80.0, 0.0)
+	if not bool(real.call("apply_contact_damage", real_damage_probe)) or real_damage_probe.damage_received != 8 or real_damage_probe.hit_count != 1:
+		_fail("A real mechanical device must apply contact damage to the player.")
+		return
+	if real_damage_probe.last_knockback.x >= 0.0:
+		_fail("Physical contact must knock Spider-Man away from the real device.")
+		return
 	if not bool(real.call("probe_with_web")) or not bool(real.get("deactivated")):
 		_fail("Webbing must deactivate real stage machinery.")
+		return
+	if bool(real.call("get_contact_hazard_probe").get("active", false)):
+		_fail("Deactivated real machinery must stop damaging contact.")
 		return
 
 	var mixed: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
@@ -83,6 +115,17 @@ func _run_test() -> void:
 	if not bool(mixed.call("probe_with_web")) or not bool(mixed.get("revealed")):
 		_fail("A mixed illusion must expose the physical device without pretending the whole scene is real.")
 		return
+	if not bool(mixed.call("get_contact_hazard_probe").get("active", false)):
+		_fail("Revealing a mixed projection must leave its real physical hazard active.")
+		return
+	var mixed_damage_probe := DamageProbe.new()
+	add_child(mixed_damage_probe)
+	mixed.call("_on_contact_hazard_body_entered", mixed_damage_probe)
+	if mixed_damage_probe.damage_received != 8 or mixed_damage_probe.hit_count != 1:
+		_fail("A revealed mixed projection must keep its real contact hazard damaging.")
+		return
+	real_damage_probe.queue_free()
+	mixed_damage_probe.queue_free()
 
 	print("MYSTERIO ACT IX ACTOR / ILLUSION TEST PASSED: cel-shaded model, animated cape, gestures, jump and combat, pure projections, real devices, mixed threats and Spider-Sense response.")
 	get_tree().quit(0)
