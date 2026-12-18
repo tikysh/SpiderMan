@@ -346,6 +346,12 @@ func _prepare_debug_episode(episode_index: int) -> void:
     _archive_step = episode_index - 8
     _begin_episode(episode_index, "archive")
     return
+  if episode_index == 17:
+    # The F10 "rooftop chase" item is the playable chase itself, not the
+    # post-chase dialogue that normally follows it.
+    _episode_index = 17
+    _start_rooftop_chase()
+    return
 
   var resume_mode := ""
   var world_position := Vector2.ZERO
