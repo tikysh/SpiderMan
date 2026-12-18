@@ -37,6 +37,9 @@ func _run_test() -> void:
 	if str(probe.get("style", "")) != "CEL_SHADED_COMIC":
 		_fail("Mysterio must stay in the game's black-ink cel-shaded comic style.")
 		return
+	if absf(float(probe.get("world_scale", 0.0)) - 0.52) > 0.001 or float(probe.get("world_body_height", 0.0)) > 100.0:
+		_fail("Mysterio must be human-sized beside Spider-Man, not almost twice his height.")
+		return
 	actor.call("set_performance", "walk")
 	actor.call("_process", 0.55)
 	probe = actor.call("get_animation_probe")
