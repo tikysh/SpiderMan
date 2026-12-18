@@ -692,6 +692,15 @@ func _begin_challenge() -> void:
 func _process_challenge() -> void:
 	if not is_instance_valid(player):
 		return
+	var inspect_pressed := Input.is_action_just_pressed("investigate") or Input.is_action_just_pressed("web_shot")
+	if inspect_pressed and is_instance_valid(_studio) and _studio.has_method("try_web_physical_piece"):
+		if bool(_studio.call("try_web_physical_piece", player)):
+			_challenge_resolved += 1
+			SoundFX.play_story_sfx("web_snap", 0.04, -14.0)
+			_update_challenge_objective()
+			if _challenge_resolved >= _challenge_specs.size():
+				_finish_challenge()
+			return
 	var nearest: Node2D = null
 	var nearest_distance := 145.0
 	for prop in _illusion_props:
