@@ -16,10 +16,12 @@ var deactivated := false
 var contact_danger := true
 var _clock := 0.0
 var _opacity := 1.0
+var _hover_origin_y := 0.0
 var _contact_hazard: Area2D
 
 
 func _ready() -> void:
+	_hover_origin_y = global_position.y
 	_sync_contact_hazard()
 	queue_redraw()
 
@@ -159,6 +161,8 @@ func get_probe_state() -> Dictionary:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if reality == Reality.REAL_TECH and label_text.contains("ДРОН") and not deactivated:
+		global_position.y = _hover_origin_y + sin(_clock * 3.2) * 4.0
 	if resolved and reality == Reality.PURE_ILLUSION:
 		_opacity = maxf(0.0, _opacity - delta * 2.8)
 	queue_redraw()
