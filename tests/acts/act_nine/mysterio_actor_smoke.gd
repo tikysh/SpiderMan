@@ -109,6 +109,22 @@ func _run_test() -> void:
 		_fail("Deactivated real machinery must stop damaging contact.")
 		return
 
+	var media: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
+	add_child(media)
+	media.call("configure", 1, "НОСИТЕЛЬ ДАННЫХ", false)
+	if not bool(media.call("is_real_threat")) or bool(media.call("can_damage_player")):
+		_fail("A real data carrier must remain tangible without hurting Spider-Man.")
+		return
+	if bool(media.call("get_contact_hazard_probe").get("active", false)):
+		_fail("A harmless physical data carrier must not create an invisible damage radius.")
+		return
+	if float(media.call("get_spider_sense_strength")) < 0.9:
+		_fail("Spider-Sense must still identify harmless real equipment as physical.")
+		return
+	if not bool(media.call("probe_with_web")):
+		_fail("Spider-Man must be able to collect/verify a real data carrier with webbing.")
+		return
+
 	var mixed: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
 	add_child(mixed)
 	mixed.call("configure", 2, "ПРОЕКЦИЯ И МЕХАНИКА")
@@ -127,7 +143,7 @@ func _run_test() -> void:
 	real_damage_probe.queue_free()
 	mixed_damage_probe.queue_free()
 
-	print("MYSTERIO ACT IX ACTOR / ILLUSION TEST PASSED: cel-shaded model, animated cape, gestures, jump and combat, pure projections, real devices, mixed threats and Spider-Sense response.")
+	print("MYSTERIO ACT IX ACTOR / ILLUSION TEST PASSED: cel-shaded model, animated cape, gestures, jump and combat, pure projections, hazardous machinery, harmless physical evidence, mixed threats and Spider-Sense response.")
 	get_tree().quit(0)
 
 
