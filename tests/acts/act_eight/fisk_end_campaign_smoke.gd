@@ -556,6 +556,74 @@ func _run_test() -> void:
   await get_tree().process_frame
 
  manager.set_process(true)
+
+ # Every Act VIII chapter entry must open its actual world-space context from
+ # the same developer-preview path used by the game's F10 picker.
+ for episode_index in range(FiskEndScript.EPISODE_TITLES.size()):
+  if not manager.debug_jump_to_episode(episode_index):
+   _fail("F10 could not launch Fisk End episode %d." % (episode_index + 1))
+   return
+  await get_tree().process_frame
+  if not manager._active or not main._act_eight_active or manager._episode_index != episode_index:
+   _fail("F10 episode %d did not remain active in the Fisk campaign manager." % (episode_index + 1))
+   return
+  if manager.mode != FiskEndScript.Mode.STORY:
+   _fail("F10 episode %d must start on its story/dialogue beat." % (episode_index + 1))
+   return
+  var expected_origin := ""
+  if episode_index == 5:
+   expected_origin = "7200"
+   if not is_instance_valid(manager._witness) or manager._guards.size() != 3:
+    _fail("The Last Cargo F10 entry must create Lina and her three security attackers.")
+    return
+  elif episode_index >= 7 and episode_index <= 15:
+   expected_origin = "42000"
+   if not is_instance_valid(manager._active_world) or not manager._active_world.has_method("is_open_archive_world"):
+    _fail("F10 archive entries must load the real open archive world.")
+    return
+  elif episode_index >= 16 and episode_index <= 19:
+   expected_origin = "11600"
+  elif episode_index >= 20 and episode_index <= 22:
+   expected_origin = "20200"
+  elif episode_index >= 23:
+   expected_origin = "25400"
+  if not expected_origin.is_empty():
+   if not is_instance_valid(manager._active_world) or not str(manager._active_world.name).contains(expected_origin):
+    _fail("F10 episode %d opened the wrong world-space location." % (episode_index + 1))
+    return
+
+ # Exercise the real Main -> StorySequence signal -> campaign-manager route,
+ # not just the manager's direct test helper.
+ main._open_openworld_debug_panel()
+ await get_tree().process_frame
+ var f10_story = main._street_story
+ if not main._debug_story_preview or not is_instance_valid(f10_story) or f10_story._debug_stage_picker.get_item_count() != 133:
+  _fail("Main F10 must expose the full 133-entry catalogue while Act VIII is active.")
+  return
+ var selected_episode := 12
+ f10_story._debug_stage_picker.select(108 + selected_episode)
+ f10_story._on_debug_jump_pressed()
+ await get_tree().process_frame
+ if main._debug_story_preview or not manager._active or manager._episode_index != selected_episode or not main._act_eight_active:
+  _fail("Selecting an Act VIII entry in Main F10 must hand off to the real recording world at episode 13.")
+  return
+ if not is_instance_valid(manager._active_world) or not manager._active_world.has_method("is_open_archive_world"):
+  _fail("Selecting the CCTV episode from Main F10 must load the open archive scene.")
+  return
+
+ # The F10 preview is non-destructive: return to the original city and leave
+ # the owner's saved campaign completion state untouched.
+ manager._restore_city()
+ manager._active = false
+ manager._developer_suspended = false
+ manager._developer_preview_mode = false
+ manager.mode = FiskEndScript.Mode.IDLE
+ for ui_node in [manager._ui_panel, manager._objective_label]:
+  if is_instance_valid(ui_node):
+   ui_node.queue_free()
+ manager._ui_panel = null
+ manager._objective_label = null
+ await get_tree().process_frame
  GameProgress.profile["fisk_end_completed"] = true
  var completed_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
  completed_snapshot["fisk_end_active"] = false
@@ -569,7 +637,7 @@ func _run_test() -> void:
  if not main.player.global_position.is_equal_approx(expected_return_position) or main._act_eight_active or main._act_eight_world_active:
   _fail("Checkpoint verification must finish in the restored playable city.")
   return
- print("FISK END CAMPAIGN SMOKE PASSED: full 25-beat finale, F10 in story/archive/QTE, six save-resume checkpoints, cracked DVD police handoff, Lina rescue and city restoration.")
+ print("FISK END CAMPAIGN SMOKE PASSED: full 25-beat finale, all 25 Act VIII F10 launches and world routes, Main F10 signal handoff, save-resume checkpoints, police evidence handoff and city restoration.")
  get_tree().quit(0)
 
 
