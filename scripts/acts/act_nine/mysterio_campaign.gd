@@ -714,8 +714,9 @@ func _process_challenge() -> void:
 		var sense := float(nearest.call("get_spider_sense_strength"))
 		if not is_equal_approx(sense, _challenge_last_sense):
 			_challenge_last_sense = sense
-			if is_instance_valid(_objective_label):
-				_objective_label.text = _sense_hint(sense) + "  •  ПОДОЙДИ БЛИЖЕ И НАЖМИ G ИЛИ K"
+		if is_instance_valid(_objective_label):
+			var target_label := str(nearest.get("label_text"))
+			_objective_label.text = _sense_hint(sense) + "  •  " + target_label + "  •  ПОДОЙДИ БЛИЖЕ И НАЖМИ G ИЛИ K"
 		if Input.is_action_just_pressed("investigate") or Input.is_action_just_pressed("web_shot"):
 			var was_real := bool(nearest.call("probe_with_web"))
 			_challenge_resolved += 1
