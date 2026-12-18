@@ -831,22 +831,19 @@ func _create_hud() -> void:
   _ui_panel.queue_free()
  _ui_panel = PanelContainer.new()
  _ui_panel.name = "FiskEndDialogue"
- _ui_panel.anchor_left = 0.075
- _ui_panel.anchor_right = 0.925
- _ui_panel.anchor_top = 0.69
- _ui_panel.anchor_bottom = 0.965
- _ui_panel.offset_left = 0.0
- _ui_panel.offset_right = 0.0
- _ui_panel.offset_top = 0.0
- _ui_panel.offset_bottom = 0.0
+ _ui_panel.anchor_left = 0.0
+ _ui_panel.anchor_right = 1.0
+ _ui_panel.anchor_top = 1.0
+ _ui_panel.anchor_bottom = 1.0
+ _ui_panel.offset_left = 28.0
+ _ui_panel.offset_right = -28.0
+ _ui_panel.offset_top = -170.0
+ _ui_panel.offset_bottom = -14.0
  var style := StyleBoxFlat.new()
- style.bg_color = Color(0.012, 0.022, 0.039, 0.96)
- style.border_color = Color(0.70, 0.54, 0.34, 0.92)
+ style.bg_color = Color(0.018, 0.03, 0.058, 0.96)
+ style.border_color = Color(0.9, 0.22, 0.18, 0.96)
  style.set_border_width_all(2)
- style.corner_radius_top_left = 7
- style.corner_radius_top_right = 7
- style.corner_radius_bottom_left = 7
- style.corner_radius_bottom_right = 7
+ style.set_corner_radius_all(0)
  style.content_margin_left = 24.0
  style.content_margin_right = 24.0
  style.content_margin_top = 16.0
@@ -856,17 +853,26 @@ func _create_hud() -> void:
  var column := VBoxContainer.new()
  column.add_theme_constant_override("separation", 6)
  _ui_panel.add_child(column)
+ var dialogue_rule := ColorRect.new()
+ dialogue_rule.name = "DialogueRedRule"
+ dialogue_rule.custom_minimum_size = Vector2(0.0, 5.0)
+ dialogue_rule.color = Color(0.9, 0.22, 0.18, 0.96)
+ column.add_child(dialogue_rule)
  _episode_label = Label.new()
  _episode_label.add_theme_font_size_override("font_size", 15)
  _episode_label.add_theme_color_override("font_color", Color(0.88, 0.70, 0.43))
  column.add_child(_episode_label)
  _speaker_label = Label.new()
- _speaker_label.add_theme_font_size_override("font_size", 17)
- _speaker_label.add_theme_color_override("font_color", Color(0.50, 0.86, 0.96))
+ _speaker_label.add_theme_font_size_override("font_size", 18)
+ _speaker_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.28))
+ _speaker_label.add_theme_color_override("font_outline_color", Color.BLACK)
+ _speaker_label.add_theme_constant_override("outline_size", 4)
  column.add_child(_speaker_label)
  _body_label = Label.new()
  _body_label.add_theme_font_size_override("font_size", 21)
- _body_label.add_theme_color_override("font_color", Color(0.95, 0.95, 0.92))
+ _body_label.add_theme_color_override("font_color", Color(0.94, 0.96, 1.0))
+ _body_label.add_theme_color_override("font_outline_color", Color.BLACK)
+ _body_label.add_theme_constant_override("outline_size", 2)
  _body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  _body_label.custom_minimum_size = Vector2(0.0, 72.0)
  column.add_child(_body_label)
