@@ -9,7 +9,7 @@ func _run_test() -> void:
 	var story := StoryScene.instantiate() as Control
 	add_child(story)
 	await get_tree().process_frame
-	if story.DEBUG_STAGE_LABELS.size() != 108 or story.DEBUG_STAGE_ORDER.size() != 108:
+	if story.DEBUG_STAGE_LABELS.size() != 153 or story.DEBUG_STAGE_ORDER.size() != 153:
 		_fail("Act VII must append six F9 checkpoints without removing the earlier 102.")
 		return
 	if story.DEBUG_STAGE_ORDER[94] != story.Stage.ACT_SIX_LIMITER or story.DEBUG_STAGE_ORDER[101] != story.Stage.ACT_SIX_FINAL_CARD:

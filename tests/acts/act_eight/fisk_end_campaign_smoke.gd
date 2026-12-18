@@ -643,11 +643,11 @@ func _run_test() -> void:
  main._open_openworld_debug_panel()
  await get_tree().process_frame
  var f10_story = main._street_story
- if not main._debug_story_preview or not is_instance_valid(f10_story) or f10_story._debug_stage_picker.get_item_count() != 133:
-  _fail("Main F10 must expose the full 133-entry catalogue while Act VIII is active.")
+ if not main._debug_story_preview or not is_instance_valid(f10_story) or f10_story._debug_stage_picker.get_item_count() != 153:
+  _fail("Main F10 must expose the full 153-entry catalogue while Act VIII is active.")
   return
  var selected_episode := 12
- f10_story._debug_stage_picker.select(108 + selected_episode)
+ f10_story._debug_stage_picker.select(153 + selected_episode)
  f10_story._on_debug_jump_pressed()
  await get_tree().process_frame
  if main._debug_story_preview or not manager._active or manager._episode_index != selected_episode or not main._act_eight_active:

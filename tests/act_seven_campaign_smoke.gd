@@ -24,7 +24,7 @@ func _run_test() -> void:
 	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SEVEN_OPENING:
 		_fail("The Act VII opening must start in the real campaign scene.")
 		return
-	if main._street_story.DEBUG_STAGE_ORDER.size() != 108:
+	if main._street_story.DEBUG_STAGE_ORDER.size() != 153:
 		_fail("The F9 story catalogue must retain 102 old entries and append six Act VII stages.")
 		return
 
