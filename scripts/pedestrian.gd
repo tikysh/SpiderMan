@@ -522,9 +522,9 @@ func _draw_torso(shoulder_half: float, hip_half: float, crouch: float) -> void:
 	var shadow_points := PackedVector2Array([
 		Vector2(-shoulder_half + 1.5, shoulder_y + 3.0),
 		Vector2(-shoulder_half + 7.0, shoulder_y + 4.0),
-		Vector2(-hip_half - 3.0, waist_y - 1.0),
 		Vector2(-hip_half - 0.5, waist_y - 1.0),
-		Vector2(-shoulder_half - 3.0, -69.0),
+		Vector2(-hip_half - 3.0, waist_y - 1.0),
+		Vector2(-shoulder_half - 3.0, -69.0 + crouch * 0.4),
 	])
 	draw_colored_polygon(shadow_points, outfit_color.darkened(0.23))
 
