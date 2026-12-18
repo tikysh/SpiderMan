@@ -159,6 +159,7 @@ func get_stage_probe() -> Dictionary:
 	var event_focus := global_position + Vector2(focus_x, 360.0)
 	var camera_view := Rect2()
 	var event_focus_in_view := false
+	var caption_in_view := false
 	var camera := get_viewport().get_camera_2d() as Camera2D
 	if is_instance_valid(camera):
 		var zoom := camera.zoom
@@ -168,6 +169,8 @@ func get_stage_probe() -> Dictionary:
 		)
 		camera_view = Rect2(camera.global_position - view_size * 0.5, view_size)
 		event_focus_in_view = camera_view.has_point(event_focus)
+		var caption_rect := Rect2(camera_view.position + Vector2(24.0, 22.0), Vector2(670.0, 44.0))
+		caption_in_view = camera_view.encloses(caption_rect)
 	return {
 		"episode": _episode_index,
 		"location": _stage_name,
@@ -185,6 +188,7 @@ func get_stage_probe() -> Dictionary:
 		"event_focus_global": event_focus,
 		"camera_view_rect": camera_view,
 		"event_focus_in_view": event_focus_in_view,
+		"caption_in_view": caption_in_view,
 		"action_started": _action_started
 	}
 
