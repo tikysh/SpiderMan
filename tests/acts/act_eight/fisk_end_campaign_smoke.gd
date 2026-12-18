@@ -603,6 +603,17 @@ func _run_test() -> void:
    expected_origin = "11600"
   elif episode_index >= 20 and episode_index <= 22:
    expected_origin = "20200"
+   if not is_instance_valid(manager._disc) or not manager._disc.cracked or not is_instance_valid(manager._police_car):
+    _fail("The Fisk aftermath entries must restore the real cracked DVD and police arrival.")
+    return
+   var expected_resume := "after_boss"
+   if episode_index == 21:
+    expected_resume = "after_police_call"
+   elif episode_index == 22:
+    expected_resume = "after_disc_line"
+   if manager._dialogue_resume != expected_resume:
+    _fail("Fisk aftermath episode %d must resume from its own distinct story beat." % (episode_index + 1))
+    return
   elif episode_index >= 23:
    expected_origin = "25400"
   if not expected_origin.is_empty():
