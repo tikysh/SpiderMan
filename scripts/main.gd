@@ -1187,6 +1187,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_six_part_two_finished.connect(_on_debug_preview_act_six_part_two_finished)
 	_street_story.act_seven_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_seven_boss_requested.connect(_on_debug_preview_act_seven_boss_requested)
+	_street_story.act_eight_episode_requested.connect(_on_debug_preview_act_eight_episode_requested)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
@@ -1391,6 +1392,31 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 		return
 	_world_event_label.visible = true
 	_world_event_timer = 8.0
+
+
+func _on_debug_preview_act_eight_episode_requested(episode_index: int) -> void:
+	if not _debug_story_preview or episode_index < 0 or episode_index >= 25:
+		return
+	# The Act VIII F10 item must enter its real campaign manager/world, not
+	# remain as a decorative StorySequence stage. Exiting first restores the
+	# suspended campaign (if any) or the live city before the manager rebuilds
+	# the requested episode with the canonical gameplay Spider-Man actor.
+	exit_developer_preview("act_eight_f10_episode_%02d" % (episode_index + 1))
+	_act_seven_campaign_complete = true
+	_act_seven_campaign_active = false
+	_act_seven_story_active = false
+	_act_seven_infiltration_active = false
+	if not is_instance_valid(_act_eight_campaign_manager) or not _act_eight_campaign_manager.has_method("debug_jump_to_episode"):
+		push_error("F10 Act VIII handoff failed: FiskEndCampaign is unavailable.")
+		return
+	var launched := bool(_act_eight_campaign_manager.call("debug_jump_to_episode", episode_index))
+	if not launched:
+		push_error("F10 Act VIII handoff failed: episode %d could not be opened." % (episode_index + 1))
+		return
+	_write_debug_log("F10 Act VIII selected episode %02d: %s" % [
+		episode_index + 1,
+		str(_act_eight_campaign_manager.get("mode"))
+	])
 
 
 func _on_debug_preview_act_seven_boss_requested() -> void:
