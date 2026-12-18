@@ -585,7 +585,17 @@ func _run_test() -> void:
   if not manager._active or not main._act_eight_active or manager._episode_index != episode_index:
    _fail("F10 episode %d did not remain active in the Fisk campaign manager." % (episode_index + 1))
    return
-  if manager.mode != FiskEndScript.Mode.STORY:
+  if episode_index == 17:
+   if manager.mode != FiskEndScript.Mode.ROOFTOP_CHASE:
+    _fail("F10 episode 18 must launch the playable rooftop chase, not its post-chase dialogue.")
+    return
+   if not is_instance_valid(manager._boss) or not manager._boss.pursuit_mode:
+    _fail("The F10 rooftop chase must spawn Fisk in real pursuit mode.")
+    return
+   if manager._boss.get_rooftop_platform_index() != 0 or manager._boss.get_rooftop_jump_count() != 0:
+    _fail("The F10 rooftop chase must start Fisk on the first physical roof with its route configured.")
+    return
+  elif manager.mode != FiskEndScript.Mode.STORY:
    _fail("F10 episode %d must start on its story/dialogue beat." % (episode_index + 1))
    return
   var expected_origin := ""
