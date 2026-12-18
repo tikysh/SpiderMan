@@ -36,6 +36,23 @@ func _run_test() -> void:
 	if str(actor.call("get_animation_probe").get("performance", "")) != "COMBAT":
 		_fail("Mysterio's combat animation must be available.")
 		return
+	actor.call("set_performance", "run")
+	actor.call("_process", 0.35)
+	probe = actor.call("get_animation_probe")
+	if str(probe.get("performance", "")) != "RUN" or float(probe.get("body_tilt", 0.0)) >= -0.04 or float(probe.get("body_bob", 0.0)) >= 0.0:
+		_fail("Mysterio's run must lean forward and use a visible body bounce.")
+		return
+	actor.call("set_performance", "jump")
+	actor.call("_process", 0.22)
+	probe = actor.call("get_animation_probe")
+	if float(probe.get("body_bob", 0.0)) > -8.0 or float(probe.get("body_tilt", 0.0)) <= 0.0:
+		_fail("Mysterio's jump must lift and angle the full body, not only bend the legs.")
+		return
+	actor.call("set_performance", "rescue")
+	actor.call("_process", 0.18)
+	if str(actor.call("get_animation_probe").get("performance", "")) != "RESCUE":
+		_fail("Mysterio's two-handed public rescue pose must be available.")
+		return
 
 	var fake := load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate()
 	add_child(fake)

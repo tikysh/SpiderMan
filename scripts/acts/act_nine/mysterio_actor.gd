@@ -18,6 +18,9 @@ var performance: int = int(Performance.IDLE)
 var _clock := 0.0
 var _fade := 1.0
 var _facing := 1.0
+var _walk_phase := 0.0
+var _body_bob := 0.0
+var _body_tilt := 0.0
 
 
 func set_performance(value: String) -> void:
@@ -46,7 +49,10 @@ func get_animation_probe() -> Dictionary:
 		"cape_motion": sin(_clock * 2.4) * 0.5 + 0.5,
 		"cloud_motion": sin(_clock * 1.8) * 0.5 + 0.5,
 		"performance": Performance.keys()[performance],
-		"fade": _fade
+		"fade": _fade,
+		"body_bob": _body_bob,
+		"body_tilt": _body_tilt,
+		"locomotion_phase": _walk_phase
 	}
 
 
@@ -56,14 +62,31 @@ func _process(delta: float) -> void:
 		_fade = maxf(0.0, _fade - delta * 1.35)
 	else:
 		_fade = minf(1.0, _fade + delta * 2.0)
+
+	var running := performance == int(Performance.RUN)
+	var walking := performance == int(Performance.WALK)
+	var jumping := performance == int(Performance.JUMP)
+	var rescuing := performance == int(Performance.RESCUE)
+	_walk_phase = sin(_clock * (10.0 if running else 6.2))
+	if running or walking:
+		_body_bob = -absf(_walk_phase) * (4.4 if running else 2.2)
+		_body_tilt = -0.065 if running else -0.025
+	elif jumping:
+		_body_bob = -9.0 - absf(sin(_clock * 7.5)) * 3.2
+		_body_tilt = 0.045
+	elif rescuing:
+		_body_bob = -1.5 + sin(_clock * 2.3) * 1.2
+		_body_tilt = -0.012
+	else:
+		_body_bob = sin(_clock * 2.0) * 1.4
+		_body_tilt = 0.0
 	queue_redraw()
 
 
 func _draw() -> void:
 	if _fade <= 0.01:
 		return
-	var walk_phase := sin(_clock * (8.6 if performance == int(Performance.RUN) else 5.4))
-	var walk_amount := 1.0 if performance in [int(Performance.WALK), int(Performance.RUN)] else 0.16
+	var walk_amount := 1.18 if performance == int(Performance.RUN) else (0.88 if performance == int(Performance.WALK) else 0.16)
 	var jumping := performance == int(Performance.JUMP)
 	var fighting := performance == int(Performance.COMBAT)
 	var cape_wave := sin(_clock * 2.25) * 8.0 + (sin(_clock * 5.0) * 5.0 if jumping else 0.0)
@@ -71,11 +94,11 @@ func _draw() -> void:
 	var gesture := performance == int(Performance.GESTURE)
 	var rescue := performance == int(Performance.RESCUE)
 
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, 1.0))
+	draw_set_transform(Vector2(0.0, _body_bob), _body_tilt, Vector2(_facing, 1.0))
 	_draw_cape(cape_wave, rescue or jumping)
-	_draw_legs(walk_phase, walk_amount, rescue or jumping)
+	_draw_legs(_walk_phase, walk_amount, rescue or jumping)
 	_draw_torso(breathe, rescue)
-	_draw_arms(walk_phase, walk_amount, gesture or fighting, rescue)
+	_draw_arms(_walk_phase, walk_amount, gesture or fighting, rescue or jumping, rescue, jumping)
 	if fighting:
 		_draw_combat_accents()
 	_draw_helmet()
@@ -206,13 +229,19 @@ func _draw_torso(breathe: float, crouched: bool) -> void:
 	draw_line(Vector2(-2.0, -115.0 + lift + breathe), Vector2(3.0, -96.0 + lift + breathe), Color(0.33, 0.91, 0.98, 0.8), 2.0, true)
 
 
-func _draw_arms(phase: float, amount: float, gesturing: bool, crouched: bool) -> void:
+func _draw_arms(phase: float, amount: float, gesturing: bool, crouched: bool, rescue_mode: bool, jumping: bool) -> void:
 	var shoulder_y := -118.0 + (7.0 if crouched else 0.0)
-	var left_hand := Vector2(-39.0 - phase * 11.0 * amount, -66.0)
-	var right_hand := Vector2(43.0 + phase * 11.0 * amount, -67.0)
-	if gesturing:
+	var left_hand := Vector2(-39.0 + phase * 13.0 * amount, -66.0 + absf(phase) * 3.0)
+	var right_hand := Vector2(43.0 - phase * 13.0 * amount, -67.0 + absf(phase) * 3.0)
+	if rescue_mode:
+		left_hand = Vector2(-65.0, -120.0 + sin(_clock * 2.8) * 4.0)
+		right_hand = Vector2(68.0, -128.0 + cos(_clock * 2.8) * 4.0)
+	elif jumping:
+		left_hand = Vector2(-55.0, -132.0 + sin(_clock * 6.0) * 4.0)
+		right_hand = Vector2(60.0, -143.0 + cos(_clock * 6.0) * 5.0)
+	elif gesturing:
 		right_hand = Vector2(72.0, -125.0 + sin(_clock * 3.0) * 5.0)
-	if crouched:
+	elif crouched:
 		left_hand = Vector2(-51.0, -41.0)
 		right_hand = Vector2(48.0, -40.0)
 	_limb(Vector2(-23.0, shoulder_y), left_hand + Vector2(4.0, 0.0), EMERALD_SHADOW, 16.0, EMERALD_LIGHT, 11.0)
@@ -258,6 +287,12 @@ func _draw_helmet() -> void:
 	draw_circle(center, 25.0, Color(0.04, 0.19, 0.25, 0.98))
 	draw_circle(center + Vector2(-1.0, -1.8), 22.8, Color(0.38, 0.91, 1.0, 0.28))
 	draw_circle(center + Vector2(3.0, 4.0), 16.0, Color(0.05, 0.36, 0.48, 0.40))
+	# Soft cloudy motes inside the fishbowl keep the helmet from reading as a solid sphere.
+	for i in range(5):
+		var haze_phase := _clock * (0.55 + float(i) * 0.08) + float(i) * 1.23
+		var haze_center := center + Vector2(sin(haze_phase) * (8.0 + float(i % 2) * 5.0), cos(haze_phase * 0.8) * (5.0 + float(i) * 1.1))
+		draw_circle(haze_center, 3.2 + float(i % 3) * 1.2, Color(0.83, 0.97, 1.0, 0.075))
+		draw_arc(haze_center, 4.8 + float(i % 2) * 1.4, haze_phase, haze_phase + 2.6, 16, Color(0.88, 0.98, 1.0, 0.34), 1.0, true)
 	draw_arc(center, 25.0, 0.0, TAU, 64, GOLD, 3.4, true)
 	draw_arc(center, 20.0, -2.65, 0.95, 28, Color(0.79, 0.97, 1.0, 0.78), 1.8, true)
 	draw_line(center + Vector2(-13.0, -12.0), center + Vector2(-5.0, -19.0), Color(1.0, 1.0, 1.0, 0.92), 2.6, true)

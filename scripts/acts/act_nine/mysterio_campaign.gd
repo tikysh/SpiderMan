@@ -974,7 +974,9 @@ func _spawn_mysterio_for_episode() -> void:
 		offset = Vector2(-190.0, 0.0)
 	_mysterio_actor.global_position = player.global_position + offset
 	main.add_child(_mysterio_actor)
-	if _episode_index in [2, 7, 12, 18, 19]:
+	if _episode_index == 18:
+		_mysterio_actor.call("set_performance", "rescue")
+	elif _episode_index in [2, 7, 12, 19]:
 		_mysterio_actor.call("set_performance", "gesture")
 	elif _episode_index in [4, 8, 17]:
 		_mysterio_actor.call("set_performance", "walk")
