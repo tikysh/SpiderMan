@@ -466,7 +466,7 @@ func _draw_projected_exit(ink: Color, violet: Color, cyan: Color, pulse: float) 
 		draw_line(Vector2(-17.0, y), Vector2(17.0, y), Color(0.80, 0.91, 1.0, 0.14 * _opacity), 1.0, true)
 	draw_arc(Vector2(0.0, -92.0), 9.0 + pulse * 2.0, PI, TAU, 24, violet, 2.0, true)
 	if revealed:
-		draw_line(Vector2(-43.0, -6.0), Vector2(43.0, -92.0), amber, 2.5, true)
+		draw_line(Vector2(-43.0, -6.0), Vector2(43.0, -92.0), Color(AMBER.r, AMBER.g, AMBER.b, _opacity), 2.5, true)
 
 
 func _poly(points: PackedVector2Array, fill: Color, outline: Color, width: float) -> void:
