@@ -193,11 +193,11 @@ func _build_floor() -> void:
 func _clear_stage_actors() -> void:
 	for pedestrian in _pedestrians:
 		if is_instance_valid(pedestrian):
-			pedestrian.queue_free()
+			pedestrian.free()
 	_pedestrians.clear()
 	for piece in _pieces:
 		if is_instance_valid(piece):
-			piece.queue_free()
+			piece.free()
 	_pieces.clear()
 	_beam = null
 	_mysterio = null
