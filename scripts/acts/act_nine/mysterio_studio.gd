@@ -156,6 +156,7 @@ func get_stage_probe() -> Dictionary:
 		"has_hologram_building": has_hologram,
 		"has_physical_beam": has_beam,
 		"beam_probe": _beam.call("get_piece_probe") if has_beam and _beam.has_method("get_piece_probe") else {},
+		"beam_global_position": _beam.global_position if has_beam else Vector2.ZERO,
 		"crowd_count": _pedestrians.size(),
 		"mysterio_visible": is_instance_valid(_mysterio) and _mysterio.visible,
 		"mysterio_arriving": _arrival_active,
@@ -290,7 +291,10 @@ func _configure_physical_set_pieces() -> void:
 		var piece := StagePieceScript.new() as RigidBody2D
 		piece.name = "MysterioPhysicalBeam" if kind == "beam" else "MysterioPhysicalSetPiece"
 		piece.call("configure", kind, dimensions, 10)
-		piece.global_position = Vector2(global_position.x + 1050.0, global_position.y + 390.0)
+		# Physical set pieces are children of this stage, so position them in
+		# stage-local coordinates. Assigning global_position before add_child()
+		# would apply the 10,000px stage origin a second time on reparent.
+		piece.position = Vector2(1050.0, 390.0)
 		add_child(piece)
 		_pieces.append(piece)
 		_beam = piece
