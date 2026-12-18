@@ -539,22 +539,44 @@ func _draw_barricades() -> void:
 
 func _draw_projected_building() -> void:
 	var pulse := 0.55 + 0.45 * sin(_clock * 2.8)
+	var collapse := 0.5 + 0.5 * sin(_clock * 1.65)
+	var lean := collapse * 42.0
+	# The plaza screen shows an enormous holographic tower that visibly buckles
+	# and shears sideways; it is not just a dialogue line about a collapse.
+	draw_rect(Rect2(620.0, 78.0, 366.0, 414.0), Color(0.008, 0.018, 0.034, 0.98), true)
+	draw_rect(Rect2(620.0, 78.0, 366.0, 414.0), Color(0.30, 0.79, 0.97, 0.94), false, 5.0)
+	draw_rect(Rect2(636.0, 94.0, 334.0, 382.0), Color(0.035, 0.11, 0.18, 0.94), true)
 	var tower := PackedVector2Array([
-		Vector2(665.0, 465.0), Vector2(690.0, 175.0), Vector2(780.0, 115.0),
-		Vector2(892.0, 178.0), Vector2(918.0, 465.0)
+		Vector2(665.0, 465.0), Vector2(690.0 + lean * 0.12, 175.0),
+		Vector2(780.0 + lean * 0.55, 115.0 + collapse * 28.0),
+		Vector2(892.0 + lean, 178.0 + collapse * 42.0),
+		Vector2(918.0, 465.0)
 	])
-	draw_colored_polygon(tower, Color(0.16, 0.39, 0.61, 0.28 + pulse * 0.10))
+	draw_colored_polygon(tower, Color(0.16, 0.39, 0.61, 0.34 + pulse * 0.12))
 	var closed := tower.duplicate()
 	closed.append(tower[0])
-	draw_polyline(closed, Color(0.25, 0.83, 0.97, 0.85), 4.0, true)
+	draw_polyline(closed, Color(0.25, 0.83, 0.97, 0.90), 4.0, true)
 	for row in range(7):
 		var y := 210.0 + float(row) * 34.0
-		draw_line(Vector2(700.0, y), Vector2(882.0, y + 2.0), Color(0.60, 0.91, 1.0, 0.52), 2.0, true)
+		var shear := lean * (float(row) / 7.0)
+		draw_line(Vector2(700.0 + shear * 0.15, y), Vector2(882.0 + shear, y + collapse * 4.0), Color(0.60, 0.91, 1.0, 0.58), 2.0, true)
 	for column in range(4):
 		var x := 720.0 + float(column) * 42.0
-		draw_line(Vector2(x, 194.0), Vector2(x - 7.0, 450.0), Color(0.60, 0.91, 1.0, 0.45), 2.0, true)
-	draw_line(Vector2(688.0, 220.0), Vector2(905.0, 405.0), Color(0.84, 0.46, 1.0, 0.90), 6.0, true)
-	draw_line(Vector2(905.0, 220.0), Vector2(700.0, 405.0), Color(0.84, 0.46, 1.0, 0.90), 6.0, true)
+		draw_line(Vector2(x + lean * 0.22, 194.0), Vector2(x - 7.0 + lean, 450.0), Color(0.60, 0.91, 1.0, 0.48), 2.0, true)
+	var crack_y := 220.0 + collapse * 140.0
+	draw_line(Vector2(688.0, crack_y), Vector2(905.0, 405.0 + collapse * 24.0), Color(0.84, 0.46, 1.0, 0.90), 6.0, true)
+	draw_line(Vector2(905.0, 220.0 + collapse * 30.0), Vector2(700.0, 405.0), Color(0.84, 0.46, 1.0, 0.90), 6.0, true)
+	for fragment in range(3):
+		var fragment_x := 720.0 + float(fragment) * 78.0 + lean * (0.35 + float(fragment) * 0.12)
+		var fall := fposmod(_clock * 88.0 + float(fragment) * 91.0, 230.0)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(fragment_x, 184.0 + fall), Vector2(fragment_x + 34.0, 194.0 + fall),
+			Vector2(fragment_x + 22.0, 214.0 + fall), Vector2(fragment_x - 8.0, 205.0 + fall)
+		]), Color(0.31, 0.74, 0.94, 0.65))
+	for scan in range(11):
+		var y := 112.0 + float(scan) * 32.0
+		draw_line(Vector2(640.0, y), Vector2(954.0, y), Color(0.60, 0.94, 1.0, 0.09 * pulse), 1.0, true)
+	draw_string(ThemeDB.fallback_font, Vector2(650.0, 119.0), "LIVE FEED  •  ОБРУШЕНИЕ", HORIZONTAL_ALIGNMENT_LEFT, 310.0, 15, Color(1.0, 0.45, 0.34))
 	draw_circle(Vector2(790.0, 305.0), 105.0, Color(0.38, 0.18, 0.62, 0.045 + pulse * 0.04))
 
 
