@@ -158,6 +158,7 @@ func get_stage_probe() -> Dictionary:
 		"beam_probe": _beam.call("get_piece_probe") if has_beam and _beam.has_method("get_piece_probe") else {},
 		"crowd_count": _pedestrians.size(),
 		"mysterio_visible": is_instance_valid(_mysterio) and _mysterio.visible,
+		"mysterio_arriving": _arrival_active,
 		"action_started": _action_started
 	}
 
