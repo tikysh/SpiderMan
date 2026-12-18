@@ -519,11 +519,12 @@ func _draw_torso(shoulder_half: float, hip_half: float, crouch: float) -> void:
 	var closed_body := body_points.duplicate()
 	closed_body.append(body_points[0])
 	draw_polyline(closed_body, INK, 2.8)
+	# A simple four-corner shadow plane avoids a nearly pinched five-point
+	# polygon at the waist while preserving the same cel-shaded light direction.
 	var shadow_points := PackedVector2Array([
 		Vector2(-shoulder_half + 1.5, shoulder_y + 3.0),
 		Vector2(-shoulder_half + 7.0, shoulder_y + 4.0),
-		Vector2(-hip_half - 0.5, waist_y - 1.0),
-		Vector2(-hip_half - 3.0, waist_y - 1.0),
+		Vector2(-hip_half - 6.0, waist_y - 1.0),
 		Vector2(-shoulder_half - 3.0, -69.0 + crouch * 0.4),
 	])
 	draw_colored_polygon(shadow_points, outfit_color.darkened(0.23))
