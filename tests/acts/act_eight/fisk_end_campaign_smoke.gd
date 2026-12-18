@@ -38,6 +38,19 @@ func _run_test() -> void:
   _fail("Act VIII manager health check failed.")
   return
 
+ var panel_style := manager._ui_panel.get_theme_stylebox("panel") as StyleBoxFlat
+ if not is_instance_valid(manager._ui_panel) or panel_style == null:
+  _fail("Fisk End dialogue must use the established in-game dialogue window.")
+  return
+ var dialogue_rule := manager._ui_panel.get_node_or_null("VBoxContainer/DialogueRedRule") as ColorRect
+ if not is_instance_valid(dialogue_rule):
+  _fail("Fisk End dialogue must retain the red comic-style top rule.")
+  return
+ var speaker_color: Color = manager._speaker_label.get_theme_color("font_color")
+ if not speaker_color.is_equal_approx(Color(1.0, 0.82, 0.28)):
+  _fail("Fisk End dialogue speaker names must use the established golden dialogue color.")
+  return
+
  var qte_events := InputMap.action_get_events("fisk_qte_dodge")
  if qte_events.size() != 1 or not (qte_events[0] is InputEventKey) or (qte_events[0] as InputEventKey).physical_keycode != KEY_C:
   _fail("The Fisk End slow-motion dodge must be bound to C only.")
