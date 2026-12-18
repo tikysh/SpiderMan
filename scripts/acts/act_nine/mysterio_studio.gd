@@ -551,7 +551,6 @@ func _draw_episode_event() -> void:
 		6:
 			_draw_shop_window(670.0, 205.0)
 			_draw_wall_spotlight(690.0, 190.0)
-			_draw_wrong_shadow(915.0, 395.0)
 			draw_string(ThemeDB.fallback_font, Vector2(610.0, 170.0), "ОТРАЖЕНИЕ НЕ СОВПАДАЕТ", HORIZONTAL_ALIGNMENT_LEFT, 570.0, 19, Color(0.80, 0.66, 1.0))
 		7:
 			_draw_scaffold(720.0, 150.0)
@@ -563,6 +562,7 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(680.0, 450.0), "КАМЕРА 04  •  ФАЙЛ НЕ ПРОВЕРЕН", HORIZONTAL_ALIGNMENT_LEFT, 550.0, 18, Color(0.98, 0.72, 0.40))
 		9:
 			_draw_surveillance_screen(590.0, 190.0, "ИСТОЧНИК ВИДЕО НЕИЗВЕСТЕН")
+			# The camera rig is the source; the small recorder target sits on the console below it.
 			_draw_camera_rig(1460.0, 470.0)
 			draw_string(ThemeDB.fallback_font, Vector2(620.0, 470.0), "ОРИГИНАЛ НЕ ПОЛУЧЕН", HORIZONTAL_ALIGNMENT_LEFT, 470.0, 19, Color(1.0, 0.54, 0.43))
 		10:
@@ -571,7 +571,7 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(580.0, 220.0), "DAILY BUGLE В ПРЯМОМ ЭФИРЕ", HORIZONTAL_ALIGNMENT_LEFT, 700.0, 24, Color(1.0, 0.82, 0.54))
 			_draw_small_recording_screen(1350.0, 220.0, "ИСХОДНАЯ ЗАПИСЬ")
 		12:
-			_draw_fake_fire(690.0, 360.0)
+			# The projection target itself draws the fire; the set only grounds it in the street.
 			_draw_rubble(1080.0, 486.0)
 			_draw_winch(1370.0, 365.0)
 			draw_string(ThemeDB.fallback_font, Vector2(600.0, 140.0), "ВНИМАНИЕ: ЧАСТЬ ПОЖАРА — ПРОЕКЦИЯ", HORIZONTAL_ALIGNMENT_LEFT, 720.0, 19, Color(1.0, 0.48, 0.34))
@@ -583,29 +583,23 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(590.0, 220.0), "ЗАЯВЛЕНИЕ МИСТЕРИО ДЛЯ ПРЕССЫ", HORIZONTAL_ALIGNMENT_LEFT, 760.0, 21, Color(0.96, 0.83, 0.56))
 			draw_rect(Rect2(820.0, 445.0, 260.0, 70.0), Color(0.32, 0.09, 0.11), true)
 			draw_string(ThemeDB.fallback_font, Vector2(865.0, 492.0), "PRESS", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 26, Color(1.0, 0.91, 0.82))
-			_draw_wrong_shadow(1270.0, 405.0)
-			_draw_camera_rig(1570.0, 470.0)
+			_draw_reflection_panel(1270.0, 405.0)
+			# The mixed camera node is the camera itself; don't paint a second camera over it.
 		15:
 			draw_string(ThemeDB.fallback_font, Vector2(620.0, 490.0), "ИССЛЕДУЙ ПЛОЩАДКУ И ОБОРУДОВАНИЕ", HORIZONTAL_ALIGNMENT_LEFT, 740.0, 18, Color(0.76, 0.84, 0.92))
 			_draw_city_rehearsal_projection()
 			_draw_caution_tape(700.0, 505.0, 1740.0)
 		16:
 			_draw_projectors_and_drones()
+			_draw_lift_drive(1050.0, 390.0)
 			draw_string(ThemeDB.fallback_font, Vector2(630.0, 185.0), "ЛОЖНЫЙ ПРОХОД  •  НАСТОЯЩИЙ ПРИВОД", HORIZONTAL_ALIGNMENT_LEFT, 800.0, 19, Color(1.0, 0.71, 0.37))
 			_draw_rescue_marker(1180.0, 480.0)
 		17:
 			draw_string(ThemeDB.fallback_font, Vector2(585.0, 215.0), "ПРЯМОЙ ЭФИР / ДЕМОНСТРАЦИЯ ЭВАКУАЦИИ", HORIZONTAL_ALIGNMENT_LEFT, 800.0, 22, Color(1.0, 0.35, 0.30))
-			# Controlled fire projection is shown on the studio demonstration screen.
+			# The two inspection targets draw the projected fire and real beacon; this screen frames them.
 			draw_rect(Rect2(1000.0, 245.0, 360.0, 225.0), Color(0.012, 0.025, 0.045), true)
 			draw_rect(Rect2(1000.0, 245.0, 360.0, 225.0), CYAN, false, 4.0)
-			_draw_fake_fire(1080.0, 440.0)
 			draw_string(ThemeDB.fallback_font, Vector2(1030.0, 280.0), "УЧЕБНАЯ ПРОЕКЦИЯ", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 16, Color(0.97, 0.72, 0.54))
-			# The rotating beacon beside the display is a real, harmless device.
-			draw_rect(Rect2(1410.0, 430.0, 100.0, 74.0), STEEL, true)
-			draw_rect(Rect2(1410.0, 430.0, 100.0, 74.0), INK, false, 3.0)
-			draw_circle(Vector2(1460.0, 425.0), 20.0, INK)
-			draw_circle(Vector2(1460.0, 425.0), 12.0, AMBER)
-			draw_arc(Vector2(1460.0, 425.0), 29.0, _clock * 3.5, _clock * 3.5 + PI, 32, CYAN, 2.6, true)
 			draw_string(ThemeDB.fallback_font, Vector2(1395.0, 530.0), "РЕАЛЬНЫЙ МАЯК", HORIZONTAL_ALIGNMENT_LEFT, 240.0, 16, Color(0.62, 0.90, 0.98))
 		18:
 			_draw_scaffold(660.0, 150.0)
@@ -787,6 +781,30 @@ func _draw_shop_window(x: float, y: float) -> void:
 	draw_line(Vector2(x, y + 130.0), Vector2(x + 260.0, y + 130.0), Color(0.56, 0.71, 0.82), 4.0, true)
 	draw_circle(Vector2(x + 80.0, y + 100.0), 42.0, Color(0.28, 0.79, 0.95, 0.18))
 	draw_circle(Vector2(x + 205.0, y + 106.0), 42.0, Color(0.31, 0.23, 0.45, 0.25))
+
+
+func _draw_reflection_panel(x: float, y: float) -> void:
+	# Real glass pane. The delayed reflected figure is drawn by the illusion target.
+	draw_rect(Rect2(x - 58.0, y - 92.0, 116.0, 184.0), Color(0.08, 0.18, 0.27, 0.62), true)
+	draw_rect(Rect2(x - 58.0, y - 92.0, 116.0, 184.0), Color(0.60, 0.82, 0.90, 0.92), false, 3.0)
+	draw_line(Vector2(x - 42.0, y - 82.0), Vector2(x - 18.0, y + 78.0), Color(0.86, 0.95, 1.0, 0.34), 2.0, true)
+	draw_line(Vector2(x + 34.0, y - 84.0), Vector2(x + 49.0, y + 66.0), Color(0.86, 0.95, 1.0, 0.24), 1.5, true)
+	draw_line(Vector2(x - 54.0, y + 25.0), Vector2(x + 54.0, y + 25.0), Color(0.38, 0.62, 0.76, 0.34), 1.2, true)
+
+
+func _draw_lift_drive(x: float, y: float) -> void:
+	# Overhead hoist motor connected to the actual rigid-body stage bar.
+	draw_line(Vector2(x - 170.0, y - 146.0), Vector2(x + 170.0, y - 146.0), INK, 12.0, true)
+	draw_line(Vector2(x - 170.0, y - 146.0), Vector2(x + 170.0, y - 146.0), STEEL_LIGHT, 7.0, true)
+	draw_rect(Rect2(x - 58.0, y - 132.0, 116.0, 64.0), STEEL, true)
+	draw_rect(Rect2(x - 58.0, y - 132.0, 116.0, 64.0), INK, false, 4.0)
+	draw_circle(Vector2(x, y - 100.0), 23.0, Color(0.06, 0.11, 0.17))
+	draw_circle(Vector2(x, y - 100.0), 15.0, AMBER)
+	draw_circle(Vector2(x, y - 100.0), 5.0, INK)
+	draw_line(Vector2(x - 34.0, y - 68.0), Vector2(x - 34.0, y - 8.0), Color(0.75, 0.80, 0.86), 3.0, true)
+	draw_line(Vector2(x + 34.0, y - 68.0), Vector2(x + 34.0, y - 8.0), Color(0.75, 0.80, 0.86), 3.0, true)
+	draw_circle(Vector2(x - 46.0, y - 119.0), 3.0, CYAN)
+	draw_circle(Vector2(x + 46.0, y - 119.0), 3.0, CYAN)
 
 
 func _draw_wall_spotlight(x: float, y: float) -> void:
