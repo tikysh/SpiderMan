@@ -611,7 +611,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		8:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "КОПИЯ ПАУКА"},
-				{"reality": MysterioIllusion.Reality.MIXED_REALITY, "label": "ПОДМЕНЁННАЯ КАМЕРА"}
+				{"reality": MysterioIllusion.Reality.MIXED_REALITY, "label": "ПОДМЕНЁННАЯ КАМЕРА", "contact_danger": false}
 			]
 		9:
 			return [
@@ -620,7 +620,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 			]
 		10:
 			return [
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ПРОЕКТОР НА КРОНШТЕЙНЕ"},
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ПРОЕКТОР НА КРОНШТЕЙНЕ", "contact_danger": false},
 				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "СЕРВИСНЫЙ ДРОН"}
 			]
 		11:
@@ -642,7 +642,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		14:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ЛОЖНОЕ ОТРАЖЕНИЕ"},
-				{"reality": MysterioIllusion.Reality.MIXED_REALITY, "label": "КРОНШТЕЙН КАМЕРЫ"}
+				{"reality": MysterioIllusion.Reality.MIXED_REALITY, "label": "КРОНШТЕЙН КАМЕРЫ", "contact_danger": false}
 			]
 		15:
 			return [
