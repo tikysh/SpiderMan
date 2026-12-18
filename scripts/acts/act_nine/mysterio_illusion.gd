@@ -325,6 +325,14 @@ func _draw() -> void:
 			draw_arc(Vector2(0.0, -42.0), 50.0 + pulse * 2.0, -0.55, 2.9, 32, violet, 2.0, true)
 		elif label_text.contains("КАМЕРА"):
 			_draw_mixed_camera(ink, violet, cyan, amber, pulse)
+		elif label_text.contains("ОБЛОМКИ"):
+			# The rubble pile is already drawn by the set; mark its unstable contact zone.
+			_draw_physical_target_highlight(ink, cyan, amber, pulse)
+			draw_polyline(PackedVector2Array([
+				Vector2(-36.0, -18.0), Vector2(-17.0, -53.0),
+				Vector2(-2.0, -29.0), Vector2(14.0, -66.0),
+				Vector2(34.0, -24.0)
+			]), violet, 2.2, true)
 		else:
 			_poly(PackedVector2Array([
 				Vector2(-54.0, -14.0), Vector2(-46.0, -82.0), Vector2(43.0, -82.0),
