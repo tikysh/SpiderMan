@@ -184,6 +184,14 @@ func _draw() -> void:
 			_draw_projected_fire(ink, violet, amber, pulse)
 		elif label_text.contains("ГОРОДА"):
 			_draw_projected_city(violet, cyan, pulse)
+		elif label_text.contains("ПАУКА"):
+			_draw_projected_spider_copy(ink, violet, cyan, pulse)
+		elif label_text.contains("ЗАПИСЬ"):
+			_draw_projected_recording(ink, violet, cyan, pulse)
+		elif label_text.contains("СЛЕД"):
+			_draw_projected_repeating_trace(violet, cyan, pulse)
+		elif label_text.contains("ПОВТОР"):
+			_draw_projected_repeated_frame(ink, violet, cyan, pulse)
 		else:
 			draw_arc(Vector2(0.0, -38.0), 34.0 + pulse * 3.0, 0.0, TAU, 56, violet, 2.0, true)
 			draw_arc(Vector2(0.0, -38.0), 26.0, _clock * 0.7, _clock * 0.7 + 4.9, 36, Color(violet.r, violet.g, violet.b, 0.8), 2.0, true)
@@ -250,18 +258,98 @@ func _draw() -> void:
 			draw_line(Vector2(-24.0, -70.0), Vector2(24.0, -14.0), amber, 3.0, true)
 			draw_line(Vector2(24.0, -70.0), Vector2(-24.0, -14.0), amber, 3.0, true)
 	else:
-		_poly(PackedVector2Array([
-			Vector2(-54.0, -14.0), Vector2(-46.0, -82.0), Vector2(43.0, -82.0),
-			Vector2(55.0, -14.0)
-		]), Color(0.17, 0.26, 0.35, 0.22 * _opacity), violet, 2.0)
-		draw_line(Vector2(-48.0, -79.0), Vector2(46.0, -79.0), cyan, 2.0, true)
-		draw_line(Vector2(-45.0, -54.0), Vector2(43.0, -54.0), Color(0.7, 0.82, 0.93, 0.48 * _opacity), 1.0, true)
-		draw_rect(Rect2(-10.0, -35.0, 20.0, 22.0), ink, true)
-		draw_rect(Rect2(-7.0, -32.0, 14.0, 15.0), amber if revealed else cyan, true)
-		draw_arc(Vector2(0.0, -23.0), 16.0 + pulse * 2.0, 0.0, TAU, 30, amber if revealed else cyan, 2.0, true)
-		if revealed:
-			draw_line(Vector2(-43.0, -12.0), Vector2(43.0, -83.0), amber, 2.5, true)
+		if label_text.contains("КАМЕРА") or label_text.contains("КРОНШТЕЙН"):
+			_draw_mixed_camera(ink, violet, cyan, amber, pulse)
+		else:
+			_poly(PackedVector2Array([
+				Vector2(-54.0, -14.0), Vector2(-46.0, -82.0), Vector2(43.0, -82.0),
+				Vector2(55.0, -14.0)
+			]), Color(0.17, 0.26, 0.35, 0.22 * _opacity), violet, 2.0)
+			draw_line(Vector2(-48.0, -79.0), Vector2(46.0, -79.0), cyan, 2.0, true)
+			draw_line(Vector2(-45.0, -54.0), Vector2(43.0, -54.0), Color(0.7, 0.82, 0.93, 0.48 * _opacity), 1.0, true)
+			draw_rect(Rect2(-10.0, -35.0, 20.0, 22.0), ink, true)
+			draw_rect(Rect2(-7.0, -32.0, 14.0, 15.0), amber if revealed else cyan, true)
+			draw_arc(Vector2(0.0, -23.0), 16.0 + pulse * 2.0, 0.0, TAU, 30, amber if revealed else cyan, 2.0, true)
+			if revealed:
+				draw_line(Vector2(-43.0, -12.0), Vector2(43.0, -83.0), amber, 2.5, true)
 
+
+
+func _draw_projected_spider_copy(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
+	# A human-shaped Spider-Man likeness made entirely of light.
+	var ghost := Color(violet.r, violet.g, violet.b, 0.18 * _opacity)
+	_poly(PackedVector2Array([
+		Vector2(-12.0, -77.0), Vector2(-17.0, -65.0), Vector2(-20.0, -43.0),
+		Vector2(-14.0, -37.0), Vector2(-17.0, -13.0), Vector2(-8.0, -8.0),
+		Vector2(9.0, -8.0), Vector2(17.0, -13.0), Vector2(13.0, -38.0),
+		Vector2(20.0, -44.0), Vector2(15.0, -66.0), Vector2(9.0, -77.0)
+	]), ghost, violet, 2.4)
+	draw_circle(Vector2(0.0, -91.0), 14.0, ghost)
+	draw_arc(Vector2(0.0, -91.0), 14.0, 0.0, TAU, 32, cyan, 2.0, true)
+	draw_line(Vector2(-9.0, -92.0), Vector2(-2.0, -94.0), Color(0.94, 0.98, 1.0, 0.70 * _opacity), 2.6, true)
+	draw_line(Vector2(2.0, -94.0), Vector2(9.0, -92.0), Color(0.94, 0.98, 1.0, 0.70 * _opacity), 2.6, true)
+	draw_line(Vector2(-13.0, -57.0), Vector2(13.0, -57.0), violet, 1.4, true)
+	draw_line(Vector2(-8.0, -34.0), Vector2(9.0, -19.0), cyan, 1.2, true)
+	draw_line(Vector2(8.0, -34.0), Vector2(-9.0, -19.0), cyan, 1.2, true)
+	for scan in range(6):
+		var y := -80.0 + float(scan) * 12.0
+		draw_line(Vector2(-24.0, y), Vector2(24.0, y), Color(0.86, 0.80, 1.0, 0.16 * _opacity), 1.0, true)
+	draw_arc(Vector2(0.0, -46.0), 35.0 + pulse * 2.0, PI, TAU, 30, violet, 1.5, true)
+
+
+func _draw_projected_recording(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
+	# A false recording has a visible monitor frame, playback line and projected image.
+	draw_rect(Rect2(-48.0, -90.0, 96.0, 68.0), ink, true)
+	draw_rect(Rect2(-43.0, -85.0, 86.0, 58.0), Color(0.04, 0.12, 0.19, 0.62 * _opacity), true)
+	draw_rect(Rect2(-43.0, -85.0, 86.0, 58.0), violet, false, 2.0)
+	draw_circle(Vector2(0.0, -61.0), 9.0, Color(violet.r, violet.g, violet.b, 0.34 * _opacity))
+	draw_rect(Rect2(-12.0, -51.0, 24.0, 24.0), Color(violet.r, violet.g, violet.b, 0.32 * _opacity), true)
+	draw_line(Vector2(-35.0, -32.0), Vector2(35.0, -32.0), cyan, 1.4, true)
+	draw_rect(Rect2(-39.0, -25.0, 78.0, 3.0), Color(0.76, 0.86, 0.94, 0.36 * _opacity), true)
+	draw_rect(Rect2(-39.0, -25.0, 28.0 + pulse * 8.0, 3.0), violet, true)
+	for scan in range(4):
+		var y := -78.0 + float(scan) * 11.0
+		draw_line(Vector2(-39.0, y), Vector2(39.0, y), Color(0.70, 0.91, 0.97, 0.12 * _opacity), 1.0, true)
+	draw_circle(Vector2(-36.0, -78.0), 2.6, Color(1.0, 0.26, 0.23, _opacity))
+
+
+func _draw_projected_repeating_trace(violet: Color, cyan: Color, pulse: float) -> void:
+	# The footprint/shadow trail visibly repeats, even after the real pedestrian left.
+	for index in range(3):
+		var offset := float(index) * 23.0
+		var alpha := (0.30 - float(index) * 0.07) * _opacity
+		draw_arc(Vector2(-20.0 + offset, -10.0 - offset * 0.45), 12.0, PI, TAU, 18, Color(violet.r, violet.g, violet.b, alpha), 2.0, true)
+		draw_arc(Vector2(20.0 + offset, -10.0 - offset * 0.45), 12.0, PI, TAU, 18, Color(cyan.r, cyan.g, cyan.b, alpha), 2.0, true)
+		draw_line(Vector2(-9.0 + offset, -8.0 - offset * 0.45), Vector2(9.0 + offset, -8.0 - offset * 0.45), Color(violet.r, violet.g, violet.b, alpha), 1.4, true)
+	draw_arc(Vector2(0.0, -50.0), 39.0 + pulse * 2.0, _clock, _clock + PI, 24, violet, 1.8, true)
+
+
+func _draw_projected_repeated_frame(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
+	# Three offset frame edges make the looping video fragment legible.
+	for index in range(3):
+		var shift := float(index) * 8.0
+		var alpha := (0.22 + float(index) * 0.11) * _opacity
+		draw_rect(Rect2(-42.0 + shift, -78.0 - shift, 84.0, 54.0), Color(violet.r, violet.g, violet.b, alpha * 0.18), false, 2.0)
+		draw_line(Vector2(-35.0 + shift, -68.0 - shift), Vector2(35.0 + shift, -68.0 - shift), Color(cyan.r, cyan.g, cyan.b, alpha), 1.6, true)
+		draw_line(Vector2(-35.0 + shift, -39.0 - shift), Vector2(35.0 + shift, -39.0 - shift), Color(violet.r, violet.g, violet.b, alpha), 1.4, true)
+	draw_circle(Vector2(24.0, -66.0), 4.0 + pulse, Color(1.0, 0.28, 0.24, 0.75 * _opacity))
+
+
+func _draw_mixed_camera(ink: Color, violet: Color, cyan: Color, amber: Color, pulse: float) -> void:
+	# The camera and its bracket are real; the duplicate outline is only a projection.
+	draw_line(Vector2(-4.0, -44.0), Vector2(-26.0, -15.0), ink, 8.0, true)
+	draw_line(Vector2(-4.0, -44.0), Vector2(-26.0, -15.0), Color(0.52, 0.62, 0.70, _opacity), 3.0, true)
+	_poly(PackedVector2Array([
+		Vector2(-35.0, -65.0), Vector2(23.0, -65.0), Vector2(35.0, -51.0),
+		Vector2(31.0, -26.0), Vector2(-35.0, -26.0)
+	]), Color(0.12, 0.18, 0.26, _opacity), ink, 3.0)
+	draw_circle(Vector2(19.0, -46.0), 15.0, ink)
+	draw_circle(Vector2(19.0, -46.0), 10.0, amber if revealed else cyan)
+	draw_circle(Vector2(19.0, -46.0), 4.0, Color(0.04, 0.08, 0.12, _opacity))
+	draw_arc(Vector2(0.0, -47.0), 48.0 + pulse * 2.0, -0.5, 2.7, 32, violet, 2.0, true)
+	draw_line(Vector2(-43.0, -72.0), Vector2(43.0, -72.0), Color(violet.r, violet.g, violet.b, 0.48 * _opacity), 1.4, true)
+	if revealed:
+		draw_line(Vector2(-43.0, -20.0), Vector2(43.0, -83.0), amber, 2.5, true)
 
 
 func _draw_projected_fire(ink: Color, violet: Color, amber: Color, pulse: float) -> void:
