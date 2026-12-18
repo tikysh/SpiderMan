@@ -145,13 +145,13 @@ func get_illusion_target_position(index: int, label: String, ordinal: int = 0) -
 		4:
 			local_position = Vector2(1230.0, 480.0) if label.contains("ДРОН") else Vector2(1415.0, 480.0)
 		6:
-			local_position = Vector2(915.0, 395.0) if label.contains("ТЕНЬ") else Vector2(680.0, 450.0)
+			local_position = Vector2(915.0, 395.0) if label.contains("ТЕНЬ") else Vector2(690.0, 190.0)
 		7:
-			local_position = Vector2(1050.0, 390.0) if label.contains("БАЛКА") else Vector2(1510.0, 455.0)
+			local_position = Vector2(1050.0, 390.0) if label.contains("БАЛКА") else Vector2(1510.0, 360.0)
 		8:
 			local_position = Vector2(850.0, 310.0) if label.contains("ПАУКА") else Vector2(1080.0, 430.0)
 		9:
-			local_position = Vector2(830.0, 300.0) if label.contains("СЛЕД") else Vector2(1460.0, 470.0)
+			local_position = Vector2(830.0, 300.0) if label.contains("СЛЕД") else Vector2(1370.0, 470.0)
 		10:
 			local_position = Vector2(690.0, 455.0) if label.contains("ПРОЕКТОР") else Vector2(1505.0, 265.0)
 		11:
@@ -161,7 +161,7 @@ func get_illusion_target_position(index: int, label: String, ordinal: int = 0) -
 		13:
 			local_position = Vector2(620.0, 280.0) if label.contains("ПОВТОР") else Vector2(1400.0, 470.0)
 		14:
-			local_position = Vector2(1270.0, 405.0) if label.contains("ОТРАЖ") else Vector2(1510.0, 455.0)
+			local_position = Vector2(1270.0, 405.0) if label.contains("ОТРАЖ") else Vector2(1570.0, 470.0)
 		15:
 			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1470.0, 450.0)
 		16:
