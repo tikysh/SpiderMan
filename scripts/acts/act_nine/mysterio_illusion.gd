@@ -345,23 +345,21 @@ func _draw_physical_target_highlight(ink: Color, cyan: Color, amber: Color, puls
 
 
 func _draw_projected_collapse(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
-	# The projected facade has shifted floor lines and a visible geometric tear.
-	draw_rect(Rect2(-46.0, -82.0, 92.0, 76.0), Color(violet.r, violet.g, violet.b, 0.13 * _opacity), true)
-	draw_rect(Rect2(-46.0, -82.0, 92.0, 76.0), Color(violet.r, violet.g, violet.b, 0.72 * _opacity), false, 2.0)
-	for floor_index in range(4):
-		var y := -66.0 + float(floor_index) * 17.0
-		var offset := (pulse - 0.5) * (5.0 if floor_index % 2 == 0 else -5.0)
-		draw_line(Vector2(-42.0 + offset, y), Vector2(-4.0 + offset, y), cyan, 1.5, true)
-		draw_line(Vector2(5.0 - offset, y + 2.0), Vector2(42.0 - offset, y + 2.0), violet, 1.5, true)
+	# The real projected facade is already on the building; this is its unstable image layer.
+	for floor_index in range(5):
+		var y := -74.0 + float(floor_index) * 25.0
+		var shear := (pulse - 0.5) * (9.0 if floor_index % 2 == 0 else -9.0)
+		var alpha := (0.30 + 0.08 * float(floor_index % 2)) * _opacity
+		draw_line(Vector2(-92.0 + shear, y), Vector2(-22.0 + shear, y), Color(cyan.r, cyan.g, cyan.b, alpha), 2.2, true)
+		draw_line(Vector2(-12.0 - shear, y + 2.0), Vector2(88.0 - shear, y + 2.0), Color(violet.r, violet.g, violet.b, alpha), 2.0, true)
 	for column in range(4):
-		var x := -31.0 + float(column) * 21.0
-		draw_rect(Rect2(x, -57.0, 9.0, 10.0), Color(0.84, 0.93, 1.0, 0.20 * _opacity), true)
+		var x := -70.0 + float(column) * 43.0
+		draw_line(Vector2(x, -82.0), Vector2(x + shear * 0.5, -55.0), Color(0.86, 0.95, 1.0, 0.18 * _opacity), 1.0, true)
 	draw_polyline(PackedVector2Array([
-		Vector2(-2.0, -80.0), Vector2(7.0, -57.0), Vector2(-6.0, -40.0),
-		Vector2(8.0, -18.0), Vector2(2.0, -7.0)
-	]), Color(0.95, 0.76, 1.0, 0.90 * _opacity), 2.4, true)
-	draw_line(Vector2(-54.0, -5.0), Vector2(54.0, -5.0), cyan, 1.2, true)
-
+		Vector2(-5.0, -88.0), Vector2(8.0, -59.0), Vector2(-7.0, -34.0),
+		Vector2(11.0, -10.0), Vector2(2.0, 9.0)
+	]), Color(0.96, 0.83, 1.0, 0.92 * _opacity), 2.8, true)
+	draw_arc(Vector2(0.0, -35.0), 93.0 + pulse * 3.0, PI, TAU, 36, violet, 1.4, true)
 
 func _draw_projected_shadow(violet: Color, cyan: Color, pulse: float) -> void:
 	# A delayed human-shaped shadow remains after the pedestrian has moved away.
@@ -381,18 +379,19 @@ func _draw_projected_shadow(violet: Color, cyan: Color, pulse: float) -> void:
 
 
 func _draw_projected_reflection(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
-	# A pane edge and a delayed duplicate contour are more readable than a generic hologram glyph.
-	draw_line(Vector2(-39.0, -88.0), Vector2(-39.0, -4.0), Color(cyan.r, cyan.g, cyan.b, 0.62 * _opacity), 2.0, true)
-	draw_line(Vector2(39.0, -88.0), Vector2(39.0, -4.0), Color(cyan.r, cyan.g, cyan.b, 0.62 * _opacity), 2.0, true)
-	draw_line(Vector2(-39.0, -88.0), Vector2(39.0, -88.0), Color(cyan.r, cyan.g, cyan.b, 0.42 * _opacity), 1.4, true)
-	for offset in [0.0, 7.0 + pulse * 2.0]:
-		var ghost := Color(violet.r, violet.g, violet.b, (0.24 if offset == 0.0 else 0.48) * _opacity)
-		draw_circle(Vector2(offset, -64.0), 9.0, Color(ghost.r, ghost.g, ghost.b, 0.12 * _opacity))
-		draw_arc(Vector2(offset, -64.0), 9.0, 0.0, TAU, 20, ghost, 1.7, true)
-		draw_line(Vector2(offset, -53.0), Vector2(offset - 7.0, -18.0), ghost, 5.0, true)
-		draw_line(Vector2(offset, -53.0), Vector2(offset + 12.0, -18.0), ghost, 5.0, true)
-	draw_arc(Vector2(0.0, -43.0), 45.0, -0.4, 0.4, 20, cyan, 1.8, true)
-
+	# The glass pane is a physical set prop; this after-image is the delayed reflected person.
+	for index in range(2):
+		var offset := float(index) * (8.0 + pulse * 2.0)
+		var alpha := (0.22 + float(index) * 0.20) * _opacity
+		var ghost := Color(violet.r, violet.g, violet.b, alpha)
+		draw_arc(Vector2(offset, -66.0), 10.0, 0.0, TAU, 22, Color(cyan.r, cyan.g, cyan.b, alpha), 1.6, true)
+		draw_line(Vector2(offset, -53.0), Vector2(offset - 8.0, -17.0), ghost, 5.5, true)
+		draw_line(Vector2(offset, -53.0), Vector2(offset + 12.0, -18.0), ghost, 5.5, true)
+		draw_line(Vector2(offset - 8.0, -17.0), Vector2(offset - 14.0, -3.0), ghost, 4.2, true)
+		draw_line(Vector2(offset + 12.0, -18.0), Vector2(offset + 20.0, -3.0), ghost, 4.2, true)
+		draw_line(Vector2(offset - 9.0, -50.0), Vector2(offset - 26.0, -35.0), ghost, 4.0, true)
+		draw_line(Vector2(offset + 8.0, -50.0), Vector2(offset + 27.0, -39.0), ghost, 4.0, true)
+	draw_arc(Vector2(0.0, -43.0), 42.0 + pulse * 2.0, -0.4, 0.4, 20, cyan, 1.6, true)
 
 func _draw_projected_spider_copy(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
 	# A human-shaped Spider-Man likeness made entirely of light.
@@ -417,31 +416,41 @@ func _draw_projected_spider_copy(ink: Color, violet: Color, cyan: Color, pulse: 
 
 
 func _draw_projected_recording(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
-	# A false recording has a visible monitor frame, playback line and projected image.
-	draw_rect(Rect2(-48.0, -90.0, 96.0, 68.0), ink, true)
-	draw_rect(Rect2(-43.0, -85.0, 86.0, 58.0), Color(0.04, 0.12, 0.19, 0.62 * _opacity), true)
-	draw_rect(Rect2(-43.0, -85.0, 86.0, 58.0), violet, false, 2.0)
-	draw_circle(Vector2(0.0, -61.0), 9.0, Color(violet.r, violet.g, violet.b, 0.34 * _opacity))
-	draw_rect(Rect2(-12.0, -51.0, 24.0, 24.0), Color(violet.r, violet.g, violet.b, 0.32 * _opacity), true)
-	draw_line(Vector2(-35.0, -32.0), Vector2(35.0, -32.0), cyan, 1.4, true)
-	draw_rect(Rect2(-39.0, -25.0, 78.0, 3.0), Color(0.76, 0.86, 0.94, 0.36 * _opacity), true)
-	draw_rect(Rect2(-39.0, -25.0, 28.0 + pulse * 8.0, 3.0), violet, true)
-	for scan in range(4):
-		var y := -78.0 + float(scan) * 11.0
-		draw_line(Vector2(-39.0, y), Vector2(39.0, y), Color(0.70, 0.91, 0.97, 0.12 * _opacity), 1.0, true)
-	draw_circle(Vector2(-36.0, -78.0), 2.6, Color(1.0, 0.26, 0.23, _opacity))
-
+	# The footage appears inside the real Bugle/security monitor in the set.
+	# Draw only the projected person and playback artefacts, never a second monitor.
+	var ghost := Color(violet.r, violet.g, violet.b, 0.22 * _opacity)
+	draw_circle(Vector2(0.0, -69.0), 10.0, ghost)
+	draw_arc(Vector2(0.0, -69.0), 10.0, 0.0, TAU, 24, cyan, 1.8, true)
+	_poly(PackedVector2Array([
+		Vector2(-13.0, -56.0), Vector2(-18.0, -45.0), Vector2(-14.0, -21.0),
+		Vector2(-9.0, -15.0), Vector2(9.0, -15.0), Vector2(14.0, -21.0),
+		Vector2(18.0, -45.0), Vector2(13.0, -56.0)
+	]), ghost, violet, 1.8)
+	draw_line(Vector2(-10.0, -16.0), Vector2(-15.0, -2.0), ghost, 5.0, true)
+	draw_line(Vector2(10.0, -16.0), Vector2(15.0, -2.0), ghost, 5.0, true)
+	draw_line(Vector2(-14.0, -47.0), Vector2(-30.0, -30.0), ghost, 4.0, true)
+	draw_line(Vector2(14.0, -47.0), Vector2(29.0, -35.0), ghost, 4.0, true)
+	for scan in range(5):
+		var y := -78.0 + float(scan) * 17.0
+		draw_line(Vector2(-62.0, y), Vector2(62.0, y), Color(cyan.r, cyan.g, cyan.b, 0.13 * _opacity), 1.0, true)
+	draw_rect(Rect2(-58.0, 5.0, 116.0, 3.0), Color(0.82, 0.90, 0.97, 0.28 * _opacity), true)
+	draw_rect(Rect2(-58.0, 5.0, 42.0 + pulse * 13.0, 3.0), violet, true)
+	draw_circle(Vector2(-52.0, -82.0), 3.0, Color(1.0, 0.28, 0.24, _opacity))
 
 func _draw_projected_repeating_trace(violet: Color, cyan: Color, pulse: float) -> void:
-	# The footprint/shadow trail visibly repeats, even after the real pedestrian left.
+	# A repeated after-image trails the same subject in the recorded camera frame.
 	for index in range(3):
-		var offset := float(index) * 23.0
-		var alpha := (0.30 - float(index) * 0.07) * _opacity
-		draw_arc(Vector2(-20.0 + offset, -10.0 - offset * 0.45), 12.0, PI, TAU, 18, Color(violet.r, violet.g, violet.b, alpha), 2.0, true)
-		draw_arc(Vector2(20.0 + offset, -10.0 - offset * 0.45), 12.0, PI, TAU, 18, Color(cyan.r, cyan.g, cyan.b, alpha), 2.0, true)
-		draw_line(Vector2(-9.0 + offset, -8.0 - offset * 0.45), Vector2(9.0 + offset, -8.0 - offset * 0.45), Color(violet.r, violet.g, violet.b, alpha), 1.4, true)
-	draw_arc(Vector2(0.0, -50.0), 39.0 + pulse * 2.0, _clock, _clock + PI, 24, violet, 1.8, true)
-
+		var shift := float(index) * (9.0 + pulse * 2.0)
+		var alpha := (0.14 + float(index) * 0.10) * _opacity
+		var tint := Color(violet.r, violet.g, violet.b, alpha)
+		draw_arc(Vector2(-shift, -68.0), 10.0, 0.0, TAU, 20, Color(cyan.r, cyan.g, cyan.b, alpha), 1.5, true)
+		draw_line(Vector2(-shift, -55.0), Vector2(-8.0 - shift, -17.0), tint, 6.0, true)
+		draw_line(Vector2(-shift, -55.0), Vector2(10.0 - shift, -18.0), tint, 6.0, true)
+		draw_line(Vector2(-8.0 - shift, -17.0), Vector2(-14.0 - shift, -3.0), tint, 4.0, true)
+		draw_line(Vector2(10.0 - shift, -18.0), Vector2(17.0 - shift, -3.0), tint, 4.0, true)
+	for scan in range(4):
+		var y := -83.0 + float(scan) * 23.0
+		draw_line(Vector2(-72.0, y), Vector2(72.0, y), Color(cyan.r, cyan.g, cyan.b, 0.12 * _opacity), 1.0, true)
 
 func _draw_projected_repeated_frame(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
 	# Three offset frame edges make the looping video fragment legible.
@@ -472,69 +481,65 @@ func _draw_mixed_camera(ink: Color, violet: Color, cyan: Color, amber: Color, pu
 
 
 func _draw_projected_fire(ink: Color, violet: Color, amber: Color, pulse: float) -> void:
-	# Projected flames are bright but have no heat, collision or contact area.
+	# A broad, high-contrast projected fire fills the real screen/facade behind it.
 	var flames := [
-		PackedVector2Array([Vector2(-30.0, -6.0), Vector2(-28.0, -34.0), Vector2(-14.0, -62.0), Vector2(-8.0, -28.0), Vector2(-3.0, -6.0)]),
-		PackedVector2Array([Vector2(-12.0, -6.0), Vector2(-12.0, -47.0), Vector2(0.0, -86.0), Vector2(11.0, -46.0), Vector2(9.0, -6.0)]),
-		PackedVector2Array([Vector2(4.0, -6.0), Vector2(9.0, -34.0), Vector2(23.0, -61.0), Vector2(29.0, -30.0), Vector2(26.0, -6.0)])
+		PackedVector2Array([Vector2(-128.0, 10.0), Vector2(-118.0, -44.0), Vector2(-99.0, -86.0), Vector2(-82.0, -43.0), Vector2(-72.0, 10.0)]),
+		PackedVector2Array([Vector2(-80.0, 10.0), Vector2(-72.0, -76.0), Vector2(-50.0, -133.0), Vector2(-30.0, -66.0), Vector2(-24.0, 10.0)]),
+		PackedVector2Array([Vector2(-34.0, 10.0), Vector2(-24.0, -84.0), Vector2(0.0, -168.0), Vector2(26.0, -78.0), Vector2(34.0, 10.0)]),
+		PackedVector2Array([Vector2(22.0, 10.0), Vector2(36.0, -70.0), Vector2(57.0, -135.0), Vector2(78.0, -66.0), Vector2(84.0, 10.0)]),
+		PackedVector2Array([Vector2(70.0, 10.0), Vector2(82.0, -45.0), Vector2(102.0, -90.0), Vector2(119.0, -48.0), Vector2(130.0, 10.0)])
 	]
 	for index in range(flames.size()):
 		var alpha := (0.17 + 0.05 * pulse) * _opacity
 		draw_colored_polygon(flames[index], Color(violet.r, violet.g, violet.b, alpha))
 		var outline := PackedVector2Array(flames[index])
 		outline.append(flames[index][0])
-		draw_polyline(outline, Color(amber.r, amber.g, amber.b, 0.62 * _opacity), 2.2, true)
-	for scan in range(7):
-		var y := -68.0 + float(scan) * 10.0
-		draw_line(Vector2(-27.0, y), Vector2(27.0, y), Color(0.84, 0.65, 1.0, 0.13 * _opacity), 1.0, true)
-	draw_arc(Vector2(0.0, -44.0), 43.0 + pulse * 2.0, PI, TAU, 32, violet, 1.8, true)
-
+		draw_polyline(outline, Color(amber.r, amber.g, amber.b, 0.70 * _opacity), 2.4, true)
+		var core_x := -100.0 + float(index) * 50.0
+		draw_line(Vector2(core_x, 0.0), Vector2(core_x + 4.0, -60.0 - pulse * 18.0), Color(1.0, 0.76, 0.34, 0.76 * _opacity), 2.0, true)
+	for scan in range(8):
+		var y := -142.0 + float(scan) * 20.0
+		draw_line(Vector2(-124.0, y), Vector2(124.0, y), Color(0.89, 0.69, 1.0, 0.10 * _opacity), 1.0, true)
+	draw_arc(Vector2(0.0, -76.0), 138.0 + pulse * 3.0, PI, TAU, 48, violet, 1.8, true)
 
 func _draw_projected_city(violet: Color, cyan: Color, pulse: float) -> void:
-	# A miniature skyline image is visibly made of light, not solid buildings.
-	for index in range(5):
-		var x := -37.0 + float(index) * 17.0
-		var width := 12.0 + float(index % 2) * 3.0
-		var height := 28.0 + float((index * 13) % 43)
-		var y := -8.0 - height
-		draw_rect(Rect2(x, y, width, height), Color(violet.r, violet.g, violet.b, 0.14 * _opacity), true)
-		draw_rect(Rect2(x, y, width, height), Color(cyan.r, cyan.g, cyan.b, (0.42 + pulse * 0.12) * _opacity), false, 1.5)
-		for row in range(3):
-			draw_rect(Rect2(x + 3.0, y + 5.0 + float(row) * 8.0, 3.0, 3.0), Color(0.88, 0.96, 1.0, 0.46 * _opacity), true)
-	draw_arc(Vector2(0.0, -40.0), 48.0 + pulse * 2.0, 0.0, TAU, 48, violet, 2.0, true)
-	draw_line(Vector2(-46.0, -7.0), Vector2(46.0, -7.0), cyan, 1.6, true)
-
+	# The theatre's large city image is painted into the scrim; this adds a subtle signal tear.
+	for scan in range(9):
+		var y := -88.0 + float(scan) * 20.0
+		var drift := sin(_clock * 2.4 + float(scan) * 0.7) * (3.0 + pulse * 2.0)
+		var alpha := 0.12 + 0.06 * pulse
+		draw_line(Vector2(-138.0 + drift, y), Vector2(-25.0 + drift, y), Color(cyan.r, cyan.g, cyan.b, alpha * _opacity), 1.2, true)
+		draw_line(Vector2(4.0 - drift, y + 2.0), Vector2(137.0 - drift, y + 2.0), Color(violet.r, violet.g, violet.b, alpha * _opacity), 1.5, true)
+	for column in range(5):
+		var x := -112.0 + float(column) * 55.0
+		draw_line(Vector2(x, -92.0), Vector2(x + sin(_clock + float(column)) * 6.0, 74.0), Color(cyan.r, cyan.g, cyan.b, 0.12 * _opacity), 1.0, true)
+	draw_arc(Vector2(0.0, -10.0), 138.0 + pulse * 3.0, -0.28, 0.28, 28, violet, 1.4, true)
 
 func _draw_projected_exit(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
-	# A false doorway is drawn in perspective and aligned like a real opening.
+	# The doorway is tall enough to sit over the actual locked roller gate.
 	var outer := PackedVector2Array([
-		Vector2(-42.0, -5.0), Vector2(-32.0, -92.0),
-		Vector2(32.0, -92.0), Vector2(42.0, -5.0)
+		Vector2(-54.0, -8.0), Vector2(-42.0, -130.0),
+		Vector2(42.0, -130.0), Vector2(54.0, -8.0)
 	])
 	draw_colored_polygon(outer, Color(violet.r, violet.g, violet.b, 0.12 * _opacity))
-	draw_polyline(PackedVector2Array([
-		outer[0], outer[1], outer[2], outer[3]
-	]), Color(violet.r, violet.g, violet.b, 0.90 * _opacity), 3.2, true)
+	draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3]]), Color(violet.r, violet.g, violet.b, 0.90 * _opacity), 3.2, true)
 	var inner := PackedVector2Array([
-		Vector2(-25.0, -9.0), Vector2(-20.0, -78.0),
-		Vector2(20.0, -78.0), Vector2(25.0, -9.0)
+		Vector2(-35.0, -13.0), Vector2(-28.0, -111.0),
+		Vector2(28.0, -111.0), Vector2(35.0, -13.0)
 	])
 	draw_colored_polygon(inner, Color(0.06, 0.24, 0.36, 0.22 * _opacity))
-	draw_polyline(PackedVector2Array([
-		inner[0], inner[1], inner[2], inner[3]
-	]), Color(cyan.r, cyan.g, cyan.b, 0.72 * _opacity), 1.8, true)
+	draw_polyline(PackedVector2Array([inner[0], inner[1], inner[2], inner[3]]), Color(cyan.r, cyan.g, cyan.b, 0.72 * _opacity), 1.8, true)
 	for offset in [-1.0, 0.0, 1.0]:
-		draw_line(Vector2(offset * 12.0, -72.0), Vector2(offset * 31.0, -8.0), Color(violet.r, violet.g, violet.b, 0.30 * _opacity), 1.2, true)
-	draw_line(Vector2(-55.0, 9.0), Vector2(-24.0, -5.0), Color(violet.r, violet.g, violet.b, 0.55 * _opacity), 2.0, true)
-	draw_line(Vector2(55.0, 9.0), Vector2(24.0, -5.0), Color(violet.r, violet.g, violet.b, 0.55 * _opacity), 2.0, true)
-	draw_line(Vector2(-24.0, -4.0), Vector2(24.0, -4.0), Color(cyan.r, cyan.g, cyan.b, 0.45 * _opacity), 1.4 + pulse, true)
-	for scan in range(6):
-		var y := -71.0 + float(scan) * 11.0
-		draw_line(Vector2(-17.0, y), Vector2(17.0, y), Color(0.80, 0.91, 1.0, 0.14 * _opacity), 1.0, true)
-	draw_arc(Vector2(0.0, -92.0), 9.0 + pulse * 2.0, PI, TAU, 24, violet, 2.0, true)
+		draw_line(Vector2(offset * 17.0, -104.0), Vector2(offset * 39.0, -15.0), Color(violet.r, violet.g, violet.b, 0.30 * _opacity), 1.2, true)
+	draw_line(Vector2(-67.0, 9.0), Vector2(-35.0, -8.0), Color(violet.r, violet.g, violet.b, 0.55 * _opacity), 2.0, true)
+	draw_line(Vector2(67.0, 9.0), Vector2(35.0, -8.0), Color(violet.r, violet.g, violet.b, 0.55 * _opacity), 2.0, true)
+	draw_line(Vector2(-35.0, -10.0), Vector2(35.0, -10.0), Color(cyan.r, cyan.g, cyan.b, 0.45 * _opacity), 1.4 + pulse, true)
+	for scan in range(8):
+		var y := -119.0 + float(scan) * 14.0
+		draw_line(Vector2(-25.0, y), Vector2(25.0, y), Color(0.80, 0.91, 1.0, 0.14 * _opacity), 1.0, true)
+	draw_arc(Vector2(0.0, -130.0), 9.0 + pulse * 2.0, PI, TAU, 24, violet, 2.0, true)
 	if revealed:
-		draw_line(Vector2(-43.0, -6.0), Vector2(43.0, -92.0), Color(AMBER.r, AMBER.g, AMBER.b, _opacity), 2.5, true)
-
+		draw_line(Vector2(-55.0, -8.0), Vector2(55.0, -130.0), Color(AMBER.r, AMBER.g, AMBER.b, _opacity), 2.5, true)
 
 func _poly(points: PackedVector2Array, fill: Color, outline: Color, width: float) -> void:
 	draw_colored_polygon(points, fill)
