@@ -171,31 +171,51 @@ func _draw() -> void:
 	var amber := Color(AMBER.r, AMBER.g, AMBER.b, _opacity)
 	draw_ellipse(Vector2(0.0, 4.0), Vector2(48.0, 10.0), Color(0.0, 0.0, 0.0, 0.28 * _opacity))
 	if reality == Reality.PURE_ILLUSION:
-		draw_arc(Vector2(0.0, -38.0), 34.0 + pulse * 3.0, 0.0, TAU, 56, violet, 2.0, true)
-		draw_arc(Vector2(0.0, -38.0), 26.0, _clock * 0.7, _clock * 0.7 + 4.9, 36, Color(violet.r, violet.g, violet.b, 0.8), 2.0, true)
-		_poly(PackedVector2Array([
-			Vector2(-27.0, -15.0), Vector2(-23.0, -62.0), Vector2(-8.0, -82.0),
-			Vector2(7.0, -78.0), Vector2(26.0, -53.0), Vector2(22.0, -13.0)
-		]), Color(0.31, 0.18, 0.52, 0.20 * _opacity), violet, 2.2)
-		for y in range(0, 6):
-			var scan_y := -68.0 + float(y) * 9.0
-			draw_line(Vector2(-20.0, scan_y), Vector2(20.0, scan_y), Color(0.75, 0.48, 1.0, 0.28 * _opacity), 1.0, true)
-		if revealed:
-			draw_circle(Vector2(0.0, -43.0), 7.0, Color(violet.r, violet.g, violet.b, 0.25))
+		if label_text.contains("ВЫХОД"):
+			_draw_projected_exit(ink, violet, cyan, pulse)
+		else:
+			draw_arc(Vector2(0.0, -38.0), 34.0 + pulse * 3.0, 0.0, TAU, 56, violet, 2.0, true)
+			draw_arc(Vector2(0.0, -38.0), 26.0, _clock * 0.7, _clock * 0.7 + 4.9, 36, Color(violet.r, violet.g, violet.b, 0.8), 2.0, true)
+			_poly(PackedVector2Array([
+				Vector2(-27.0, -15.0), Vector2(-23.0, -62.0), Vector2(-8.0, -82.0),
+				Vector2(7.0, -78.0), Vector2(26.0, -53.0), Vector2(22.0, -13.0)
+			]), Color(0.31, 0.18, 0.52, 0.20 * _opacity), violet, 2.2)
+			for y in range(0, 6):
+				var scan_y := -68.0 + float(y) * 9.0
+				draw_line(Vector2(-20.0, scan_y), Vector2(20.0, scan_y), Color(0.75, 0.48, 1.0, 0.28 * _opacity), 1.0, true)
+			if revealed:
+				draw_circle(Vector2(0.0, -43.0), 7.0, Color(violet.r, violet.g, violet.b, 0.25))
 	elif reality == Reality.REAL_TECH:
-		_poly(PackedVector2Array([
-			Vector2(-31.0, -48.0), Vector2(-10.0, -66.0), Vector2(17.0, -65.0),
-			Vector2(34.0, -47.0), Vector2(25.0, -18.0), Vector2(-24.0, -18.0)
-		]), Color(0.13, 0.18, 0.25, _opacity), ink, 3.0)
-		for side in [-1.0, 1.0]:
-			draw_line(Vector2(side * 18.0, -50.0), Vector2(side * 43.0, -74.0), ink, 5.0, true)
-			draw_line(Vector2(side * 18.0, -50.0), Vector2(side * 43.0, -74.0), Color(0.53, 0.64, 0.72, _opacity), 2.4, true)
-			draw_line(Vector2(side * 17.0, -27.0), Vector2(side * 42.0, -8.0), ink, 4.0, true)
-			draw_line(Vector2(side * 17.0, -27.0), Vector2(side * 42.0, -8.0), Color(0.49, 0.59, 0.70, _opacity), 1.8, true)
-			draw_arc(Vector2(side * 47.0, -78.0), 9.0 + pulse * 2.0, 0.0, TAU, 24, amber, 2.0, true)
-		draw_circle(Vector2(0.0, -43.0), 10.5, ink)
-		draw_circle(Vector2(0.0, -43.0), 6.8, amber if deactivated else cyan)
-		draw_arc(Vector2(0.0, -43.0), 15.0, 0.0, TAU, 32, Color(cyan.r, cyan.g, cyan.b, 0.75 * _opacity), 1.6, true)
+		if label_text.begins_with("ДРОН"):
+			# Four-rotor street survey drone with a camera gimbal, not a generic glyph.
+			for rotor in [Vector2(-43.0, -78.0), Vector2(43.0, -78.0), Vector2(-43.0, -8.0), Vector2(43.0, -8.0)]:
+				var arm_start := Vector2(signf(rotor.x) * 12.0, -43.0 + signf(rotor.y + 43.0) * 5.0)
+				draw_line(arm_start, rotor, ink, 6.0, true)
+				draw_line(arm_start, rotor, Color(0.55, 0.68, 0.78, _opacity), 2.5, true)
+				draw_arc(rotor, 10.0 + pulse * 2.0, _clock * 9.0, _clock * 9.0 + 4.8, 24, cyan, 2.0, true)
+				draw_circle(rotor, 3.5, amber if deactivated else cyan)
+			_poly(PackedVector2Array([
+				Vector2(-20.0, -55.0), Vector2(-12.0, -65.0), Vector2(12.0, -65.0),
+				Vector2(20.0, -55.0), Vector2(17.0, -29.0), Vector2(-17.0, -29.0)
+			]), Color(0.13, 0.18, 0.25, _opacity), ink, 3.0)
+			draw_circle(Vector2(0.0, -42.0), 8.0, ink)
+			draw_circle(Vector2(0.0, -42.0), 4.8, amber if deactivated else cyan)
+			draw_line(Vector2(0.0, -29.0), Vector2(0.0, -16.0), ink, 5.0, true)
+			draw_circle(Vector2(0.0, -12.0), 5.0, amber if deactivated else Color(0.50, 0.76, 0.88, _opacity))
+		else:
+			_poly(PackedVector2Array([
+				Vector2(-31.0, -48.0), Vector2(-10.0, -66.0), Vector2(17.0, -65.0),
+				Vector2(34.0, -47.0), Vector2(25.0, -18.0), Vector2(-24.0, -18.0)
+			]), Color(0.13, 0.18, 0.25, _opacity), ink, 3.0)
+			for side in [-1.0, 1.0]:
+				draw_line(Vector2(side * 18.0, -50.0), Vector2(side * 43.0, -74.0), ink, 5.0, true)
+				draw_line(Vector2(side * 18.0, -50.0), Vector2(side * 43.0, -74.0), Color(0.53, 0.64, 0.72, _opacity), 2.4, true)
+				draw_line(Vector2(side * 17.0, -27.0), Vector2(side * 42.0, -8.0), ink, 4.0, true)
+				draw_line(Vector2(side * 17.0, -27.0), Vector2(side * 42.0, -8.0), Color(0.49, 0.59, 0.70, _opacity), 1.8, true)
+				draw_arc(Vector2(side * 47.0, -78.0), 9.0 + pulse * 2.0, 0.0, TAU, 24, amber, 2.0, true)
+			draw_circle(Vector2(0.0, -43.0), 10.5, ink)
+			draw_circle(Vector2(0.0, -43.0), 6.8, amber if deactivated else cyan)
+			draw_arc(Vector2(0.0, -43.0), 15.0, 0.0, TAU, 32, Color(cyan.r, cyan.g, cyan.b, 0.75 * _opacity), 1.6, true)
 		if deactivated:
 			draw_line(Vector2(-24.0, -70.0), Vector2(24.0, -14.0), amber, 3.0, true)
 			draw_line(Vector2(24.0, -70.0), Vector2(-24.0, -14.0), amber, 3.0, true)
@@ -211,7 +231,38 @@ func _draw() -> void:
 		draw_arc(Vector2(0.0, -23.0), 16.0 + pulse * 2.0, 0.0, TAU, 30, amber if revealed else cyan, 2.0, true)
 		if revealed:
 			draw_line(Vector2(-43.0, -12.0), Vector2(43.0, -83.0), amber, 2.5, true)
-	draw_string(ThemeDB.fallback_font, Vector2(-75.0, 25.0), label_text, HORIZONTAL_ALIGNMENT_CENTER, 150.0, 10, Color(0.95, 0.97, 1.0, _opacity))
+
+
+
+func _draw_projected_exit(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
+	# A false doorway is drawn in perspective and aligned like a real opening.
+	var outer := PackedVector2Array([
+		Vector2(-42.0, -5.0), Vector2(-32.0, -92.0),
+		Vector2(32.0, -92.0), Vector2(42.0, -5.0)
+	])
+	draw_colored_polygon(outer, Color(violet.r, violet.g, violet.b, 0.12 * _opacity))
+	draw_polyline(PackedVector2Array([
+		outer[0], outer[1], outer[2], outer[3]
+	]), Color(violet.r, violet.g, violet.b, 0.90 * _opacity), 3.2, true)
+	var inner := PackedVector2Array([
+		Vector2(-25.0, -9.0), Vector2(-20.0, -78.0),
+		Vector2(20.0, -78.0), Vector2(25.0, -9.0)
+	])
+	draw_colored_polygon(inner, Color(0.06, 0.24, 0.36, 0.22 * _opacity))
+	draw_polyline(PackedVector2Array([
+		inner[0], inner[1], inner[2], inner[3]
+	]), Color(cyan.r, cyan.g, cyan.b, 0.72 * _opacity), 1.8, true)
+	for offset in [-1.0, 0.0, 1.0]:
+		draw_line(Vector2(offset * 12.0, -72.0), Vector2(offset * 31.0, -8.0), Color(violet.r, violet.g, violet.b, 0.30 * _opacity), 1.2, true)
+	draw_line(Vector2(-55.0, 9.0), Vector2(-24.0, -5.0), Color(violet.r, violet.g, violet.b, 0.55 * _opacity), 2.0, true)
+	draw_line(Vector2(55.0, 9.0), Vector2(24.0, -5.0), Color(violet.r, violet.g, violet.b, 0.55 * _opacity), 2.0, true)
+	draw_line(Vector2(-24.0, -4.0), Vector2(24.0, -4.0), Color(cyan.r, cyan.g, cyan.b, 0.45 * _opacity), 1.4 + pulse, true)
+	for scan in range(6):
+		var y := -71.0 + float(scan) * 11.0
+		draw_line(Vector2(-17.0, y), Vector2(17.0, y), Color(0.80, 0.91, 1.0, 0.14 * _opacity), 1.0, true)
+	draw_arc(Vector2(0.0, -92.0), 9.0 + pulse * 2.0, PI, TAU, 24, violet, 2.0, true)
+	if revealed:
+		draw_line(Vector2(-43.0, -6.0), Vector2(43.0, -92.0), amber, 2.5, true)
 
 
 func _poly(points: PackedVector2Array, fill: Color, outline: Color, width: float) -> void:
