@@ -364,8 +364,14 @@ func _prepare_debug_episode(episode_index: int) -> void:
   elif episode_index == 18 or episode_index == 19:
     resume_mode = "after_paper"
     world_position = Vector2(ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X, 580.0)
-  elif episode_index >= 20 and episode_index <= 22:
+  elif episode_index == 20:
     resume_mode = "after_boss"
+    world_position = Vector2(BOSS_ORIGIN + 560.0, 580.0)
+  elif episode_index == 21:
+    resume_mode = "after_police_call"
+    world_position = Vector2(BOSS_ORIGIN + 560.0, 580.0)
+  elif episode_index == 22:
+    resume_mode = "after_disc_line"
     world_position = Vector2(BOSS_ORIGIN + 560.0, 580.0)
   elif episode_index == 23:
     resume_mode = "final_briefing"
@@ -1861,6 +1867,7 @@ func _complete_campaign() -> void:
  _objective_label = null
  if _developer_preview_mode:
   _developer_preview_mode = false
+  _suppress_saved_resume = true
   return
  GameProgress.profile["fisk_end_completed"] = true
  GameProgress.profile["fisk_end_episode"] = 25
