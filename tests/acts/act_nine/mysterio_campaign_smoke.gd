@@ -80,6 +80,15 @@ func _run_test() -> void:
 	if not bool(beam_probe.get("physical", false)) or int(beam_probe.get("collision_mask", 0)) != 3:
 		_fail("The rescue beam must use world and player collision, not a painted prop.")
 		return
+	manager._begin_challenge()
+	main.player.global_position = Vector2(stage.global_position.x + 940.0, stage.global_position.y + 390.0)
+	if not bool(stage.call("try_web_physical_piece", main.player)):
+		_fail("Spider-Man must be able to web a real falling beam during the rescue.")
+		return
+	var webbed_probe: Dictionary = stage.call("get_stage_probe").get("beam_probe", {})
+	if not bool(webbed_probe.get("webbed", false)):
+		_fail("Webbing the beam must physically freeze its rigid body.")
+	return
 	if not manager.exit_debug_preview_to_city():
 		_fail("The Act IX sandbox must provide a functional exit to the city.")
 		return
