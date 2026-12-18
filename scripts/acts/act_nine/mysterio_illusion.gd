@@ -71,7 +71,10 @@ func probe_with_web() -> bool:
 			return false
 		Reality.REAL_TECH:
 			revealed = true
-			deactivated = true
+			# Dangerous machinery is stopped; harmless cameras, media and
+			# projectors are only tagged/inspected and remain operational.
+			if contact_danger:
+				deactivated = true
 			resolved = true
 			_sync_contact_hazard()
 			queue_redraw()
@@ -303,6 +306,9 @@ func _draw() -> void:
 		if deactivated and label_text.contains("ДРОН"):
 			draw_line(Vector2(-24.0, -70.0), Vector2(24.0, -14.0), amber, 3.0, true)
 			draw_line(Vector2(24.0, -70.0), Vector2(-24.0, -14.0), amber, 3.0, true)
+		elif revealed and not deactivated:
+			# A small web tag records inspection without disabling safe equipment.
+			draw_line(Vector2(-24.0, -6.0), Vector2(24.0, -72.0), Color(0.92, 0.97, 1.0, 0.82 * _opacity), 2.2, true)
 	else:
 		if label_text.contains("КАМЕРА") or label_text.contains("КРОНШТЕЙН"):
 			_draw_mixed_camera(ink, violet, cyan, amber, pulse)
