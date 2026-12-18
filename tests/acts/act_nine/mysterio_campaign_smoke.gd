@@ -85,6 +85,12 @@ func _run_test() -> void:
 		_fail("The physical rescue beam must be placed at the visible scaffold, inside the current stage.")
 		return
 	manager._begin_challenge()
+	if manager.get("_illusion_props").size() != 0:
+		_fail("The real rescue beam must be the only target; do not spawn a duplicate floating beam marker.")
+		return
+	if int(manager.get("_challenge_specs").size()) != 1:
+		_fail("The first rescue must still require exactly one physical beam interaction.")
+		return
 	main.player.global_position = Vector2(stage.global_position.x + 940.0, stage.global_position.y + 390.0)
 	if not bool(stage.call("try_web_physical_piece", main.player)):
 		_fail("Spider-Man must be able to web a real falling beam during the rescue.")
@@ -93,6 +99,22 @@ func _run_test() -> void:
 	if not bool(webbed_probe.get("webbed", false)):
 		_fail("Webbing the beam must physically freeze its rigid body.")
 		return
+	# Verify every episode where a real rigid-body prop is the actual
+	# objective does not also spawn a duplicate floating illusion target.
+	var physical_objectives := [
+		{"episode": 2, "label": "КРЕПЛЕНИЕ НАД ТРОТУАРОМ"},
+		{"episode": 7, "label": "ОБРУШЕННАЯ БАЛКА"},
+		{"episode": 12, "label": "РЕАЛЬНЫЕ ОБЛОМКИ"},
+		{"episode": 16, "label": "СКРЫТЫЙ ПОДЪЁМНЫЙ ПРИВОД"},
+		{"episode": 18, "label": "ПАДАЮЩАЯ КОНСТРУКЦИЯ"}
+	]
+	for entry in physical_objectives:
+		stage.call("configure_episode", int(entry.get("episode", 0)), main.player, null)
+		await get_tree().process_frame
+		if not bool(manager.call("_is_backed_by_physical_stage_piece", {"label": str(entry.get("label", ""))})):
+			_fail("Episode %d must use its real rigid-body stage prop as the interaction target." % (int(entry.get("episode", 0)) + 1))
+			return
+
 	# Reconfigure the same staged world for every authored episode. This tests
 	# all 20 real set builders without repeatedly rebuilding the entire Main
 	# scene / save slot for each sample.
