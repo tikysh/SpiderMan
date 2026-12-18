@@ -616,7 +616,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		9:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ПОДДЕЛЬНЫЙ СЛЕД"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "КОРПУС КАМЕРЫ", "contact_danger": false}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ЛОКАЛЬНЫЙ РЕГИСТРАТОР", "contact_danger": false}
 			]
 		10:
 			return [
