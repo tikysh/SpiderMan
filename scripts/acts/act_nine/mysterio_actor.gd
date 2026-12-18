@@ -14,7 +14,7 @@ const CAPE := Color(0.29, 0.035, 0.105, 1.0)
 const CAPE_LIGHT := Color(0.53, 0.075, 0.18, 1.0)
 const CYAN := Color(0.37, 0.92, 1.0, 1.0)
 
-var performance: Performance = Performance.IDLE
+var performance: int = int(Performance.IDLE)
 var _clock := 0.0
 var _fade := 1.0
 var _facing := 1.0
@@ -22,14 +22,14 @@ var _facing := 1.0
 
 func set_performance(value: String) -> void:
 	match value.to_lower():
-		"walk": performance = Performance.WALK
-		"run": performance = Performance.RUN
-		"jump": performance = Performance.JUMP
-		"combat", "fight": performance = Performance.COMBAT
-		"gesture", "wave": performance = Performance.GESTURE
-		"rescue": performance = Performance.RESCUE
-		"vanish": performance = Performance.VANISH
-		_: performance = Performance.IDLE
+		"walk": performance = int(Performance.WALK)
+		"run": performance = int(Performance.RUN)
+		"jump": performance = int(Performance.JUMP)
+		"combat", "fight": performance = int(Performance.COMBAT)
+		"gesture", "wave": performance = int(Performance.GESTURE)
+		"rescue": performance = int(Performance.RESCUE)
+		"vanish": performance = int(Performance.VANISH)
+		_: performance = int(Performance.IDLE)
 	queue_redraw()
 
 
@@ -52,7 +52,7 @@ func get_animation_probe() -> Dictionary:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if performance == Performance.VANISH:
+	if performance == int(Performance.VANISH):
 		_fade = maxf(0.0, _fade - delta * 1.35)
 	else:
 		_fade = minf(1.0, _fade + delta * 2.0)
@@ -62,14 +62,14 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _fade <= 0.01:
 		return
-	var walk_phase := sin(_clock * (8.6 if performance == Performance.RUN else 5.4))
-	var walk_amount := 1.0 if performance in [Performance.WALK, Performance.RUN] else 0.16
-	var jumping := performance == Performance.JUMP
-	var fighting := performance == Performance.COMBAT
+	var walk_phase := sin(_clock * (8.6 if performance == int(Performance.RUN) else 5.4))
+	var walk_amount := 1.0 if performance in [int(Performance.WALK), int(Performance.RUN)] else 0.16
+	var jumping := performance == int(Performance.JUMP)
+	var fighting := performance == int(Performance.COMBAT)
 	var cape_wave := sin(_clock * 2.25) * 8.0 + (sin(_clock * 5.0) * 5.0 if jumping else 0.0)
 	var breathe := sin(_clock * 1.65) * 1.8
-	var gesture := performance == Performance.GESTURE
-	var rescue := performance == Performance.RESCUE
+	var gesture := performance == int(Performance.GESTURE)
+	var rescue := performance == int(Performance.RESCUE)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, 1.0))
 	_draw_cape(cape_wave, rescue or jumping)
