@@ -122,6 +122,7 @@ var _ending_fisk_visual: FiskVisual
 var _typewriter_progress := 0.0
 var _typewriter_last_tick := 0
 var _developer_suspended := false
+var _developer_preview_mode := false
 
 
 func suspend_for_developer_preview() -> Dictionary:
@@ -194,14 +195,14 @@ func _ready() -> void:
  set_process(true)
 
 
-func start_campaign(resume_episode: int = -1) -> void:
+func start_campaign(resume_episode: int = -1, allow_completed: bool = false, force_fresh: bool = false) -> void:
  if _active or not is_instance_valid(main):
   return
- if bool(GameProgress.profile.get("fisk_end_completed", false)):
+ if bool(GameProgress.profile.get("fisk_end_completed", false)) and not allow_completed:
   return
  if not bool(main.get("_game_started")):
   return
- var saved_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
+ var saved_snapshot: Dictionary = {} if force_fresh else GameProgress.active_snapshot.duplicate(true)
  var is_resume := bool(saved_snapshot.get("fisk_end_active", false))
  var return_position := Vector2(
   float(saved_snapshot.get("fisk_end_return_x", -1.0)),
@@ -249,6 +250,125 @@ func start_campaign(resume_episode: int = -1) -> void:
   _restore_resume_world(resume_mode, saved_snapshot)
  _begin_episode(clampi(saved_episode, 0, 24), resume_mode)
  _save_checkpoint(_episode_index)
+
+
+func debug_jump_to_episode(episode_index: int) -> bool:
+	if episode_index < 0 or episode_index >= EPISODE_TITLES.size():
+		return false
+	# A selected F10 item is a sandbox. Always rebuild from a clean city
+	# snapshot and suppress checkpoint writes so developer navigation cannot
+	# overwrite the player's real Fisk End save.
+	_developer_preview_mode = true
+	if _active:
+		_restore_city()
+		_active = false
+		mode = Mode.IDLE
+		_developer_suspended = false
+		for ui_node in [_ui_panel, _objective_label]:
+			if is_instance_valid(ui_node):
+				ui_node.queue_free()
+		_ui_panel = null
+		_objective_label = null
+	if not _active:
+		start_campaign(-1, true, true)
+	if not _active or not is_instance_valid(player):
+		_developer_preview_mode = false
+		return false
+	_prepare_debug_episode(episode_index)
+	return _active and _episode_index == episode_index
+
+
+func _prepare_debug_episode(episode_index: int) -> void:
+	Engine.time_scale = 1.0
+	_free_active_world()
+	_remove_boss()
+	_remove_disc()
+	_hide_prepared_note()
+	if is_instance_valid(_police_car):
+		_police_car.queue_free()
+	_police_car = null
+	if is_instance_valid(_web_line):
+		_web_line.queue_free()
+	_web_line = null
+	if is_instance_valid(_ending_fisk_visual):
+		_ending_fisk_visual.queue_free()
+		_ending_fisk_visual = null
+	_witness = null
+	_archive_step = 0
+	_archive_alarm = 0.0
+	_archive_alarm_spawned = false
+	_chase_timer = 0.0
+	_mission_interaction_done = false
+	_police_arrived = false
+	_disc_collected = false
+	if is_instance_valid(player):
+		player.set_cinematic_injured(false)
+		player.set_symbiote_mode(false)
+		player.velocity = Vector2.ZERO
+		player.visible = true
+		player.set_process(true)
+		player.set_physics_process(true)
+		player.set_process_input(true)
+
+	if episode_index <= 4 or episode_index == 6:
+		_begin_episode(episode_index, "sequence")
+		return
+	if episode_index == 5:
+		_start_witness_mission()
+		_begin_episode(5, "debug_witness")
+		return
+	if episode_index == 7:
+		_begin_archive()
+		_begin_episode(7, "debug_archive_intro")
+		return
+	if episode_index >= 8 and episode_index <= 13:
+		_begin_archive()
+		_archive_step = episode_index - 8
+		_begin_episode(episode_index, "archive")
+		return
+
+	var resume_mode := ""
+	var world_position := Vector2.ZERO
+	if episode_index == 14:
+		resume_mode = "after_disk"
+		world_position = Vector2(ARCHIVE_ORIGIN + 3900.0, 600.0)
+	elif episode_index == 15:
+		resume_mode = "after_window"
+		world_position = Vector2(ARCHIVE_ORIGIN + 205.0, 600.0)
+	elif episode_index == 16:
+		resume_mode = "after_landing"
+		world_position = Vector2(ROOFTOP_ORIGIN + 470.0, 580.0)
+	elif episode_index == 17:
+		resume_mode = "after_chase"
+		world_position = Vector2(ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X, 580.0)
+	elif episode_index == 18 or episode_index == 19:
+		resume_mode = "after_paper"
+		world_position = Vector2(ROOFTOP_ORIGIN + ROOFTOP_SAFE_FINISH_X, 580.0)
+	elif episode_index >= 20 and episode_index <= 22:
+		resume_mode = "after_boss"
+		world_position = Vector2(BOSS_ORIGIN + 560.0, 580.0)
+	elif episode_index == 23:
+		resume_mode = "final_briefing"
+		world_position = Vector2(FINAL_ORIGIN + 340.0, 580.0)
+	elif episode_index == 24:
+		resume_mode = "ending"
+		world_position = Vector2(FINAL_ORIGIN + 340.0, 580.0)
+
+	var debug_snapshot := {
+		"position_x": world_position.x,
+		"position_y": world_position.y,
+		"fisk_end_archive_step": 5
+	}
+	_restore_resume_world(resume_mode, debug_snapshot)
+	if episode_index == 15 and is_instance_valid(_active_world) and _active_world.has_method("break_window"):
+		_active_world.call("break_window")
+	if episode_index == 19:
+		_begin_episode(19, "debug_qte")
+	else:
+		_begin_episode(episode_index, resume_mode)
+
+
+
 
 func _process(delta: float) -> void:
  if not _active:
@@ -872,6 +992,15 @@ func _advance_dialogue() -> void:
   player.set_physics_process(true)
   player.set_process_input(true)
  match resume:
+  "debug_archive_intro":
+   mode = Mode.ARCHIVE
+   _archive_step = 0
+   _update_archive_objective()
+  "debug_witness":
+   mode = Mode.WITNESS_MISSION
+   _show_objective("ЗАЩИТИ ЛИНУ ОРТИС  •  НЕ ДАЙ ОХРАНЕ ЕЁ СХВАТИТЬ")
+  "debug_qte":
+   _begin_qte()
   "archive":
    _archive_step += 1
    mode = Mode.ARCHIVE
@@ -1703,6 +1832,9 @@ func _complete_campaign() -> void:
  if is_instance_valid(_objective_label):
   _objective_label.queue_free()
  _objective_label = null
+ if _developer_preview_mode:
+  _developer_preview_mode = false
+  return
  GameProgress.profile["fisk_end_completed"] = true
  GameProgress.profile["fisk_end_episode"] = 25
  GameProgress.add_experience(850)
@@ -1727,7 +1859,7 @@ func _complete_campaign() -> void:
   GameProgress.save_game(final_snapshot)
 
 func _save_checkpoint(episode: int) -> void:
- if not is_instance_valid(main):
+ if _developer_preview_mode or not is_instance_valid(main):
   return
  GameProgress.profile["fisk_end_episode"] = episode
  if episode < 25:
