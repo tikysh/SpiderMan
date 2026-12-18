@@ -1069,7 +1069,10 @@ func _restore_studio() -> void:
 	if not _studio_active:
 		return
 	if is_instance_valid(_studio):
-		_studio.queue_free()
+		# This stage owns a physical floor and rigid-body props. Remove it
+		# synchronously before the next sandbox creates another stage with the
+		# same stable scene name.
+		_studio.free()
 	_studio = null
 	_studio_active = false
 	if is_instance_valid(main):
@@ -1093,7 +1096,7 @@ func _restore_studio() -> void:
 
 func _clear_episode_nodes() -> void:
 	if is_instance_valid(_mysterio_actor):
-		_mysterio_actor.queue_free()
+		_mysterio_actor.free()
 	_mysterio_actor = null
 	_clear_illusion_props()
 
