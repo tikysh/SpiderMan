@@ -215,7 +215,7 @@ func _draw() -> void:
 			draw_rect(Rect2(-18.0, -45.0, 36.0, 19.0), Color(0.04, 0.10, 0.16, _opacity), true)
 			draw_rect(Rect2(-13.0, -40.0, 26.0, 9.0), cyan if not deactivated else amber, true)
 			for contact in range(5):
-				draw_rect(Rect2(-19.0 + float(contact) * 9.5, -5.0, 5.0, 9.0), GOLD, true)
+				draw_rect(Rect2(-19.0 + float(contact) * 9.5, -5.0, 5.0, 9.0), amber, true)
 			draw_circle(Vector2(17.0, -48.0), 3.0, amber if deactivated else cyan)
 		elif label_text.contains("МАЯК"):
 			# A real rotating evacuation beacon: a base, lens and sweeping light.
