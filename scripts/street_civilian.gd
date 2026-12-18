@@ -169,7 +169,9 @@ func _draw() -> void:
 		head + Vector2(-7.0, -8.0)
 	])
 	draw_polygon(hair, PackedColorArray([Color(0.075, 0.045, 0.04)]))
-	draw_polyline(PackedVector2Array([hair[0], hair[1], hair[2], hair[3], hair[4], hair[5], hair[6], hair[7]]), ink, 2.7)
+	var hair_outline := hair.duplicate()
+	hair_outline.append(hair[0])
+	draw_polyline(hair_outline, ink, 2.7)
 	draw_line(head + Vector2(-8.0, -13.0), head + Vector2(-3.0, -16.0), Color(0.30, 0.18, 0.13), 1.5)
 	draw_line(head + Vector2(1.0, -15.0), head + Vector2(7.0, -17.0), Color(0.30, 0.18, 0.13), 1.5)
 
