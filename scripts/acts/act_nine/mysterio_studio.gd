@@ -495,7 +495,8 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(770.0, 190.0), "ОПАСНОСТЬ: НЕУСТОЙЧИВАЯ БАЛКА", HORIZONTAL_ALIGNMENT_LEFT, 620.0, 20, Color(1.0, 0.70, 0.36))
 			_draw_rescue_marker(970.0, 480.0)
 		3:
-			draw_string(ThemeDB.fallback_font, Vector2(600.0, 215.0), "МИСТЕРИО ПРИБЫВАЕТ НА ИНТЕРВЬЮ", HORIZONTAL_ALIGNMENT_LEFT, 650.0, 20, Color(0.96, 0.84, 0.57))
+			draw_string(ThemeDB.fallback_font, Vector2(600.0, 215.0), "ПРОВЕРКА ЗАПИСЕЙ ПЕРЕД ИНТЕРВЬЮ", HORIZONTAL_ALIGNMENT_LEFT, 650.0, 20, Color(0.96, 0.84, 0.57))
+			_draw_surveillance_screen(1690.0, 220.0, "КАДР БЕЗ ИСТОЧНИКА")
 		4:
 			_draw_barricades()
 			_draw_rescue_marker(1150.0, 480.0)
@@ -535,6 +536,8 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(590.0, 220.0), "ЗАЯВЛЕНИЕ МИСТЕРИО ДЛЯ ПРЕССЫ", HORIZONTAL_ALIGNMENT_LEFT, 760.0, 21, Color(0.96, 0.83, 0.56))
 			draw_rect(Rect2(820.0, 445.0, 260.0, 70.0), Color(0.32, 0.09, 0.11), true)
 			draw_string(ThemeDB.fallback_font, Vector2(865.0, 492.0), "PRESS", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 26, Color(1.0, 0.91, 0.82))
+			_draw_wrong_shadow(1270.0, 405.0)
+			_draw_camera_rig(1570.0, 470.0)
 		15:
 			draw_string(ThemeDB.fallback_font, Vector2(620.0, 490.0), "ИССЛЕДУЙ ПЛОЩАДКУ И ОБОРУДОВАНИЕ", HORIZONTAL_ALIGNMENT_LEFT, 740.0, 18, Color(0.76, 0.84, 0.92))
 			_draw_caution_tape(700.0, 505.0, 1740.0)
@@ -543,7 +546,19 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(630.0, 185.0), "ЛОЖНЫЙ ПРОХОД  •  НАСТОЯЩИЙ ПРИВОД", HORIZONTAL_ALIGNMENT_LEFT, 800.0, 19, Color(1.0, 0.71, 0.37))
 			_draw_rescue_marker(1180.0, 480.0)
 		17:
-			draw_string(ThemeDB.fallback_font, Vector2(585.0, 215.0), "ПРЯМОЙ ЭФИР / КАМЕРЫ ВКЛЮЧЕНЫ", HORIZONTAL_ALIGNMENT_LEFT, 760.0, 22, Color(1.0, 0.35, 0.30))
+			draw_string(ThemeDB.fallback_font, Vector2(585.0, 215.0), "ПРЯМОЙ ЭФИР / ДЕМОНСТРАЦИЯ ЭВАКУАЦИИ", HORIZONTAL_ALIGNMENT_LEFT, 800.0, 22, Color(1.0, 0.35, 0.30))
+			# Controlled fire projection is shown on a studio demonstration screen.
+			draw_rect(Rect2(1370.0, 245.0, 410.0, 225.0), Color(0.012, 0.025, 0.045), true)
+			draw_rect(Rect2(1370.0, 245.0, 410.0, 225.0), CYAN, false, 4.0)
+			_draw_fake_fire(1450.0, 440.0)
+			draw_string(ThemeDB.fallback_font, Vector2(1400.0, 280.0), "УЧЕБНАЯ ПРОЕКЦИЯ", HORIZONTAL_ALIGNMENT_LEFT, 340.0, 17, Color(0.97, 0.72, 0.54))
+			# The rotating beacon beside the display is a real piece of hardware.
+			draw_rect(Rect2(1900.0, 430.0, 105.0, 74.0), STEEL, true)
+			draw_rect(Rect2(1900.0, 430.0, 105.0, 74.0), INK, false, 3.0)
+			draw_circle(Vector2(1952.0, 425.0), 20.0, INK)
+			draw_circle(Vector2(1952.0, 425.0), 12.0, AMBER)
+			draw_arc(Vector2(1952.0, 425.0), 29.0, _clock * 3.5, _clock * 3.5 + PI, 32, CYAN, 2.6, true)
+			draw_string(ThemeDB.fallback_font, Vector2(1850.0, 530.0), "РЕАЛЬНЫЙ МАЯК", HORIZONTAL_ALIGNMENT_LEFT, 260.0, 16, Color(0.62, 0.90, 0.98))
 		18:
 			_draw_scaffold(660.0, 150.0)
 			_draw_rubble(1060.0, 484.0)
