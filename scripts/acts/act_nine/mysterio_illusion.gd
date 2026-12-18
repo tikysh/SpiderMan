@@ -361,12 +361,13 @@ func _draw_physical_target_highlight(ink: Color, cyan: Color, amber: Color, puls
 
 func _draw_projected_collapse(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
 	# The real projected facade is already on the building; this is its unstable image layer.
+	var shear := (pulse - 0.5) * 9.0
 	for floor_index in range(5):
 		var y := -74.0 + float(floor_index) * 25.0
-		var shear := (pulse - 0.5) * (9.0 if floor_index % 2 == 0 else -9.0)
+		var floor_shear := shear if floor_index % 2 == 0 else -shear
 		var alpha := (0.30 + 0.08 * float(floor_index % 2)) * _opacity
-		draw_line(Vector2(-92.0 + shear, y), Vector2(-22.0 + shear, y), Color(cyan.r, cyan.g, cyan.b, alpha), 2.2, true)
-		draw_line(Vector2(-12.0 - shear, y + 2.0), Vector2(88.0 - shear, y + 2.0), Color(violet.r, violet.g, violet.b, alpha), 2.0, true)
+		draw_line(Vector2(-92.0 + floor_shear, y), Vector2(-22.0 + floor_shear, y), Color(cyan.r, cyan.g, cyan.b, alpha), 2.2, true)
+		draw_line(Vector2(-12.0 - floor_shear, y + 2.0), Vector2(88.0 - floor_shear, y + 2.0), Color(violet.r, violet.g, violet.b, alpha), 2.0, true)
 	for column in range(4):
 		var x := -70.0 + float(column) * 43.0
 		draw_line(Vector2(x, -82.0), Vector2(x + shear * 0.5, -55.0), Color(0.86, 0.95, 1.0, 0.18 * _opacity), 1.0, true)
