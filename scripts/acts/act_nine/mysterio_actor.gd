@@ -43,7 +43,7 @@ func set_facing(direction: float) -> void:
 
 func get_animation_probe() -> Dictionary:
 	return {
-		"body_height": 182.0,
+		"body_height": 184.0,
 		"shoulder_width": 66.0,
 		"helmet_radius": 27.0,
 		"helmet_glass_tint": Color(0.76, 0.91, 0.98, 0.42),
