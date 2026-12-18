@@ -23,6 +23,12 @@ var _body_bob := 0.0
 var _body_tilt := 0.0
 
 
+func _ready() -> void:
+	# Match the player character's in-world height; the art is authored at 184px
+	# so poses retain detail while rendering at the same scale as Spider-Man.
+	scale = Vector2(0.52, 0.52)
+
+
 func set_performance(value: String) -> void:
 	match value.to_lower():
 		"walk": performance = int(ActingState.WALK)
@@ -50,6 +56,8 @@ func get_animation_probe() -> Dictionary:
 		"cape_palette": "MAROON",
 		"suit_palette": "EMERALD",
 		"style": "CEL_SHADED_COMIC",
+		"world_scale": scale.x,
+		"world_body_height": 184.0 * scale.y,
 		"cape_motion": sin(_clock * 2.4) * 0.5 + 0.5,
 		"cloud_motion": sin(_clock * 1.8) * 0.5 + 0.5,
 		"performance": ActingState.keys()[performance],
