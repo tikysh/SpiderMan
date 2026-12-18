@@ -27,8 +27,15 @@ func _run_test() -> void:
 		_fail("Mysterio must use the authored animated character scene.")
 		return
 	var probe: Dictionary = actor.call("get_animation_probe")
-	if float(probe.get("body_height", 0.0)) < 160.0 or float(probe.get("helmet_radius", 0.0)) < 20.0:
-		_fail("Mysterio's character proportions or signature glass helmet are missing.")
+	if float(probe.get("body_height", 0.0)) < 160.0 or float(probe.get("helmet_radius", 0.0)) < 26.0:
+		_fail("Mysterio's athletic proportions or signature fishbowl helmet are missing.")
+		return
+	var glass_tint: Color = probe.get("helmet_glass_tint", Color.BLACK)
+	if glass_tint.a > 0.5 or glass_tint.b < glass_tint.r or str(probe.get("cape_palette", "")) != "MAROON" or str(probe.get("suit_palette", "")) != "EMERALD":
+		_fail("Mysterio's glass must read translucent ice-blue over an emerald suit and maroon cape.")
+		return
+	if str(probe.get("style", "")) != "CEL_SHADED_COMIC":
+		_fail("Mysterio must stay in the game's black-ink cel-shaded comic style.")
 		return
 	actor.call("set_performance", "walk")
 	actor.call("_process", 0.55)
@@ -124,8 +131,12 @@ func _run_test() -> void:
 	if not bool(media.call("probe_with_web")):
 		_fail("Spider-Man must be able to collect/verify a real data carrier with webbing.")
 		return
-	if bool(media.call("get_probe_state").get("deactivated", true)):
-		_fail("Inspecting harmless evidence must not switch off or destroy the original data carrier.")
+	var media_state: Dictionary = media.call("get_probe_state")
+	if bool(media_state.get("deactivated", true)) or not bool(media_state.get("resolved", false)):
+		_fail("Inspecting harmless evidence must resolve the objective without switching off the original data carrier.")
+		return
+	if bool(media.call("probe_with_web")):
+		_fail("An already inspected data carrier must not count twice.")
 		return
 
 	var mixed: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
