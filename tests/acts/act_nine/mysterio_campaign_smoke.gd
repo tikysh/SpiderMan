@@ -128,8 +128,8 @@ func _run_test() -> void:
 		if episode_index in [1, 2, 3, 4, 5, 7, 12, 18, 19] and int(probe.get("crowd_count", 0)) < 3:
 			_fail("Episode %d must visibly populate the scene with animated civilians." % (episode_index + 1))
 			return
-		if episode_index == 8 and bool(probe.get("mysterio_visible", false)):
-			_fail("Mysterio must not appear physically at the CCTV station; his offer is a remote message.")
+		if episode_index in [8, 13] and bool(probe.get("mysterio_visible", false)):
+			_fail("Mysterio must not appear physically in remote CCTV investigations; his offer to help is by message.")
 			return
 		if episode_index in [2, 3, 17] and not bool(probe.get("mysterio_arriving", false)):
 			_fail("Mysterio must physically enter the scene instead of appearing only in dialogue.")
