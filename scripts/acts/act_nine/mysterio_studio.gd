@@ -538,7 +538,7 @@ func _draw_episode_event() -> void:
 			_draw_rescue_marker(970.0, 480.0)
 		3:
 			draw_string(ThemeDB.fallback_font, Vector2(600.0, 215.0), "ПРОВЕРКА ЗАПИСЕЙ ПЕРЕД ИНТЕРВЬЮ", HORIZONTAL_ALIGNMENT_LEFT, 650.0, 20, Color(0.96, 0.84, 0.57))
-			_draw_surveillance_screen(1690.0, 220.0, "КАДР БЕЗ ИСТОЧНИКА")
+			_draw_small_recording_screen(1300.0, 220.0, "КАДР БЕЗ ИСТОЧНИКА")
 		4:
 			_draw_barricades()
 			_draw_route_decoy_street()
@@ -554,6 +554,7 @@ func _draw_episode_event() -> void:
 		7:
 			_draw_scaffold(720.0, 150.0)
 			_draw_rubble(1030.0, 484.0)
+			_draw_winch(1510.0, 360.0)
 			_draw_rescue_marker(1260.0, 480.0)
 		8:
 			_draw_surveillance_screen(620.0, 190.0, "НЕИЗВЕСТНЫЙ ЧЕЛОВЕК-ПАУК")
@@ -566,10 +567,11 @@ func _draw_episode_event() -> void:
 			_draw_projectors_and_drones()
 		11:
 			draw_string(ThemeDB.fallback_font, Vector2(580.0, 220.0), "DAILY BUGLE В ПРЯМОМ ЭФИРЕ", HORIZONTAL_ALIGNMENT_LEFT, 700.0, 24, Color(1.0, 0.82, 0.54))
-			_draw_surveillance_screen(1510.0, 210.0, "МИСТЕРИО — НОВЫЙ ГЕРОЙ")
+			_draw_small_recording_screen(1350.0, 220.0, "ИСХОДНАЯ ЗАПИСЬ")
 		12:
 			_draw_fake_fire(690.0, 360.0)
 			_draw_rubble(1080.0, 486.0)
+			_draw_winch(1370.0, 365.0)
 			draw_string(ThemeDB.fallback_font, Vector2(600.0, 140.0), "ВНИМАНИЕ: ЧАСТЬ ПОЖАРА — ПРОЕКЦИЯ", HORIZONTAL_ALIGNMENT_LEFT, 720.0, 19, Color(1.0, 0.48, 0.34))
 		13:
 			_draw_surveillance_screen(450.0, 190.0, "КАМЕРА A / МЕСТО 01")
@@ -793,6 +795,22 @@ func _draw_wrong_shadow(x: float, y: float) -> void:
 		Vector2(x + 60.0, y)
 	]), Color(0.49, 0.26, 0.78, 0.25 + pulse * 0.13))
 	draw_line(Vector2(x - 22.0, y - 110.0), Vector2(x + 35.0, y - 105.0), VIOLET, 4.0, true)
+
+
+func _draw_small_recording_screen(x: float, y: float, caption: String) -> void:
+	# A compact monitor that fits the Bugle interview camera framing.
+	draw_rect(Rect2(x, y, 300.0, 174.0), Color(0.012, 0.022, 0.038), true)
+	draw_rect(Rect2(x, y, 300.0, 174.0), STEEL_LIGHT, false, 5.0)
+	draw_rect(Rect2(x + 10.0, y + 10.0, 280.0, 145.0), Color(0.045, 0.12, 0.17), true)
+	for row in range(5):
+		var line_y := y + 34.0 + float(row) * 23.0
+		draw_line(Vector2(x + 18.0, line_y), Vector2(x + 282.0, line_y), Color(0.35, 0.75, 0.80, 0.17), 1.0, true)
+	draw_circle(Vector2(x + 150.0, y + 62.0), 17.0, Color(0.65, 0.14, 0.17, 0.86))
+	draw_rect(Rect2(x + 128.0, y + 80.0, 44.0, 52.0), Color(0.60, 0.10, 0.15, 0.84), true)
+	draw_line(Vector2(x + 139.0, y + 91.0), Vector2(x + 117.0, y + 143.0), Color(0.18, 0.34, 0.68), 10.0, true)
+	draw_line(Vector2(x + 161.0, y + 91.0), Vector2(x + 183.0, y + 143.0), Color(0.18, 0.34, 0.68), 10.0, true)
+	draw_string(ThemeDB.fallback_font, Vector2(x + 18.0, y + 29.0), "REC", HORIZONTAL_ALIGNMENT_LEFT, 70.0, 12, Color(1.0, 0.34, 0.29))
+	draw_string(ThemeDB.fallback_font, Vector2(x + 17.0, y + 168.0), caption, HORIZONTAL_ALIGNMENT_LEFT, 260.0, 13, Color(0.82, 0.93, 0.96))
 
 
 func _draw_surveillance_screen(x: float, y: float, caption: String) -> void:
