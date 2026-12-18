@@ -530,6 +530,7 @@ func _draw_episode_event() -> void:
 		1:
 			_draw_projected_building()
 			_draw_barricades()
+			_draw_rubble(1110.0, 486.0)
 			draw_string(ThemeDB.fallback_font, Vector2(610.0, 115.0), "ЭКРАН ТРАНСЛЯЦИИ", HORIZONTAL_ALIGNMENT_LEFT, 450.0, 20, Color(1.0, 0.38, 0.33))
 		2:
 			_draw_scaffold(650.0, 160.0)
@@ -549,6 +550,7 @@ func _draw_episode_event() -> void:
 			_draw_rescue_marker(900.0, 480.0)
 		6:
 			_draw_shop_window(670.0, 205.0)
+			_draw_wall_spotlight(690.0, 190.0)
 			_draw_wrong_shadow(915.0, 395.0)
 			draw_string(ThemeDB.fallback_font, Vector2(610.0, 170.0), "ОТРАЖЕНИЕ НЕ СОВПАДАЕТ", HORIZONTAL_ALIGNMENT_LEFT, 570.0, 19, Color(0.80, 0.66, 1.0))
 		7:
@@ -785,6 +787,20 @@ func _draw_shop_window(x: float, y: float) -> void:
 	draw_line(Vector2(x, y + 130.0), Vector2(x + 260.0, y + 130.0), Color(0.56, 0.71, 0.82), 4.0, true)
 	draw_circle(Vector2(x + 80.0, y + 100.0), 42.0, Color(0.28, 0.79, 0.95, 0.18))
 	draw_circle(Vector2(x + 205.0, y + 106.0), 42.0, Color(0.31, 0.23, 0.45, 0.25))
+
+
+func _draw_wall_spotlight(x: float, y: float) -> void:
+	# A real wall-mounted lamp explains the displaced shadow and glass reflection.
+	draw_line(Vector2(x - 25.0, y - 18.0), Vector2(x - 25.0, y + 18.0), INK, 7.0, true)
+	draw_line(Vector2(x - 25.0, y - 18.0), Vector2(x - 25.0, y + 18.0), STEEL_LIGHT, 3.0, true)
+	draw_rect(Rect2(x - 17.0, y - 15.0, 46.0, 30.0), STEEL, true)
+	draw_rect(Rect2(x - 17.0, y - 15.0, 46.0, 30.0), INK, false, 3.0)
+	draw_circle(Vector2(x + 28.0, y), 11.0, INK)
+	draw_circle(Vector2(x + 28.0, y), 7.0, Color(0.55, 0.90, 1.0, 0.95))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x + 34.0, y - 8.0), Vector2(x + 34.0, y + 8.0),
+		Vector2(x + 205.0, y + 185.0), Vector2(x + 165.0, y + 185.0)
+	]), Color(0.30, 0.76, 0.98, 0.045))
 
 
 func _draw_wrong_shadow(x: float, y: float) -> void:
