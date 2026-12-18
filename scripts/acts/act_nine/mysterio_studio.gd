@@ -874,9 +874,30 @@ func _draw_projectors_and_drones() -> void:
 			Vector2(x - 12.0, 440.0), Vector2(x + 12.0, 440.0),
 			Vector2(x + 115.0, 170.0), Vector2(x - 115.0, 170.0)
 		]), PackedColorArray([Color(0.22, 0.74, 0.96, 0.055)]))
-		draw_circle(Vector2(x + 95.0, 270.0 + sin(_clock * 2.4 + float(index)) * 18.0), 13.0, Color(0.16, 0.20, 0.27))
-		draw_arc(Vector2(x + 95.0, 270.0 + sin(_clock * 2.4 + float(index)) * 18.0), 21.0, 0.0, TAU, 24, CYAN, 2.0, true)
+		var drone_y := 270.0 + sin(_clock * 2.4 + float(index)) * 18.0
+		_draw_service_drone(x + 95.0, drone_y, float(index))
 	draw_string(ThemeDB.fallback_font, Vector2(630.0, 205.0), "ПРОЕКТОРЫ И ДРОНЫ", HORIZONTAL_ALIGNMENT_LEFT, 550.0, 21, Color(0.65, 0.84, 0.97))
+
+
+func _draw_service_drone(x: float, y: float, phase: float) -> void:
+	# Four-rotor service drone with an actual camera gimbal, drawn in the same ink language as the hero.
+	var rotors := [
+		Vector2(x - 28.0, y - 23.0), Vector2(x + 28.0, y - 23.0),
+		Vector2(x - 28.0, y + 23.0), Vector2(x + 28.0, y + 23.0)
+	]
+	for rotor_index in range(rotors.size()):
+		var rotor: Vector2 = rotors[rotor_index]
+		draw_line(Vector2(x, y), rotor, INK, 6.0, true)
+		draw_line(Vector2(x, y), rotor, STEEL_LIGHT, 2.4, true)
+		draw_arc(rotor, 9.5 + sin(_clock * 12.0 + phase + float(rotor_index)) * 1.2, _clock * 7.0, _clock * 7.0 + 4.8, 24, CYAN, 1.8, true)
+		draw_circle(rotor, 3.2, AMBER if rotor_index == 1 else CYAN)
+	draw_rect(Rect2(x - 19.0, y - 13.0, 38.0, 26.0), Color(0.12, 0.17, 0.24), true)
+	draw_rect(Rect2(x - 19.0, y - 13.0, 38.0, 26.0), INK, false, 2.5)
+	draw_circle(Vector2(x, y), 7.0, Color(0.045, 0.085, 0.13))
+	draw_circle(Vector2(x, y), 4.0, CYAN)
+	draw_line(Vector2(x, y + 13.0), Vector2(x, y + 27.0), INK, 4.0, true)
+	draw_circle(Vector2(x, y + 31.0), 5.0, Color(0.08, 0.12, 0.18))
+	draw_circle(Vector2(x, y + 31.0), 3.0, AMBER)
 
 
 func _draw_fake_fire(x: float, y: float) -> void:
