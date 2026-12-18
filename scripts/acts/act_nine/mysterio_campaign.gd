@@ -502,11 +502,13 @@ func _begin_episode(index: int) -> void:
 	_challenge_last_sense = -1.0
 	_challenge_specs = _challenge_specs_for_episode(_episode_index)
 	_clear_episode_nodes()
-	if _episode_index in [15, 16]:
-		_enter_studio()
-	else:
-		_restore_studio()
+	# Act IX now runs every chapter on a dedicated visible stage. Dialogue is
+	# layered over a real set with actors, crowds and physical props instead of
+	# being the only representation of the story.
+	_enter_studio()
 	_spawn_mysterio_for_episode()
+	if is_instance_valid(_studio) and _studio.has_method("configure_episode"):
+		_studio.call("configure_episode", _episode_index, player, _mysterio_actor)
 	_lines = _episode_lines(_episode_index)
 	mode = Mode.DIALOGUE
 	_freeze_player()
@@ -581,6 +583,10 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "КОЛЛАПС НА ЭКРАНЕ"},
 				{"reality": MysterioIllusion.Reality.MIXED_REALITY, "label": "ОБЛОМКИ У ФАСАДА"}
+			]
+		2:
+			return [
+				{"reality": MysterioIllusion.Reality.MIXED_REALITY, "label": "КРЕПЛЕНИЕ НАД ТРОТУАРОМ"}
 			]
 		3:
 			return [
@@ -667,6 +673,8 @@ func _begin_challenge() -> void:
 	_dialogue_active = false
 	_challenge_resolved = 0
 	_activate_player()
+	if is_instance_valid(_studio) and _studio.has_method("begin_action"):
+		_studio.call("begin_action", _episode_index)
 	if is_instance_valid(_objective_label):
 		_objective_label.visible = true
 	for index in range(_challenge_specs.size()):
@@ -733,6 +741,8 @@ func _update_challenge_objective() -> void:
 
 func _finish_challenge() -> void:
 	_clear_illusion_props()
+	if is_instance_valid(_studio) and _studio.has_method("finish_action"):
+		_studio.call("finish_action", _episode_index)
 	mode = Mode.DIALOGUE
 	_dialogue_active = true
 	_pending_result_dialogue = true
@@ -1198,7 +1208,7 @@ func is_headless_testable() -> bool:
 	for index in range(EPISODE_TITLES.size()):
 		if EPISODE_TITLES[index].is_empty() or _episode_lines(index).is_empty():
 			return false
-	for index in [1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]:
+	for index in [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]:
 		if _challenge_specs_for_episode(index).is_empty():
 			return false
 	return _challenge_specs_for_episode(1).size() == 2 and _challenge_specs_for_episode(12).size() == 3
