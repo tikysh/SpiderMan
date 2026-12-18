@@ -578,6 +578,7 @@ func _draw_episode_event() -> void:
 		13:
 			_draw_surveillance_screen(450.0, 190.0, "КАМЕРА A / МЕСТО 01")
 			_draw_surveillance_screen(1160.0, 190.0, "КАМЕРА B / МЕСТО 02")
+			_draw_cctv_console(1280.0, 493.0)
 			draw_string(ThemeDB.fallback_font, Vector2(690.0, 475.0), "ОДИН КОСТЮМ  •  ДВЕ КООРДИНАТЫ", HORIZONTAL_ALIGNMENT_LEFT, 700.0, 20, Color(0.86, 0.78, 1.0))
 		14:
 			draw_string(ThemeDB.fallback_font, Vector2(590.0, 220.0), "ЗАЯВЛЕНИЕ МИСТЕРИО ДЛЯ ПРЕССЫ", HORIZONTAL_ALIGNMENT_LEFT, 760.0, 21, Color(0.96, 0.83, 0.56))
@@ -829,6 +830,18 @@ func _draw_wrong_shadow(x: float, y: float) -> void:
 		Vector2(x + 60.0, y)
 	]), Color(0.49, 0.26, 0.78, 0.25 + pulse * 0.13))
 	draw_line(Vector2(x - 22.0, y - 110.0), Vector2(x + 35.0, y - 105.0), VIOLET, 4.0, true)
+
+
+func _draw_cctv_console(x: float, y: float) -> void:
+	# The local recorder has a believable home below the two CCTV screens.
+	draw_rect(Rect2(x - 112.0, y, 224.0, 14.0), STEEL, true)
+	draw_rect(Rect2(x - 112.0, y, 224.0, 14.0), INK, false, 3.0)
+	draw_line(Vector2(x - 98.0, y + 14.0), Vector2(x - 98.0, y + 56.0), STEEL_LIGHT, 6.0, true)
+	draw_line(Vector2(x + 98.0, y + 14.0), Vector2(x + 98.0, y + 56.0), STEEL_LIGHT, 6.0, true)
+	draw_rect(Rect2(x - 84.0, y + 23.0, 168.0, 30.0), Color(0.08, 0.12, 0.18), true)
+	draw_rect(Rect2(x - 84.0, y + 23.0, 168.0, 30.0), INK, false, 2.0)
+	for index in range(6):
+		draw_circle(Vector2(x - 65.0 + float(index) * 25.0, y + 38.0), 2.5, CYAN if index % 2 == 0 else AMBER)
 
 
 func _draw_small_recording_screen(x: float, y: float, caption: String) -> void:
