@@ -443,7 +443,9 @@ func _draw() -> void:
 	var hip_half := 10.0 if appearance_gender == "male" else 12.0
 	var head := Vector2(0.0, -99.0 + crouch * 0.25)
 
-	draw_set_transform(Vector2(0.0, bob), lean, Vector2(_body_scale, _body_scale))
+	# Mirror the entire inked character so face, hair part, arms, bag and shoes
+	# all point in the actual walking direction.
+	draw_set_transform(Vector2(0.0, bob), lean, Vector2(_body_scale * _direction, _body_scale))
 	_draw_back_accessory()
 	_draw_legs(stride, crouch, hip_half)
 	_draw_back_arm(shoulder_half, stride)
@@ -597,7 +599,8 @@ func _draw_head(head: Vector2) -> void:
 	draw_rect(Rect2(-4.0, -89.0, 8.0, 11.0), _skin_shadow, true)
 	draw_line(Vector2(-4.0, -90.0), Vector2(4.0, -90.0), INK, 1.2)
 	_draw_oval(head, 11.6, 14.2, _skin_color, INK, 2.3)
-	var eye_direction := _direction
+	# Local +X is the face-forward side; the whole drawing is mirrored by _draw().
+	var eye_direction := 1.0
 	var eye_y := head.y - 1.8
 	draw_line(Vector2(-5.4, eye_y), Vector2(-2.0, eye_y - 0.6), INK, 1.45)
 	draw_line(Vector2(2.0, eye_y - 0.6), Vector2(5.6, eye_y), INK, 1.45)
