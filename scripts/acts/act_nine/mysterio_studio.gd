@@ -540,6 +540,7 @@ func _draw_episode_event() -> void:
 			_draw_camera_rig(1570.0, 470.0)
 		15:
 			draw_string(ThemeDB.fallback_font, Vector2(620.0, 490.0), "ИССЛЕДУЙ ПЛОЩАДКУ И ОБОРУДОВАНИЕ", HORIZONTAL_ALIGNMENT_LEFT, 740.0, 18, Color(0.76, 0.84, 0.92))
+			_draw_city_rehearsal_projection()
 			_draw_caution_tape(700.0, 505.0, 1740.0)
 		16:
 			_draw_projectors_and_drones()
@@ -639,6 +640,31 @@ func _draw_projected_building() -> void:
 		draw_line(Vector2(640.0, y), Vector2(954.0, y), Color(0.60, 0.94, 1.0, 0.09 * pulse), 1.0, true)
 	draw_string(ThemeDB.fallback_font, Vector2(650.0, 119.0), "LIVE FEED  •  ОБРУШЕНИЕ", HORIZONTAL_ALIGNMENT_LEFT, 310.0, 15, Color(1.0, 0.45, 0.34))
 	draw_circle(Vector2(790.0, 305.0), 105.0, Color(0.38, 0.18, 0.62, 0.045 + pulse * 0.04))
+
+
+func _draw_city_rehearsal_projection() -> void:
+	# The theatre's front scrim carries a controlled cityscape test image.
+	var pulse := 0.52 + 0.12 * sin(_clock * 2.2)
+	draw_rect(Rect2(850.0, 120.0, 920.0, 350.0), Color(0.008, 0.022, 0.042, 0.96), true)
+	draw_rect(Rect2(850.0, 120.0, 920.0, 350.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.78), false, 4.0)
+	for index in range(8):
+		var x := 890.0 + float(index) * 108.0
+		var width := 74.0 + float(index % 3) * 10.0
+		var height := 112.0 + float((index * 47) % 112)
+		var y := 432.0 - height
+		var glow := Color(0.20, 0.72, 0.92, pulse)
+		draw_rect(Rect2(x, y, width, height), Color(0.07, 0.30, 0.48, 0.34))
+		draw_rect(Rect2(x, y, width, height), glow, false, 2.0)
+		for row in range(4):
+			for column in range(2):
+				var wx := x + 13.0 + float(column) * 30.0
+				var wy := y + 18.0 + float(row) * 23.0
+				if wy < 420.0:
+					draw_rect(Rect2(wx, wy, 12.0, 10.0), Color(0.40, 0.91, 1.0, 0.40 * pulse), true)
+	for scan in range(10):
+		var y := 142.0 + float(scan) * 30.0
+		draw_line(Vector2(866.0, y), Vector2(1753.0, y), Color(0.56, 0.90, 1.0, 0.10), 1.0, true)
+	draw_string(ThemeDB.fallback_font, Vector2(890.0, 154.0), "ПРОЕКЦИЯ ГОРОДСКОГО МАКЕТА", HORIZONTAL_ALIGNMENT_LEFT, 520.0, 17, Color(0.75, 0.94, 1.0))
 
 
 func _draw_scaffold(x: float, y: float) -> void:
