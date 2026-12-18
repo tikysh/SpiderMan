@@ -138,6 +138,17 @@ func _run_test() -> void:
 		if not bool(probe.get("caption_in_view", false)):
 			_fail("Episode %d must keep its location caption inside the gameplay viewport." % (episode_index + 1))
 			return
+		var camera_view: Rect2 = probe.get("camera_view_rect", Rect2())
+		var challenge_specs: Array[Dictionary] = manager.call("_challenge_specs_for_episode", episode_index)
+		for target_index in range(challenge_specs.size()):
+			var target_spec: Dictionary = challenge_specs[target_index]
+			if bool(manager.call("_is_backed_by_physical_stage_piece", target_spec)):
+				continue
+			var target_label := str(target_spec.get("label", ""))
+			var target_position: Vector2 = stage.call("get_illusion_target_position", episode_index, target_label, target_index)
+			if not camera_view.has_point(target_position):
+				_fail("Episode %d must place interactive target '%s' inside the gameplay camera." % [episode_index + 1, target_label])
+				return
 		if episode_index == 2:
 			var camera_view: Rect2 = probe.get("camera_view_rect", Rect2())
 			var beam_position: Vector2 = probe.get("beam_global_position", Vector2.ZERO)
