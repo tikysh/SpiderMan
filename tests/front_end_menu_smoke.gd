@@ -29,6 +29,15 @@ func _run_test() -> void:
 	if not is_equal_approx(float(front.get("SKYLINE_BASELINE")), 0.885):
 		_fail("All skyline layers must share one fixed ground datum.")
 		return
+	var sky_top: Color = front.get("MENU_SKY_TOP")
+	var sky_mid: Color = front.get("MENU_SKY_MID")
+	var sky_horizon: Color = front.get("MENU_SKY_HORIZON")
+	if sky_top.r <= sky_top.b or sky_mid.r <= sky_mid.b or sky_horizon.r <= sky_horizon.b:
+		_fail("The main-menu sky must keep a warm golden-hour palette rather than a blue late-evening cast.")
+		return
+	if sky_horizon.r < 0.95 or sky_horizon.g < 0.60:
+		_fail("The skyline horizon must stay bright and orange like the Insomniac title-screen reference.")
+		return
 	if str(front.get("_screen")) != "splash":
 		_fail("The front end must start on its cinematic splash screen.")
 		return
@@ -62,7 +71,7 @@ func _run_test() -> void:
 	front.queue_free()
 	tree.queue_free()
 	pause.queue_free()
-	print("FRONT-END AND MENU TEST PASSED: cinematic splash, real gameplay Spider-Man showcase, shared skyline ground datum, six menu actions, twenty skill nodes across four branches and pause/save controls.")
+	print("FRONT-END AND MENU TEST PASSED: cinematic splash, real gameplay Spider-Man showcase, warm golden-hour sky, shared skyline datum, six menu actions, twenty skill nodes across four branches and pause/save controls.")
 	get_tree().quit(0)
 
 
