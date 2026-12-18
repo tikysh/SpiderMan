@@ -110,6 +110,21 @@ func _run_test() -> void:
 		if not bool(probe.get("has_visible_event", false)):
 			_fail("Episode %d must contain a visible story event." % (episode_index + 1))
 			return
+		if not bool(probe.get("event_focus_in_view", false)):
+			_fail("Episode %d must frame its main story event inside the gameplay camera." % (episode_index + 1))
+			return
+		if not bool(probe.get("caption_in_view", false)):
+			_fail("Episode %d must keep its location caption inside the gameplay viewport." % (episode_index + 1))
+			return
+		if episode_index == 2:
+			var camera_view: Rect2 = probe.get("camera_view_rect", Rect2())
+			var beam_position: Vector2 = probe.get("beam_global_position", Vector2.ZERO)
+			if not camera_view.has_point(beam_position):
+				_fail("The first Mysterio rescue beam must be visible when the scene begins.")
+				return
+			if is_instance_valid(stage_actor) and not camera_view.has_point(stage_actor.global_position):
+				_fail("Mysterio's entrance must begin inside the camera, alongside the rescue set-piece.")
+				return
 		if episode_index in [1, 2, 3, 4, 5, 7, 12, 18, 19] and int(probe.get("crowd_count", 0)) < 3:
 			_fail("Episode %d must visibly populate the scene with animated civilians." % (episode_index + 1))
 			return
