@@ -92,7 +92,7 @@ func _run_test() -> void:
 	var webbed_probe: Dictionary = stage.call("get_stage_probe").get("beam_probe", {})
 	if not bool(webbed_probe.get("webbed", false)):
 		_fail("Webbing the beam must physically freeze its rigid body.")
-	return
+		return
 	# Reconfigure the same staged world for every authored episode. This tests
 	# all 20 real set builders without repeatedly rebuilding the entire Main
 	# scene / save slot for each sample.
