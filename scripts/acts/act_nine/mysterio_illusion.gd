@@ -278,10 +278,10 @@ func _draw() -> void:
 			for light_index in range(3):
 				draw_circle(Vector2(27.0, -35.0 + float(light_index) * 9.0), 2.2, amber if deactivated else cyan)
 			draw_rect(Rect2(-28.0, -5.0, 56.0, 8.0), Color(0.24, 0.32, 0.43, _opacity), true)
-		elif label_text.contains("ПРОЕКТОР НА КРОНШТЕЙНЕ") or label_text.contains("ИСТОЧНИК СВЕТА"):
+		elif label_text.contains("ПРОЕКТОР НА КРОНШТЕЙНЕ") or label_text.contains("ИСТОЧНИК СВЕТА") or label_text.contains("ОПТИЧЕСКИЙ"):
 			# The set already renders this real projector/lamp; mark its control point.
 			_draw_physical_target_highlight(ink, cyan, amber, pulse)
-		elif label_text.contains("ПРОЕКТОР") or label_text.contains("ОПТИЧЕСКИЙ"):
+		elif label_text.contains("ПРОЕКТОР"):
 			# A real mounted light/projector module. Its beam is visible in the set.
 			_poly(PackedVector2Array([
 				Vector2(-31.0, -54.0), Vector2(23.0, -54.0),
