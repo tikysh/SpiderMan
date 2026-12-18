@@ -633,7 +633,7 @@ func _run_test() -> void:
    if not is_instance_valid(manager._active_world):
     _fail("F10 episode %d must load its dedicated world-space scene." % (episode_index + 1))
     return
-   var actual_origin := manager._active_world.global_position.x
+   var actual_origin: float = float(manager._active_world.global_position.x)
    if not is_equal_approx(actual_origin, expected_origin):
     _fail("F10 episode %d loaded world origin %.1f instead of %.1f." % [episode_index + 1, actual_origin, expected_origin])
     return
