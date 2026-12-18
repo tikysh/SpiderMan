@@ -527,7 +527,7 @@ func _draw_episode_event() -> void:
 			_draw_barricades()
 			draw_string(ThemeDB.fallback_font, Vector2(165.0, 250.0), "ГОРОД ВОССТАНАВЛИВАЕТСЯ", HORIZONTAL_ALIGNMENT_LEFT, 650.0, 27, Color(0.96, 0.82, 0.55))
 			draw_rect(Rect2(1120.0, 365.0, 250.0, 95.0), Color(0.10, 0.16, 0.22), true)
-			draw_string(ThemeDB.fallback_font, Vector2(1140.0, 420.0), "CITY CLEANUP", HORIZONTAL_ALIGNMENT_LEFT, 210.0, 22, Color(0.85, 0.90, 0.95))
+			draw_string(ThemeDB.fallback_font, Vector2(1140.0, 420.0), "УБОРКА ГОРОДА", HORIZONTAL_ALIGNMENT_LEFT, 210.0, 22, Color(0.85, 0.90, 0.95))
 		1:
 			_draw_projected_building()
 			_draw_barricades()
@@ -584,7 +584,7 @@ func _draw_episode_event() -> void:
 		14:
 			draw_string(ThemeDB.fallback_font, Vector2(590.0, 220.0), "ЗАЯВЛЕНИЕ МИСТЕРИО ДЛЯ ПРЕССЫ", HORIZONTAL_ALIGNMENT_LEFT, 760.0, 21, Color(0.96, 0.83, 0.56))
 			draw_rect(Rect2(820.0, 445.0, 260.0, 70.0), Color(0.32, 0.09, 0.11), true)
-			draw_string(ThemeDB.fallback_font, Vector2(865.0, 492.0), "PRESS", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 26, Color(1.0, 0.91, 0.82))
+			draw_string(ThemeDB.fallback_font, Vector2(865.0, 492.0), "ПРЕССА", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 26, Color(1.0, 0.91, 0.82))
 			_draw_reflection_panel(1270.0, 405.0)
 			# The mixed camera node is the camera itself; don't paint a second camera over it.
 		15:
