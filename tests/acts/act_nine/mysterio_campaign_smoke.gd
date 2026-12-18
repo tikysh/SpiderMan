@@ -150,7 +150,6 @@ func _run_test() -> void:
 				_fail("Episode %d must place interactive target '%s' inside the gameplay camera." % [episode_index + 1, target_label])
 				return
 		if episode_index == 2:
-			var camera_view: Rect2 = probe.get("camera_view_rect", Rect2())
 			var beam_position: Vector2 = probe.get("beam_global_position", Vector2.ZERO)
 			if not camera_view.has_point(beam_position):
 				_fail("The first Mysterio rescue beam must be visible when the scene begins.")
