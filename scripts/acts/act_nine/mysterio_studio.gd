@@ -72,8 +72,13 @@ func configure_episode(index: int, player: CharacterBody2D, mysterio: Node2D = n
 	_configure_physical_set_pieces()
 
 	if is_instance_valid(player):
-		player.global_position = Vector2(global_position.x + 340.0, global_position.y + 580.0)
+		var spawn_x := 900.0 if _episode_index in [3, 9, 11, 14, 17] else 340.0
+		player.global_position = Vector2(global_position.x + spawn_x, global_position.y + 580.0)
 		player.velocity = Vector2.ZERO
+		var camera := get_parent().get_node_or_null("Camera2D") as Camera2D
+		if is_instance_valid(camera):
+			camera.global_position = player.global_position + Vector2(0.0, -112.0)
+			camera.reset_smoothing()
 	queue_redraw()
 
 
@@ -281,7 +286,7 @@ func _configure_physical_set_pieces() -> void:
 		elif _episode_index == 16:
 			kind = "rig"
 			dimensions = Vector2(340.0, 32.0)
-		var piece = StagePieceScript.new()
+		var piece := StagePieceScript.new() as RigidBody2D
 		piece.name = "MysterioPhysicalBeam" if kind == "beam" else "MysterioPhysicalSetPiece"
 		piece.call("configure", kind, dimensions, 10)
 		piece.global_position = Vector2(global_position.x + 1050.0, global_position.y + 390.0)
