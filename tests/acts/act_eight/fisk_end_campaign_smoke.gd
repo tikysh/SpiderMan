@@ -38,11 +38,14 @@ func _run_test() -> void:
   _fail("Act VIII manager health check failed.")
   return
 
- var panel_style := manager._ui_panel.get_theme_stylebox("panel") as StyleBoxFlat
- if not is_instance_valid(manager._ui_panel) or panel_style == null:
+ if not is_instance_valid(manager._ui_panel):
   _fail("Fisk End dialogue must use the established in-game dialogue window.")
   return
- var dialogue_rule := manager._ui_panel.get_node_or_null("VBoxContainer/DialogueRedRule") as ColorRect
+ var panel_style := manager._ui_panel.get_theme_stylebox("panel") as StyleBoxFlat
+ if panel_style == null:
+  _fail("Fisk End dialogue panel must expose its comic-style theme.")
+  return
+ var dialogue_rule := manager._ui_panel.find_child("DialogueRedRule", true, false) as ColorRect
  if not is_instance_valid(dialogue_rule):
   _fail("Fisk End dialogue must retain the red comic-style top rule.")
   return
@@ -571,7 +574,9 @@ func _run_test() -> void:
  manager.set_process(true)
 
  # Every Act VIII chapter entry must open its actual world-space context from
- # the same developer-preview path used by the game's F10 picker.
+ # the same developer-preview path used by the game's F10 picker. The real
+ # player save snapshot must remain byte-for-byte equivalent across preview.
+ var saved_snapshot_before_debug: Dictionary = GameProgress.active_snapshot.duplicate(true)
  for episode_index in range(FiskEndScript.EPISODE_TITLES.size()):
   if not manager.debug_jump_to_episode(episode_index):
    _fail("F10 could not launch Fisk End episode %d." % (episode_index + 1))
@@ -622,6 +627,9 @@ func _run_test() -> void:
   return
  if not is_instance_valid(manager._active_world) or not manager._active_world.has_method("is_open_archive_world"):
   _fail("Selecting the CCTV episode from Main F10 must load the open archive scene.")
+  return
+ if GameProgress.active_snapshot != saved_snapshot_before_debug:
+  _fail("F10 episode previews must never overwrite the owner's saved campaign snapshot.")
   return
 
  # The F10 preview is non-destructive: return to the original city and leave
