@@ -820,8 +820,8 @@ func _draw_wall_spotlight(x: float, y: float) -> void:
 	draw_circle(Vector2(x + 28.0, y), 7.0, Color(0.55, 0.90, 1.0, 0.95))
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(x + 34.0, y - 8.0), Vector2(x + 34.0, y + 8.0),
-		Vector2(x + 205.0, y + 185.0), Vector2(x + 165.0, y + 185.0)
-	]), Color(0.30, 0.76, 0.98, 0.045))
+		Vector2(x + 255.0, y + 230.0), Vector2(x + 190.0, y + 230.0)
+	]), Color(0.30, 0.76, 0.98, 0.055))
 
 
 func _draw_wrong_shadow(x: float, y: float) -> void:
