@@ -632,19 +632,25 @@ func _run_test() -> void:
   _fail("F10 episode previews must never overwrite the owner's saved campaign snapshot.")
   return
 
- # The F10 preview is non-destructive: return to the original city and leave
- # the owner's saved campaign completion state untouched.
- manager._restore_city()
- manager._active = false
- manager._developer_suspended = false
- manager._developer_preview_mode = false
- manager.mode = FiskEndScript.Mode.IDLE
- for ui_node in [manager._ui_panel, manager._objective_label]:
-  if is_instance_valid(ui_node):
-   ui_node.queue_free()
- manager._ui_panel = null
- manager._objective_label = null
+ # F10 must provide a clean exit from a developer-selected Act VIII
+ # episode. It restores the city, does not resume an older saved episode, and
+ # does not mutate the owner's saved snapshot.
+ main._open_openworld_debug_panel()
  await get_tree().process_frame
+ if not main._debug_story_preview or not manager.is_processing():
+  _fail("F10 must be reopenable while an Act VIII developer episode is active.")
+  return
+ main.exit_developer_preview("Act VIII F10 developer-preview exit")
+ await get_tree().process_frame
+ if main._debug_story_preview or main._act_eight_active or manager._active:
+  _fail("Leaving an Act VIII F10 developer preview must restore the live city.")
+  return
+ if not main.player.global_position.is_equal_approx(expected_return_position):
+  _fail("Leaving an Act VIII developer preview must restore the original city player position.")
+  return
+ if GameProgress.active_snapshot != saved_snapshot_before_debug:
+  _fail("Leaving the F10 developer preview must not rewrite the owner's saved campaign.")
+  return
  GameProgress.profile["fisk_end_completed"] = true
  var completed_snapshot: Dictionary = GameProgress.active_snapshot.duplicate(true)
  completed_snapshot["fisk_end_active"] = false
