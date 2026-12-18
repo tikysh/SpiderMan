@@ -189,7 +189,7 @@ func _draw() -> void:
 			if revealed:
 				draw_circle(Vector2(0.0, -43.0), 7.0, Color(violet.r, violet.g, violet.b, 0.25))
 	elif reality == Reality.REAL_TECH:
-		if label_text.begins_with("ДРОН"):
+		if label_text.contains("ДРОН"):
 			# Four-rotor street survey drone with a camera gimbal, not a generic glyph.
 			for rotor in [Vector2(-43.0, -78.0), Vector2(43.0, -78.0), Vector2(-43.0, -8.0), Vector2(43.0, -8.0)]:
 				var arm_start := Vector2(signf(rotor.x) * 12.0, -43.0 + signf(rotor.y + 43.0) * 5.0)
@@ -205,6 +205,25 @@ func _draw() -> void:
 			draw_circle(Vector2(0.0, -42.0), 4.8, amber if deactivated else cyan)
 			draw_line(Vector2(0.0, -29.0), Vector2(0.0, -16.0), ink, 5.0, true)
 			draw_circle(Vector2(0.0, -12.0), 5.0, amber if deactivated else Color(0.50, 0.76, 0.88, _opacity))
+		elif label_text.contains("НОСИТЕЛЬ"):
+			# A compact original-media cartridge: harmless, but a real physical item.
+			_poly(PackedVector2Array([
+				Vector2(-28.0, -56.0), Vector2(20.0, -56.0),
+				Vector2(28.0, -46.0), Vector2(28.0, -8.0),
+				Vector2(-28.0, -8.0)
+			]), Color(0.13, 0.19, 0.27, _opacity), ink, 3.0)
+			draw_rect(Rect2(-18.0, -45.0, 36.0, 19.0), Color(0.04, 0.10, 0.16, _opacity), true)
+			draw_rect(Rect2(-13.0, -40.0, 26.0, 9.0), cyan if not deactivated else amber, true)
+			for contact in range(5):
+				draw_rect(Rect2(-19.0 + float(contact) * 9.5, -5.0, 5.0, 9.0), GOLD, true)
+			draw_circle(Vector2(17.0, -48.0), 3.0, amber if deactivated else cyan)
+		elif label_text.contains("МАЯК"):
+			# A real rotating evacuation beacon: a base, lens and sweeping light.
+			draw_rect(Rect2(-26.0, -35.0, 52.0, 42.0), Color(0.12, 0.17, 0.24, _opacity), true)
+			draw_rect(Rect2(-26.0, -35.0, 52.0, 42.0), ink, false, 3.0)
+			draw_rect(Rect2(-14.0, -52.0, 28.0, 20.0), amber if deactivated else cyan, true)
+			draw_arc(Vector2(0.0, -51.0), 34.0, _clock * 4.0, _clock * 4.0 + PI, 32, amber, 3.0, true)
+			draw_line(Vector2(0.0, -48.0), Vector2(50.0 * cos(_clock * 4.0), -48.0 + 50.0 * sin(_clock * 4.0)), amber, 2.5, true)
 		else:
 			_poly(PackedVector2Array([
 				Vector2(-31.0, -48.0), Vector2(-10.0, -66.0), Vector2(17.0, -65.0),
@@ -219,7 +238,7 @@ func _draw() -> void:
 			draw_circle(Vector2(0.0, -43.0), 10.5, ink)
 			draw_circle(Vector2(0.0, -43.0), 6.8, amber if deactivated else cyan)
 			draw_arc(Vector2(0.0, -43.0), 15.0, 0.0, TAU, 32, Color(cyan.r, cyan.g, cyan.b, 0.75 * _opacity), 1.6, true)
-		if deactivated:
+		if deactivated and label_text.contains("ДРОН"):
 			draw_line(Vector2(-24.0, -70.0), Vector2(24.0, -14.0), amber, 3.0, true)
 			draw_line(Vector2(24.0, -70.0), Vector2(-24.0, -14.0), amber, 3.0, true)
 	else:
