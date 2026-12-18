@@ -665,8 +665,8 @@ func _run_test() -> void:
  # does not mutate the owner's saved snapshot.
  main._open_openworld_debug_panel()
  await get_tree().process_frame
- if not main._debug_story_preview or not manager.is_processing():
-  _fail("F10 must be reopenable while an Act VIII developer episode is active.")
+ if not main._debug_story_preview or manager.is_processing():
+  _fail("F10 must be reopenable while an Act VIII developer episode is active and must pause the Fisk manager.")
   return
  main.exit_developer_preview("Act VIII F10 developer-preview exit")
  await get_tree().process_frame

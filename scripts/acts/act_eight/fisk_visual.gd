@@ -37,6 +37,10 @@ var _last_gait_pose: Dictionary = {}
 
 
 func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+ # A zero-height roar mouth is a line, not a valid filled polygon. Skip tiny
+ # ellipses so idle frames never submit degenerate geometry to the renderer.
+ if radii.x <= 0.5 or radii.y <= 0.5:
+  return
  var points := PackedVector2Array()
  for i in range(32):
   var angle := TAU * float(i) / 32.0
