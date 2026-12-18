@@ -141,35 +141,35 @@ func get_illusion_target_position(index: int, label: String, ordinal: int = 0) -
 		2:
 			local_position = Vector2(1050.0, 390.0)
 		3:
-			local_position = Vector2(485.0, 470.0) if label.contains("КАМЕРА") else Vector2(1440.0, 300.0)
+			local_position = Vector2(485.0, 503.0) if label.contains("КАМЕРА") else Vector2(1440.0, 300.0)
 		4:
-			local_position = Vector2(1230.0, 480.0) if label.contains("ДРОН") else Vector2(1415.0, 480.0)
+			local_position = Vector2(1230.0, 345.0) if label.contains("ДРОН") else Vector2(1415.0, 550.0)
 		6:
-			local_position = Vector2(915.0, 395.0) if label.contains("ТЕНЬ") else Vector2(690.0, 190.0)
+			local_position = Vector2(915.0, 395.0) if label.contains("ТЕНЬ") else Vector2(690.0, 232.0)
 		7:
-			local_position = Vector2(1050.0, 390.0) if label.contains("БАЛКА") else Vector2(1510.0, 360.0)
+			local_position = Vector2(1050.0, 390.0) if label.contains("БАЛКА") else Vector2(1510.0, 402.0)
 		8:
-			local_position = Vector2(850.0, 310.0) if label.contains("ПАУКА") else Vector2(1080.0, 430.0)
+			local_position = Vector2(850.0, 377.0) if label.contains("ПАУКА") else Vector2(1080.0, 476.0)
 		9:
-			local_position = Vector2(830.0, 300.0) if label.contains("СЛЕД") else Vector2(1370.0, 470.0)
+			local_position = Vector2(830.0, 300.0) if label.contains("СЛЕД") else Vector2(1370.0, 498.0)
 		10:
-			local_position = Vector2(690.0, 455.0) if label.contains("ПРОЕКТОР") else Vector2(1505.0, 265.0)
+			local_position = Vector2(690.0, 498.0) if label.contains("ПРОЕКТОР") else Vector2(1505.0, 312.0)
 		11:
-			local_position = Vector2(1510.0, 300.0) if label.contains("ЗАПИСЬ") else Vector2(1070.0, 475.0)
+			local_position = Vector2(1510.0, 300.0) if label.contains("ЗАПИСЬ") else Vector2(1070.0, 498.0)
 		12:
-			local_position = Vector2(760.0, 340.0) if label.contains("ПЛАМЯ") else Vector2(1370.0, 360.0)
+			local_position = Vector2(760.0, 340.0) if label.contains("ПЛАМЯ") else Vector2(1370.0, 407.0)
 		13:
-			local_position = Vector2(620.0, 280.0) if label.contains("ПОВТОР") else Vector2(1400.0, 470.0)
+			local_position = Vector2(620.0, 280.0) if label.contains("ПОВТОР") else Vector2(1400.0, 498.0)
 		14:
 			local_position = Vector2(1270.0, 405.0) if label.contains("ОТРАЖ") else Vector2(1570.0, 470.0)
 		15:
-			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1470.0, 450.0)
+			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1410.0, 505.0)
 		16:
 			local_position = Vector2(1200.0, 330.0) if label.contains("КОРИДОРА") else Vector2(1500.0, 260.0)
 		17:
-			local_position = Vector2(1170.0, 350.0) if label.contains("ПОЖАР") else Vector2(1460.0, 430.0)
+			local_position = Vector2(1170.0, 455.0) if label.contains("ПОЖАР") else Vector2(1460.0, 455.0)
 		18:
-			local_position = Vector2(1050.0, 390.0) if label.contains("КОНСТРУКЦИЯ") else Vector2(1320.0, 350.0)
+			local_position = Vector2(1050.0, 390.0) if label.contains("КОНСТРУКЦИЯ") else Vector2(1320.0, 392.0)
 	return global_position + local_position
 
 
