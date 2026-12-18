@@ -124,6 +124,9 @@ func _run_test() -> void:
 	if not bool(media.call("probe_with_web")):
 		_fail("Spider-Man must be able to collect/verify a real data carrier with webbing.")
 		return
+	if bool(media.call("get_probe_state").get("deactivated", true)):
+		_fail("Inspecting harmless evidence must not switch off or destroy the original data carrier.")
+		return
 
 	var mixed: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
 	add_child(mixed)
