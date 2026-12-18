@@ -144,20 +144,22 @@ func get_mode_name() -> String:
 
 
 func get_challenge_probe() -> Dictionary:
-	var remaining := 0
 	var kinds: Array[String] = []
 	for prop in _illusion_props:
 		if not is_instance_valid(prop):
 			continue
-		if not bool(prop.get("resolved")):
-			remaining += 1
 		var reality_value := int(prop.get("reality"))
 		kinds.append(MysterioIllusion.Reality.keys()[reality_value])
+	var stage_probe: Dictionary = _studio.call("get_stage_probe") if is_instance_valid(_studio) and _studio.has_method("get_stage_probe") else {}
+	var beam_probe: Dictionary = stage_probe.get("beam_probe", {})
+	var has_physical_target := bool(stage_probe.get("has_physical_beam", false)) and not bool(beam_probe.get("webbed", false))
 	return {
 		"episode": _episode_index,
 		"mode": get_mode_name(),
-		"remaining": remaining,
+		"remaining": maxi(0, _challenge_specs.size() - _challenge_resolved),
 		"resolved": _challenge_resolved,
+		"illusion_targets": _illusion_props.size(),
+		"physical_stage_target": has_physical_target,
 		"illusions": kinds,
 		"studio_active": _studio_active
 	}
@@ -758,7 +760,17 @@ func _process_challenge() -> void:
 			_update_challenge_objective()
 	else:
 		if is_instance_valid(_objective_label):
-			_objective_label.text = "ПОДОЙДИ К СВЕТОВОЙ ОТМЕТКЕ И ИЗУЧИ ЕЁ  •  G / K"
+			var stage_probe: Dictionary = _studio.call("get_stage_probe") if is_instance_valid(_studio) and _studio.has_method("get_stage_probe") else {}
+			var beam_probe: Dictionary = stage_probe.get("beam_probe", {})
+			if bool(stage_probe.get("has_physical_beam", false)) and not bool(beam_probe.get("webbed", false)):
+				var beam_position: Vector2 = stage_probe.get("beam_global_position", Vector2.ZERO)
+				var beam_distance := player.global_position.distance_to(beam_position)
+				if beam_distance > 178.0:
+					_objective_label.text = "НАЙДИ НАСТОЯЩИЙ МЕХАНИЗМ / БАЛКУ В КАДРЕ И ПОДОЙДИ БЛИЖЕ"
+				else:
+					_objective_label.text = "ЗАФИКСИРУЙ ФИЗИЧЕСКИЙ ОБЪЕКТ ПАУТИНОЙ  •  G / K"
+			else:
+				_objective_label.text = "ПОДОЙДИ К ОБЪЕКТУ В СЦЕНЕ И ПРОВЕРЬ ЕГО ПАУТИНОЙ  •  G / K"
 	if _challenge_resolved >= _challenge_specs.size():
 		_finish_challenge()
 
