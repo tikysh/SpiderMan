@@ -18,8 +18,8 @@ func _run_test() -> void:
 	if story._stage != story.Stage.PLAZA:
 		_fail("Story must begin outside Oscorp, not on a roof.")
 		return
-	if story.DEBUG_STAGE_LABELS.size() != 108:
-		_fail("Developer scene picker must list every current story stage.")
+	if story.DEBUG_STAGE_LABELS.size() != 153:
+		_fail("Developer scene picker must list all 153 current story stages, including Acts VIII and IX.")
 		return
 	var f10 := InputEventKey.new()
 	f10.keycode = KEY_F10

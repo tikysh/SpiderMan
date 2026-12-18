@@ -8,6 +8,9 @@ const CYAN := Color(0.24, 0.86, 0.98)
 const AMBER := Color(1.0, 0.48, 0.17)
 
 var _clock := 0.0
+var _coil_damage: Array[float] = [0.0, 0.0, 0.0]
+var _coil_broken: Array[bool] = [false, false, false]
+var _coil_flash: Array[float] = [0.0, 0.0, 0.0]
 
 
 func _ready() -> void:
@@ -33,7 +36,38 @@ func _create_arena_boundary(boundary_name: String, local_x: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	for i in range(_coil_flash.size()):
+		_coil_flash[i] = maxf(0.0, _coil_flash[i] - delta)
 	queue_redraw()
+
+
+func damage_near(local_x: float, impact: float = 1.0) -> int:
+	var anchors := [650.0, 1200.0, 1750.0]
+	var nearest := -1
+	var best_distance := 270.0
+	for i in range(anchors.size()):
+		if _coil_broken[i]:
+			continue
+		var distance := absf(local_x - float(anchors[i]))
+		if distance < best_distance:
+			best_distance = distance
+			nearest = i
+	if nearest < 0:
+		return -1
+	_coil_damage[nearest] += maxf(0.35, impact)
+	_coil_flash[nearest] = 0.48
+	if _coil_damage[nearest] >= 1.0:
+		_coil_broken[nearest] = true
+	queue_redraw()
+	return nearest
+
+
+func get_broken_coil_count() -> int:
+	var count := 0
+	for broken in _coil_broken:
+		if broken:
+			count += 1
+	return count
 
 
 func _draw() -> void:
@@ -100,6 +134,19 @@ func _draw() -> void:
 		draw_circle(Vector2(chamber_x, 314.0), 40.0 + local_pulse * 7.0, Color(0.16, 0.82, 0.96, 0.12))
 		draw_circle(Vector2(chamber_x, 314.0), 23.0, Color(0.012, 0.064, 0.090))
 		draw_circle(Vector2(chamber_x, 314.0), 12.0, Color(0.55, 0.96, 1.0, 0.9))
+
+	for i in range(3):
+		if _coil_broken[i]:
+			var coil_x: float = [650.0, 1200.0, 1750.0][i]
+			draw_circle(Vector2(coil_x, 314.0), 54.0, Color(0.004, 0.012, 0.022, 0.92))
+			draw_arc(Vector2(coil_x, 314.0), 100.0, 0.25, 2.5, 34, Color(0.28, 0.54, 0.64, 0.72), 5.0)
+			draw_arc(Vector2(coil_x, 314.0), 142.0, 3.2, 5.5, 34, Color(0.16, 0.38, 0.50, 0.58), 4.0)
+			draw_line(Vector2(coil_x - 72.0, 254.0), Vector2(coil_x - 18.0, 292.0), INK, 10.0)
+			draw_line(Vector2(coil_x - 18.0, 292.0), Vector2(coil_x + 28.0, 266.0), Color(0.28, 0.76, 0.88, 0.88), 4.0)
+			draw_line(Vector2(coil_x + 32.0, 352.0), Vector2(coil_x + 78.0, 390.0), INK, 9.0)
+		elif _coil_flash[i] > 0.0:
+			var coil_x: float = [650.0, 1200.0, 1750.0][i]
+			draw_circle(Vector2(coil_x, 314.0), 44.0 + _coil_flash[i] * 38.0, Color(0.40, 0.94, 1.0, _coil_flash[i] * 0.24))
 
 	# Control decks, industrial arms and numbered containment stations.
 	for station in range(8):

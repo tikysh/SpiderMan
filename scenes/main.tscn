@@ -1,7 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/street_art.gd" id="2_street"]
+[ext_resource type="Texture2D" path="res://assets/daily_bugle/daily_bugle_broadcast.svg" id="3_bugle_broadcast"]
+[ext_resource type="Script" path="res://scripts/daily_bugle_face_animation.gd" id="4_bugle_face_animation"]
+[ext_resource type="FontFile" path="res://assets/fonts/Rubik-Bugle.ttf" id="5_rubik"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(2400, 160)
@@ -20,6 +23,90 @@ script = ExtResource("1_main")
 
 [node name="StreetArt" type="Node2D" parent="."]
 script = ExtResource("2_street")
+
+[node name="DailyBugleBroadcast" type="Sprite2D" parent="StreetArt"]
+z_index = 1
+position = Vector2(880, 261.625)
+texture_filter = 1
+texture = ExtResource("3_bugle_broadcast")
+
+[node name="BroadcastFaceAnimation" type="Node2D" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 2
+position = Vector2(-138, -77.5)
+script = ExtResource("4_bugle_face_animation")
+
+
+[node name="BugleMasthead" type="Label" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 2
+layout_mode = 0
+offset_left = -126.0
+offset_top = -66.0
+offset_right = -36.0
+offset_bottom = -22.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("5_rubik")
+theme_override_font_sizes/font_size = 14
+text = "DAILY\nBUGLE"
+
+[node name="BroadcastLowerThirdPlate" type="ColorRect" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 3
+layout_mode = 0
+offset_left = -138.0
+offset_top = 61.0
+offset_right = 138.0
+offset_bottom = 77.0
+mouse_filter = 2
+color = Color(0.012, 0.025, 0.044, 0.88)
+
+[node name="BroadcastHeadline" type="Label" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 3
+layout_mode = 0
+offset_left = -126.0
+offset_top = 42.0
+offset_right = 126.0
+offset_bottom = 52.0
+theme_override_fonts/font = ExtResource("5_rubik")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.015, 0.02, 0.035, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "НОВОСТИ НЬЮ-ЙОРКА"
+
+[node name="BroadcastTicker" type="Label" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 3
+layout_mode = 0
+offset_left = -126.0
+offset_top = 52.0
+offset_right = 126.0
+offset_bottom = 62.0
+theme_override_fonts/font = ExtResource("5_rubik")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.015, 0.02, 0.035, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 7
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "ПРЯМОЙ ЭФИР • НЬЮ-ЙОРК"
+
+[node name="JamesonNameplate" type="Label" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 4
+layout_mode = 0
+offset_left = -116.0
+offset_top = 63.0
+offset_right = 116.0
+offset_bottom = 77.0
+theme_override_fonts/font = ExtResource("5_rubik")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.015, 0.02, 0.035, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "ДЖЕЙ ДЖЕЙ ДЖЕЙ"
 
 [node name="PizzaSign" type="ColorRect" parent="."]
 z_index = -2

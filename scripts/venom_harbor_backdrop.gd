@@ -3,6 +3,9 @@ extends Node2D
 const ARENA_SIZE := Vector2(2400.0, 720.0)
 
 var _clock := 0.0
+var _setpiece_damage: Array[float] = [0.0, 0.0, 0.0]
+var _setpiece_broken: Array[bool] = [false, false, false]
+var _setpiece_flash: Array[float] = [0.0, 0.0, 0.0]
 
 const INK := Color(0.002, 0.006, 0.016)
 const STEEL := Color(0.16, 0.22, 0.30)
@@ -35,7 +38,38 @@ func _create_arena_boundary(boundary_name: String, local_x: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	for i in range(_setpiece_flash.size()):
+		_setpiece_flash[i] = maxf(0.0, _setpiece_flash[i] - delta)
 	queue_redraw()
+
+
+func damage_near(local_x: float, impact: float = 1.0) -> int:
+	var anchors := [223.0, 1925.0, 2175.0]
+	var nearest := -1
+	var best_distance := 270.0
+	for i in range(anchors.size()):
+		if _setpiece_broken[i]:
+			continue
+		var distance := absf(local_x - float(anchors[i]))
+		if distance < best_distance:
+			best_distance = distance
+			nearest = i
+	if nearest < 0:
+		return -1
+	_setpiece_damage[nearest] += maxf(0.35, impact)
+	_setpiece_flash[nearest] = 0.48
+	if _setpiece_damage[nearest] >= 1.0:
+		_setpiece_broken[nearest] = true
+	queue_redraw()
+	return nearest
+
+
+func get_broken_setpiece_count() -> int:
+	var count := 0
+	for broken in _setpiece_broken:
+		if broken:
+			count += 1
+	return count
 
 
 func _draw() -> void:
@@ -130,6 +164,16 @@ func _draw() -> void:
 		draw_line(Vector2(rx, ry), Vector2(rx - 8.0, ry + 23.0), Color(0.64, 0.77, 0.92, 0.16), 1.2)
 	draw_rect(Rect2(10.0, 10.0, ARENA_SIZE.x - 20.0, ARENA_SIZE.y - 20.0), Color(0.0, 0.0, 0.0, 0.0), false, 7.0)
 	draw_line(Vector2(0.0, 118.0), Vector2(ARENA_SIZE.x, 118.0), Color(0.20, 0.31, 0.42, 0.28), 2.0)
+	for i in range(3):
+		var center_x: float = [223.0, 1925.0, 2175.0][i]
+		if _setpiece_broken[i]:
+			draw_polygon(PackedVector2Array([Vector2(center_x - 128.0, 558.0), Vector2(center_x - 66.0, 470.0), Vector2(center_x + 12.0, 520.0), Vector2(center_x + 112.0, 446.0), Vector2(center_x + 132.0, 566.0)]), PackedColorArray([Color(0.025, 0.042, 0.064, 0.96)]))
+			draw_polyline(PackedVector2Array([Vector2(center_x - 128.0, 558.0), Vector2(center_x - 66.0, 470.0), Vector2(center_x + 12.0, 520.0), Vector2(center_x + 112.0, 446.0), Vector2(center_x + 132.0, 566.0)]), INK, 7.0)
+			draw_line(Vector2(center_x - 70.0, 492.0), Vector2(center_x + 48.0, 540.0), STEEL_LIT, 5.0)
+			draw_line(Vector2(center_x + 14.0, 500.0), Vector2(center_x + 64.0, 438.0), AMBER, 3.0)
+			draw_circle(Vector2(center_x + 62.0, 450.0), 15.0 + _setpiece_flash[i] * 12.0, Color(1.0, 0.38, 0.16, 0.18 + _setpiece_flash[i] * 0.42))
+		elif _setpiece_flash[i] > 0.0:
+			draw_circle(Vector2(center_x, 496.0), 14.0 + _setpiece_flash[i] * 12.0, Color(0.45, 0.88, 1.0, _setpiece_flash[i] * 0.30))
 
 
 func _draw_crane(base_x: float, lean: float) -> void:

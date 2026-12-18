@@ -9,6 +9,7 @@ const DoctorOctopusScene := preload("res://scenes/doc_ock.tscn")
 const BossArenaScene := preload("res://scenes/boss_arena.tscn")
 const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
+const GadgetLabScript := preload("res://scripts/gadget_lab.gd")
 const PizzaPickupScript := preload("res://scripts/pizza_pickup.gd")
 const ThrowablePropScript := preload("res://scripts/throwable_prop.gd")
 const RandomCityEventsScene := preload("res://scenes/random_city_events.tscn")
@@ -25,6 +26,15 @@ const StreetCivilianScene := preload("res://scenes/street_civilian.tscn")
 const K7SequenceEnvironmentScene := preload("res://scenes/k7_sequence_environment.tscn")
 const ActSixVenomScene := preload("res://scenes/act_six_venom.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
+const SkillTreeScene := preload("res://scenes/skill_tree.tscn")
+const PauseMenuScene := preload("res://scenes/pause_menu.tscn")
+const PedestrianManagerScene := preload("res://scenes/pedestrian_manager.tscn")
+const CombatAcademyScene := preload("res://scenes/combat_academy.tscn")
+const TrainingDummyScene := preload("res://scenes/training_dummy.tscn")
+const AcademyRooftopScene := preload("res://scenes/academy_rooftop.tscn")
+const CombatStyleSystemScript := preload("res://scripts/combat_style_system.gd")
+const FiskEndCampaignScript := preload("res://scripts/acts/act_eight/fisk_end_campaign.gd")
+const MysterioCampaignScript := preload("res://scripts/acts/act_nine/mysterio_campaign.gd")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -45,6 +55,24 @@ const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", 
 @onready var hud_layer: CanvasLayer = $HUD
 
 var player: CharacterBody2D = null
+var _combat_style_system = CombatStyleSystemScript.new()
+var _display_combo_count := 0
+var _pause_menu: Control = null
+var _gadget_lab: Control = null
+var _skill_tree_menu: Control = null
+var _pedestrian_manager: Node2D = null
+var _academy_active := false
+var _academy_overlay: Control = null
+var _academy_dummy: Node2D = null
+var _academy_rooftop: Node2D = null
+var _academy_saved_street_art_visible := true
+var _academy_frozen_nodes: Array[Dictionary] = []
+var _academy_frozen_ids: Dictionary = {}
+var _academy_saved_player: Dictionary = {}
+var _academy_saved_camera := Vector2.ZERO
+var _academy_saved_wave_label := ""
+var _playtime_accumulator := 0.0
+var _save_snapshot_refresh_timer := 0.0
 var current_hero_id: String = "spider_man"
 var score: int = 0
 var wave: int = 1
@@ -81,6 +109,7 @@ var _gang_encounter_active: bool = false
 var _active_gang_zone: int = -1
 var _gang_zones: Array[float] = []
 var _gang_zone_triggered: Array[bool] = []
+var _bandit_rewarded_zones: Array[bool] = []
 var _first_venom_scene_done: bool = false
 var _first_venom_scene_started: bool = false
 var _street_story: Control = null
@@ -102,11 +131,20 @@ var _debug_paused_story: Control = null
 var _debug_paused_kind := ""
 var _debug_paused_part := ""
 var _city_events = null
+var _act_eight_campaign_manager: Node = null
+var _debug_act_eight_state: Dictionary = {}
+var _act_nine_campaign_manager: Node = null
+var _act_nine_active := false
+var _act_nine_world_active := false
+var _debug_act_nine_state: Dictionary = {}
 var _world_event_label: Label
 var _news_headline_label: Label
 var _rage_label: Label
 var _rage_back: ColorRect
 var _rage_fill: ColorRect
+var _focus_label: Label
+var _focus_back: ColorRect
+var _focus_fill: ColorRect
 var _news_headline_timer := 0.0
 var _world_event_timer := 0.0
 var city_reputation := 0
@@ -191,9 +229,14 @@ var _act_seven_intro_pending := false
 var _act_seven_intro_timer := 0.0
 var _act_seven_campaign_active := false
 var _act_seven_campaign_complete := false
+var _act_eight_active := false
+var _act_eight_world_active := false
 var _act_seven_story_active := false
 var _act_seven_active_story_part := ""
 var _act_seven_story_return_watchdog := 0.0
+var _act_seven_final_boss_pending := false
+var _act_seven_final_boss_launched := false
+var _act_seven_final_boss_watchdog := 0.0
 var _act_seven_stage := 0
 var _act_seven_encounters_cleared := 0
 var _act_seven_bystander: Node2D = null
@@ -240,6 +283,7 @@ var _act_two_frozen_enemies: Array[Node2D] = []
 
 
 func _ready() -> void:
+	add_to_group("main_game")
 	game_over_panel.visible = false
 	hero_select_panel.visible = true
 	btn_spider.pressed.connect(_on_pick_spider)
@@ -248,6 +292,455 @@ func _ready() -> void:
 	street_art.set("camera_ref", camera)
 	_spawn_street_props()
 	_build_extra_hud()
+	_pedestrian_manager = PedestrianManagerScene.instantiate() as Node2D
+	_pedestrian_manager.name = "PedestrianManager"
+	add_child(_pedestrian_manager)
+	_pedestrian_manager.setup(self)
+	_act_eight_campaign_manager = FiskEndCampaignScript.new()
+	_act_eight_campaign_manager.name = "FiskEndCampaign"
+	add_child(_act_eight_campaign_manager)
+	_act_nine_campaign_manager = MysterioCampaignScript.new()
+	_act_nine_campaign_manager.name = "MysterioCampaign"
+	add_child(_act_nine_campaign_manager)
+	if not GameProgress.experience_gained.is_connected(_on_experience_gained):
+		GameProgress.experience_gained.connect(_on_experience_gained)
+	var session_action := GameProgress.consume_session_action()
+	if session_action == "new_game" or session_action == "load_game":
+		hero_select_panel.visible = false
+		call_deferred("_start_from_front_end", session_action)
+
+
+func _start_from_front_end(action: String) -> void:
+	if action == "new_game":
+		_game_started = false
+		wave = 1
+		score = 0
+		_boss_completed = false
+		_start_with_hero("spider_man")
+		return
+	_restore_from_progress()
+
+
+func _restore_from_progress() -> void:
+	var snapshot: Dictionary = GameProgress.active_snapshot
+	_game_started = true
+	hero_select_panel.visible = false
+	var hero_id := str(snapshot.get("hero_id", GameProgress.profile.get("hero_id", "spider_man")))
+	var position := Vector2(float(snapshot.get("position_x", 400.0)), float(snapshot.get("position_y", 580.0)))
+	var max_hp_saved := maxi(1, int(snapshot.get("max_hp", 100)))
+	var hp_saved := clampi(int(snapshot.get("hp", max_hp_saved)), 1, max_hp_saved)
+	var hp_ratio := float(hp_saved) / float(max_hp_saved)
+	_spawn_hero(hero_id, position, hp_ratio, int(snapshot.get("hype", 0)), int(snapshot.get("focus", 0)), float(snapshot.get("focus_boost_time", 0.0)))
+	wave = maxi(1, int(snapshot.get("wave", 1)))
+	score = maxi(0, int(snapshot.get("score", 0)))
+	city_reputation = clampi(int(snapshot.get("city_reputation", 0)), 0, 100)
+	_boss_completed = bool(snapshot.get("boss_completed", false))
+	score_label.text = "ОЧКИ: %d" % score
+	if bool(snapshot.get("open_world", false)):
+		_activate_open_world()
+		_restore_campaign_flags(snapshot)
+		if bool(snapshot.get("symbiote_suit", false)) and is_instance_valid(player) and player.has_method("set_symbiote_mode"):
+			player.set_symbiote_mode(true)
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+		var restored := ComicPopupScript.new()
+		restored.setup(player.global_position + Vector2(0.0, -142.0), "ПРОГРЕСС ВОССТАНОВЛЕН", Color(0.34,0.93,1.0), false, 1.0)
+		add_child(restored)
+		# Some Act VII cutscenes are intentionally non-saveable. Their safe
+		# checkpoints are saved immediately before the cutscene, so replay the
+		# matching handoff after restoring the city rather than leaving stage 2/4 idle.
+		if _act_seven_campaign_active and _act_seven_stage == 2:
+			call_deferred("_start_act_seven_story", "investigation")
+		elif _act_seven_campaign_active and _act_seven_stage == 4:
+			call_deferred("_start_act_seven_story", "boss_gate")
+	else:
+		_spawn_wave(wave)
+
+
+func _restore_campaign_flags(snapshot: Dictionary) -> void:
+	var flags: Dictionary = snapshot.get("act_flags", {})
+	for property in get_property_list():
+		var property_name := str(property.get("name", ""))
+		if flags.has(property_name):
+			set(property_name, flags[property_name])
+	if snapshot.has("gang_zone_triggered"):
+		_gang_zone_triggered.clear()
+		for value in snapshot["gang_zone_triggered"]:
+			_gang_zone_triggered.append(bool(value))
+	if snapshot.has("act_seven_zone_triggered"):
+		_act_seven_zone_triggered.clear()
+		for value in snapshot["act_seven_zone_triggered"]:
+			_act_seven_zone_triggered.append(bool(value))
+	if snapshot.has("bandit_rewarded_zones"):
+		_bandit_rewarded_zones.clear()
+		for value in snapshot["bandit_rewarded_zones"]:
+			_bandit_rewarded_zones.append(bool(value))
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+		_city_events.set_enabled(not _act_seven_campaign_active)
+
+
+func _capture_save_state() -> Dictionary:
+	var position: Vector2 = player.global_position if is_instance_valid(player) else Vector2(400.0, 580.0)
+	var hp_value: int = int(player.hp) if is_instance_valid(player) else 100
+	var max_hp_value: int = int(player.max_hp) if is_instance_valid(player) else 100
+	var hype_value: int = int(player.hype) if is_instance_valid(player) else 0
+	var focus_value: int = int(player.get("focus")) if is_instance_valid(player) else 0
+	var focus_boost_time: float = float(player.get("focus_boost_timer")) if is_instance_valid(player) else 0.0
+	var symbiote: bool = bool(player.get("symbiote_suit")) if is_instance_valid(player) else false
+	var flags: Dictionary = {}
+	for property in get_property_list():
+		var property_name := str(property.get("name", ""))
+		var property_type := int(property.get("type", TYPE_NIL))
+		if property_name.begins_with("_act_") and property_type in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]:
+			flags[property_name] = get(property_name)
+	flags["_first_venom_scene_done"] = _first_venom_scene_done
+	return {
+		"mission": _current_mission_label(),
+		"hero_id": current_hero_id,
+		"position_x": position.x,
+		"position_y": position.y,
+		"hp": hp_value,
+		"max_hp": max_hp_value,
+		"hype": hype_value,
+		"focus": focus_value,
+		"focus_boost_time": focus_boost_time,
+		"wave": wave,
+		"score": score,
+		"city_reputation": city_reputation,
+		"open_world": _open_world_active,
+		"boss_completed": _boss_completed,
+		"symbiote_suit": symbiote,
+		"act_flags": flags,
+		"gang_zone_triggered": _gang_zone_triggered.duplicate(),
+		"act_seven_zone_triggered": _act_seven_zone_triggered.duplicate(),
+		"bandit_rewarded_zones": _bandit_rewarded_zones.duplicate()
+	}
+
+
+func _current_mission_label() -> String:
+	if _act_seven_campaign_active:
+		return "АКТ VII  •  ЭТАП %d" % _act_seven_stage
+	if _act_six_campaign_started and not _act_six_campaign_complete:
+		return "АКТ VI  •  ГОРОД ПОМНИТ"
+	if _act_five_campaign_started and not _act_five_campaign_complete:
+		return "АКТ V  •  ЦЕНА ГЕРОИЗМА"
+	if _act_four_campaign_started and not _act_four_campaign_complete:
+		return "АКТ IV  •  ECHO"
+	if _act_three_started and not _act_three_campaign_complete:
+		return "АКТ III  •  ОХОТА"
+	if _act_two_progress > 0:
+		return "АКТ II  •  СИМБИОТ"
+	return "НЬЮ-ЙОРК  •  СВОБОДНЫЙ ГОРОД" if _open_world_active else "АКТ I  •  ЧЁРНЫЙ ПРИЛИВ"
+
+
+func _can_save_now() -> bool:
+	if not GameProgress.has_active_slot() or not _game_started or not is_instance_valid(player) or player.is_dead:
+		return false
+	if _gang_encounter_active or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active or _act_eight_active or _act_nine_active:
+		return false
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active or _act_seven_infiltration_active:
+		return false
+	if _act_six_world_scene_active or _first_venom_scene_started:
+		return false
+	if is_instance_valid(_street_story) and _street_story.visible:
+		return false
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_dead and not enemy.is_queued_for_deletion():
+			return false
+	return true
+
+
+func _autosave_checkpoint() -> void:
+	if _can_save_now():
+		GameProgress.save_game(_capture_save_state())
+
+
+func _open_pause_menu() -> void:
+	if _academy_active or is_instance_valid(_pause_menu) or _debug_story_preview or _debug_boss_preview:
+		return
+	_pause_menu = PauseMenuScene.instantiate() as Control
+	_pause_menu.main_scene = self
+	hud_layer.add_child(_pause_menu)
+	get_tree().paused = true
+
+
+func _can_open_gadget_lab() -> bool:
+	if not _game_started or current_hero_id != "spider_man" or not is_instance_valid(player) or player.is_dead:
+		return false
+	if _academy_active or _debug_story_preview or _debug_boss_preview:
+		return false
+	if is_instance_valid(_pause_menu) or is_instance_valid(_gadget_lab) or is_instance_valid(_skill_tree_menu):
+		return false
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_six_world_scene_active or _act_seven_story_active or _act_seven_infiltration_active:
+		return false
+	if is_instance_valid(_street_story) and _street_story.visible:
+		return false
+	return true
+
+
+func _open_gadget_lab() -> void:
+	if not _can_open_gadget_lab():
+		return
+	_gadget_lab = GadgetLabScript.new()
+	_gadget_lab.name = "GadgetLab"
+	_gadget_lab.main_scene = self
+	_gadget_lab.closed.connect(_on_gadget_lab_closed)
+	hud_layer.add_child(_gadget_lab)
+	get_tree().paused = true
+
+
+func _on_gadget_lab_closed() -> void:
+	_gadget_lab = null
+	get_tree().paused = false
+
+
+func open_combat_academy() -> void:
+	if _academy_active or not _game_started or not is_instance_valid(player) or player.is_dead:
+		return
+	if _debug_story_preview or _debug_boss_preview or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active or _gang_encounter_active:
+		return
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_six_world_scene_active or _act_seven_story_active or _act_seven_infiltration_active:
+		return
+	var story_node := _street_story as CanvasItem
+	if is_instance_valid(story_node) and story_node.visible:
+		return
+
+	_academy_active = true
+	_academy_frozen_nodes.clear()
+	_academy_frozen_ids.clear()
+	_academy_saved_player = {
+		"position": player.global_position,
+		"velocity": player.velocity,
+		"hp": int(player.get("hp")),
+		"hype": int(player.get("hype")),
+		"focus": int(player.get("focus")),
+		"focus_boost_time": float(player.get("focus_boost_timer")),
+		"combo_count": int(player.get("_hit_combo_count")),
+		"combo_expire": float(player.get("_hit_combo_expire")) if player.get("_hit_combo_expire") != null else 0.0,
+		"counter_buff": bool(player.get("_counter_buff")) if player.get("_counter_buff") != null else false,
+		"symbiote_suit": bool(player.get("symbiote_suit")) if _academy_has_property(player,"symbiote_suit") else false,
+		"symbiote_rage": float(player.get("symbiote_rage")) if _academy_has_property(player,"symbiote_rage") else 0.0,
+		"symbiote_overdrive": float(player.get("symbiote_overdrive_timer")) if _academy_has_property(player,"symbiote_overdrive_timer") else 0.0,
+	}
+	_academy_saved_camera = camera.global_position
+	_academy_saved_wave_label = wave_label.text
+	_academy_saved_street_art_visible = street_art.visible
+	street_art.visible = false
+
+	# Freeze every active world actor/projectile and remove combat targets from the
+	# live groups so training hits can only register against the practice dummy.
+	for group_name in ["enemies","props","pedestrians"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			_academy_freeze_node(node)
+	for child in get_children():
+		if child == player or child == hud_layer or child == camera or child == street_art:
+			continue
+		if str(child.name) in ["FloorBody","TaxiPlatform","DumpsterPlatform"]:
+			continue
+		_academy_freeze_node(child)
+	if is_instance_valid(_pedestrian_manager):
+		_academy_freeze_node(_pedestrian_manager)
+
+	if is_instance_valid(_pause_menu):
+		_pause_menu.queue_free()
+		_pause_menu = null
+	_skill_tree_menu = null
+
+	_academy_rooftop = AcademyRooftopScene.instantiate() as Node2D
+	_academy_rooftop.name = "AcademyRooftop"
+	_academy_rooftop.set("time_source", street_art)
+	_academy_rooftop.set("camera_ref", camera)
+	_academy_rooftop.set("player_ref", player)
+	add_child(_academy_rooftop)
+	player.global_position = Vector2(950.0, 560.0)
+	player.velocity = Vector2.ZERO
+
+	_academy_dummy = TrainingDummyScene.instantiate() as Node2D
+	_academy_dummy.name = "AcademyTrainingDummy"
+	add_child(_academy_dummy)
+	_academy_dummy.global_position = player.global_position + Vector2(float(player.get("facing")) * 190.0, 0.0)
+
+	_academy_overlay = CombatAcademyScene.instantiate() as Control
+	_academy_overlay.set("main_scene", self)
+	_academy_overlay.set("player", player)
+	_academy_overlay.set("dummy", _academy_dummy)
+	hud_layer.add_child(_academy_overlay)
+
+	player.set("hp", int(player.get("max_hp")))
+	player.set("hype", int(player.get("max_hype")))
+	player.set("focus", int(player.get("max_focus")))
+	player.set("focus_boost_timer", 0.0)
+	if player.has_signal("focus_changed"):
+		player.emit_signal("focus_changed", int(player.get("focus")), int(player.get("max_focus")), 0.0)
+	if player.has_method("_emit_rage_changed"):
+		player.call("_emit_rage_changed")
+	player.emit_signal(
+		"stats_changed",
+		int(player.get("hp")),
+		int(player.get("max_hp")),
+		int(player.get("_hit_combo_count")),
+		int(player.get("hype")),
+		int(player.get("max_hype"))
+	)
+	player.velocity = Vector2.ZERO
+	if is_instance_valid(_pedestrian_manager):
+		_pedestrian_manager.set_process(false)
+	get_tree().paused = false
+	update_academy_camera()
+	if is_instance_valid(_academy_rooftop):
+		_academy_rooftop.call("reset_parallax_origin")
+
+
+func _academy_freeze_node(node: Node) -> void:
+	if not is_instance_valid(node) or node == player or node == hud_layer or node == camera or node == street_art:
+		return
+	var instance_id := node.get_instance_id()
+	if _academy_frozen_ids.has(instance_id):
+		return
+	_academy_frozen_ids[instance_id] = true
+	var state: Dictionary = {
+		"node": node,
+		"process": node.is_processing(),
+		"physics": node.is_physics_processing(),
+		"input": node.is_processing_input(),
+		"enemy_group": node.is_in_group("enemies"),
+		"props_group": node.is_in_group("props"),
+	}
+	if node is CanvasItem:
+		state["visible"] = (node as CanvasItem).visible
+	if node is CollisionObject2D:
+		var collision := node as CollisionObject2D
+		state["collision_layer"] = collision.collision_layer
+		state["collision_mask"] = collision.collision_mask
+	_academy_frozen_nodes.append(state)
+	node.set_process(false)
+	node.set_physics_process(false)
+	node.set_process_input(false)
+	if node is CanvasItem:
+		(node as CanvasItem).visible = false
+	if node is CollisionObject2D:
+		var frozen_collision := node as CollisionObject2D
+		frozen_collision.collision_layer = 0
+		frozen_collision.collision_mask = 0
+	if bool(state["enemy_group"]):
+		node.remove_from_group("enemies")
+	if bool(state["props_group"]):
+		node.remove_from_group("props")
+
+
+func _academy_has_property(target: Object, property_name: String) -> bool:
+	for property in target.get_property_list():
+		if str(property.get("name","")) == property_name:
+			return true
+	return false
+
+
+func update_academy_camera() -> void:
+	if _academy_active and is_instance_valid(player):
+		camera.global_position = player.global_position + Vector2(0.0, -110.0)
+
+
+func end_combat_academy() -> void:
+	if not _academy_active:
+		return
+	_academy_active = false
+	if is_instance_valid(_academy_overlay):
+		_academy_overlay.queue_free()
+	_academy_overlay = null
+	if is_instance_valid(_academy_dummy):
+		_academy_dummy.queue_free()
+	_academy_dummy = null
+	if is_instance_valid(_academy_rooftop):
+		_academy_rooftop.queue_free()
+	_academy_rooftop = null
+	street_art.visible = _academy_saved_street_art_visible
+
+	if is_instance_valid(player):
+		player.global_position = _academy_saved_player.get("position", player.global_position)
+		player.velocity = _academy_saved_player.get("velocity", Vector2.ZERO)
+		player.set("hp", int(_academy_saved_player.get("hp", player.get("hp"))))
+		player.set("hype", int(_academy_saved_player.get("hype", player.get("hype"))))
+		player.set("focus", int(_academy_saved_player.get("focus", player.get("focus"))))
+		player.set("focus_boost_timer", float(_academy_saved_player.get("focus_boost_time", 0.0)))
+		if player.has_signal("focus_changed"):
+			player.emit_signal("focus_changed", int(player.get("focus")), int(player.get("max_focus")), float(player.get("focus_boost_timer")))
+		if _academy_has_property(player, "_hit_combo_count"):
+			player.set("_hit_combo_count", int(_academy_saved_player.get("combo_count", 0)))
+		if _academy_has_property(player, "_hit_combo_expire"):
+			player.set("_hit_combo_expire", float(_academy_saved_player.get("combo_expire", 0.0)))
+		if _academy_has_property(player, "_counter_buff"):
+			player.set("_counter_buff", bool(_academy_saved_player.get("counter_buff", false)))
+		if player.has_method("set_symbiote_mode"):
+			player.call("set_symbiote_mode", bool(_academy_saved_player.get("symbiote_suit", false)))
+			if player.get("symbiote_rage") != null:
+				player.set("symbiote_rage", float(_academy_saved_player.get("symbiote_rage", 0.0)))
+			if player.get("symbiote_overdrive_timer") != null:
+				player.set("symbiote_overdrive_timer", float(_academy_saved_player.get("symbiote_overdrive", 0.0)))
+			if player.has_method("_emit_rage_changed"):
+				player.call("_emit_rage_changed")
+		player.emit_signal(
+			"stats_changed",
+			int(player.get("hp")),
+			int(player.get("max_hp")),
+			int(player.get("_hit_combo_count")),
+			int(player.get("hype")),
+			int(player.get("max_hype"))
+		)
+
+	for state in _academy_frozen_nodes:
+		var node := state.get("node") as Node
+		if not is_instance_valid(node):
+			continue
+		node.set_process(bool(state.get("process", false)))
+		node.set_physics_process(bool(state.get("physics", false)))
+		node.set_process_input(bool(state.get("input", false)))
+		if node is CanvasItem and state.has("visible"):
+			(node as CanvasItem).visible = bool(state["visible"])
+		if node is CollisionObject2D:
+			var collision := node as CollisionObject2D
+			collision.collision_layer = int(state.get("collision_layer", collision.collision_layer))
+			collision.collision_mask = int(state.get("collision_mask", collision.collision_mask))
+		if bool(state.get("enemy_group", false)):
+			node.add_to_group("enemies")
+		if bool(state.get("props_group", false)):
+			node.add_to_group("props")
+
+	_academy_frozen_nodes.clear()
+	_academy_frozen_ids.clear()
+	if is_instance_valid(_pedestrian_manager):
+		_pedestrian_manager.set_process(true)
+	camera.global_position = _academy_saved_camera
+	wave_label.text = _academy_saved_wave_label
+	_academy_saved_player.clear()
+	get_tree().paused = false
+
+
+func _open_skill_tree() -> void:
+	if _academy_active or is_instance_valid(_skill_tree_menu) or _debug_story_preview or _debug_boss_preview:
+		return
+	# Skill purchases persist the latest safe world checkpoint with the profile.
+	if _can_save_now():
+		GameProgress.active_snapshot = _capture_save_state()
+	_skill_tree_menu = SkillTreeScene.instantiate() as Control
+	_skill_tree_menu.closed.connect(_on_skill_tree_closed)
+	hud_layer.add_child(_skill_tree_menu)
+
+
+func _on_skill_tree_closed() -> void:
+	_skill_tree_menu = null
+
+
+func _on_experience_gained(amount: int, levelled_up: bool) -> void:
+	if not is_instance_valid(player) or not _game_started:
+		return
+	if levelled_up:
+		var popup := ComicPopupScript.new()
+		popup.setup(player.global_position + Vector2(0.0,-172.0), "УРОВЕНЬ ПОВЫШЕН!  •  +1 ОЧКО НАВЫКОВ", Color(0.35,0.94,1.0), false, 1.25)
+		add_child(popup)
+	else:
+		var popup := ComicPopupScript.new()
+		popup.setup(player.global_position + Vector2(0.0,-112.0), "+%d XP" % amount, Color(0.68,0.86,1.0), false, 0.55)
+		add_child(popup)
 
 
 func _build_extra_hud() -> void:
@@ -273,6 +766,27 @@ func _build_extra_hud() -> void:
 	_rage_fill.size = Vector2(234.0, 4.0)
 	_rage_fill.color = Color(0.12, 0.48, 0.82)
 	_rage_back.add_child(_rage_fill)
+
+	_focus_label = Label.new()
+	_focus_label.position = Vector2(0.0, 181.0)
+	_focus_label.size = Vector2(360.0, 22.0)
+	_focus_label.add_theme_font_size_override("font_size", 14)
+	_focus_label.add_theme_color_override("font_color", Color(0.70, 0.91, 1.0))
+	_focus_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_focus_label.add_theme_constant_override("outline_size", 4)
+	_focus_label.text = "ФОКУС: 0%  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ"
+	$HUD/TopLeft.add_child(_focus_label)
+
+	_focus_back = ColorRect.new()
+	_focus_back.position = Vector2(0.0, 205.0)
+	_focus_back.size = Vector2(240.0, 11.0)
+	_focus_back.color = Color(0.025, 0.055, 0.095, 0.97)
+	$HUD/TopLeft.add_child(_focus_back)
+	_focus_fill = ColorRect.new()
+	_focus_fill.position = Vector2(2.0, 2.0)
+	_focus_fill.size = Vector2(0.0, 7.0)
+	_focus_fill.color = Color(0.24, 0.82, 1.0)
+	_focus_back.add_child(_focus_fill)
 
 	_world_event_label = Label.new()
 	_world_event_label.position = Vector2(210.0, 78.0)
@@ -314,7 +828,7 @@ func _start_with_hero(hero_id: String) -> void:
 	_spawn_wave(wave)
 
 
-func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int) -> void:
+func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int, start_focus: int = 0, start_focus_boost: float = 0.0) -> void:
 	if is_instance_valid(player):
 		player.queue_free()
 	current_hero_id = hero_id
@@ -323,9 +837,19 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	player.global_position = pos
 	player.main_scene = self
 	player.stats_changed.connect(_on_player_stats_changed)
+	if player.has_signal("combat_action_performed"):
+		player.combat_action_performed.connect(_on_player_combat_action_performed)
+	_combat_style_system.reset()
+	_display_combo_count = 0
+	_refresh_combo_display()
+	if player.has_signal("focus_changed"):
+		player.focus_changed.connect(_on_player_focus_changed)
 	player.died.connect(_on_player_died)
 	add_child(player)
-	player.set_initial_state(hp_ratio, start_hype)
+	player.set_initial_state(hp_ratio, start_hype, start_focus)
+	player.set("focus_boost_timer", maxf(0.0, start_focus_boost))
+	if player.has_signal("focus_changed"):
+		_on_player_focus_changed(int(player.get("focus")), int(player.get("max_focus")), float(player.get("focus_boost_timer")))
 	if player.has_signal("rage_changed"):
 		player.rage_changed.connect(_on_player_rage_changed)
 		_on_player_rage_changed(0, 100, false)
@@ -334,18 +858,20 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	if _boss_active and is_instance_valid(_boss):
 		_boss.target_player = player
 	_update_hero_ui()
+	if _open_world_active and not _gang_encounter_active and not _boss_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _scorpion_hunt_active and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_six_world_scene_active and not _act_seven_campaign_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _act_eight_active and not _act_nine_active and not _debug_story_preview and not _debug_boss_preview:
+		_set_free_roam_music()
 
 
 func _update_hero_ui() -> void:
 	if current_hero_id == "spider_man":
-		hero_label.text = "SPIDER-MAN  [Tab: Сменить]"
-		controls_hint.text = "A/D: Бег | W/Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: Паутина | Shift: Рывок/Чутьё | E: Бросок/Тяга | F: УЛЬТА"
+		hero_label.text = "SPIDER-MAN  [F2: СМЕНА]"
+		controls_hint.text = "A/D: Бег | W/Space: Прыжок | J: Комбо • W+J: Подброс • S+J в воздухе: Slam | K: Паутина | E: Стянуть/бросить | 1–4: Гаджет | R: Применить | Tab: Снаряжение | F2: Герой"
 		if is_instance_valid(player) and player.get("symbiote_suit") == true:
 			hero_label.text = "SPIDER-MAN  •  SYMBIOTE"
-			controls_hint.text = "A/D: Бег | Space: Прыжок x2 | J/ЛКМ: Комбо | K/ПКМ: ЧЁРНАЯ ПАУТИНА | V: ЩУПАЛЬЦЕ | B (удерж.): ЩИТ | L: РЫВОК | F: УЛЬТА"
+			controls_hint.text = "A/D: Бег | Space: Прыжок | J: Комбо • W+J: Подброс | K: Паутина | E: Стянуть/бросить | 1–4: Гаджет | R: Применить | V: Щупальце | B: Щит | Tab: Снаряжение | F2: Герой"
 	else:
-		hero_label.text = "IRON MAN  [Tab: Сменить]"
-		controls_hint.text = "A/D: Бег | W/Space (удерж.): Полёт | J/ЛКМ: Комбо | K/ПКМ: Репульсор | Shift: Таран | E: Бросок/Ракета | F: UNIBEAM"
+		hero_label.text = "IRON MAN  [F2: СМЕНА]"
+		controls_hint.text = "A/D: Движение | W/Space: Полёт | J: Комбо | K: Репульсор | Shift: Таран | E: Ракета | F2: СМЕНА ГЕРОЯ"
 	_set_rage_hud_visible(current_hero_id == "spider_man" and is_instance_valid(player) and bool(player.get("symbiote_suit")))
 
 
@@ -364,12 +890,14 @@ func _on_player_rage_changed(rage: int, max_rage: int, dangerous: bool) -> void:
 	if not has_symbiote:
 		return
 	var ratio := clampf(float(rage) / float(maxi(1, max_rage)), 0.0, 1.0)
-	_rage_label.text = "ЯРОСТЬ СИМБИОТА: %d%%  %s" % [rage, "• СРЫВ КОНТРОЛЯ" if dangerous else ""]
+	_rage_label.text = "ЯРОСТЬ СИМБИОТА: %d%s  %s" % [rage, "%", "• СРЫВ КОНТРОЛЯ" if dangerous else ""]
 	_rage_fill.size.x = 234.0 * ratio
 	_rage_fill.color = Color(0.88, 0.14, 0.16) if dangerous else Color(0.12, 0.48, 0.82)
 
 
 func _input(event: InputEvent) -> void:
+	if _academy_active:
+		return
 	# F10 is handled here. Story return input is deliberately left to the
 	# StorySequence Control so its real GUI button and keyboard handler run first,
 	# but every path below funnels into the same exit_developer_preview().
@@ -377,6 +905,38 @@ func _input(event: InputEvent) -> void:
 		return
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == KEY_TAB:
+		if is_instance_valid(_gadget_lab):
+			if _gadget_lab.visible:
+				_gadget_lab.call("_close")
+				get_viewport().set_input_as_handled()
+				return
+			return
+		if is_instance_valid(_skill_tree_menu):
+			return
+		if _can_open_gadget_lab():
+			_open_gadget_lab()
+		get_viewport().set_input_as_handled()
+		return
+	if key_event.keycode == KEY_N and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
+		if is_instance_valid(_gadget_lab) and _gadget_lab.visible:
+			_gadget_lab.call("_open_skill_tree")
+		elif not is_instance_valid(_gadget_lab):
+			_open_skill_tree()
+		get_viewport().set_input_as_handled()
+		return
+	if key_event.keycode == KEY_ESCAPE and _game_started and is_instance_valid(player) and not _debug_story_preview and not _debug_boss_preview:
+		if is_instance_valid(_gadget_lab):
+			if _gadget_lab.visible:
+				_gadget_lab.call("_close")
+				get_viewport().set_input_as_handled()
+				return
+			return
+		if is_instance_valid(_skill_tree_menu):
+			return
+		_open_pause_menu()
+		get_viewport().set_input_as_handled()
 		return
 	if key_event.keycode == KEY_F10:
 		if _debug_story_preview or _debug_boss_preview:
@@ -398,6 +958,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _academy_active:
+		return
 	# Fallback only after Controls had a chance to process the actual button.
 	# This preserves the Button.pressed signal and prevents _input from eating
 	# the mouse click before Godot's GUI phase.
@@ -413,6 +975,156 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _street_story.has_method("_is_returnable_stage") and bool(_street_story.call("_is_returnable_stage")):
 		_street_story.call("_finish_returnable_story")
 		get_viewport().set_input_as_handled()
+
+
+
+func _capture_act_eight_debug_state() -> void:
+	_debug_act_eight_state.clear()
+	var state: Dictionary = {}
+
+	if is_instance_valid(player):
+		state["player"] = {
+			"node": player,
+			"position": player.global_position,
+			"velocity": player.velocity,
+			"visible": player.visible,
+			"process": player.is_processing(),
+			"physics": player.is_physics_processing(),
+			"input": player.is_processing_input()
+		}
+
+	if is_instance_valid(camera):
+		state["camera"] = {
+			"node": camera,
+			"position": camera.global_position,
+			"zoom": camera.zoom,
+			"limit_left": camera.limit_left,
+			"limit_top": camera.limit_top,
+			"limit_right": camera.limit_right,
+			"limit_bottom": camera.limit_bottom
+		}
+
+	var hud_states: Array[Dictionary] = []
+	for node in [
+		$HUD/TopLeft, $HUD/TopRight, $HUD/TopCenter, $HUD/ControlsHint,
+		_world_event_label, _news_headline_label,
+		_boss_hud, _venom_boss_hud, _shocker_boss_hud
+	]:
+		if is_instance_valid(node) and node is CanvasItem:
+			hud_states.append({"node": node, "visible": (node as CanvasItem).visible})
+	state["hud"] = hud_states
+
+	var city_states: Array[Dictionary] = []
+	for node in [street_art, get_node_or_null("PizzaSign"), get_node_or_null("TaxiPlatform"), get_node_or_null("DumpsterPlatform")]:
+		if not is_instance_valid(node):
+			continue
+		var entry: Dictionary = {"node": node}
+		if node is CanvasItem:
+			entry["visible"] = (node as CanvasItem).visible
+		if node is CollisionObject2D:
+			entry["layer"] = (node as CollisionObject2D).collision_layer
+			entry["mask"] = (node as CollisionObject2D).collision_mask
+		city_states.append(entry)
+	state["city"] = city_states
+
+	var shape_states: Array[Dictionary] = []
+	for path in ["TaxiPlatform/TaxiShape", "DumpsterPlatform/DumpsterShape"]:
+		var shape := get_node_or_null(path) as CollisionShape2D
+		if is_instance_valid(shape):
+			shape_states.append({"node": shape, "disabled": shape.disabled})
+	state["collision_shapes"] = shape_states
+
+	var enemy_states: Array[Dictionary] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and not enemy.is_dead:
+			enemy_states.append({
+				"node": enemy,
+				"process": enemy.is_processing(),
+				"physics": enemy.is_physics_processing(),
+				"input": enemy.is_processing_input(),
+				"visible": enemy.visible if enemy is CanvasItem else true
+			})
+	state["enemies"] = enemy_states
+
+	state["time_scale"] = Engine.time_scale
+	if is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("suspend_for_developer_preview"):
+		state["manager"] = _act_eight_campaign_manager.call("suspend_for_developer_preview")
+	_debug_act_eight_state = state
+	# The picker is not part of the Fisk slow-motion setpiece.
+	Engine.time_scale = 1.0
+
+
+func _restore_act_eight_debug_state() -> void:
+	if _debug_act_eight_state.is_empty():
+		return
+	var state := _debug_act_eight_state
+
+	for entry in state.get("city", []):
+		var node_value: Variant = entry.get("node")
+		if not is_instance_valid(node_value) or not node_value is Node:
+			continue
+		var node := node_value as Node
+		if node is CanvasItem and entry.has("visible"):
+			(node as CanvasItem).visible = bool(entry["visible"])
+		if node is CollisionObject2D:
+			(node as CollisionObject2D).collision_layer = int(entry.get("layer", 0))
+			(node as CollisionObject2D).collision_mask = int(entry.get("mask", 0))
+
+	for entry in state.get("collision_shapes", []):
+		var shape_value: Variant = entry.get("node")
+		if not is_instance_valid(shape_value) or not shape_value is CollisionShape2D:
+			continue
+		var shape := shape_value as CollisionShape2D
+		shape.set_deferred("disabled", bool(entry.get("disabled", false)))
+
+	for entry in state.get("enemies", []):
+		var enemy_value: Variant = entry.get("node")
+		if not is_instance_valid(enemy_value) or not enemy_value is Node:
+			continue
+		var enemy := enemy_value as Node
+		if enemy.is_queued_for_deletion():
+			continue
+		enemy.set_process(bool(entry.get("process", false)))
+		enemy.set_physics_process(bool(entry.get("physics", false)))
+		enemy.set_process_input(bool(entry.get("input", false)))
+		if enemy is CanvasItem:
+			(enemy as CanvasItem).visible = bool(entry.get("visible", true))
+	_debug_frozen_enemies.clear()
+
+	for entry in state.get("hud", []):
+		var node_value: Variant = entry.get("node")
+		if not is_instance_valid(node_value) or not node_value is CanvasItem:
+			continue
+		var node := node_value as CanvasItem
+		node.visible = bool(entry.get("visible", true))
+
+	var camera_state: Dictionary = state.get("camera", {})
+	var camera_value: Variant = camera_state.get("node")
+	if is_instance_valid(camera_value) and camera_value is Camera2D:
+		var saved_camera := camera_value as Camera2D
+		saved_camera.zoom = camera_state.get("zoom", Vector2.ONE)
+		saved_camera.limit_left = int(camera_state.get("limit_left", saved_camera.limit_left))
+		saved_camera.limit_top = int(camera_state.get("limit_top", saved_camera.limit_top))
+		saved_camera.limit_right = int(camera_state.get("limit_right", saved_camera.limit_right))
+		saved_camera.limit_bottom = int(camera_state.get("limit_bottom", saved_camera.limit_bottom))
+		saved_camera.global_position = camera_state.get("position", saved_camera.global_position)
+		saved_camera.reset_smoothing()
+
+	var player_state: Dictionary = state.get("player", {})
+	var player_value: Variant = player_state.get("node")
+	if is_instance_valid(player_value) and player_value is CharacterBody2D:
+		var saved_player := player_value as CharacterBody2D
+		saved_player.global_position = player_state.get("position", saved_player.global_position)
+		saved_player.velocity = player_state.get("velocity", saved_player.velocity)
+		saved_player.visible = bool(player_state.get("visible", true))
+		saved_player.set_process(bool(player_state.get("process", true)))
+		saved_player.set_physics_process(bool(player_state.get("physics", true)))
+		saved_player.set_process_input(bool(player_state.get("input", true)))
+
+	if is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("resume_after_developer_preview"):
+		_act_eight_campaign_manager.call("resume_after_developer_preview", state.get("manager", {}))
+	Engine.time_scale = float(state.get("time_scale", 1.0))
+	_debug_act_eight_state.clear()
 
 
 func _open_openworld_debug_panel() -> void:
@@ -432,6 +1144,12 @@ func _open_openworld_debug_panel() -> void:
 			_debug_saved_music_theme = active_theme
 	_debug_paused_kind = _detect_debug_interruption()
 	_debug_paused_story = null
+	if _debug_paused_kind == "act_eight":
+		_capture_act_eight_debug_state()
+	elif _debug_paused_kind == "act_nine":
+		_debug_act_nine_state.clear()
+		if is_instance_valid(_act_nine_campaign_manager) and _act_nine_campaign_manager.has_method("suspend_for_developer_preview"):
+			_debug_act_nine_state = _act_nine_campaign_manager.call("suspend_for_developer_preview")
 	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else (_act_six_active_part if _debug_paused_kind == "act_six" else "")
 	if _debug_paused_kind == "act_one_story":
 		var legacy_story := hud_layer.get_node_or_null("StorySequence")
@@ -489,6 +1207,10 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_six_final_impulse.connect(_on_act_six_final_impulse)
 	_street_story.act_six_final_finished.connect(_on_act_six_final_finished)
 	_street_story.act_six_part_two_finished.connect(_on_debug_preview_act_six_part_two_finished)
+	_street_story.act_seven_story_finished.connect(_on_debug_preview_finished)
+	_street_story.act_seven_boss_requested.connect(_on_debug_preview_act_seven_boss_requested)
+	_street_story.act_eight_episode_requested.connect(_on_debug_preview_act_eight_episode_requested)
+	_street_story.act_nine_episode_requested.connect(_on_debug_preview_act_nine_episode_requested)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
@@ -496,6 +1218,12 @@ func _open_openworld_debug_panel() -> void:
 
 
 func _detect_debug_interruption() -> String:
+	if _act_nine_active:
+		return "act_nine"
+	# Act VIII owns a separate world and must be resumed in place, not cancelled
+	# and re-armed through the city-event system.
+	if _act_eight_active:
+		return "act_eight"
 	# Which campaign owner (if any) has to be cancelled and re-armed when the
 	# developer overlay closes. Bosses are checked first: they hide the hero and
 	# the HUD too, so they must win over the segment flags.
@@ -691,6 +1419,64 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 	_world_event_timer = 8.0
 
 
+func _on_debug_preview_act_nine_episode_requested(episode_index: int) -> void:
+	if not _debug_story_preview or episode_index < 0 or episode_index >= 20:
+		return
+	exit_developer_preview("act_nine_f10_episode_%02d" % (episode_index + 1))
+	if not is_instance_valid(_act_nine_campaign_manager) or not _act_nine_campaign_manager.has_method("debug_jump_to_episode"):
+		push_error("F10 Act IX handoff failed: MysterioCampaign is unavailable.")
+		return
+	var launched := bool(_act_nine_campaign_manager.call("debug_jump_to_episode", episode_index))
+	if not launched:
+		push_error("F10 Act IX handoff failed: episode %d could not be opened." % (episode_index + 1))
+		return
+	_write_debug_log("F10 Act IX selected episode %02d: %s" % [episode_index + 1, str(_act_nine_campaign_manager.get("mode"))])
+
+
+func _on_debug_preview_act_eight_episode_requested(episode_index: int) -> void:
+	if not _debug_story_preview or episode_index < 0 or episode_index >= 25:
+		return
+	# The Act VIII F10 item must enter its real campaign manager/world, not
+	# remain as a decorative StorySequence stage. Exiting first restores the
+	# suspended campaign (if any) or the live city before the manager rebuilds
+	# the requested episode with the canonical gameplay Spider-Man actor.
+	exit_developer_preview("act_eight_f10_episode_%02d" % (episode_index + 1))
+	_act_seven_campaign_complete = true
+	_act_seven_campaign_active = false
+	_act_seven_story_active = false
+	_act_seven_infiltration_active = false
+	if not is_instance_valid(_act_eight_campaign_manager) or not _act_eight_campaign_manager.has_method("debug_jump_to_episode"):
+		push_error("F10 Act VIII handoff failed: FiskEndCampaign is unavailable.")
+		return
+	var launched := bool(_act_eight_campaign_manager.call("debug_jump_to_episode", episode_index))
+	if not launched:
+		push_error("F10 Act VIII handoff failed: episode %d could not be opened." % (episode_index + 1))
+		return
+	_write_debug_log("F10 Act VIII selected episode %02d: %s" % [
+		episode_index + 1,
+		str(_act_eight_campaign_manager.get("mode"))
+	])
+
+
+func _on_debug_preview_act_seven_boss_requested() -> void:
+	if not _debug_story_preview or not is_instance_valid(_street_story):
+		return
+	# The developer picker is a jump into the real final encounter, not a
+	# decorative story card. Restore the city and advance the campaign milestone
+	# first, then launch the same physical world-space Scorpion used in Act VII.
+	exit_developer_preview("act_seven_boss_requested")
+	_act_seven_campaign_active = true
+	_act_seven_campaign_complete = false
+	_act_seven_stage = 4
+	_act_seven_intro_pending = false
+	_act_seven_final_boss_pending = true
+	_act_seven_final_boss_launched = false
+	_act_seven_final_boss_watchdog = 0.0
+	_pending_city_story_part = ""
+	_pending_city_story_timer = 0.0
+	_launch_act_seven_final_scorpion("f10_boss_gate")
+
+
 func _on_debug_preview_boss_requested(act_four_variant: bool = false, act_five_variant: bool = false) -> void:
 	if not _debug_story_preview:
 		return
@@ -742,6 +1528,68 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	_debug_return_watchdog = 0.0
 	_debug_boss_return_watchdog = 0.0
 	_return_debug_boss_to_city(had_boss_preview)
+	if interrupted_kind == "act_nine":
+		# Plain F10 resumes live chapter; selected stage jumps are disposable sandboxes.
+		_detach_developer_preview_story()
+		var act_nine_sandbox := is_instance_valid(_act_nine_campaign_manager) and bool(_act_nine_campaign_manager.get("_developer_preview_mode"))
+		if act_nine_sandbox:
+			if _act_nine_campaign_manager.has_method("exit_debug_preview_to_city"):
+				_act_nine_campaign_manager.call("exit_debug_preview_to_city")
+		elif picked_stage >= 0:
+			if _act_nine_campaign_manager.has_method("cancel_for_developer_jump"):
+				_act_nine_campaign_manager.call("cancel_for_developer_jump")
+		else:
+			if _act_nine_campaign_manager.has_method("resume_after_developer_preview"):
+				_act_nine_campaign_manager.call("resume_after_developer_preview", _debug_act_nine_state)
+			_restore_debug_city_state(false)
+			_restore_city_hud_after_debug_preview()
+			_restore_debug_frozen_enemies()
+			_debug_act_nine_state.clear()
+			_debug_paused_kind = ""
+			_debug_paused_story = null
+			_debug_paused_part = ""
+			_write_debug_log("Act IX F10 overlay closed; active chapter resumed in place.")
+			return true
+		_debug_act_nine_state.clear()
+		_restore_debug_city_state(false)
+		_restore_city_hud_after_debug_preview()
+		_ensure_playable_city_player()
+		_force_city_controls()
+		_debug_paused_kind = ""
+		_debug_paused_story = null
+		_debug_paused_part = ""
+		_apply_debug_stage_progress(picked_stage)
+		_write_debug_log("Act IX F10 sandbox exited; live city restored without changing the save.")
+		return true
+	if interrupted_kind == "act_eight":
+		# A regular campaign F10 overlay resumes in place. A deliberately chosen
+		# Act VIII F10 scene is a sandbox: closing that sandbox must restore the
+		# city instead of trapping the player in a developer-selected episode.
+		_detach_developer_preview_story()
+		var act_eight_sandbox := (
+			is_instance_valid(_act_eight_campaign_manager)
+			and bool(_act_eight_campaign_manager.get("_developer_preview_mode"))
+		)
+		if act_eight_sandbox and _act_eight_campaign_manager.has_method("exit_debug_preview_to_city"):
+			_act_eight_campaign_manager.call("exit_debug_preview_to_city")
+			_debug_act_eight_state.clear()
+			_restore_debug_city_state(false)
+			_restore_city_hud_after_debug_preview()
+			_ensure_playable_city_player()
+			_force_city_controls()
+			_debug_paused_kind = ""
+			_debug_paused_story = null
+			_debug_paused_part = ""
+			_apply_debug_stage_progress(picked_stage)
+			_write_debug_log("Act VIII F10 sandbox exited; restored the live city without changing the save.")
+			return true
+		_restore_act_eight_debug_state()
+		_restore_debug_city_state(false)
+		_debug_paused_kind = ""
+		_debug_paused_story = null
+		_debug_paused_part = ""
+		_write_debug_log("Act VIII F10 overlay exited; active chapter state resumed in place.")
+		return true
 	_cancel_paused_campaign_content()
 	_detach_developer_preview_story()
 	_restore_city_after_debug_preview()
@@ -820,7 +1668,7 @@ func _watch_city_controls(delta: float) -> void:
 	if not is_instance_valid(player) or player.is_dead or get_tree().paused:
 		_city_controls_watchdog = 0.0
 		return
-	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _boss_active or _act_seven_story_active or _act_seven_infiltration_active:
+	if _debug_story_preview or _debug_boss_preview or _act_nine_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _boss_active or _act_seven_story_active or _act_seven_infiltration_active:
 		_city_controls_watchdog = 0.0
 		return
 	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active:
@@ -910,6 +1758,12 @@ func _cancel_paused_campaign_content() -> void:
 			_act_five_active_part = ""
 			_act_five_return_watchdog = 0.0
 			_act_five_frozen_enemies.clear()
+		"act_eight":
+			# Act VIII is suspended and resumed in place by its dedicated exit path.
+			pass
+		"act_nine":
+			# Act IX is suspended and resumed in place by its dedicated exit path.
+			pass
 		"act_six":
 			# F10 destroys the isolated preview node, but the live campaign resumes at
 			# the exact Act VI part that was active when the overlay was opened.
@@ -970,6 +1824,11 @@ func _picked_debug_stage() -> int:
 
 
 func _debug_progress_after_stage(stage: int) -> String:
+	# Act VII begins only after the Act VI ending. Developer jumps into any
+	# Act VII scene therefore fast-forward the city to the completed Act VI
+	# milestone; the selected Act VII event itself is handled by its own signal.
+	if stage >= StorySequenceScript.Stage.ACT_SEVEN_OPENING:
+		return "act_six_complete"
 	# Act VI finale stages were appended to preserve all previous stage indices.
 	# Only the explicit end card completes the campaign; earlier finale checkpoints
 	# re-arm from the Act VI milestone instead of fast-forwarding past the ending.
@@ -1152,6 +2011,9 @@ func _rearm_campaign_after_debug_exit(kind: String, skip_boss_restart: bool = fa
 		"act_five", "act_five_boss":
 			_act_five_campaign_started = false
 			_act_five_events_completed = 0
+		"act_eight":
+			# The Fisk campaign manager retains its exact episode/mode/world state.
+			pass
 		"act_six":
 			# Keep the persistent campaign facts; only re-arm the Act VI scene.
 			_act_six_campaign_started = false
@@ -1270,9 +2132,27 @@ func _ensure_playable_city_player() -> void:
 
 
 func _process(delta: float) -> void:
-	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms:
+	var act_eight_owns_slow_motion := (
+		_act_eight_active
+		and is_instance_valid(_act_eight_campaign_manager)
+		and _act_eight_campaign_manager.has_method("owns_time_scale")
+		and bool(_act_eight_campaign_manager.call("owns_time_scale"))
+	)
+	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _hit_stop_until_ms and not act_eight_owns_slow_motion:
 		Engine.time_scale = 1.0
-
+	if _academy_active:
+		return
+	if _game_started and GameProgress.has_active_slot():
+		_playtime_accumulator += delta
+		_save_snapshot_refresh_timer += delta
+		if _playtime_accumulator >= 1.0:
+			var whole_seconds := int(_playtime_accumulator)
+			GameProgress.profile["playtime_seconds"] = int(GameProgress.profile.get("playtime_seconds",0)) + whole_seconds
+			_playtime_accumulator -= float(whole_seconds)
+		if _save_snapshot_refresh_timer >= 2.0:
+			_save_snapshot_refresh_timer = 0.0
+			if _can_save_now():
+				GameProgress.active_snapshot = _capture_save_state()
 	if not _game_started:
 		if Input.is_action_just_pressed("select_1"):
 			_start_with_hero("spider_man")
@@ -1280,7 +2160,11 @@ func _process(delta: float) -> void:
 			_start_with_hero("iron_man")
 		return
 
+	if _act_eight_active or _act_nine_active:
+		return
 	_watch_city_controls(delta)
+	if _combat_style_system.tick(delta):
+		_refresh_combo_display()
 
 	if not _debug_story_preview:
 		if _news_headline_timer > 0.0:
@@ -1292,24 +2176,37 @@ func _process(delta: float) -> void:
 			if _world_event_timer <= 0.0 and is_instance_valid(_world_event_label):
 				_world_event_label.visible = false
 	if _debug_story_preview:
-		var preview_handoff_started := not is_instance_valid(_street_story)
-		if is_instance_valid(_street_story):
-			preview_handoff_started = (
-				not _street_story.visible
-				or _street_story.get_parent() != hud_layer
-				or bool(_street_story.get("_venom_bugle_finished_emitted"))
-				or bool(_street_story.get("_act_two_finished_emitted"))
-				or bool(_street_story.get("_act_three_finished_emitted"))
-				or bool(_street_story.get("_act_four_finished_emitted"))
-				or bool(_street_story.get("_act_five_finished_emitted"))
-				or bool(_street_story.get("_act_six_finished_emitted"))
-			)
-		if preview_handoff_started:
+		var act_seven_boss_gate_finished := (
+			is_instance_valid(_street_story)
+			and str(_street_story.get("_act_seven_part")) == "boss_gate"
+			and bool(_street_story.get("_act_seven_finished_emitted"))
+		)
+		if act_seven_boss_gate_finished:
+			# The F10 copy of StorySequence may lose its dedicated boss signal.
+			# Do not route a completed final hunt card back to the city.
 			_debug_return_watchdog += delta
 			if _debug_return_watchdog >= 0.45:
-				exit_developer_preview("preview_watchdog")
+				_on_debug_preview_act_seven_boss_requested()
 		else:
-			_debug_return_watchdog = 0.0
+			var preview_handoff_started := not is_instance_valid(_street_story)
+			if is_instance_valid(_street_story):
+				preview_handoff_started = (
+					not _street_story.visible
+					or _street_story.get_parent() != hud_layer
+					or bool(_street_story.get("_venom_bugle_finished_emitted"))
+					or bool(_street_story.get("_act_two_finished_emitted"))
+					or bool(_street_story.get("_act_three_finished_emitted"))
+					or bool(_street_story.get("_act_four_finished_emitted"))
+					or bool(_street_story.get("_act_five_finished_emitted"))
+					or bool(_street_story.get("_act_six_finished_emitted"))
+					or bool(_street_story.get("_act_seven_finished_emitted"))
+				)
+			if preview_handoff_started:
+				_debug_return_watchdog += delta
+				if _debug_return_watchdog >= 0.45:
+					exit_developer_preview("preview_watchdog")
+			else:
+				_debug_return_watchdog = 0.0
 	else:
 		_debug_return_watchdog = 0.0
 	if _debug_boss_preview:
@@ -1420,24 +2317,35 @@ func _process(delta: float) -> void:
 	else:
 		_act_six_return_watchdog = 0.0
 
-	if campaign_watchdogs and _act_seven_story_active:
+	if campaign_watchdogs and _act_seven_final_boss_pending and not _act_seven_final_boss_launched:
+		var boss_gate_finished := not is_instance_valid(_street_story) or _street_story.is_queued_for_deletion()
+		if is_instance_valid(_street_story) and not _street_story.is_queued_for_deletion():
+			# The pending flag is set only for this boss gate, so completion
+			# is determined by the story's terminal state, not its private label.
+			boss_gate_finished = bool(_street_story.get("_act_seven_finished_emitted")) or not _street_story.visible
+		if boss_gate_finished and not (_scorpion_boss_active and is_instance_valid(_scorpion_boss)):
+			_act_seven_final_boss_watchdog += delta
+			if _act_seven_final_boss_watchdog >= 0.55:
+				_finish_act_seven_boss_gate_handoff("watchdog")
+		else:
+			_act_seven_final_boss_watchdog = 0.0
+	elif campaign_watchdogs and _act_seven_story_active:
 		if is_instance_valid(_street_story):
 			if bool(_street_story.get("_act_seven_finished_emitted")) or not _street_story.visible:
 				_act_seven_story_return_watchdog += delta
 				if _act_seven_story_return_watchdog >= 0.45:
-					if _act_seven_active_story_part == "boss_gate":
-						_on_act_seven_boss_requested()
-					else:
-						_on_act_seven_story_finished()
+					_on_act_seven_story_finished()
+			else:
+				_act_seven_story_return_watchdog = 0.0
 		else:
 			_act_seven_story_return_watchdog += delta
 			if _act_seven_story_return_watchdog >= 1.0:
-				if _act_seven_active_story_part == "boss_gate":
-					_on_act_seven_boss_requested()
-				else:
-					_on_act_seven_story_finished()
+				_on_act_seven_story_finished()
 	else:
 		_act_seven_story_return_watchdog = 0.0
+		_act_seven_final_boss_watchdog = 0.0
+
+
 
 	if _act_two_intro_pending and _open_world_active and not _act_two_segment_active and not _debug_story_preview and not _debug_boss_preview and not _venom_boss_active and not _shocker_boss_active:
 		_act_two_intro_timer -= delta
@@ -1454,7 +2362,7 @@ func _process(delta: float) -> void:
 		if _act_six_intro_timer <= 0.0:
 			_act_six_intro_pending = false
 			_start_act_six_segment()
-	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _venom_boss_active and not _shocker_boss_active:
+	if not _pending_city_story_part.is_empty() and not _debug_story_preview and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_seven_final_boss_pending and not _act_seven_campaign_active:
 		_pending_city_story_timer = maxf(0.0, _pending_city_story_timer - delta)
 		if _pending_city_story_timer <= 0.0:
 			var queued_part := _pending_city_story_part
@@ -1502,19 +2410,17 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_eight_active and not _act_nine_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype
+		var cur_focus: int = int(player.get("focus"))
+		var cur_focus_boost: float = float(player.get("focus_boost_timer"))
 		var cur_pos := player.global_position
-		_spawn_hero(next_hero, cur_pos, ratio, cur_hype)
+		_spawn_hero(next_hero, cur_pos, ratio, cur_hype, cur_focus, cur_focus_boost)
 		var pop := ComicPopupScript.new()
 		pop.setup(cur_pos + Vector2(0, -110), "HERO SWAP!", Color(0.4, 0.95, 1.0), false, 0.75)
 		add_child(pop)
-
-	if Input.is_action_just_pressed("restart_game"):
-		Engine.time_scale = 1.0
-		get_tree().reload_current_scene()
 
 
 func add_shake(amount: float) -> void:
@@ -1526,6 +2432,13 @@ func trigger_hit_stop(duration_sec: float) -> void:
 	if target > _hit_stop_until_ms:
 		_hit_stop_until_ms = target
 	Engine.time_scale = 0.06
+
+
+func trigger_perfect_dodge_slowmo() -> void:
+	var target := Time.get_ticks_msec() + 230
+	if target > _hit_stop_until_ms:
+		_hit_stop_until_ms = target
+	Engine.time_scale = 0.28
 
 
 func _spawn_street_props() -> void:
@@ -1556,24 +2469,28 @@ func _spawn_wave(wave_num: int) -> void:
 	elif wave_num == 2:
 		types = ["thug", "thug", "thug", "shooter"]
 	elif wave_num == 3:
-		types = ["thug", "thug", "bruiser", "shooter"]
+		types = ["thug", "shield", "bruiser", "sniper", "tech"]
 	else:
 		var total := 8
 		for i in range(total):
-			if i % 4 == 2:
-				types.append("bruiser")
-			elif i % 3 == 1:
-				types.append("shooter")
+			if i % 5 == 0:
+				types.append("heavy")
+			elif i % 5 == 1:
+				types.append("sniper")
+			elif i % 5 == 2:
+				types.append("tech")
+			elif i % 5 == 3:
+				types.append("shield")
 			else:
-				types.append("thug")
+				types.append("hunter")
 
 	_alive_enemies = types.size()
 	for i in range(types.size()):
 		var kind := types[i]
 		var scene: PackedScene = ThugScene
-		if kind == "bruiser":
+		if kind in ["bruiser", "heavy"]:
 			scene = BruiserScene
-		elif kind == "shooter":
+		elif kind in ["shooter", "sniper", "tech"]:
 			scene = StreetShooterScene
 		var enemy: CharacterBody2D = scene.instantiate()
 		var side := 1 if i % 2 == 0 else -1
@@ -1581,6 +2498,8 @@ func _spawn_wave(wave_num: int) -> void:
 		var spawn_x := clampf(base_x + side * (280.0 + float(i) * 120.0), 140.0, 2060.0)
 		enemy.global_position = Vector2(spawn_x, 580.0)
 		enemy.target_player = player
+		if _academy_has_property(enemy, "combat_role"):
+			enemy.set("combat_role", kind)
 		enemy.defeated.connect(_on_enemy_defeated)
 		add_child(enemy)
 
@@ -1589,6 +2508,7 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 	score += int(enemy.score_value)
 	score_label.text = "ОЧКИ: %d" % score
 	_alive_enemies -= 1
+	GameProgress.add_experience(28)
 
 	if randf() < 0.45:
 		var pizza := PizzaPickupScript.new()
@@ -1617,12 +2537,14 @@ func _on_enemy_defeated(enemy: CharacterBody2D) -> void:
 			else:
 				wave = cleared_wave + 1
 				_spawn_street_props()
+				_autosave_checkpoint()
 				_spawn_wave(wave)
 		elif cleared_wave >= 3:
 			_start_boss_encounter()
 		else:
 			wave = cleared_wave + 1
 			_spawn_street_props()
+			_autosave_checkpoint()
 			_spawn_wave(wave)
 
 
@@ -1735,6 +2657,7 @@ func _on_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	if is_instance_valid(_boss_hud):
 		_boss_hud.visible = false
 
+	GameProgress.add_experience(220)
 	_start_act_one_story()
 
 
@@ -1744,13 +2667,17 @@ func _start_act_one_story() -> void:
 	# Also used to replay the cinematic when it was interrupted by F10.
 	var carry_hp_ratio := 1.0
 	var carry_hype := 0
+	var carry_focus := 0
+	var carry_focus_boost := 0.0
 	if is_instance_valid(player):
 		carry_hp_ratio = float(player.hp) / float(player.max_hp)
 		carry_hype = player.hype
+		carry_focus = int(player.get("focus"))
+		carry_focus_boost = float(player.get("focus_boost_timer"))
 		player.global_position = Vector2(720.0, 580.0)
 		player.velocity = Vector2.ZERO
 	if current_hero_id != "spider_man":
-		_spawn_hero("spider_man", Vector2(720.0, 580.0), carry_hp_ratio, carry_hype)
+		_spawn_hero("spider_man", Vector2(720.0, 580.0), carry_hp_ratio, carry_hype, carry_focus, carry_focus_boost)
 	if is_instance_valid(player):
 		player.visible = false
 		player.set_process(false)
@@ -1789,8 +2716,19 @@ func get_web_zip_anchor(player_position: Vector2, facing: int) -> Vector2:
 	return Vector2.ZERO
 
 
+func _set_free_roam_music() -> void:
+	var theme_name := "iron_man" if current_hero_id == "iron_man" else "spider_main"
+	SoundFX.set_music_theme(theme_name)
+
+
+func _set_street_combat_music() -> void:
+	var theme_name := "kingpin" if _act_seven_campaign_active or _act_seven_final_boss_pending else "street_combat"
+	SoundFX.set_music_theme(theme_name)
+	SoundFX.boost_music(0.84, 4.2)
+
+
 func _activate_open_world() -> void:
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	_open_world_active = true
 	_gang_encounter_active = false
 	_first_venom_scene_started = false
@@ -1802,6 +2740,8 @@ func _activate_open_world() -> void:
 	camera.limit_right = 7000
 	street_art.time_of_day = 0.78
 	_gang_zones = [1550.0, 2850.0, 4150.0, 5450.0, 6750.0]
+	if _bandit_rewarded_zones.size() != _gang_zones.size():
+		_bandit_rewarded_zones.resize(_gang_zones.size())
 	_gang_zone_triggered.clear()
 	for zone in _gang_zones:
 		_gang_zone_triggered.append(false)
@@ -1853,6 +2793,7 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 	_gang_zone_triggered[zone_index] = true
 	_active_gang_zone = zone_index
 	_gang_encounter_active = true
+	_set_street_combat_music()
 	var types: Array[String]
 	match zone_index:
 		0:
@@ -1862,22 +2803,24 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 		2:
 			types = ["bruiser", "thug", "shooter", "thug"]
 		3:
-			types = ["thug", "shooter", "bruiser", "thug"]
+			types = ["thug", "sniper", "bruiser", "shield"]
 		_:
-			types = ["bruiser", "shooter", "thug", "thug", "thug"]
+			types = ["heavy", "sniper", "tech", "shield", "hunter"]
 	_alive_enemies = types.size()
 	wave_label.text = "УЛИЧНАЯ БАНДА  •  РАЙОН %d" % (zone_index + 1)
 	var center_x: float = _gang_zones[zone_index]
 	for i in range(types.size()):
 		var kind := types[i]
 		var scene: PackedScene = ThugScene
-		if kind == "bruiser":
+		if kind in ["bruiser", "heavy"]:
 			scene = BruiserScene
-		elif kind == "shooter":
+		elif kind in ["shooter", "sniper", "tech"]:
 			scene = StreetShooterScene
 		var enemy: CharacterBody2D = scene.instantiate()
 		enemy.global_position = Vector2(clampf(center_x + (float(i) - float(types.size() - 1) * 0.5) * 115.0, 120.0, 6900.0), 580.0)
 		enemy.target_player = player
+		if _academy_has_property(enemy, "combat_role"):
+			enemy.set("combat_role", kind)
 		enemy.defeated.connect(_on_enemy_defeated)
 		add_child(enemy)
 	if zone_index == 0:
@@ -1887,6 +2830,7 @@ func _spawn_gang_encounter(zone_index: int) -> void:
 
 
 func _on_city_event_started(title: String, event_x: float) -> void:
+	_set_street_combat_music()
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = "СРОЧНЫЙ ВЫЗОВ  •  %s" % title
 		_world_event_label.visible = true
@@ -1895,7 +2839,7 @@ func _on_city_event_started(title: String, event_x: float) -> void:
 
 
 func _on_city_event_status_changed(message: String) -> void:
-	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or not _pending_city_story_part.is_empty():
+	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _act_seven_campaign_active or _act_seven_final_boss_pending or not _pending_city_story_part.is_empty():
 		return
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = message
@@ -1904,8 +2848,15 @@ func _on_city_event_status_changed(message: String) -> void:
 
 
 func _on_city_event_completed(title: String, reward: int, headline: String) -> void:
+	if _act_seven_campaign_active or _act_seven_final_boss_pending or _scorpion_boss_active:
+		return
 	score += reward
 	city_reputation += 1
+	GameProgress.add_bandit_tokens(1)
+	if is_instance_valid(player):
+		var token_popup := ComicPopupScript.new()
+		token_popup.setup(player.global_position + Vector2(0.0, -186.0), "BANDIT TOKEN  +1", Color(1.0, 0.78, 0.26), false, 0.95)
+		add_child(token_popup)
 	score_label.text = "ОЧКИ: %d" % score
 	if is_instance_valid(player):
 		if player.has_method("heal"):
@@ -1926,6 +2877,7 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 		_world_event_label.visible = true
 		_world_event_timer = 7.0
 	wave_label.text = "СВОБОДНЫЙ ГОРОД  •  ДОВЕРИЕ: %d" % city_reputation
+	_set_free_roam_music()
 	if not _pending_city_story_part.is_empty():
 		return
 	if _act_two_progress == 1 and _act_two_events_completed + 1 >= 1:
@@ -1962,6 +2914,8 @@ func _on_city_event_completed(title: String, reward: int, headline: String) -> v
 func _queue_city_story_after_delay(part: String) -> void:
 	if part.is_empty() or not _pending_city_story_part.is_empty():
 		return
+	if _act_seven_campaign_active or _act_seven_final_boss_pending or _scorpion_boss_active:
+		return
 	_pending_city_story_part = part
 	_pending_city_story_timer = CITY_STORY_DELAY_SECONDS
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
@@ -1973,6 +2927,11 @@ func _queue_city_story_after_delay(part: String) -> void:
 
 
 func _start_scheduled_city_story(part: String) -> void:
+	# No queued city chapter may interrupt Act VII's boss gate, final fight or epilogue.
+	if _act_seven_campaign_active or _act_seven_final_boss_pending or _scorpion_boss_active:
+		_pending_city_story_part = ""
+		_pending_city_story_timer = 0.0
+		return
 	match part:
 		"eddie":
 			_start_act_two_segment("eddie")
@@ -1997,6 +2956,8 @@ func _start_scheduled_city_story(part: String) -> void:
 
 
 func _on_city_event_failed(_title: String) -> void:
+	if _open_world_active and not _act_seven_campaign_active:
+		_set_free_roam_music()
 	if is_instance_valid(_world_event_label):
 		_world_event_label.text = "ПРЕСТУПНИКИ СКРЫЛИСЬ  •  ГОРОД ЖДЁТ ТЕБЯ"
 		_world_event_label.visible = true
@@ -2086,7 +3047,7 @@ func _on_act_three_hunt_finished() -> void:
 		_act_three_campaign_complete = true
 	wave_label.text = "АКТ III  •  ДАННЫЕ СОХРАНЕНЫ" if completed_part == "after_harbor" else "АКТ III  •  ОХОТА ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _start_venom_boss_encounter(act_four_variant: bool = false) -> void:
@@ -2361,7 +3322,7 @@ func _on_act_four_story_finished() -> void:
 	else:
 		wave_label.text = "АКТ IV  •  ИССЛЕДОВАНИЕ ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _start_act_five_segment(part: String = "full") -> void:
@@ -2407,7 +3368,9 @@ func _start_act_six_segment() -> void:
 		return
 	if current_hero_id != "spider_man":
 		var starting_ratio := float(player.hp) / float(maxi(1, player.max_hp))
-		_spawn_hero("spider_man", player.global_position, starting_ratio, int(player.hype))
+		var starting_focus := int(player.get("focus"))
+		var starting_focus_boost := float(player.get("focus_boost_timer"))
+		_spawn_hero("spider_man", player.global_position, starting_ratio, int(player.hype), starting_focus, starting_focus_boost)
 	var resume_part_three := _act_six_resume_part_three
 	var resume_part_two := _act_six_resume_part_two
 	_act_six_resume_part_three = false
@@ -2905,7 +3868,7 @@ func _on_act_six_final_finished() -> void:
 		if player.has_method("set_cinematic_injured"):
 			player.set_cinematic_injured(false)
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	_act_seven_intro_pending = true
 	_act_seven_intro_timer = 16.0
 	if is_instance_valid(_city_events) and _city_events.has_method("set_enabled"):
@@ -2938,7 +3901,7 @@ func _on_act_six_story_finished() -> void:
 	_act_six_campaign_started = false
 	wave_label.text = "АКТ VI  •  ЧАСТОТА ЗАФИКСИРОВАНА"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _on_act_six_story_node_lost() -> void:
@@ -2958,7 +3921,7 @@ func _on_act_six_story_node_lost() -> void:
 	_act_six_intro_pending = true
 	_act_six_intro_timer = 2.0
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _restore_act_five_enemies() -> void:
@@ -2999,7 +3962,7 @@ func _on_act_five_story_finished() -> void:
 	else:
 		wave_label.text = "АКТ V  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
 	_restore_interactive_city_state()
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 
 
 func _start_shocker_boss_encounter(debug_preview: bool = false) -> void:
@@ -3196,6 +4159,7 @@ func _on_shocker_boss_defeated(_boss_node: CharacterBody2D) -> void:
 		_ensure_playable_city_player()
 		return
 	SoundFX.set_music_theme("shocker_story")
+	GameProgress.add_experience(190)
 	_start_act_five_segment("epilogue")
 
 
@@ -3241,7 +4205,7 @@ func _on_scorpion_hunt_retreated(_boss_node: CharacterBody2D) -> void:
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -170.0), "ОН УШЁЛ. НО ВЕРНЁТСЯ.", Color(1.0, 0.62, 0.32), false, 1.2)
 	add_child(popup)
-	SoundFX.set_music_theme("heroic_city")
+	_set_free_roam_music()
 	_start_act_seven_story("countermeasure")
 
 
@@ -3251,6 +4215,10 @@ func _start_scorpion_boss_encounter(debug_preview: bool = false) -> void:
 	if _scorpion_boss_active or not is_instance_valid(player):
 		return
 	_scorpion_hunt_active = false
+	if not debug_preview:
+		# The final encounter is a clean one-on-one. Never freeze and later
+		# restore city thugs on the arena floor (especially after an F10 jump).
+		_clear_city_enemies_for_scorpion_finale()
 	if is_instance_valid(_street_story):
 		_street_story.queue_free()
 		_street_story = null
@@ -3326,6 +4294,76 @@ func _start_scorpion_boss_encounter(debug_preview: bool = false) -> void:
 	add_child(intro)
 	camera.global_position = Vector2((player.global_position.x + boss.global_position.x) * 0.5, 360.0)
 	camera.reset_smoothing()
+
+
+func _clear_city_enemies_for_scorpion_finale() -> int:
+	var removed_enemies := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or enemy == player:
+			continue
+		if enemy is CharacterBody2D:
+			(enemy as CharacterBody2D).velocity = Vector2.ZERO
+		if enemy is CanvasItem:
+			(enemy as CanvasItem).visible = false
+		enemy.set_process(false)
+		enemy.set_physics_process(false)
+		enemy.set_process_input(false)
+		var enemy_parent := enemy.get_parent()
+		if enemy_parent != null:
+			enemy_parent.remove_child(enemy)
+		enemy.queue_free()
+		removed_enemies += 1
+
+	var removed_projectiles := 0
+	for projectile in get_tree().get_nodes_in_group("enemy_projectiles"):
+		if not is_instance_valid(projectile):
+			continue
+		if projectile is CanvasItem:
+			(projectile as CanvasItem).visible = false
+		projectile.set_process(false)
+		projectile.set_physics_process(false)
+		var projectile_parent := projectile.get_parent()
+		if projectile_parent != null:
+			projectile_parent.remove_child(projectile)
+		projectile.queue_free()
+		removed_projectiles += 1
+
+	_scorpion_frozen_enemies.clear()
+	if removed_enemies > 0 or removed_projectiles > 0:
+		var clear_popup := ComicPopupScript.new()
+		clear_popup.setup(player.global_position + Vector2(0.0, -184.0), "АРЕНА ОЧИЩЕНА  •  УЛИЧНАЯ ОХРАНА УДАЛЕНА", Color(0.62, 1.0, 0.58), false, 1.0)
+		add_child(clear_popup)
+	return removed_enemies + removed_projectiles
+
+
+func damage_boss_environment(world_x: float, impact: float = 1.0) -> void:
+	if _scorpion_boss_active:
+		scorpion_damage_environment(world_x)
+		return
+	var arena: Node2D = null
+	var local_x := world_x
+	if _boss_active and is_instance_valid(_boss_arena):
+		arena = _boss_arena
+		local_x = arena.to_local(Vector2(world_x, arena.global_position.y)).x
+	elif _shocker_boss_active and is_instance_valid(_shocker_arena_backdrop):
+		arena = _shocker_arena_backdrop
+		local_x = arena.to_local(Vector2(world_x, arena.global_position.y)).x
+	elif _venom_boss_active and is_instance_valid(_venom_harbor_backdrop):
+		arena = _venom_harbor_backdrop
+		local_x = arena.to_local(Vector2(world_x, arena.global_position.y)).x
+	if not is_instance_valid(arena) or not arena.has_method("damage_near"):
+		return
+	var damaged_index := int(arena.call("damage_near", local_x, impact))
+	if damaged_index < 0:
+		return
+	add_shake(8.5)
+	var debris := ComicPopupScript.new()
+	debris.setup(Vector2(world_x, 390.0), "STRUCTURE BREAK!", Color(1.0, 0.68, 0.26), false, 0.72)
+	add_child(debris)
+	if is_instance_valid(_world_event_label):
+		_world_event_label.text = "АРЕНА МЕНЯЕТСЯ  •  ЭЛЕМЕНТЫ ОКРУЖЕНИЯ ПОВРЕЖДЕНЫ"
+		_world_event_label.visible = true
+		_world_event_timer = 2.5
 
 
 func scorpion_damage_environment(world_x: float) -> void:
@@ -3407,6 +4445,9 @@ func _on_scorpion_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	if not _scorpion_boss_active:
 		return
 	_scorpion_boss_active = false
+	_act_seven_final_boss_pending = false
+	_act_seven_final_boss_launched = true
+	_act_seven_final_boss_watchdog = 0.0
 	score += 2500
 	score_label.text = "ОЧКИ: %d" % score
 	if is_instance_valid(_scorpion_boss_hud):
@@ -3438,6 +4479,7 @@ func _on_scorpion_boss_defeated(_boss_node: CharacterBody2D) -> void:
 	popup.setup(player.global_position + Vector2(0.0, -188.0), "SCORPION DEFEATED  •  +2500", Color(0.65, 1.0, 0.58), false, 1.4)
 	add_child(popup)
 	SoundFX.set_music_theme("shocker_story")
+	GameProgress.add_experience(300)
 	_start_act_seven_story("epilogue")
 
 
@@ -3479,6 +4521,7 @@ func _start_act_seven_security_encounter(zone_index: int) -> void:
 	_act_seven_zone_triggered[zone_index] = true
 	_active_gang_zone = zone_index
 	_gang_encounter_active = true
+	_set_street_combat_music()
 	var roles: Array[String] = []
 	if _act_seven_stage == 1:
 		if zone_index == 0:
@@ -3550,9 +4593,27 @@ func _update_act_seven_security_route_hint() -> void:
 func _start_act_seven_story(part: String) -> void:
 	if _act_seven_story_active or not is_instance_valid(player):
 		return
+	if part in ["opening", "boss_gate"]:
+		# Act VII owns the narrative from its opening through the final boss.
+		_pending_city_story_part = ""
+		_pending_city_story_timer = 0.0
+	if part == "opening":
+		_act_seven_final_boss_pending = false
+		_act_seven_final_boss_launched = false
+		_act_seven_final_boss_watchdog = 0.0
+	elif part == "boss_gate":
+		_act_seven_stage = 4
+		_act_seven_final_boss_pending = true
+		_act_seven_final_boss_launched = false
+		_act_seven_final_boss_watchdog = 0.0
+	elif part == "epilogue":
+		_act_seven_final_boss_pending = false
+		_act_seven_final_boss_watchdog = 0.0
 	if current_hero_id != "spider_man":
 		var hp_ratio := float(player.hp) / float(maxi(1, player.max_hp))
-		_spawn_hero("spider_man", player.global_position, hp_ratio, int(player.hype))
+		var carry_focus := int(player.get("focus"))
+		var carry_focus_boost := float(player.get("focus_boost_timer"))
+		_spawn_hero("spider_man", player.global_position, hp_ratio, int(player.hype), carry_focus, carry_focus_boost)
 	_act_seven_intro_pending = false
 	_act_seven_story_active = true
 	_act_seven_active_story_part = part
@@ -3583,9 +4644,13 @@ func _start_act_seven_story(part: String) -> void:
 	_street_story.name = "ActSeven_%s" % part
 	_street_story.act_seven_story_finished.connect(_on_act_seven_story_finished)
 	_street_story.act_seven_boss_requested.connect(_on_act_seven_boss_requested)
+	if part == "boss_gate":
+		# Independent fallback: a completed final card hides its StorySequence
+		# before emitting the dedicated signal. This survives a lost connection.
+		_street_story.visibility_changed.connect(_on_act_seven_boss_gate_visibility_changed)
 	hud_layer.add_child(_street_story)
 	_street_story.start_act_seven_story(part)
-	SoundFX.set_music_theme("heroic_city")
+	SoundFX.set_music_theme("kingpin")
 
 
 func _restore_act_seven_story_enemies() -> void:
@@ -3597,10 +4662,30 @@ func _restore_act_seven_story_enemies() -> void:
 	_act_seven_story_frozen_enemies.clear()
 
 
+func _on_act_seven_boss_gate_visibility_changed() -> void:
+	if not _act_seven_final_boss_pending or _act_seven_final_boss_launched:
+		return
+	if not is_instance_valid(_street_story) or _street_story.visible:
+		return
+	# F10 may temporarily hide a live story; only a terminal card completion
+	# can consume the pending boss gate.
+	if not bool(_street_story.get("_act_seven_finished_emitted")):
+		return
+	_finish_act_seven_boss_gate_handoff("visibility_changed")
+
+
 func _on_act_seven_story_finished() -> void:
+	# Any completion delivered while the reserved Act VII boss gate is at
+	# stage four must advance to Scorpion, even if a stale part label slipped.
+	if _act_seven_stage == 4 and _act_seven_campaign_active and not _act_seven_final_boss_launched:
+		_finish_act_seven_boss_gate_handoff("story_finished_signal")
+		return
 	if not _act_seven_story_active:
 		return
 	var completed_part := _act_seven_active_story_part
+	if completed_part == "boss_gate":
+		_finish_act_seven_boss_gate_handoff("story_finished_signal")
+		return
 	_act_seven_story_active = false
 	_act_seven_active_story_part = ""
 	_act_seven_story_return_watchdog = 0.0
@@ -3626,6 +4711,9 @@ func _on_act_seven_story_finished() -> void:
 		"opening":
 			_act_seven_campaign_active = true
 			_act_seven_campaign_complete = false
+			_act_seven_final_boss_pending = false
+			_act_seven_final_boss_launched = false
+			_act_seven_final_boss_watchdog = 0.0
 			_act_seven_stage = 1
 			_act_seven_encounters_cleared = 0
 			_act_seven_civilians_rescued = 0
@@ -3649,6 +4737,7 @@ func _on_act_seven_story_finished() -> void:
 			_launch_act_seven_final_scorpion()
 			return
 		"epilogue":
+			_act_seven_final_boss_pending = false
 			_act_seven_campaign_active = false
 			_act_seven_campaign_complete = true
 			_act_seven_stage = 5
@@ -3664,51 +4753,124 @@ func _on_act_seven_story_finished() -> void:
 				_city_events.set_enabled(true)
 		_:
 			wave_label.text = "АКТ VII  •  ПАТРУЛЬ ПРОДОЛЖАЕТСЯ"
-	SoundFX.set_music_theme("heroic_city")
+	if _act_seven_campaign_active or _act_seven_final_boss_pending:
+		SoundFX.set_music_theme("kingpin")
+	else:
+		_set_free_roam_music()
+	if completed_part == "epilogue":
+		GameProgress.add_experience(260)
+		_autosave_checkpoint()
 
 
 func _on_act_seven_boss_requested() -> void:
-	if not _act_seven_story_active:
+	_finish_act_seven_boss_gate_handoff("boss_requested_signal")
+
+
+func _finish_act_seven_boss_gate_handoff(reason: String) -> void:
+	# This handoff is intentionally independent from the story-active flag.
+	# The dedicated signal, generic completion signal and watchdog can race or
+	# arrive after the StorySequence has already hidden itself.
+	if _act_seven_final_boss_launched:
 		return
+	if _scorpion_boss_active and not _scorpion_hunt_active and is_instance_valid(_scorpion_boss) and is_instance_valid(_scorpion_arena_backdrop):
+		_act_seven_final_boss_pending = false
+		_act_seven_final_boss_launched = true
+		return
+	if not _act_seven_final_boss_pending and not (_act_seven_campaign_active and _act_seven_stage == 4):
+		push_warning("ACT VII FINAL HUNT: ignored an out-of-order handoff (%s)." % reason)
+		return
+
+	_act_seven_final_boss_pending = true
 	_act_seven_story_active = false
 	_act_seven_active_story_part = ""
 	_act_seven_story_return_watchdog = 0.0
+	_act_seven_final_boss_watchdog = 0.0
 	if is_instance_valid(_street_story):
+		_street_story.visible = false
+		_street_story.set_process(false)
+		_street_story.set_process_input(false)
 		_street_story.queue_free()
 		_street_story = null
+
 	_ensure_city_player()
 	_restore_act_seven_story_enemies()
+	if not is_instance_valid(player):
+		push_error("ACT VII FINAL HUNT: player recovery failed; keeping the boss handoff pending for retry.")
+		_act_seven_final_boss_watchdog = 0.45
+		return
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	player.velocity = Vector2.ZERO
+	if player.has_method("set_symbiote_mode"):
+		player.set_symbiote_mode(false)
 	$HUD/TopLeft.visible = true
 	$HUD/TopRight.visible = true
 	$HUD/TopCenter.visible = true
 	$HUD/ControlsHint.visible = true
-	_launch_act_seven_final_scorpion()
+	hud_layer.visible = true
+	if is_instance_valid(_city_events):
+		_city_events.player = player
+		_city_events.set_enabled(false)
+	_launch_act_seven_final_scorpion(reason)
 
 
-func _launch_act_seven_final_scorpion() -> void:
-	# The first ambush and the final fight share the Scorpion controller. Reset
-	# every ambush-era flag/reference here so a stale hunt state cannot make the
-	# arena launch return early and silently drop Peter back into the city.
+func _launch_act_seven_final_scorpion(reason: String = "campaign") -> void:
+	# Never tear down a live final boss because a duplicate signal/watchdog fired.
+	if _act_seven_final_boss_launched:
+		return
+	if _scorpion_boss_active and not _scorpion_hunt_active and is_instance_valid(_scorpion_boss) and is_instance_valid(_scorpion_arena_backdrop):
+		_act_seven_final_boss_pending = false
+		_act_seven_final_boss_launched = true
+		return
+
 	_act_seven_stage = 4
+	_act_seven_final_boss_pending = true
+	_pending_city_story_part = ""
+	_pending_city_story_timer = 0.0
 	_scorpion_hunt_active = false
-	_scorpion_boss_active = false
 	if is_instance_valid(_scorpion_boss):
 		_scorpion_boss.queue_free()
 	_scorpion_boss = null
+	if is_instance_valid(_scorpion_arena_backdrop):
+		_scorpion_arena_backdrop.queue_free()
+	_scorpion_arena_backdrop = null
 	if is_instance_valid(_scorpion_boss_hud):
 		_scorpion_boss_hud.queue_free()
 	_scorpion_boss_hud = null
 	_scorpion_boss_bar_fill = null
 	_scorpion_boss_title_label = null
+
+	# Undo any half-finished/preview Scorpion arena state before saving the
+	# clean city state for this final encounter.
+	_restore_scorpion_frozen_enemies()
+	_restore_scorpion_frozen_props()
+	street_art.visible = _scorpion_saved_street_art_visible
+	$PizzaSign.visible = _scorpion_saved_pizza_sign_visible
+	$TaxiPlatform.visible = _scorpion_saved_taxi_visible
+	$DumpsterPlatform.visible = _scorpion_saved_dumpster_visible
+	$TaxiPlatform/TaxiShape.set_deferred("disabled", _scorpion_saved_taxi_collision_disabled)
+	$DumpsterPlatform/DumpsterShape.set_deferred("disabled", _scorpion_saved_dumpster_collision_disabled)
+	_scorpion_boss_active = false
+
 	_ensure_city_player()
 	if not is_instance_valid(player):
 		push_error("ACT VII FINAL HUNT: player recovery failed; Scorpion arena was not launched.")
+		_act_seven_final_boss_watchdog = 0.45
 		return
 	if is_instance_valid(_city_events):
+		_city_events.player = player
 		_city_events.set_enabled(false)
 	_start_scorpion_boss_encounter(false)
-	if not _scorpion_boss_active or not is_instance_valid(_scorpion_boss) or not is_instance_valid(_scorpion_arena_backdrop):
-		push_error("ACT VII FINAL HUNT: boss or world arena failed to spawn.")
+	if _scorpion_boss_active and is_instance_valid(_scorpion_boss) and is_instance_valid(_scorpion_arena_backdrop):
+		_act_seven_final_boss_pending = false
+		_act_seven_final_boss_launched = true
+		_act_seven_final_boss_watchdog = 0.0
+		print("ACT VII FINAL HUNT: world-space Scorpion boss launched via %s." % reason)
+	else:
+		push_error("ACT VII FINAL HUNT: boss or world arena failed to spawn; the handoff will retry.")
+		_act_seven_final_boss_watchdog = 0.45
 
 
 func _start_act_seven_infiltration() -> void:
@@ -3786,7 +4948,7 @@ func _process_act_seven_infiltration(delta: float) -> void:
 		_act_seven_alarm = maxf(0.0, _act_seven_alarm - delta * 0.65)
 	if is_instance_valid(_world_event_label):
 		if _act_seven_alarm > 0.15:
-			_world_event_label.text = "ВНИМАНИЕ: КАМЕРА ВЕДЁТ ПОИСК  •  %d%%" % int(_act_seven_alarm / 2.4 * 100.0)
+			_world_event_label.text = "ВНИМАНИЕ: КАМЕРА ВЕДЁТ ПОИСК  •  %d%s" % [int(_act_seven_alarm / 2.4 * 100.0), "%"]
 			_world_event_label.visible = true
 			_world_event_timer = 0.35
 		elif _act_seven_evidence_collected < 3:
@@ -3996,6 +5158,16 @@ func _on_act_two_segment_finished() -> void:
 
 
 func _finish_gang_encounter() -> void:
+	var cleared_bandit_zone := _active_gang_zone
+	if not _act_seven_campaign_active and cleared_bandit_zone >= 0:
+		if _bandit_rewarded_zones.size() <= cleared_bandit_zone:
+			_bandit_rewarded_zones.resize(cleared_bandit_zone + 1)
+		if not _bandit_rewarded_zones[cleared_bandit_zone]:
+			_bandit_rewarded_zones[cleared_bandit_zone] = true
+			GameProgress.add_bandit_tokens(1)
+			var token_popup := ComicPopupScript.new()
+			token_popup.setup(player.global_position + Vector2(0.0, -172.0), "BANDIT TOKEN  +1", Color(1.0, 0.78, 0.26), false, 1.0)
+			add_child(token_popup)
 	_gang_encounter_active = false
 	_active_gang_zone = -1
 	if _act_seven_campaign_active:
@@ -4015,10 +5187,12 @@ func _finish_gang_encounter() -> void:
 		add_child(popup)
 		if _act_seven_stage == 1 and _act_seven_encounters_cleared >= 2:
 			_act_seven_stage = 2
+			_autosave_checkpoint()
 			_start_act_seven_story("investigation")
 			return
 		if _act_seven_stage == 3 and _act_seven_encounters_cleared >= 2:
 			_act_seven_stage = 4
+			_autosave_checkpoint()
 			_start_act_seven_story("boss_gate")
 			return
 		wave_label.text = "АКТ VII  •  ОХРАНА ФИСКА: РАЙОН ОЧИЩЕН"
@@ -4026,11 +5200,16 @@ func _finish_gang_encounter() -> void:
 			_world_event_label.text = "ЕЩЁ ОДИН КОНТРАКТ ФИСКА ПРЕРВАН"
 			_world_event_label.visible = true
 			_world_event_timer = 3.2
+		_autosave_checkpoint()
+		SoundFX.set_music_theme("kingpin")
 		return
+	_set_free_roam_music()
 	wave_label.text = "РАЙОН ОЧИЩЕН  •  ИССЛЕДУЙ ГОРОД"
 	var popup := ComicPopupScript.new()
 	popup.setup(player.global_position + Vector2(0.0, -128.0), "AREA CLEAR!", Color(0.35, 1.0, 0.5), false, 0.9)
 	add_child(popup)
+	# Persist the reward marker with the newly earned token so this fixed raid cannot pay twice after reload.
+	_autosave_checkpoint()
 
 
 func _start_first_venom_scene() -> void:
@@ -4144,6 +5323,23 @@ func _on_symbiote_patrol_started() -> void:
 	_activate_open_world()
 	_update_hero_ui()
 	camera.global_position = player.global_position + Vector2(0.0, -110.0)
+	_autosave_checkpoint()
+
+
+func _on_player_focus_changed(focus_value: int, max_focus_value: int, boost_time: float) -> void:
+	if not is_instance_valid(_focus_label) or not is_instance_valid(_focus_fill):
+		return
+	var ratio := clampf(float(focus_value) / float(maxi(1, max_focus_value)), 0.0, 1.0)
+	_focus_fill.size.x = 236.0 * ratio
+	if boost_time > 0.0:
+		_focus_fill.color = Color(1.0, 0.70, 0.20)
+		_focus_label.text = "ИМПУЛЬС: +20%s УРОНА  •  %.1f С" % ["%", boost_time]
+	elif focus_value >= max_focus_value:
+		_focus_fill.color = Color(0.36, 1.0, 0.68)
+		_focus_label.text = "ФОКУС ГОТОВ  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ"
+	else:
+		_focus_fill.color = Color(0.24, 0.82, 1.0)
+		_focus_label.text = "ФОКУС: %d%s  •  H — ЛЕЧЕНИЕ  /  T — УСИЛЕНИЕ" % [focus_value, "%"]
 
 
 func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: int, max_hype_val: int) -> void:
@@ -4157,14 +5353,41 @@ func _on_player_stats_changed(hp: int, max_hp_val: int, combo: int, hype_val: in
 		hype_label.text = "УЛЬТА ГОТОВА! [F / U]"
 	else:
 		hype_fill.color = Color(1.0, 0.82, 0.14, 1.0)
-		hype_label.text = "ХАЙП: %d%%" % hype_val
+		hype_label.text = "ХАЙП: %d%s" % [hype_val, "%"]
 
-	if combo >= 2:
-		combo_label.text = "COMBO x%d!" % combo
+	_display_combo_count = combo
+	_refresh_combo_display()
+
+
+func _on_player_combat_action_performed(action_id: String, step: int, confirmed: bool) -> void:
+	if not _combat_style_system.register_action(action_id, step, confirmed):
+		return
+	_refresh_combo_display()
+
+
+func _refresh_combo_display() -> void:
+	if not is_instance_valid(combo_label):
+		return
+	var style_score: int = _combat_style_system.get_score()
+	var style_rank: String = _combat_style_system.get_rank()
+	if not style_rank.is_empty():
+		combo_label.text = "%s  •  STYLE %d  •  %d MOVES" % [
+			style_rank,
+			style_score,
+			_combat_style_system.get_variety_count()
+		]
+		combo_label.add_theme_color_override("font_color", _combat_style_system.get_rank_color())
+		combo_label.visible = true
+	elif _display_combo_count >= 2:
+		combo_label.text = "COMBO x%d!" % _display_combo_count
+		combo_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 		combo_label.visible = true
 	else:
 		combo_label.visible = false
 
 
 func _on_player_died() -> void:
+	if _act_eight_active and is_instance_valid(_act_eight_campaign_manager) and _act_eight_campaign_manager.has_method("recover_player"):
+		_act_eight_campaign_manager.call_deferred("recover_player")
+		return
 	game_over_panel.visible = true

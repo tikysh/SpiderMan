@@ -72,13 +72,19 @@ func _smash_at(pos: Vector2) -> void:
 	get_parent().add_child(pop)
 
 	var dir_sign := 1.0 if velocity.x >= 0.0 else -1.0
+	var hit_count := 0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var ec: Vector2 = enemy.global_position + Vector2(0, -40)
 		if pos.distance_to(ec) <= 105.0:
 			enemy.take_hit(48, Vector2(dir_sign * 420.0, -340.0), true)
+			hit_count += 1
 
+	if hit_count > 0 and is_instance_valid(_main_scene):
+		var owner_player: Variant = _main_scene.get("player")
+		if is_instance_valid(owner_player) and owner_player.has_method("on_environment_throw_hit"):
+			owner_player.call("on_environment_throw_hit", hit_count)
 	queue_free()
 
 

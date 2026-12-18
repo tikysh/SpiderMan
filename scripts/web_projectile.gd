@@ -8,15 +8,17 @@ var speed: float = 1100.0
 var max_distance: float = 700.0
 var origin_pos: Vector2 = Vector2.ZERO
 var owner_node: Node2D = null
+var gadget_style_id := ""
 
 var _traveled: float = 0.0
 
 
-func setup(start_pos: Vector2, dir: Vector2, shooter: Node2D) -> void:
+func setup(start_pos: Vector2, dir: Vector2, shooter: Node2D, style_id: String = "") -> void:
 	global_position = start_pos
 	origin_pos = start_pos
 	direction = dir.normalized()
 	owner_node = shooter
+	gadget_style_id = style_id
 	z_index = 20
 
 
@@ -32,12 +34,17 @@ func _process(delta: float) -> void:
 		var hit_center: Vector2 = enemy.global_position + Vector2(0, -40)
 		if global_position.distance_to(hit_center) <= 42.0:
 			var symbiote_web := is_instance_valid(owner_node) and bool(owner_node.get("symbiote_suit"))
-			enemy.apply_web(2.8, symbiote_web)
+			var web_duration := 2.8
+			if is_instance_valid(owner_node) and owner_node.has_method("get_web_shot_duration"):
+				web_duration = float(owner_node.call("get_web_shot_duration")) + 0.9
+			enemy.apply_web(web_duration, symbiote_web)
 			var burst_color := Color(0.5, 0.58, 0.68) if symbiote_web else Color.WHITE
 			var burst := HitBurstScript.new()
 			burst.setup(hit_center, burst_color, 26.0)
 			get_parent().add_child(burst)
-			if owner_node and owner_node.has_method("on_web_hit"):
+			if not gadget_style_id.is_empty() and is_instance_valid(owner_node) and owner_node.has_method("on_gadget_hit"):
+				owner_node.call("on_gadget_hit", gadget_style_id, enemy)
+			elif owner_node and owner_node.has_method("on_web_hit"):
 				owner_node.on_web_hit(enemy)
 			queue_free()
 			return

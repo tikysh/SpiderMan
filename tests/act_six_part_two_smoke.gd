@@ -15,7 +15,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	story.start_act_six_part_two("chase", true)
 
-	if story.DEBUG_STAGE_LABELS.size() != 108 or story.DEBUG_STAGE_ORDER.size() != 108:
+	if story.DEBUG_STAGE_LABELS.size() != 153 or story.DEBUG_STAGE_ORDER.size() != 153:
 		_fail("The F10 catalogue must keep the original 86 entries, then 8 part-two and 8 finale stages.")
 		return
 	if story.DEBUG_STAGE_ORDER[85] != story.Stage.ACT_SIX_READY or story.DEBUG_STAGE_ORDER[86] != story.Stage.ACT_SIX_RESPONSE or story.DEBUG_STAGE_ORDER[94] != story.Stage.ACT_SIX_LIMITER or story.DEBUG_STAGE_ORDER[101] != story.Stage.ACT_SIX_FINAL_CARD:

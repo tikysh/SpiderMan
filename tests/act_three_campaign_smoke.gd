@@ -210,20 +210,25 @@ func _run_test() -> void:
 			return
 
 	var sound = get_node_or_null("/root/SoundFX")
-	if sound == null or sound._music_streams.size() != 6:
+	var expected_music_themes := [
+		"spider_main", "heroic_city", "street_combat", "iron_man",
+		"venom_hunt", "venom_battle", "echo", "shocker_story",
+		"shocker_battle", "kingpin", "kingpin_battle", "fisk_finale"
+	]
+	if sound == null or sound._music_streams.size() != expected_music_themes.size():
 		_fail("The game should initialize every current, loopable music theme.")
 		return
-	for theme_name in ["heroic_city", "venom_hunt", "venom_battle", "echo", "shocker_story", "shocker_battle"]:
+	for theme_name in expected_music_themes:
 		var theme = sound._music_streams.get(theme_name)
 		if theme == null or not theme is AudioStreamWAV or theme.loop_mode != AudioStreamWAV.LOOP_FORWARD or theme.loop_end <= theme.loop_begin:
-			_fail("Each original music theme should be a valid eight-bar WAV loop.")
+			_fail("Each original music theme should be a valid eight-bar WAV loop: " + theme_name)
 			return
 	for cue in ["venom_roar", "comic_impact", "wind_rush", "metal_crash", "web_snap", "resonance", "pulse_hit"]:
 		if not sound._streams.has(cue):
 			_fail("A new Act III sound cue is missing: " + cue)
 			return
-	if sound._current_music != "heroic_city":
-		_fail("The music should return to the heroic city theme after the debrief.")
+	if sound._current_music != "spider_main":
+		_fail("The Spider-Man main theme should return after the Act III debrief.")
 		return
 	print("ACT III CAMPAIGN TEST PASSED: five-second story lead-ins, fixed open Red Hook arena, fighter camera, Venom phases, retreat, F10 sandbox and restored city.")
 	get_tree().quit(0)

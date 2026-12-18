@@ -15,7 +15,7 @@ func _run_test() -> void:
 	await get_tree().process_frame
 	story.start_act_six_part_three()
 
-	if story.DEBUG_STAGE_LABELS.size() != 108 or story.DEBUG_STAGE_ORDER.size() != 108:
+	if story.DEBUG_STAGE_LABELS.size() != 153 or story.DEBUG_STAGE_ORDER.size() != 153:
 		_fail("The F10 catalogue must append all six Act VII stages without moving prior entries.")
 		return
 	if story.DEBUG_STAGE_ORDER[94] != story.Stage.ACT_SIX_LIMITER or story.DEBUG_STAGE_ORDER[101] != story.Stage.ACT_SIX_FINAL_CARD:

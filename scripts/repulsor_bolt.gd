@@ -15,6 +15,8 @@ func setup(start_pos: Vector2, dir: Vector2, shooter: Node2D) -> void:
 	global_position = start_pos
 	direction = dir.normalized()
 	owner_node = shooter
+	if is_instance_valid(shooter) and str(shooter.get("hero_id")) == "iron_man" and GameProgress.has_skill("stark_repulsor_focus"):
+		damage = 31
 	z_index = 22
 
 
@@ -29,7 +31,10 @@ func _process(delta: float) -> void:
 			continue
 		var hc: Vector2 = enemy.global_position + Vector2(0, -40)
 		if global_position.distance_to(hc) <= 44.0:
-			enemy.take_hit(damage, Vector2(signf(direction.x) * 280.0, -140.0), false)
+			var hit_damage := float(damage)
+			if is_instance_valid(owner_node) and owner_node.has_method("get_focus_damage_multiplier"):
+				hit_damage *= float(owner_node.call("get_focus_damage_multiplier"))
+			enemy.take_hit(int(round(hit_damage)), Vector2(signf(direction.x) * 280.0, -140.0), false)
 			var burst := HitBurstScript.new()
 			burst.setup(hc, Color(0.35, 0.95, 1.0), 32.0)
 			get_parent().add_child(burst)
@@ -37,7 +42,7 @@ func _process(delta: float) -> void:
 			pop.setup(hc + Vector2(0, -28), "ZAP!", Color(0.4, 0.95, 1.0), false, 0.55)
 			get_parent().add_child(pop)
 			if owner_node and owner_node.has_method("on_ranged_hit"):
-				owner_node.on_ranged_hit()
+				owner_node.on_ranged_hit("repulsor_hit")
 			queue_free()
 			return
 

@@ -43,8 +43,8 @@ func _run_test() -> void:
 		_fail("F10 must detect and pause the live Act VI campaign segment.")
 		return
 	var preview = main._street_story
-	if preview._debug_stage_picker.get_item_count() != 108:
-		_fail("F10 must list all 108 story checkpoints through Act VII.")
+	if preview._debug_stage_picker.get_item_count() != 153:
+		_fail("F10 must list all 153 story checkpoints through Act VII.")
 		return
 	var limiter_index: int = preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SIX_LIMITER)
 	if limiter_index < 0:
@@ -73,7 +73,7 @@ func _run_test() -> void:
 	if not is_instance_valid(main._street_story) or main._street_story._stage != main._street_story.Stage.ACT_SIX_LIMITER:
 		_fail("F10 must recreate the finale's opening checkpoint, not restart the city or Act VI opening.")
 		return
-	print("ACT VI F10 RESUME TEST PASSED: live campaign interruption, full 108-stage picker, city/HUD restoration and exact part-three re-arm.")
+	print("ACT VI F10 RESUME TEST PASSED: live campaign interruption, full 153-stage picker, city/HUD restoration and exact part-three re-arm.")
 	get_tree().quit(0)
 
 

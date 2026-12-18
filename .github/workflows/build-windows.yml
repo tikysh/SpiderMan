@@ -1,8 +1,14 @@
 name: Build Windows EXE
 
+concurrency:
+  group: windows-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 on:
+  pull_request:
+    branches: [ main, feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system, feature/combat-academy-skill-expansion-optimization, feature/combat-evolution-rooftop-academy, feature/ultimate-feel-update ]
   push:
-    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers ]
+    branches: [ main, act-iv-echo, feature/act-five-price-of-heroism, feature/act-six-first-part, feature/act-six-second-part, feature/act-six-third-part, feature/act-six-world-space-gameplay, feature/act-seven-city-remembers, fix/act-seven-scorpion-handoff, feature/act-seven-scorpion-action, feature/act-seven-scorpion-characters, feature/progression-menus-save-system, feature/living-city-combat-system, feature/combat-academy-skill-expansion-optimization, feature/combat-evolution-rooftop-academy, feature/ultimate-feel-update, feature/fisk-end ]
   workflow_dispatch:
 
 jobs:
@@ -35,6 +41,11 @@ jobs:
             exit 1
           fi
 
+      - name: Test Fisk End Boss Rig, Animations and Phases
+        run: timeout 45s godot --headless --path . res://tests/acts/act_eight/fisk_boss_smoke.tscn
+
+      - name: Test Fisk End Campaign Flow
+        run: timeout 120s godot --headless --path . res://scenes/acts/act_eight/fisk_end_campaign_smoke.tscn
       - name: Test Street Enemy Vault Targets
         run: timeout 30s godot --headless --path . res://tests/enemy_vault_smoke.tscn
 
@@ -77,8 +88,20 @@ jobs:
       - name: Test Daily Bugle Return Flow
         run: timeout 30s godot --headless --path . res://tests/venom_bugle_return_smoke.tscn
 
+      - name: Test Daily Bugle Screen Typography and Broadcast
+        run: timeout 45s godot --headless --path . res://tests/daily_bugle_screen_smoke.tscn
+
+      - name: Test Daily Bugle Audience Reactions
+        run: timeout 45s godot --headless --path . res://tests/daily_bugle_audience_smoke.tscn
+
       - name: Test F10 Full Story List and Daily Bugle Handoff
         run: timeout 45s godot --headless --path . res://tests/f10_bugle_handoff_smoke.tscn
+
+      - name: Test Mysterio Act IX Character and Reality Mechanics
+        run: timeout 45s godot --headless --path . res://tests/acts/act_nine/mysterio_actor_smoke.tscn
+
+      - name: Test Mysterio Act IX 20 Episode Campaign and F10 Handoff
+        run: timeout 75s godot --headless --path . res://tests/acts/act_nine/mysterio_campaign_smoke.tscn
 
       - name: Test City Return Recovery
         run: timeout 45s godot --headless --path . res://tests/city_return_recovery_smoke.tscn
@@ -113,8 +136,32 @@ jobs:
       - name: Test F10 Act VI Part Three Resume
         run: timeout 60s godot --headless --path . res://tests/f10_act_six_part_three_smoke.tscn
 
-      - name: Test F10 Overlay Over Live Campaign
+      - name: Test F10 Overlay, Scorpion Arena Cleanup and Boss Action Kit
         run: timeout 60s godot --headless --path . res://tests/f10_campaign_overlay_smoke.tscn
+
+      - name: Test Human Character Faces and Harry Tie Animation
+        run: timeout 45s godot --headless --path . res://tests/human_character_motion_smoke.tscn
+
+      - name: Test Game Progression, Skills and Save Slots
+        run: timeout 45s godot --headless --path . res://tests/game_progress_smoke.tscn
+
+      - name: Test Gadget Lab, Bandit Tokens and Gadget Upgrades
+        run: timeout 45s godot --headless --path . res://tests/gadget_system_smoke.tscn
+
+      - name: Test Cinematic Front End, Skill Tree and Pause Menu
+        run: timeout 45s godot --headless --path . res://tests/front_end_menu_smoke.tscn
+
+      - name: Test Living City Pedestrians and Reactions
+        run: timeout 45s godot --headless --path . res://tests/pedestrian_system_smoke.tscn
+
+      - name: Test Coordinated Street Combat and Aerial Combos
+        run: timeout 45s godot --headless --path . res://tests/combat_tactics_smoke.tscn
+
+      - name: Test Combat Academy and Expanded Skill Tree
+        run: timeout 45s godot --headless --path . res://tests/combat_academy_smoke.tscn
+
+      - name: Test Combat Evolution Focus, Stagger and Rooftop
+        run: timeout 60s godot --headless --path . res://tests/combat_evolution_smoke.tscn
 
       - name: Test Scorpion Three-Phase Boss
         run: timeout 45s godot --headless --path . res://tests/scorpion_boss_smoke.tscn
@@ -122,11 +169,18 @@ jobs:
       - name: Test Fisk Security and Stealth Systems
         run: timeout 45s godot --headless --path . res://tests/fisk_security_smoke.tscn
 
-      - name: Test Act VII Story and Campaign
+      - name: Test Act VII Campaign and Scorpion Handoff Recovery
         run: timeout 60s godot --headless --path . res://tests/act_seven_campaign_smoke.tscn
 
       - name: Test Act VII Narrative Stages
         run: timeout 45s godot --headless --path . res://tests/act_seven_story_smoke.tscn
+
+
+      - name: Test Ultimate Feel Music, Banter and Style
+        run: timeout 60s godot --headless --path . res://tests/ultimate_feel_smoke.tscn
+
+      - name: Test Dynamic City and Fisk Music Handoffs
+        run: timeout 60s godot --headless --path . res://tests/ultimate_feel_city_music_smoke.tscn
 
       - name: Export Windows Desktop
         run: godot --headless --export-release "Windows Desktop" build/windows/SpiderMan.exe

@@ -4,6 +4,7 @@ signal defeated(enemy: CharacterBody2D)
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const EnemyVault := preload("res://scripts/enemy_vault.gd")
+const EnemyTactics := preload("res://scripts/enemy_tactics.gd")
 
 const GRAVITY := 1950.0
 const MOVE_SPEED := 160.0
@@ -15,6 +16,7 @@ var hp: int = 75
 var score_value: int = 100
 var is_dead: bool = false
 var facing: int = -1
+var combat_role: String = "melee"
 
 var _state: State = State.CHASE
 var _state_timer: float = 0.0
@@ -30,6 +32,7 @@ var _vault_cooldown: float = 0.0
 var _vault_start: Vector2 = Vector2.ZERO
 var _vault_end: Vector2 = Vector2.ZERO
 var _vault_height: float = 120.0
+var _shield_broken_timer: float = 0.0
 
 var target_player: Node2D = null
 var is_fleeing: bool = false
@@ -74,6 +77,10 @@ func is_winding_up() -> bool:
 	return _state == State.WINDUP
 
 
+func is_committing_attack() -> bool:
+	return _state == State.WINDUP or _state == State.ATTACK
+
+
 func apply_web(duration: float, symbiote: bool = false) -> void:
 	if is_dead:
 		return
@@ -87,7 +94,17 @@ func apply_web(duration: float, symbiote: bool = false) -> void:
 func take_hit(amount: int, knockback: Vector2, _heavy: bool = false) -> void:
 	if is_dead:
 		return
-	hp = max(0, hp - amount)
+	var incoming := CombatEvolution.modify_incoming_damage(self, amount)
+	if combat_role == "shield" and _shield_broken_timer <= 0.0 and _web_timer <= 0.0:
+		var hit_from_front := signf(knockback.x) == -float(facing)
+		if _heavy:
+			_shield_broken_timer = 1.85
+			_spawn_popup(global_position + Vector2(0.0, -150.0), "GUARD BREAK!", Color(1.0, 0.74, 0.18), false, 0.72)
+		elif hit_from_front:
+			incoming = maxi(1, int(round(float(incoming) * 0.18)))
+			_spawn_popup(global_position + Vector2(0.0, -145.0), "CLANG!", Color(0.75, 0.9, 1.0), false, 0.36)
+	hp = max(0, hp - incoming)
+	CombatEvolution.register_hit(self, incoming, _heavy)
 	velocity = knockback
 	_state = State.HURT
 	_state_timer = 0.28
@@ -97,6 +114,17 @@ func take_hit(amount: int, knockback: Vector2, _heavy: bool = false) -> void:
 
 	if hp <= 0:
 		_die()
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	_state = State.HURT
+	_state_timer = duration
+	velocity = Vector2.ZERO
+	if combat_role == "shield":
+		_shield_broken_timer = maxf(_shield_broken_timer, duration + 0.7)
+	queue_redraw()
 
 
 func _die() -> void:
@@ -110,6 +138,7 @@ func _die() -> void:
 
 func _physics_process(delta: float) -> void:
 	_anim_time += delta
+	_shield_broken_timer = maxf(0.0, _shield_broken_timer - delta)
 	if _vault_timer > 0.0 and not is_dead:
 		_advance_vault(delta)
 		queue_redraw()
@@ -174,16 +203,27 @@ func _chase_logic(delta: float) -> void:
 	var dx := target_player.global_position.x - global_position.x
 	var dy := absf(target_player.global_position.y - global_position.y)
 	facing = 1 if dx >= 0.0 else -1
+	var hunter := combat_role == "hunter"
+	var chase_speed := MOVE_SPEED * (1.38 if hunter else 1.0)
 	if _vault_cooldown <= 0.0 and _try_start_vault():
 		return
 
-	if absf(dx) <= 68.0 and dy <= 60.0 and _attack_cooldown <= 0.0:
+	if _attack_cooldown <= 0.0 and absf(dx) <= 285.0 and not EnemyTactics.can_start_melee_attack(self, target_player, 2):
+		var staging_x := EnemyTactics.get_staging_x(self, target_player, 150.0)
+		var staging_offset := staging_x - global_position.x
+		if absf(staging_offset) > 18.0:
+			velocity.x = move_toward(velocity.x, signf(staging_offset) * chase_speed * 0.62, 960.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+		return
+
+	if absf(dx) <= (76.0 if hunter else 68.0) and dy <= 60.0 and _attack_cooldown <= 0.0:
 		_state = State.WINDUP
-		_state_timer = 0.52
+		_state_timer = 0.38 if hunter else 0.52
 		return
 
 	if absf(dx) > 58.0:
-		velocity.x = move_toward(velocity.x, facing * MOVE_SPEED, 1200.0 * delta)
+		velocity.x = move_toward(velocity.x, facing * chase_speed, 1200.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 
@@ -292,14 +332,21 @@ func _draw() -> void:
 	_draw_limb(left_knee, left_foot, pants.lightened(0.08), 9.0)
 	_draw_limb(Vector2(8.0, -39.0 + bob), right_knee, pants, 11.5)
 	_draw_limb(right_knee, right_foot, pants.lightened(0.08), 9.0)
-	var shoe_left := PackedVector2Array([left_foot + Vector2(-6.0, -4.0), left_foot + Vector2(9.0, -3.0), left_foot + Vector2(12.0, 3.0), left_foot + Vector2(-8.0, 3.0)])
-	var shoe_right := PackedVector2Array([right_foot + Vector2(-6.0, -4.0), right_foot + Vector2(9.0, -3.0), right_foot + Vector2(12.0, 3.0), right_foot + Vector2(-8.0, 3.0)])
+	# Shoe toes and sole highlights follow the enemy's actual facing direction.
+	var shoe_left := PackedVector2Array([
+		left_foot + Vector2(-6.0 * f, -4.0), left_foot + Vector2(9.0 * f, -3.0),
+		left_foot + Vector2(12.0 * f, 3.0), left_foot + Vector2(-8.0 * f, 3.0)
+	])
+	var shoe_right := PackedVector2Array([
+		right_foot + Vector2(-6.0 * f, -4.0), right_foot + Vector2(9.0 * f, -3.0),
+		right_foot + Vector2(12.0 * f, 3.0), right_foot + Vector2(-8.0 * f, 3.0)
+	])
 	draw_polygon(shoe_left, PackedColorArray([Color(0.12, 0.13, 0.16)]))
 	draw_polyline(PackedVector2Array([shoe_left[0], shoe_left[1], shoe_left[2], shoe_left[3], shoe_left[0]]), ink, 2.0)
 	draw_polygon(shoe_right, PackedColorArray([Color(0.12, 0.13, 0.16)]))
 	draw_polyline(PackedVector2Array([shoe_right[0], shoe_right[1], shoe_right[2], shoe_right[3], shoe_right[0]]), ink, 2.0)
-	draw_line(left_foot + Vector2(-1.0, -1.0), left_foot + Vector2(6.0, -1.0), Color(0.62, 0.63, 0.66), 1.2)
-	draw_line(right_foot + Vector2(-1.0, -1.0), right_foot + Vector2(6.0, -1.0), Color(0.62, 0.63, 0.66), 1.2)
+	draw_line(left_foot + Vector2(-1.0 * f, -1.0), left_foot + Vector2(6.0 * f, -1.0), Color(0.62, 0.63, 0.66), 1.2)
+	draw_line(right_foot + Vector2(-1.0 * f, -1.0), right_foot + Vector2(6.0 * f, -1.0), Color(0.62, 0.63, 0.66), 1.2)
 
 	var shoulder_back := Vector2(-12.0 * f, -82.0 + bob)
 	var shoulder_front := Vector2(13.0 * f, -82.0 + bob)
@@ -363,6 +410,12 @@ func _draw() -> void:
 		hand = elbow + Vector2(-4.0 * f, -7.0)
 	_draw_limb(shoulder_front, elbow, jacket, 9.5)
 	_draw_limb(elbow, hand, jacket_shadow, 8.0)
+	if combat_role == "shield" and _shield_broken_timer <= 0.0 and _web_timer <= 0.0:
+		var shield_center := Vector2(25.0 * f, -67.0 + bob)
+		var shield_points := PackedVector2Array([shield_center + Vector2(-4.0 * f, -24.0), shield_center + Vector2(15.0 * f, -18.0), shield_center + Vector2(17.0 * f, 18.0), shield_center + Vector2(-3.0 * f, 25.0)])
+		draw_polygon(shield_points, PackedColorArray([Color(0.22, 0.42, 0.58)]))
+		draw_polyline(PackedVector2Array([shield_points[0], shield_points[1], shield_points[2], shield_points[3], shield_points[0]]), Color(0.015, 0.025, 0.045), 3.2)
+		draw_line(shield_center + Vector2(3.0 * f, -14.0), shield_center + Vector2(3.0 * f, 14.0), Color(0.68, 0.86, 0.96), 2.0)
 	draw_circle(hand, 5.5, ink)
 	draw_circle(hand, 3.7, Color(0.62, 0.43, 0.31))
 

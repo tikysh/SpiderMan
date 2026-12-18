@@ -54,6 +54,7 @@ var _anim_time: float = 0.0
 var _hit_flash: float = 0.0
 var _death_timer: float = 0.0
 var _phase_two: bool = false
+var _phase_three: bool = false
 var _attack_tentacle: int = 2
 var _attack_has_blade: bool = false
 var _attack_motion: float = 0.0
@@ -167,7 +168,7 @@ func _physics_process(delta: float) -> void:
 func _move_toward_player(delta: float) -> void:
 	var dx := target_player.global_position.x - global_position.x
 	if absf(dx) > 215.0:
-		var speed := PHASE_TWO_SPEED if _phase_two else WALK_SPEED
+		var speed := PHASE_TWO_SPEED * (1.24 if _phase_three else 1.0) if _phase_two else WALK_SPEED
 		if _web_timer > 0.0:
 			speed *= 0.48
 		velocity.x = move_toward(velocity.x, signf(dx) * speed, 720.0 * delta)
@@ -196,7 +197,7 @@ func _begin_next_attack() -> void:
 	_attack_has_blade = randf() < (0.48 if _phase_two else 0.40)
 	_attack_motion = -0.9
 
-	var telegraph := 0.82 if not _phase_two else 0.68
+	var telegraph := 0.56 if _phase_three else (0.82 if not _phase_two else 0.68)
 	if _web_timer > 0.0:
 		telegraph += 0.18
 	_state_timer = telegraph
@@ -221,7 +222,9 @@ func _resolve_current_attack() -> void:
 		State.TELEGRAPH_SLAM:
 			state = State.SLAM
 			_state_timer = 0.30
-			_strike_ground_zone(_attack_target_x, 148.0, 22 if not _phase_two else 27)
+			_strike_ground_zone(_attack_target_x, 148.0, 22 if not _phase_two else (34 if _phase_three else 27))
+			if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+				main_scene.damage_boss_environment(_attack_target_x, 1.3)
 		State.TELEGRAPH_JAB:
 			state = State.JAB
 			_state_timer = 0.26
@@ -232,7 +235,7 @@ func _damage_sweep() -> void:
 		return
 	var dx := target_player.global_position.x - global_position.x
 	if absf(dx) <= 330.0:
-		var base_damage := 18 if not _phase_two else 22
+		var base_damage := 29 if _phase_three else (18 if not _phase_two else 22)
 		_damage_player(_attack_damage(base_damage), Vector2(signf(dx) * 410.0, -315.0))
 
 func _damage_jab() -> void:
@@ -241,7 +244,7 @@ func _damage_jab() -> void:
 	var dx := (target_player.global_position.x - global_position.x) * float(facing)
 	var dy := absf(target_player.global_position.y - global_position.y)
 	if dx >= -25.0 and dx <= 420.0 and dy <= 150.0:
-		var base_damage := 18 if not _phase_two else 22
+		var base_damage := 29 if _phase_three else (18 if not _phase_two else 22)
 		_damage_player(_attack_damage(base_damage), Vector2(float(facing) * 500.0, -205.0))
 
 func _strike_ground_zone(center_x: float, radius: float, damage: int) -> void:
@@ -268,7 +271,7 @@ func _damage_player(amount: int, knockback: Vector2) -> void:
 
 func _enter_recovery() -> void:
 	state = State.RECOVERY
-	_state_timer = 1.22 if not _phase_two else 0.98
+	_state_timer = 0.76 if _phase_three else (1.22 if not _phase_two else 0.98)
 	_exposed_timer = _state_timer
 	_attack_has_blade = false
 	_attack_motion = 0.0
@@ -303,11 +306,13 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 	if is_dead or damage <= 0:
 		return
 	var vulnerable := _exposed_timer > 0.0 or _web_timer > 0.0 or state == State.RECOVERY
+	damage = CombatEvolution.modify_incoming_damage(self, damage)
 	var multiplier := 1.42 if vulnerable else 0.62
 	if heavy:
 		multiplier *= 1.12
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
+	CombatEvolution.register_hit(self, actual_damage, heavy)
 	_hit_flash = 0.16
 	velocity.x = knockback.x * 0.18
 	emit_signal("health_changed", hp, max_hp)
@@ -323,6 +328,24 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 		var popup := ComicPopupScript.new()
 		popup.setup(global_position + Vector2(0, -190), "ENOUGH! NOW YOU'RE ANNOYING ME!", Color(1.0, 0.34, 0.22), true, 1.3)
 		get_parent().add_child(popup)
+	elif _phase_two and not _phase_three and hp <= int(float(max_hp) * 0.22):
+		_phase_three = true
+		_state_timer = 0.55
+		var final_popup := ComicPopupScript.new()
+		final_popup.setup(global_position + Vector2(0.0, -235.0), "TENTACLE OVERDRIVE!", Color(1.0, 0.42, 0.22), true, 1.1)
+		get_parent().add_child(final_popup)
+		SoundFX.play_story_sfx("metal_crash", 0.03, -6.0)
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	state = State.RECOVERY
+	_state_timer = duration
+	_exposed_timer = duration
+	_attack_has_blade = false
+	_attack_motion = 0.0
+	velocity = Vector2.ZERO
 
 
 func _defeat() -> void:

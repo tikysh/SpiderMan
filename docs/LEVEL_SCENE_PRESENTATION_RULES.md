@@ -6,16 +6,17 @@ These rules are a project requirement for all future campaign scenes, chases, an
 
 A chase must read as a traversable 2D space, not as a stationary hero with scenery sliding behind them. The player should visibly travel through the room or level. Fixed architecture, doors, cover, floor markings, lighting, and hazards should stay anchored to their world positions. Camera movement is allowed only when it follows real player/world progression; do not fake movement by endlessly offsetting a background.
 
-## Boss fights need a real arena
+## Boss fights need a real open world-space location
 
-A major boss encounter must have a dedicated world-space arena comparable to the Doctor Octopus encounter:
-- A readable, enclosed location with a clear floor and visible side boundaries.
-- Actual floor and boundary collision geometry in the world scene.
-- Architectural depth: walls, large structural elements, machinery, platforms/catwalks, lighting, foreground and background layers.
-- A camera framing the combat space rather than a flat parallax plate.
-- Player and boss movement that is legible relative to the arena's physical landmarks.
+A major boss encounter must have a dedicated, spacious, open playable location. Prefer rooftops, plazas, docks, industrial yards, broad bridges or other environments that fit the story description. Do not default to a closed room, narrow corridor or boxed-in arena; an enclosed location is allowed only when the owner explicitly asks for it.
 
-A detailed background illustration by itself is not a boss arena. Setpieces should be instantiated as world nodes (for example Node2D scenes) and should include their collision geometry.
+- The playable space must be a real world-space scene with a broad continuous floor and room for both fighters to move, evade and reposition.
+- Keep architecture, skyline, machinery, platforms, lights, foreground and background depth anchored to world coordinates. The setting must read as a beautiful, coherent location, not as a flat illustration behind a static camera.
+- Avoid invisible side walls, forgotten city colliders and decorative props that block the fight. Boundaries must be intentional and visually legible; decoration is non-solid unless it is deliberately designed as cover or a hazard.
+- Give the camera enough width to show the arena and its environmental landmarks while following real player/boss movement.
+- Keep boss telegraphs, hit effects and interaction prompts readable within the open space.
+
+A detailed background illustration by itself is not a boss arena. Setpieces should be instantiated as world nodes (for example Node2D scenes) and include only the collision geometry required by the intended open-level design. This open-arena rule supersedes older references to enclosed boss rooms in this document.
 
 ## Preserve character art and gameplay readability
 

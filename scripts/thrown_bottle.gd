@@ -10,6 +10,10 @@ var _spin: float = 9.0
 var _age: float = 0.0
 
 
+func _ready() -> void:
+	add_to_group("enemy_projectiles")
+
+
 func setup(start_pos: Vector2, target_pos: Vector2, target: Node2D) -> void:
 	global_position = start_pos
 	target_player = target

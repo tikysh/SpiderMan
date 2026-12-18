@@ -274,7 +274,7 @@ func take_hit(damage: int, _knockback: Vector2, heavy: bool = false) -> void:
 		_chase_web_timer = maxf(_chase_web_timer, 0.35 if heavy else 0.22)
 		queue_redraw()
 		return
-	_controller.take_player_hit(damage, heavy)
+	_controller.take_player_hit(damage, heavy, self)
 	queue_redraw()
 
 
@@ -298,6 +298,13 @@ func is_winding_up() -> bool:
 	if mode == "chase":
 		return int(_controller.get("state")) == 3
 	return int(_controller.get("state")) in [1, 3, 5, 7, 9]
+
+
+func enter_combat_stagger(duration: float) -> void:
+	if mode != "boss" or is_dead:
+		return
+	_controller.enter_combat_stagger(duration)
+	queue_redraw()
 
 
 func can_be_hit() -> bool:

@@ -15,6 +15,12 @@ enum State {
 	STAB,
 	TELEGRAPH_LEAP,
 	LEAP,
+	TELEGRAPH_DASH,
+	DASH,
+	TELEGRAPH_COMBO,
+	COMBO,
+	TELEGRAPH_BARRAGE,
+	BARRAGE,
 	RECOVERY,
 	STAGGER,
 	DEFEATED,
@@ -23,10 +29,11 @@ enum State {
 
 const ComicPopupScript := preload("res://scripts/comic_popup.gd")
 const HitBurstScript := preload("res://scripts/hit_burst.gd")
+const ScorpionProjectileScript := preload("res://scripts/scorpion_projectile.gd")
 
-const MAX_HP := 900
+const MAX_HP := 1200
 const GRAVITY := 1950.0
-const PHASE_SPEEDS := [142.0, 184.0, 224.0]
+const PHASE_SPEEDS := [180.0, 238.0, 296.0]
 const TAIL_SEGMENTS := 9
 const INK := Color(0.008, 0.014, 0.021)
 const ARMOR_DARK := Color(0.055, 0.19, 0.16)
@@ -63,6 +70,11 @@ var _leap_has_left_ground := false
 var _landing_pulse := 0.0
 var _tail_recoil := 0.0
 var _attack_landed := false
+var _dash_speed := 0.0
+var _combo_step := 0
+var _combo_clock := 0.0
+var _barrage_clock := 0.0
+var _barrage_shots_remaining := 0
 var _hunt_mode := false
 var _hunt_timer := 0.0
 
@@ -95,7 +107,15 @@ func _process(delta: float) -> void:
 		_hunt_timer -= delta
 		if _hunt_timer <= 0.0:
 			_retreat_from_hunt()
-	_body_bob = sin(_anim_time * (7.4 if state == State.APPROACH else 2.5)) * (2.8 if state == State.APPROACH and absf(velocity.x) > 10.0 else 1.2)
+	var body_rate := 2.5
+	var body_amplitude := 1.2
+	if state == State.APPROACH or state == State.DASH:
+		body_rate = 17.0 if state == State.DASH else 8.8
+		body_amplitude = 4.2 if state == State.DASH else 2.8
+	elif state == State.COMBO:
+		body_rate = 13.0
+		body_amplitude = 2.8
+	_body_bob = sin(_anim_time * body_rate) * body_amplitude
 	_tail_sway = sin(_anim_time * 2.8) * 0.12
 	_web_timer = maxf(0.0, _web_timer - delta)
 	_exposed_timer = maxf(0.0, _exposed_timer - delta)
@@ -137,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var dx := target_player.global_position.x - global_position.x
-	if absf(dx) > 9.0 and state not in [State.SWEEP, State.STAB, State.LEAP]:
+	if absf(dx) > 9.0 and state not in [State.SWEEP, State.STAB, State.LEAP, State.DASH, State.COMBO, State.BARRAGE]:
 		facing = 1 if dx > 0.0 else -1
 
 	if not is_on_floor():
@@ -156,8 +176,8 @@ func _physics_process(delta: float) -> void:
 				state = State.APPROACH
 		State.APPROACH:
 			_approach_player(delta, dx)
-		State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP:
-			velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
+		State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP, State.TELEGRAPH_DASH, State.TELEGRAPH_COMBO, State.TELEGRAPH_BARRAGE:
+			velocity.x = move_toward(velocity.x, 0.0, 1900.0 * delta)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_resolve_telegraph()
@@ -165,6 +185,38 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, 1800.0 * delta)
 			if _state_timer <= 0.0:
+				_enter_recovery()
+		State.DASH:
+			_state_timer -= delta
+			velocity.x = move_toward(velocity.x, float(_attack_facing) * _dash_speed, 4200.0 * delta)
+			if not _attack_landed and is_instance_valid(target_player):
+				var dash_gap := absf(target_player.global_position.x - global_position.x)
+				var dash_height := absf(target_player.global_position.y - global_position.y)
+				if dash_gap <= 96.0 and dash_height <= 150.0:
+					_attack_landed = true
+					_damage_player(27 if phase == 1 else (33 if phase == 2 else 39), Vector2(float(_attack_facing) * 650.0, -350.0))
+			if _state_timer <= 0.0:
+				_damage_arena()
+				_enter_recovery()
+		State.COMBO:
+			_combo_clock -= delta
+			velocity.x = move_toward(velocity.x, float(_attack_facing) * 54.0, 420.0 * delta)
+			if _combo_clock <= 0.0:
+				if _combo_step < 3:
+					_combo_step += 1
+					_perform_tail_combo_strike()
+					_combo_clock = 0.27 if phase == 2 else 0.19
+				else:
+					_enter_recovery()
+		State.BARRAGE:
+			_barrage_clock -= delta
+			_state_timer -= delta
+			velocity.x = move_toward(velocity.x, 0.0, 1800.0 * delta)
+			if _barrage_shots_remaining > 0 and _barrage_clock <= 0.0:
+				_fire_stinger()
+				_barrage_shots_remaining -= 1
+				_barrage_clock = 0.28 if phase == 2 else 0.19
+			if _state_timer <= 0.0 and _barrage_shots_remaining <= 0:
 				_enter_recovery()
 		State.LEAP:
 			if is_on_floor() and _leap_has_left_ground:
@@ -206,22 +258,30 @@ func _begin_next_attack() -> void:
 	_attack_target_x = target_player.global_position.x
 	_attack_facing = facing
 	_attack_landed = false
-	var choices: Array[State] = [State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB]
+	var choices: Array[State] = [State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_DASH]
 	if phase >= 2:
 		choices.append(State.TELEGRAPH_LEAP)
+		choices.append(State.TELEGRAPH_COMBO)
 		choices.append(State.TELEGRAPH_SWEEP)
 	if phase >= 3:
-		choices.append(State.TELEGRAPH_LEAP)
-		choices.append(State.TELEGRAPH_STAB)
+		choices.append(State.TELEGRAPH_BARRAGE)
+		choices.append(State.TELEGRAPH_DASH)
+		choices.append(State.TELEGRAPH_COMBO)
 	state = choices[_attack_index % choices.size()]
 	_attack_index += 1
 	match state:
 		State.TELEGRAPH_SWEEP:
-			_state_timer = 0.86 if phase == 1 else (0.72 if phase == 2 else 0.60)
+			_state_timer = 0.82 if phase == 1 else (0.68 if phase == 2 else 0.52)
 		State.TELEGRAPH_STAB:
-			_state_timer = 0.98 if phase == 1 else (0.82 if phase == 2 else 0.68)
+			_state_timer = 0.91 if phase == 1 else (0.73 if phase == 2 else 0.56)
 		State.TELEGRAPH_LEAP:
-			_state_timer = 1.05 if phase == 2 else 0.82
+			_state_timer = 0.92 if phase == 2 else 0.72
+		State.TELEGRAPH_DASH:
+			_state_timer = 0.72 if phase == 1 else (0.56 if phase == 2 else 0.43)
+		State.TELEGRAPH_COMBO:
+			_state_timer = 0.72 if phase == 2 else 0.54
+		State.TELEGRAPH_BARRAGE:
+			_state_timer = 0.76
 	_tail_recoil = 0.0
 
 func _resolve_telegraph() -> void:
@@ -231,20 +291,40 @@ func _resolve_telegraph() -> void:
 	match state:
 		State.TELEGRAPH_SWEEP:
 			state = State.SWEEP
-			_state_timer = 0.34 if phase < 3 else 0.42
+			_state_timer = 0.32 if phase < 3 else 0.38
 			_damage_tail_sweep()
 			_damage_arena()
 		State.TELEGRAPH_STAB:
 			state = State.STAB
-			_state_timer = 0.25
+			_state_timer = 0.24
 			_damage_tail_stab()
 			_damage_arena()
 		State.TELEGRAPH_LEAP:
 			state = State.LEAP
 			_leap_has_left_ground = false
-			velocity.x = float(_attack_facing) * (410.0 if phase == 2 else 520.0)
-			velocity.y = -720.0 if phase == 2 else -835.0
+			velocity.x = float(_attack_facing) * (460.0 if phase == 2 else 590.0)
+			velocity.y = -770.0 if phase == 2 else -900.0
 			SoundFX.play_sfx("heavy", 0.03)
+		State.TELEGRAPH_DASH:
+			state = State.DASH
+			_dash_speed = [680.0, 850.0, 1030.0][phase - 1]
+			_state_timer = 0.42 if phase == 1 else (0.48 if phase == 2 else 0.54)
+			velocity.x = float(_attack_facing) * _dash_speed
+			velocity.y = -55.0
+			SoundFX.play_sfx("wind_rush", 0.03)
+		State.TELEGRAPH_COMBO:
+			state = State.COMBO
+			_combo_step = 0
+			_combo_clock = 0.08
+			velocity.x = float(_attack_facing) * 65.0
+			SoundFX.play_sfx("heavy", 0.025)
+		State.TELEGRAPH_BARRAGE:
+			state = State.BARRAGE
+			_barrage_shots_remaining = 2 if phase == 2 else 4
+			_barrage_clock = 0.10
+			_state_timer = 1.12 if phase == 3 else 0.82
+			velocity.x = 0.0
+			SoundFX.play_sfx("metal_clang", 0.025)
 
 func _damage_tail_sweep() -> void:
 	if not is_instance_valid(target_player) or target_player.is_dead:
@@ -272,23 +352,70 @@ func _resolve_leap_landing() -> void:
 		return
 	_attack_landed = true
 	state = State.RECOVERY
-	_state_timer = 1.32 if phase == 2 else 1.05
+	_state_timer = 1.12 if phase == 2 else 0.86
 	velocity = Vector2.ZERO
-	_landing_pulse = 0.72
+	_landing_pulse = 0.82
 	SoundFX.play_sfx("boom", 0.02)
 	if is_instance_valid(main_scene) and main_scene.has_method("scorpion_damage_environment"):
 		main_scene.call("scorpion_damage_environment", global_position.x)
 	if is_instance_valid(target_player) and not target_player.is_dead:
 		var distance := absf(target_player.global_position.x - global_position.x)
 		var airborne := target_player.has_method("is_on_floor") and not target_player.is_on_floor()
-		var radius := 180.0 if phase == 2 else 230.0
-		if distance <= radius and not airborne:
-			_damage_player(28 if phase == 2 else 36, Vector2(signf(target_player.global_position.x - global_position.x) * 420.0, -440.0))
-	var popup := _make_popup(global_position + Vector2(0.0, -230.0), "MOVE!", Color(1.0, 0.72, 0.20), false, 0.54)
+		if distance <= 116.0 and not airborne:
+			_damage_player(24 if phase == 2 else 29, Vector2(signf(target_player.global_position.x - global_position.x) * 470.0, -470.0))
+	_spawn_ground_shockwave(_attack_facing)
+	if phase >= 3:
+		_spawn_ground_shockwave(-_attack_facing)
+	var popup := _make_popup(global_position + Vector2(0.0, -230.0), "GROUND BREAKER!", Color(1.0, 0.52, 0.18), false, 0.70)
 	get_parent().add_child(popup)
 
+
+func _perform_tail_combo_strike() -> void:
+	_tail_recoil = 0.96
+	if not is_instance_valid(target_player) or target_player.is_dead:
+		return
+	var delta_x := (target_player.global_position.x - global_position.x) * float(_attack_facing)
+	var vertical_gap := absf(target_player.global_position.y - global_position.y)
+	var airborne := target_player.has_method("is_on_floor") and not target_player.is_on_floor()
+	var reach := 286.0 if phase == 2 else 340.0
+	if delta_x >= 22.0 and delta_x <= reach and vertical_gap <= 156.0 and not airborne:
+		var damage := 13 if _combo_step == 1 else (15 if _combo_step == 2 else 19)
+		_damage_player(damage, Vector2(float(_attack_facing) * (290.0 + float(_combo_step) * 45.0), -230.0))
+	if _combo_step == 3:
+		_damage_arena()
+		SoundFX.play_sfx("heavy", 0.025)
+
+
+func _fire_stinger() -> void:
+	if not is_instance_valid(target_player) or target_player.is_dead:
+		return
+	var shot_total := 2 if phase == 2 else 4
+	var shot_index := shot_total - _barrage_shots_remaining
+	var fan_offset := 0.0
+	if shot_total == 2:
+		fan_offset = -42.0 if shot_index == 0 else 42.0
+	else:
+		fan_offset = float(shot_index - 1) * 72.0
+	var start := global_position + Vector2(float(_attack_facing) * 22.0, -207.0)
+	var aim := target_player.global_position + Vector2(fan_offset, -48.0)
+	var projectile = ScorpionProjectileScript.new()
+	projectile.setup_stinger(start, aim, target_player, 12 if phase == 2 else 15, main_scene)
+	get_parent().add_child(projectile)
+	_tail_recoil = 0.72
+	SoundFX.play_sfx("web_snap", 0.018)
+
+
+func _spawn_ground_shockwave(direction: int) -> void:
+	if not is_instance_valid(target_player):
+		return
+	var projectile = ScorpionProjectileScript.new()
+	projectile.setup_shockwave(global_position + Vector2(float(direction) * 42.0, -7.0), direction, 470.0 + float(phase) * 55.0, target_player, 17 if phase == 2 else 21, main_scene)
+	get_parent().add_child(projectile)
+
 func _damage_arena() -> void:
-	if is_instance_valid(main_scene) and main_scene.has_method("scorpion_damage_environment"):
+	if is_instance_valid(main_scene) and main_scene.has_method("damage_boss_environment"):
+		main_scene.call("damage_boss_environment", _attack_target_x, 1.4)
+	elif is_instance_valid(main_scene) and main_scene.has_method("scorpion_damage_environment"):
 		main_scene.call("scorpion_damage_environment", _attack_target_x)
 
 func _damage_player(amount: int, knockback: Vector2) -> void:
@@ -301,9 +428,10 @@ func _damage_player(amount: int, knockback: Vector2) -> void:
 
 func _enter_recovery() -> void:
 	state = State.RECOVERY
-	_state_timer = (1.42 if phase == 1 else (1.18 if phase == 2 else 1.02))
+	_state_timer = (1.18 if phase == 1 else (0.94 if phase == 2 else 0.76))
 	_exposed_timer = _state_timer
 	velocity.x = 0.0
+	_barrage_shots_remaining = 0
 	_tail_recoil = maxf(_tail_recoil, 0.32)
 
 func apply_web(duration: float, _symbiote: bool = false) -> void:
@@ -312,10 +440,15 @@ func apply_web(duration: float, _symbiote: bool = false) -> void:
 	_web_timer = maxf(_web_timer, duration)
 	_exposed_timer = maxf(_exposed_timer, duration * 0.85)
 	_tail_disabled_timer = maxf(_tail_disabled_timer, minf(3.2, duration * 1.8))
-	if state in [State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP, State.SWEEP, State.STAB, State.LEAP]:
+	if state in [
+		State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP,
+		State.TELEGRAPH_DASH, State.TELEGRAPH_COMBO, State.TELEGRAPH_BARRAGE,
+		State.SWEEP, State.STAB, State.LEAP, State.DASH, State.COMBO, State.BARRAGE
+	]:
 		state = State.STAGGER
-		_stagger_timer = 0.46
-		velocity = Vector2(-float(facing) * 145.0, -90.0)
+		_stagger_timer = 0.58
+		_barrage_shots_remaining = 0
+		velocity = Vector2(-float(facing) * 205.0, -125.0)
 		tail_disabled.emit()
 		SoundFX.play_sfx("metal_clang", 0.02)
 	elif state == State.APPROACH:
@@ -326,19 +459,24 @@ func is_webbed() -> bool:
 	return _web_timer > 0.0 or _tail_disabled_timer > 0.0
 
 func is_winding_up() -> bool:
-	return state in [State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP]
+	return state in [
+		State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP,
+		State.TELEGRAPH_DASH, State.TELEGRAPH_COMBO, State.TELEGRAPH_BARRAGE
+	]
 
 func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 	if is_dead or damage <= 0:
 		return
 	var vulnerable := _exposed_timer > 0.0 or _web_timer > 0.0 or _tail_disabled_timer > 0.0 or state == State.RECOVERY
-	var multiplier := 1.48 if vulnerable else 0.70
+	var multiplier := 1.44 if vulnerable else 0.58
 	if heavy:
 		multiplier *= 1.10
 	if _tail_disabled_timer > 0.0:
-		multiplier *= 1.14
+		multiplier *= 1.18
+	damage = CombatEvolution.modify_incoming_damage(self, damage)
 	var actual_damage := maxi(1, int(round(float(damage) * multiplier)))
 	hp = maxi(0, hp - actual_damage)
+	CombatEvolution.register_hit(self, actual_damage, heavy)
 	_hit_flash = 0.18
 	velocity.x = knockback.x * 0.15
 	if not vulnerable and heavy:
@@ -362,12 +500,26 @@ func take_hit(damage: int, knockback: Vector2, heavy: bool = false) -> void:
 	if hp <= 0:
 		_defeat()
 
+func enter_combat_stagger(duration: float) -> void:
+	if is_dead:
+		return
+	state = State.STAGGER
+	_stagger_timer = duration
+	_state_timer = duration
+	velocity = Vector2.ZERO
+	_barrage_shots_remaining = 0
+	_tail_recoil = maxf(_tail_recoil, 0.8)
+	queue_redraw()
+
+
 func _change_phase(next_phase: int) -> void:
 	phase = next_phase
 	state = State.STAGGER
-	_stagger_timer = 1.18
-	_state_timer = 1.18
+	_stagger_timer = 1.06 if next_phase == 2 else 0.92
+	_state_timer = _stagger_timer
 	velocity = Vector2.ZERO
+	_combo_step = 0
+	_barrage_shots_remaining = 0
 	_tail_disabled_timer = 0.0
 	_web_timer = 0.0
 	_exposed_timer = 0.0
@@ -420,22 +572,38 @@ func _draw() -> void:
 	var phase_glow := Color(0.74, 1.0, 0.55, 0.36 + 0.24 * sin(_anim_time * 8.0))
 	if phase == 3:
 		phase_glow = Color(1.0, 0.32, 0.12, 0.38 + 0.28 * sin(_anim_time * 12.0))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(facing), 1.0))
+	var lean := 0.0
+	if state == State.TELEGRAPH_DASH:
+		lean = 0.12
+	elif state == State.DASH:
+		lean = -0.14
+	elif state == State.LEAP:
+		lean = -0.06
+	draw_set_transform(Vector2.ZERO, lean, Vector2(float(facing), 1.0))
 
 	_draw_tail(bob, suit_shadow, suit, suit_highlight, phase_glow)
 
-	var stride := sin(_anim_time * (8.4 if phase == 1 else 10.4)) * (9.0 if state == State.APPROACH and absf(velocity.x) > 10.0 else 0.0)
+	var stride := 0.0
+	if state == State.APPROACH and absf(velocity.x) > 10.0:
+		stride = sin(_anim_time * (10.0 if phase == 1 else 13.0)) * 11.0
+	elif state == State.DASH:
+		stride = sin(_anim_time * 27.0) * 17.0
+	elif state == State.COMBO:
+		stride = sin(_anim_time * 19.0) * 10.0
 	var leg_left_hip := Vector2(-15.0, -73.0 + bob)
 	var leg_right_hip := Vector2(15.0, -73.0 + bob)
 	var knee_left := Vector2(-20.0 - stride, -37.0 + bob)
 	var knee_right := Vector2(20.0 + stride, -39.0 + bob)
 	var foot_left := Vector2(-23.0 - stride * 1.5, -5.0)
 	var foot_right := Vector2(23.0 + stride * 1.5, -5.0)
-	if state == State.LEAP:
+	if state in [State.LEAP, State.DASH]:
 		knee_left += Vector2(-9.0, -10.0)
 		knee_right += Vector2(12.0, -16.0)
 		foot_left += Vector2(-12.0, -18.0)
 		foot_right += Vector2(18.0, -26.0)
+	elif state == State.COMBO:
+		knee_left += Vector2(-4.0, -6.0)
+		knee_right += Vector2(8.0, -4.0)
 	_draw_limb(leg_left_hip, knee_left, suit_shadow, INK, 18.0)
 	_draw_limb(knee_left, foot_left, suit, INK, 15.0)
 	_draw_limb(leg_right_hip, knee_right, suit, INK, 18.0)
@@ -474,15 +642,33 @@ func _draw() -> void:
 		draw_arc(Vector2(0.0, plate_y + 3.0), 17.0, PI * 0.08, PI * 0.92, 12, INK, 1.5)
 
 	# Shoulder guards, forearm plates and a segmented mechanical gauntlet.
-	var arm_swing := sin(_anim_time * 8.4) * 6.0 if state == State.APPROACH else 0.0
+	var arm_swing := sin(_anim_time * 10.0) * 8.0 if state == State.APPROACH else 0.0
 	var back_shoulder := Vector2(-26.0, -128.0 + bob)
 	var front_shoulder := Vector2(26.0, -128.0 + bob)
-	_draw_limb(back_shoulder, back_shoulder + Vector2(-12.0, 25.0 + arm_swing), PURPLE, INK, 15.0)
-	_draw_limb(back_shoulder + Vector2(-12.0, 25.0 + arm_swing), back_shoulder + Vector2(-5.0, 43.0 + arm_swing), suit_shadow, INK, 12.0)
-	_draw_limb(front_shoulder, front_shoulder + Vector2(12.0, 25.0 - arm_swing), suit, INK, 16.0)
-	_draw_limb(front_shoulder + Vector2(12.0, 25.0 - arm_swing), front_shoulder + Vector2(9.0, 43.0 - arm_swing), suit_highlight, INK, 12.0)
-	draw_circle(back_shoulder + Vector2(-5.0, 43.0 + arm_swing), 7.0, INK)
-	draw_circle(front_shoulder + Vector2(9.0, 43.0 - arm_swing), 7.0, INK)
+	var back_elbow := back_shoulder + Vector2(-12.0, 25.0 + arm_swing)
+	var back_hand := back_elbow + Vector2(-5.0, 18.0)
+	var front_elbow := front_shoulder + Vector2(12.0, 25.0 - arm_swing)
+	var front_hand := front_elbow + Vector2(9.0, 18.0)
+	if state in [State.TELEGRAPH_DASH, State.TELEGRAPH_BARRAGE]:
+		back_elbow = back_shoulder + Vector2(-20.0, 13.0)
+		back_hand = back_elbow + Vector2(-10.0, -3.0)
+		front_elbow = front_shoulder + Vector2(18.0, 7.0)
+		front_hand = front_elbow + Vector2(25.0, -12.0)
+	elif state == State.DASH:
+		back_elbow = back_shoulder + Vector2(-4.0, 29.0)
+		back_hand = back_elbow + Vector2(-17.0, 8.0)
+		front_elbow = front_shoulder + Vector2(24.0, 10.0)
+		front_hand = front_elbow + Vector2(31.0, -12.0)
+	elif state == State.COMBO:
+		var combo_reach := 18.0 + float(_combo_step) * 5.0
+		front_elbow = front_shoulder + Vector2(combo_reach, 9.0)
+		front_hand = front_elbow + Vector2(22.0, -9.0)
+	_draw_limb(back_shoulder, back_elbow, PURPLE, INK, 15.0)
+	_draw_limb(back_elbow, back_hand, suit_shadow, INK, 12.0)
+	_draw_limb(front_shoulder, front_elbow, suit, INK, 16.0)
+	_draw_limb(front_elbow, front_hand, suit_highlight, INK, 12.0)
+	draw_circle(back_hand, 7.0, INK)
+	draw_circle(front_hand, 7.0, INK)
 
 	var head := Vector2(0.0, -166.0 + bob)
 	_draw_oval(head, 19.0, 22.0, PURPLE, INK, 3.7)
@@ -514,10 +700,24 @@ func _draw() -> void:
 			var web_y := -142.0 + float(web_line) * 13.0
 			draw_line(Vector2(-30.0, web_y), Vector2(30.0, web_y + 7.0), Color(0.02, 0.04, 0.05), 5.2)
 			draw_line(Vector2(-30.0, web_y), Vector2(30.0, web_y + 7.0), Color(0.94, 0.98, 1.0), 2.3)
-	if state in [State.TELEGRAPH_SWEEP, State.TELEGRAPH_STAB, State.TELEGRAPH_LEAP]:
-		var warn_alpha := 0.58 + 0.28 * sin(_anim_time * 13.0)
-		draw_circle(Vector2(0.0, -207.0), 11.0, Color(1.0, 0.22, 0.13, warn_alpha))
+	if is_winding_up():
+		var warn_alpha := 0.58 + 0.30 * sin(_anim_time * 15.0)
+		draw_circle(Vector2(0.0, -207.0), 11.0, Color(1.0, 0.20, 0.10, warn_alpha))
 		draw_arc(Vector2(0.0, -207.0), 18.0, 0.0, TAU, 22, Color(1.0, 0.35, 0.19, warn_alpha), 3.0)
+		if state == State.TELEGRAPH_DASH:
+			draw_line(Vector2(28.0, -18.0), Vector2(340.0, -18.0), Color(1.0, 0.20, 0.10, warn_alpha), 5.0)
+			draw_line(Vector2(28.0, -7.0), Vector2(340.0, -7.0), Color(1.0, 0.55, 0.18, warn_alpha * 0.75), 2.0)
+		elif state == State.TELEGRAPH_COMBO:
+			draw_arc(Vector2(44.0, -110.0), 158.0, -1.2, 1.2, 24, Color(1.0, 0.28, 0.12, warn_alpha), 6.0)
+		elif state == State.TELEGRAPH_BARRAGE:
+			draw_arc(Vector2(0.0, -240.0), 74.0, PI, TAU, 24, Color(1.0, 0.42, 0.12, warn_alpha), 4.0)
+	if state == State.DASH:
+		for trail in range(3):
+			var trail_y := -92.0 + float(trail) * 24.0
+			draw_line(Vector2(-float(_attack_facing) * 28.0, trail_y), Vector2(-float(_attack_facing) * (92.0 + float(trail) * 22.0), trail_y + 7.0), Color(0.95, 1.0, 0.85, 0.44 - float(trail) * 0.10), 3.0)
+	if state == State.COMBO:
+		var slash_alpha := 0.55 + 0.30 * sin(_anim_time * 24.0)
+		draw_arc(Vector2(48.0, -110.0), 108.0 + float(_combo_step) * 18.0, -1.1, 1.1, 24, Color(1.0, 0.58, 0.22, slash_alpha), 5.0)
 	if _landing_pulse > 0.0:
 		var pulse_progress := 1.0 - _landing_pulse / 0.72
 		draw_arc(Vector2(0.0, -2.0), 40.0 + pulse_progress * 180.0, 0.0, TAU, 36, Color(0.80, 1.0, 0.60, 0.85 * (1.0 - pulse_progress)), 5.0)
@@ -538,10 +738,10 @@ func _draw_tail(bob: float, dark: Color, base: Color, highlight: Color, glow: Co
 			control_a = Vector2(-18.0, -246.0)
 			control_b = Vector2(112.0, -278.0)
 		State.SWEEP:
-			var progress := 1.0 - _state_timer / (0.34 if phase < 3 else 0.42)
-			end_point = Vector2(285.0, -72.0 + progress * 24.0)
+			var progress := 1.0 - _state_timer / (0.32 if phase < 3 else 0.38)
+			end_point = Vector2(305.0, -72.0 + progress * 24.0)
 			control_a = Vector2(68.0, -278.0)
-			control_b = Vector2(232.0, -228.0)
+			control_b = Vector2(252.0, -228.0)
 		State.TELEGRAPH_STAB:
 			end_point = Vector2(184.0, -246.0)
 			control_a = Vector2(25.0, -222.0)
@@ -558,6 +758,30 @@ func _draw_tail(bob: float, dark: Color, base: Color, highlight: Color, glow: Co
 			end_point = Vector2(-34.0, -265.0)
 			control_a = Vector2(-90.0, -245.0)
 			control_b = Vector2(-110.0, -310.0)
+		State.TELEGRAPH_DASH:
+			end_point = Vector2(-132.0, -230.0)
+			control_a = Vector2(-104.0, -175.0)
+			control_b = Vector2(-158.0, -250.0)
+		State.DASH:
+			end_point = Vector2(238.0, -132.0)
+			control_a = Vector2(28.0, -246.0)
+			control_b = Vector2(208.0, -220.0)
+		State.TELEGRAPH_COMBO:
+			end_point = Vector2(52.0, -310.0)
+			control_a = Vector2(-92.0, -256.0)
+			control_b = Vector2(26.0, -330.0)
+		State.COMBO:
+			end_point = Vector2(180.0 + float(_combo_step) * 34.0, -212.0 + float(_combo_step) * 56.0)
+			control_a = Vector2(36.0, -270.0)
+			control_b = Vector2(146.0, -258.0 + float(_combo_step) * 24.0)
+		State.TELEGRAPH_BARRAGE:
+			end_point = Vector2(-36.0, -342.0)
+			control_a = Vector2(-102.0, -252.0)
+			control_b = Vector2(34.0, -372.0)
+		State.BARRAGE:
+			end_point = Vector2(18.0, -362.0 + sin(_anim_time * 9.0) * 10.0)
+			control_a = Vector2(-68.0, -272.0)
+			control_b = Vector2(42.0, -392.0)
 		State.RECOVERY, State.STAGGER:
 			end_point = Vector2(-110.0, -168.0 + _tail_recoil * 26.0)
 			control_a = Vector2(-72.0, -217.0)

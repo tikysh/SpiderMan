@@ -1,6 +1,8 @@
 extends Node
 
 const MainScene := preload("res://scenes/main.tscn")
+const ThugScene := preload("res://scenes/thug.tscn")
+const FiskProjectileScript := preload("res://scripts/fisk_security_projectile.gd")
 
 
 func _ready() -> void:
@@ -14,7 +16,8 @@ func _run_test() -> void:
 	await _test_shocker_fight_overlay()
 	await _test_doc_ock_overlay()
 	await _test_venom_fight_overlay()
-	print("F10 CAMPAIGN OVERLAY TEST PASSED: Act I cinematic and Daily Bugle hand over the free city without replaying, Act V chapter, Shocker fight, Doc Ock fight and Venom fight overlays open with F10, pause the campaign, restore the playable city and re-arm the interrupted chapter.")
+	await _test_act_seven_boss_gate_preview()
+	print("F10 CAMPAIGN OVERLAY TEST PASSED: campaign interruptions, Act VII boss-gate signal/watchdog recovery and real Scorpion arena launch.")
 	get_tree().quit(0)
 
 
@@ -369,6 +372,85 @@ func _test_venom_fight_overlay() -> void:
 	main._on_city_event_completed("TEST: ACT III REARM", 300, "TEST HEADLINE")
 	if not _require(main._pending_city_story_part == "trail", "The next city event must replay the Act III trail chapter."):
 		return
+	await _free_main(main)
+
+
+func _test_act_seven_boss_gate_preview() -> void:
+	# The real bug report followed the Act VII "Last Hunt" scene through F10.
+	# Reproduce the developer-picker route and deliberately drop its dedicated
+	# boss signal so Main's F10 watchdog must hand off into the real arena.
+	var main = await _open_world_main()
+	# F10 boss selection must clear a real street encounter, not just the
+	# already-empty test city returned by _open_world_main().
+	var seeded_thugs: Array[Node] = []
+	for thug_index in range(4):
+		var thug := ThugScene.instantiate() as CharacterBody2D
+		thug.target_player = main.player
+		thug.global_position = Vector2(360.0 + float(thug_index) * 92.0, 580.0)
+		main.add_child(thug)
+		seeded_thugs.append(thug)
+	var street_shot := FiskProjectileScript.new()
+	street_shot.setup(Vector2(520.0, 500.0), Vector2(720.0, 535.0), main.player)
+	main.add_child(street_shot)
+	await get_tree().process_frame
+	if not _require(get_tree().get_nodes_in_group("enemies").size() >= 4 and get_tree().get_nodes_in_group("enemy_projectiles").size() >= 1, "The F10 boss test must begin with four active city thugs and a hostile street projectile."):
+		return
+	main._act_six_campaign_complete = true
+	main._act_six_part_one_complete = true
+	main._act_six_part_two_complete = true
+	main._act_seven_campaign_active = false
+	main._act_seven_campaign_complete = false
+	var original_player = main.player
+	main._open_openworld_debug_panel()
+	await get_tree().process_frame
+	var preview = main._street_story
+	if not _require(main._debug_story_preview and is_instance_valid(preview), "F10 must open the real developer stage picker before the Act VII test."):
+		return
+	var boss_gate_index: int = preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_SEVEN_BOSS_GATE)
+	if not _require(boss_gate_index >= 0, "F10 must expose the Act VII Last Hunt boss-gate stage."):
+		return
+	preview._debug_stage_picker.select(boss_gate_index)
+	preview._on_debug_jump_pressed()
+	if not _require(preview._stage == preview.Stage.ACT_SEVEN_BOSS_GATE and preview._act_seven_part == "boss_gate", "Selecting Last Hunt in F10 must initialize the boss-gate segment context."):
+		return
+	_advance(preview)
+	if not _require(preview._stage == preview.Stage.ACT_SEVEN_CARD and preview._act_seven_part == "boss_gate", "Completing the Last Hunt dialogue must reach the boss-gate end card."):
+		return
+	var boss_callback := Callable(main, "_on_debug_preview_act_seven_boss_requested")
+	if preview.act_seven_boss_requested.is_connected(boss_callback):
+		preview.act_seven_boss_requested.disconnect(boss_callback)
+	preview._complete_act_seven_card()
+	if not _require(not preview.visible and bool(preview.get("_act_seven_finished_emitted")), "The F10 final card must enter its terminal state before watchdog recovery."):
+		return
+	# Drive Main's real F10 watchdog past its fallback threshold.
+	main._process(0.6)
+	await get_tree().process_frame
+	if not _require(not main._debug_story_preview, "A completed F10 boss-gate card must not be discarded back to the city."):
+		return
+	if not _require(main._act_seven_campaign_active and main._act_seven_stage == 4, "The F10 jump must advance the campaign to Act VII's final-boss stage."):
+		return
+	if not _require(main.player == original_player and main.player.is_visible_in_tree() and main.player.is_physics_processing(), "The real Player must be restored and reused for the final Scorpion encounter."):
+		return
+	if not _require(main._scorpion_boss_active and not main._scorpion_hunt_active and is_instance_valid(main._scorpion_boss) and main._scorpion_boss is CharacterBody2D, "The F10 Last Hunt card must spawn a live physical Scorpion, not return to free city."):
+		return
+	if not _require(is_instance_valid(main._scorpion_arena_backdrop) and is_instance_valid(main._scorpion_boss_hud), "The F10 transition must build the real world-space arena and boss HUD."):
+		return
+	var arena_enemies := get_tree().get_nodes_in_group("enemies")
+	if not _require(arena_enemies.size() == 1 and arena_enemies[0] == main._scorpion_boss, "The Scorpion arena must contain only Scorpion; all four pre-existing thugs must be removed, not frozen."):
+		return
+	if not _require(get_tree().get_nodes_in_group("enemy_projectiles").is_empty(), "Hostile city projectiles must be cleared before the boss fight starts."):
+		return
+	for old_thug in seeded_thugs:
+		if not _require(not is_instance_valid(old_thug) or old_thug.get_parent() == null, "A street thug must not remain attached to Main during the final hunt."):
+			return
+	# Ensure the normal Act VII epilogue still follows the developer-jump boss.
+	main._scorpion_boss.take_hit(3000, Vector2.ZERO, true)
+	await get_tree().process_frame
+	if not _require(main._act_seven_story_active and is_instance_valid(main._street_story) and main._street_story._stage == main._street_story.Stage.ACT_SEVEN_EPILOGUE, "Defeating the F10-launched Scorpion must lead into the normal Act VII epilogue."):
+		return
+	for old_thug in seeded_thugs:
+		if not _require(not is_instance_valid(old_thug) or old_thug.get_parent() == null, "The old city thugs must not be restored after the boss encounter."):
+			return
 	await _free_main(main)
 
 

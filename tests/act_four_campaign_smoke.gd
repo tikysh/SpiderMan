@@ -51,8 +51,8 @@ func _run_test() -> void:
 	if not is_instance_valid(story) or not main._act_four_segment_active or story._stage != story.Stage.ACT_FOUR_BRIEFING:
 		_fail("The ECHO briefing should begin as a live Act IV campaign segment.")
 		return
-	if story.DEBUG_STAGE_LABELS.size() != 108 or story.DEBUG_STAGE_ORDER.size() != 108:
-		_fail("The complete developer picker should now contain all 108 story stages.")
+	if story.DEBUG_STAGE_LABELS.size() != 153 or story.DEBUG_STAGE_ORDER.size() != 153:
+		_fail("The complete developer picker should now contain all 153 story stages, including Acts VIII and IX.")
 		return
 	if main.player.visible or main.player.is_processing() or main.player.is_physics_processing():
 		_fail("The live hero must be safely hidden and frozen while the cinematic is active.")
@@ -185,8 +185,8 @@ func _run_test() -> void:
 	var saved_complete: bool = main._act_four_campaign_complete
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 108:
-		_fail("The live-city F10 panel should expose all 108 stages after Act IV.")
+	if not is_instance_valid(preview) or preview.DEBUG_STAGE_LABELS.size() != 153:
+		_fail("The live-city F10 panel should expose all 153 stages after Act IX.")
 		return
 	preview._debug_stage_picker.select(preview.DEBUG_STAGE_ORDER.find(preview.Stage.ACT_FOUR_VENOM_GATE))
 	preview._on_debug_jump_pressed()
@@ -231,9 +231,14 @@ func _press_action(story, action_name: String) -> void:
 
 func _sound_fx_theme_missing() -> bool:
 	var sound := get_node_or_null("/root/SoundFX")
-	if sound == null or sound._music_streams.size() != 6:
+	var expected_themes := [
+		"spider_main", "heroic_city", "street_combat", "iron_man",
+		"venom_hunt", "venom_battle", "echo", "shocker_story",
+		"shocker_battle", "kingpin", "kingpin_battle", "fisk_finale"
+	]
+	if sound == null or sound._music_streams.size() != expected_themes.size():
 		return true
-	for theme_name in ["heroic_city", "venom_hunt", "venom_battle", "echo", "shocker_story", "shocker_battle"]:
+	for theme_name in expected_themes:
 		var stream = sound._music_streams.get(theme_name)
 		if stream == null or not stream is AudioStreamWAV or stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.loop_end <= stream.loop_begin:
 			return true
