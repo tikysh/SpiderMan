@@ -499,8 +499,9 @@ func _draw_episode_event() -> void:
 			_draw_surveillance_screen(1690.0, 220.0, "КАДР БЕЗ ИСТОЧНИКА")
 		4:
 			_draw_barricades()
-			_draw_rescue_marker(1150.0, 480.0)
-			draw_string(ThemeDB.fallback_font, Vector2(600.0, 190.0), "МАРШРУТ ЭВАКУАЦИИ", HORIZONTAL_ALIGNMENT_LEFT, 600.0, 22, Color(0.38, 0.91, 0.80))
+			_draw_route_decoy_street()
+			_draw_rescue_marker(970.0, 480.0)
+			draw_string(ThemeDB.fallback_font, Vector2(600.0, 190.0), "СЕВЕРНЫЙ ВЫХОД / УЛИЦА ПЕРЕКРЫТА", HORIZONTAL_ALIGNMENT_LEFT, 680.0, 20, Color(0.38, 0.91, 0.80))
 		5:
 			draw_string(ThemeDB.fallback_font, Vector2(650.0, 210.0), "ЖИТЕЛИ БЛАГОДАРЯТ НОВОГО ГЕРОЯ", HORIZONTAL_ALIGNMENT_LEFT, 700.0, 22, Color(0.97, 0.84, 0.55))
 			_draw_rescue_marker(900.0, 480.0)
@@ -665,6 +666,35 @@ func _draw_city_rehearsal_projection() -> void:
 		var y := 142.0 + float(scan) * 30.0
 		draw_line(Vector2(866.0, y), Vector2(1753.0, y), Color(0.56, 0.90, 1.0, 0.10), 1.0, true)
 	draw_string(ThemeDB.fallback_font, Vector2(890.0, 154.0), "ПРОЕКЦИЯ ГОРОДСКОГО МАКЕТА", HORIZONTAL_ALIGNMENT_LEFT, 520.0, 17, Color(0.75, 0.94, 1.0))
+
+
+func _draw_route_decoy_street() -> void:
+	# The false exit is projected onto a real, visibly sealed service alley.
+	# The nearby drone is the only new moving source of the duplicate route signal.
+	var wall := Rect2(1300.0, 330.0, 270.0, 220.0)
+	draw_rect(wall, Color(0.18, 0.22, 0.28), true)
+	draw_rect(wall, INK, false, 5.0)
+	for row in range(5):
+		var y := 350.0 + float(row) * 38.0
+		draw_line(Vector2(1310.0, y), Vector2(1560.0, y), Color(0.34, 0.40, 0.48), 2.0, true)
+	for column in range(5):
+		var x := 1320.0 + float(column) * 48.0
+		draw_line(Vector2(x, 340.0), Vector2(x - 10.0, 545.0), Color(0.13, 0.17, 0.22), 2.0, true)
+	# Locked roller gate: the projected doorway will sit exactly over this panel.
+	draw_rect(Rect2(1360.0, 415.0, 145.0, 135.0), Color(0.07, 0.10, 0.15), true)
+	draw_rect(Rect2(1360.0, 415.0, 145.0, 135.0), STEEL_LIGHT, false, 4.0)
+	for stripe in range(8):
+		var x := 1370.0 + float(stripe) * 18.0
+		draw_line(Vector2(x, 421.0), Vector2(x, 545.0), STEEL, 3.0, true)
+	draw_rect(Rect2(1403.0, 438.0, 58.0, 28.0), Color(0.54, 0.10, 0.09), true)
+	draw_rect(Rect2(1403.0, 438.0, 58.0, 28.0), INK, false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(1410.0, 458.0), "ЗАКРЫТО", HORIZONTAL_ALIGNMENT_LEFT, 48.0, 10, Color(1.0, 0.91, 0.83))
+	# The genuine evacuation route is on the opposite side and clearly marked.
+	for index in range(3):
+		var x := 810.0 + float(index) * 78.0
+		draw_line(Vector2(x, 444.0), Vector2(x + 36.0, 444.0), Color(0.27, 0.94, 0.77, 0.70), 4.0, true)
+		draw_line(Vector2(x + 26.0, 435.0), Vector2(x + 36.0, 444.0), Color(0.27, 0.94, 0.77, 0.70), 4.0, true)
+		draw_line(Vector2(x + 26.0, 453.0), Vector2(x + 36.0, 444.0), Color(0.27, 0.94, 0.77, 0.70), 4.0, true)
 
 
 func _draw_scaffold(x: float, y: float) -> void:
