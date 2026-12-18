@@ -262,7 +262,7 @@ func _draw() -> void:
 			draw_rect(Rect2(-20.0, -36.0, 27.0, 7.0), amber if deactivated else cyan, true)
 			for light_index in range(3):
 				draw_circle(Vector2(27.0, -35.0 + float(light_index) * 9.0), 2.2, amber if deactivated else cyan)
-			draw_rect(Rect2(-28.0, -5.0, 56.0, 8.0), STEEL_LIGHT, true)
+			draw_rect(Rect2(-28.0, -5.0, 56.0, 8.0), Color(0.24, 0.32, 0.43, _opacity), true)
 		elif label_text.contains("ПРОЕКТОР") or label_text.contains("ОПТИЧЕСКИЙ") or label_text.contains("ИСТОЧНИК СВЕТА"):
 			# A real mounted light/projector module. Its beam is visible in the set.
 			_poly(PackedVector2Array([
