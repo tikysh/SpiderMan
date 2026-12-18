@@ -54,7 +54,7 @@ func _run_test() -> void:
 		_fail("Mysterio's two-handed public rescue pose must be available.")
 		return
 
-	var fake := load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate()
+	var fake: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
 	add_child(fake)
 	fake.call("configure", 0, "ПРОЕКЦИЯ")
 	if bool(fake.call("is_real_threat")) or float(fake.call("get_spider_sense_strength")) > 0.2:
@@ -67,7 +67,7 @@ func _run_test() -> void:
 		_fail("A pure illusion must be cleared by the web probe.")
 		return
 
-	var real := load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate()
+	var real: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
 	add_child(real)
 	real.call("configure", 1, "ДРОН")
 	if not bool(real.call("is_real_threat")) or float(real.call("get_spider_sense_strength")) < 0.9:
@@ -77,7 +77,7 @@ func _run_test() -> void:
 		_fail("Webbing must deactivate real stage machinery.")
 		return
 
-	var mixed := load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate()
+	var mixed: Node2D = load("res://scenes/acts/act_nine/mysterio_illusion.tscn").instantiate() as Node2D
 	add_child(mixed)
 	mixed.call("configure", 2, "ПРОЕКЦИЯ И МЕХАНИКА")
 	if not bool(mixed.call("probe_with_web")) or not bool(mixed.get("revealed")):

@@ -1,7 +1,7 @@
 extends Node2D
 class_name MysterioActor
 
-enum Performance { IDLE, WALK, RUN, JUMP, COMBAT, GESTURE, RESCUE, VANISH }
+enum ActingState { IDLE, WALK, RUN, JUMP, COMBAT, GESTURE, RESCUE, VANISH }
 
 const INK := Color(0.008, 0.012, 0.026, 1.0)
 const EMERALD := Color(0.035, 0.22, 0.16, 1.0)
@@ -14,7 +14,7 @@ const CAPE := Color(0.29, 0.035, 0.105, 1.0)
 const CAPE_LIGHT := Color(0.53, 0.075, 0.18, 1.0)
 const CYAN := Color(0.37, 0.92, 1.0, 1.0)
 
-var performance: int = int(Performance.IDLE)
+var performance: int = int(ActingState.IDLE)
 var _clock := 0.0
 var _fade := 1.0
 var _facing := 1.0
@@ -25,14 +25,14 @@ var _body_tilt := 0.0
 
 func set_performance(value: String) -> void:
 	match value.to_lower():
-		"walk": performance = int(Performance.WALK)
-		"run": performance = int(Performance.RUN)
-		"jump": performance = int(Performance.JUMP)
-		"combat", "fight": performance = int(Performance.COMBAT)
-		"gesture", "wave": performance = int(Performance.GESTURE)
-		"rescue": performance = int(Performance.RESCUE)
-		"vanish": performance = int(Performance.VANISH)
-		_: performance = int(Performance.IDLE)
+		"walk": performance = int(ActingState.WALK)
+		"run": performance = int(ActingState.RUN)
+		"jump": performance = int(ActingState.JUMP)
+		"combat", "fight": performance = int(ActingState.COMBAT)
+		"gesture", "wave": performance = int(ActingState.GESTURE)
+		"rescue": performance = int(ActingState.RESCUE)
+		"vanish": performance = int(ActingState.VANISH)
+		_: performance = int(ActingState.IDLE)
 	queue_redraw()
 
 
@@ -48,7 +48,7 @@ func get_animation_probe() -> Dictionary:
 		"helmet_radius": 25.0,
 		"cape_motion": sin(_clock * 2.4) * 0.5 + 0.5,
 		"cloud_motion": sin(_clock * 1.8) * 0.5 + 0.5,
-		"performance": Performance.keys()[performance],
+		"performance": ActingState.keys()[performance],
 		"fade": _fade,
 		"body_bob": _body_bob,
 		"body_tilt": _body_tilt,
@@ -58,15 +58,15 @@ func get_animation_probe() -> Dictionary:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if performance == int(Performance.VANISH):
+	if performance == int(ActingState.VANISH):
 		_fade = maxf(0.0, _fade - delta * 1.35)
 	else:
 		_fade = minf(1.0, _fade + delta * 2.0)
 
-	var running := performance == int(Performance.RUN)
-	var walking := performance == int(Performance.WALK)
-	var jumping := performance == int(Performance.JUMP)
-	var rescuing := performance == int(Performance.RESCUE)
+	var running := performance == int(ActingState.RUN)
+	var walking := performance == int(ActingState.WALK)
+	var jumping := performance == int(ActingState.JUMP)
+	var rescuing := performance == int(ActingState.RESCUE)
 	_walk_phase = sin(_clock * (10.0 if running else 6.2))
 	if running or walking:
 		_body_bob = -absf(_walk_phase) * (4.4 if running else 2.2)
@@ -86,13 +86,13 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _fade <= 0.01:
 		return
-	var walk_amount := 1.18 if performance == int(Performance.RUN) else (0.88 if performance == int(Performance.WALK) else 0.16)
-	var jumping := performance == int(Performance.JUMP)
-	var fighting := performance == int(Performance.COMBAT)
+	var walk_amount := 1.18 if performance == int(ActingState.RUN) else (0.88 if performance == int(ActingState.WALK) else 0.16)
+	var jumping := performance == int(ActingState.JUMP)
+	var fighting := performance == int(ActingState.COMBAT)
 	var cape_wave := sin(_clock * 2.25) * 8.0 + (sin(_clock * 5.0) * 5.0 if jumping else 0.0)
 	var breathe := sin(_clock * 1.65) * 1.8
-	var gesture := performance == int(Performance.GESTURE)
-	var rescue := performance == int(Performance.RESCUE)
+	var gesture := performance == int(ActingState.GESTURE)
+	var rescue := performance == int(ActingState.RESCUE)
 
 	draw_set_transform(Vector2(0.0, _body_bob), _body_tilt, Vector2(_facing, 1.0))
 	_draw_cape(cape_wave, rescue or jumping)
