@@ -1371,6 +1371,13 @@ func heal(amount: int) -> void:
 	_spawn_popup(global_position + Vector2(0, -90), "PIZZA TIME! +%d" % amount, Color(0.3, 1.0, 0.45), false, 0.95)
 
 
+func try_say_combat_quip(msg: String) -> bool:
+	if msg.strip_edges().is_empty() or _quip_cooldown > 0.0:
+		return false
+	_say_quip(msg)
+	return true
+
+
 func _say_quip(msg: String) -> void:
 	_quip_cooldown = 2.4
 	_spawn_popup(global_position + Vector2(0, -148), msg, Color.WHITE, true, 1.35)

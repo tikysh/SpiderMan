@@ -1052,9 +1052,10 @@ func _restore_act_eight_debug_state() -> void:
 	var state := _debug_act_eight_state
 
 	for entry in state.get("city", []):
-		var node := entry.get("node") as Node
-		if not is_instance_valid(node):
+		var node_value: Variant = entry.get("node")
+		if not is_instance_valid(node_value) or not node_value is Node:
 			continue
+		var node := node_value as Node
 		if node is CanvasItem and entry.has("visible"):
 			(node as CanvasItem).visible = bool(entry["visible"])
 		if node is CollisionObject2D:
@@ -1062,13 +1063,18 @@ func _restore_act_eight_debug_state() -> void:
 			(node as CollisionObject2D).collision_mask = int(entry.get("mask", 0))
 
 	for entry in state.get("collision_shapes", []):
-		var shape := entry.get("node") as CollisionShape2D
-		if is_instance_valid(shape):
-			shape.set_deferred("disabled", bool(entry.get("disabled", false)))
+		var shape_value: Variant = entry.get("node")
+		if not is_instance_valid(shape_value) or not shape_value is CollisionShape2D:
+			continue
+		var shape := shape_value as CollisionShape2D
+		shape.set_deferred("disabled", bool(entry.get("disabled", false)))
 
 	for entry in state.get("enemies", []):
-		var enemy := entry.get("node") as Node
-		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+		var enemy_value: Variant = entry.get("node")
+		if not is_instance_valid(enemy_value) or not enemy_value is Node:
+			continue
+		var enemy := enemy_value as Node
+		if enemy.is_queued_for_deletion():
 			continue
 		enemy.set_process(bool(entry.get("process", false)))
 		enemy.set_physics_process(bool(entry.get("physics", false)))
@@ -1078,13 +1084,16 @@ func _restore_act_eight_debug_state() -> void:
 	_debug_frozen_enemies.clear()
 
 	for entry in state.get("hud", []):
-		var node := entry.get("node") as CanvasItem
-		if is_instance_valid(node):
-			node.visible = bool(entry.get("visible", true))
+		var node_value: Variant = entry.get("node")
+		if not is_instance_valid(node_value) or not node_value is CanvasItem:
+			continue
+		var node := node_value as CanvasItem
+		node.visible = bool(entry.get("visible", true))
 
 	var camera_state: Dictionary = state.get("camera", {})
-	var saved_camera := camera_state.get("node") as Camera2D
-	if is_instance_valid(saved_camera):
+	var camera_value: Variant = camera_state.get("node")
+	if is_instance_valid(camera_value) and camera_value is Camera2D:
+		var saved_camera := camera_value as Camera2D
 		saved_camera.zoom = camera_state.get("zoom", Vector2.ONE)
 		saved_camera.limit_left = int(camera_state.get("limit_left", saved_camera.limit_left))
 		saved_camera.limit_top = int(camera_state.get("limit_top", saved_camera.limit_top))
@@ -1094,8 +1103,9 @@ func _restore_act_eight_debug_state() -> void:
 		saved_camera.reset_smoothing()
 
 	var player_state: Dictionary = state.get("player", {})
-	var saved_player := player_state.get("node") as CharacterBody2D
-	if is_instance_valid(saved_player):
+	var player_value: Variant = player_state.get("node")
+	if is_instance_valid(player_value) and player_value is CharacterBody2D:
+		var saved_player := player_value as CharacterBody2D
 		saved_player.global_position = player_state.get("position", saved_player.global_position)
 		saved_player.velocity = player_state.get("velocity", saved_player.velocity)
 		saved_player.visible = bool(player_state.get("visible", true))

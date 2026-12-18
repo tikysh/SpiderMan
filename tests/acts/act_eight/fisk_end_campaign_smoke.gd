@@ -598,21 +598,21 @@ func _run_test() -> void:
   elif manager.mode != FiskEndScript.Mode.STORY:
    _fail("F10 episode %d must start on its story/dialogue beat." % (episode_index + 1))
    return
-  var expected_origin := ""
+  var expected_origin := -1.0
   if episode_index == 5:
-   expected_origin = "7200"
+   expected_origin = 7200.0
    if not is_instance_valid(manager._witness) or manager._guards.size() != 3:
     _fail("The Last Cargo F10 entry must create Lina and her three security attackers.")
     return
   elif episode_index >= 7 and episode_index <= 15:
-   expected_origin = "42000"
+   expected_origin = FiskEndScript.ARCHIVE_ORIGIN
    if not is_instance_valid(manager._active_world) or not manager._active_world.has_method("is_open_archive_world"):
     _fail("F10 archive entries must load the real open archive world.")
     return
   elif episode_index >= 16 and episode_index <= 19:
-   expected_origin = "11600"
+   expected_origin = FiskEndScript.ROOFTOP_ORIGIN
   elif episode_index >= 20 and episode_index <= 22:
-   expected_origin = "20200"
+   expected_origin = FiskEndScript.BOSS_ORIGIN
    if not is_instance_valid(manager._disc) or not manager._disc.cracked or not is_instance_valid(manager._police_car):
     _fail("The Fisk aftermath entries must restore the real cracked DVD and police arrival.")
     return
@@ -625,10 +625,14 @@ func _run_test() -> void:
     _fail("Fisk aftermath episode %d must resume from its own distinct story beat." % (episode_index + 1))
     return
   elif episode_index >= 23:
-   expected_origin = "25400"
-  if not expected_origin.is_empty():
-   if not is_instance_valid(manager._active_world) or not str(manager._active_world.name).contains(expected_origin):
-    _fail("F10 episode %d opened the wrong world-space location." % (episode_index + 1))
+   expected_origin = FiskEndScript.FINAL_ORIGIN
+  if expected_origin >= 0.0:
+   if not is_instance_valid(manager._active_world):
+    _fail("F10 episode %d must load its dedicated world-space scene." % (episode_index + 1))
+    return
+   var actual_origin := manager._active_world.global_position.x
+   if not is_equal_approx(actual_origin, expected_origin):
+    _fail("F10 episode %d loaded world origin %.1f instead of %.1f." % [episode_index + 1, actual_origin, expected_origin])
     return
 
  # Exercise the real Main -> StorySequence signal -> campaign-manager route,

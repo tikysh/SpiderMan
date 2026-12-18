@@ -39,6 +39,12 @@ const FINAL_ORIGIN := 25400.0
 const CHASE_TARGET_SECONDS := 20.0
 const ROOFTOP_SAFE_FINISH_X := 6380.0
 const FISK_NOTE_STANDOFF_DISTANCE := 250.0
+const FISK_SECURITY_QUIP := "Охрана Фиска, ваш дресс-код — чёрный? Или он просто купил вас оптом?"
+const FISK_BOSS_QUIPS := [
+ "Фиск, твоё эго уже занимает две полосы движения.",
+ "Ты давишь кулаками, а я — сарказмом. Проверим, кто быстрее устанет.",
+ "Третья фаза? Надеюсь, финал у тебя короче, чем список нарушений."
+]
 
 const EPISODE_TITLES := [
  "ГОРОД ПОСЛЕ СКОРПИОНА",
@@ -115,6 +121,8 @@ var _boss_panel: PanelContainer
 var _boss_title: Label
 var _boss_bar: ProgressBar
 var _boss_phase_label: Label
+var _last_boss_banter_phase := 0
+var _fisk_security_banter_spoken := false
 var _mission_interaction_done := false
 var _police_arrived := false
 var _disc_collected := false
@@ -169,8 +177,11 @@ func resume_after_developer_preview(state: Dictionary) -> void:
  if not bool(state.get("active", false)):
   return
  for entry in state.get("nodes", []):
-  var node := entry.get("node") as Node
-  if not is_instance_valid(node) or node.is_queued_for_deletion():
+  var node_value: Variant = entry.get("node")
+  if not is_instance_valid(node_value) or not node_value is Node:
+   continue
+  var node := node_value as Node
+  if node.is_queued_for_deletion():
    continue
   if node is CanvasItem:
    (node as CanvasItem).visible = bool(entry.get("visible", true))
@@ -178,9 +189,11 @@ func resume_after_developer_preview(state: Dictionary) -> void:
   node.set_physics_process(bool(entry.get("physics", false)))
   node.set_process_input(bool(entry.get("input", false)))
  for entry in state.get("ui", []):
-  var node := entry.get("node") as CanvasItem
-  if is_instance_valid(node):
-   node.visible = bool(entry.get("visible", true))
+  var node_value: Variant = entry.get("node")
+  if not is_instance_valid(node_value) or not node_value is CanvasItem:
+   continue
+  var node := node_value as CanvasItem
+  node.visible = bool(entry.get("visible", true))
  if mode == Mode.QTE and state.has("qte_remaining_ms"):
   _qte_deadline_ms = Time.get_ticks_msec() + maxi(1, int(state["qte_remaining_ms"]))
  _developer_suspended = false
@@ -205,6 +218,8 @@ func start_campaign(resume_episode: int = -1, allow_completed: bool = false, for
   return
  var saved_snapshot: Dictionary = {} if force_fresh else GameProgress.active_snapshot.duplicate(true)
  var is_resume := bool(saved_snapshot.get("fisk_end_active", false))
+ if not is_resume:
+  _fisk_security_banter_spoken = false
  var return_position := Vector2(
   float(saved_snapshot.get("fisk_end_return_x", -1.0)),
   float(saved_snapshot.get("fisk_end_return_y", -1.0))
@@ -707,10 +722,14 @@ func _restore_city() -> void:
  _hide_prepared_note()
  _free_active_world()
  for state in _suspended_city_colliders:
-  var collider := state.get("node") as CollisionObject2D
-  if is_instance_valid(collider):
-   collider.collision_layer = int(state.get("layer", 0))
-   collider.collision_mask = int(state.get("mask", 0))
+  var collider_value: Variant = state.get("node")
+  if not is_instance_valid(collider_value):
+   continue
+  if not collider_value is CollisionObject2D:
+   continue
+  var collider := collider_value as CollisionObject2D
+  collider.collision_layer = int(state.get("layer", 0))
+  collider.collision_mask = int(state.get("mask", 0))
  _suspended_city_colliders.clear()
  _remove_boss()
  _remove_disc()
@@ -721,9 +740,12 @@ func _restore_city() -> void:
   _web_line.queue_free()
  _web_line = null
  for state in _frozen_city_nodes:
-  var node := state.get("node") as Node
-  if not is_instance_valid(node):
+  var node_value: Variant = state.get("node")
+  if not is_instance_valid(node_value):
    continue
+  if not node_value is Node:
+   continue
+  var node := node_value as Node
   node.set_process(bool(state.get("process", false)))
   node.set_physics_process(bool(state.get("physics", false)))
   node.set_process_input(bool(state.get("input", false)))
@@ -1305,6 +1327,8 @@ func _start_witness_mission() -> void:
 
 
 func _spawn_guard(role: String, x: float, civilian: Node2D = null) -> void:
+ if not _fisk_security_banter_spoken and is_instance_valid(player) and player.has_method("try_say_combat_quip"):
+  _fisk_security_banter_spoken = bool(player.call("try_say_combat_quip", FISK_SECURITY_QUIP))
  var guard := GuardScene.instantiate() as CharacterBody2D
  guard.global_position = Vector2(x, 600.0 if mode == Mode.ARCHIVE else 580.0)
  guard.call("configure", role, player, civilian)
@@ -1633,6 +1657,7 @@ func _resolve_qte_failure() -> void:
  _start_boss_fight()
 
 func _start_boss_fight() -> void:
+ _last_boss_banter_phase = 0
  _free_active_world()
  _begin_world(BossArenaScene, BOSS_ORIGIN, Vector2(560.0, 580.0), 2640)
  mode = Mode.BOSS
@@ -1716,6 +1741,9 @@ func _on_boss_health_changed(current_hp: int, maximum_hp: int) -> void:
 
 
 func _on_boss_phase_changed(next_phase: int) -> void:
+ if next_phase >= 1 and next_phase <= FISK_BOSS_QUIPS.size() and next_phase != _last_boss_banter_phase and is_instance_valid(player) and player.has_method("try_say_combat_quip"):
+  if bool(player.call("try_say_combat_quip", FISK_BOSS_QUIPS[next_phase - 1])):
+   _last_boss_banter_phase = next_phase
  if is_instance_valid(_boss_title):
   _boss_title.text = "WILSON FISK  •  KINGPIN"
  if is_instance_valid(_boss_phase_label):
