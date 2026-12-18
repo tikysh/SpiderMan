@@ -1,11 +1,21 @@
 extends Node2D
 
+const RUBIK_FONT: Font = preload("res://assets/fonts/Rubik-Bugle.ttf")
 const CYCLE_DURATION := 105.0
+const BUGLE_HEADLINES := [
+	"ДЖЕЙМСОН ТРЕБУЕТ ОТВЕТОВ",
+	"ЧЕЛОВЕК-ПАУК: ГЕРОЙ ИЛИ УГРОЗА?",
+	"СРОЧНО: НЬЮ-ЙОРК СМОТРИТ ВПЕРЁД",
+	"НОВЫЙ ВЫПУСК DAILY BUGLE",
+]
+const BUGLE_HEADLINE_INTERVAL := 10.0
 
 var time_of_day: float = 0.14 # 0.0=Dawn, 0.22=Day, 0.48=Sunset, 0.74=Night
 var camera_ref: Camera2D = null
 var _redraw_timer := 0.0
 var _clock := 0.0
+var _bugle_headline_timer := 7.0
+var _bugle_headline_index := -1
 
 const DAILY_BUGLE_BILLBOARD_LOCAL_RECT := Rect2(736.0, 176.0, 288.0, 172.0)
 
@@ -48,11 +58,22 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_bugle_headline_timer += delta
+	if _bugle_headline_timer >= BUGLE_HEADLINE_INTERVAL:
+		_bugle_headline_timer = 0.0
+		_cycle_daily_bugle_headline()
 	time_of_day = fmod(time_of_day + delta / CYCLE_DURATION, 1.0)
 	_redraw_timer -= delta
 	if _redraw_timer <= 0.0:
 		_redraw_timer = 1.0 / 15.0
 		queue_redraw()
+
+
+func _cycle_daily_bugle_headline() -> void:
+	_bugle_headline_index = (_bugle_headline_index + 1) % BUGLE_HEADLINES.size()
+	var headline := get_node_or_null("DailyBugleBroadcast/BroadcastHeadline") as Label
+	if is_instance_valid(headline):
+		headline.text = BUGLE_HEADLINES[_bugle_headline_index]
 
 
 func _sample_sky() -> Dictionary:
@@ -323,14 +344,14 @@ func _draw_daily_bugle_billboard() -> void:
 	draw_rect(Rect2(rect.position + Vector2(5.0, 5.0), rect.size - Vector2(10.0, 10.0)), screen, true)
 	var header := Rect2(rect.position + Vector2(6.0, 6.0), Vector2(rect.size.x - 12.0, 30.0))
 	draw_rect(header, red, true)
-	draw_string(ThemeDB.fallback_font, header.position + Vector2(10.0, 22.0), "DAILY BUGLE", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 20, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, header.position + Vector2(190.0, 20.0), "LIVE  *", HORIZONTAL_ALIGNMENT_LEFT, 76.0, 11, Color(1.0, 0.95, 0.82))
+	draw_string(RUBIK_FONT, header.position + Vector2(10.0, 22.0), "DAILY BUGLE", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 20, Color.WHITE)
+	draw_string(RUBIK_FONT, header.position + Vector2(190.0, 20.0), "LIVE  *", HORIZONTAL_ALIGNMENT_LEFT, 76.0, 11, Color(1.0, 0.95, 0.82))
 	var copy_origin := rect.position + Vector2(15.0, 57.0)
-	draw_string(ThemeDB.fallback_font, copy_origin, "JAMESON:", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 12, Color(1.0, 0.63, 0.50))
-	draw_string(ThemeDB.fallback_font, copy_origin + Vector2(0.0, 25.0), "SPIDER-MAN:", HORIZONTAL_ALIGNMENT_LEFT, 170.0, 17, Color(0.96, 0.98, 1.0))
-	draw_string(ThemeDB.fallback_font, copy_origin + Vector2(0.0, 45.0), "HERO OR MENACE?", HORIZONTAL_ALIGNMENT_LEFT, 177.0, 15, Color(1.0, 0.84, 0.38))
+	draw_string(RUBIK_FONT, copy_origin, "JAMESON:", HORIZONTAL_ALIGNMENT_LEFT, 160.0, 12, Color(1.0, 0.63, 0.50))
+	draw_string(RUBIK_FONT, copy_origin + Vector2(0.0, 25.0), "SPIDER-MAN:", HORIZONTAL_ALIGNMENT_LEFT, 170.0, 17, Color(0.96, 0.98, 1.0))
+	draw_string(RUBIK_FONT, copy_origin + Vector2(0.0, 45.0), "HERO OR MENACE?", HORIZONTAL_ALIGNMENT_LEFT, 177.0, 15, Color(1.0, 0.84, 0.38))
 	draw_line(copy_origin + Vector2(0.0, 58.0), copy_origin + Vector2(168.0, 58.0), Color(0.37, 0.77, 0.91, 0.52), 2.0)
-	draw_string(ThemeDB.fallback_font, copy_origin + Vector2(0.0, 75.0), "J. JONAH JAMESON  *  NYC", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 9, Color(0.65, 0.82, 0.94))
+	draw_string(RUBIK_FONT, copy_origin + Vector2(0.0, 75.0), "ДЖЕЙ ДЖЕЙ ДЖЕЙ", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 12, Color.WHITE)
 	var portrait := Rect2(rect.position + Vector2(205.0, 42.0), Vector2(72.0, 119.0))
 	draw_rect(portrait, Color(0.07, 0.11, 0.17), true)
 	draw_rect(portrait, Color(0.36, 0.72, 0.87, 0.70), false, 2.0)
@@ -357,7 +378,7 @@ func _draw_daily_bugle_billboard() -> void:
 		var bar_height := 5.0 + absf(sin(_clock * 7.0 + float(bar) * 0.8)) * 12.0
 		var bar_x := rect.position.x + 184.0 + float(bar) * 3.0
 		draw_rect(Rect2(bar_x, rect.end.y - 27.0 - bar_height, 2.0, bar_height), Color(cyan.r, cyan.g, cyan.b, 0.60 + pulse * 0.36), true)
-	draw_string(ThemeDB.fallback_font, rect.position + Vector2(13.0, rect.size.y - 13.0), "BREAKING NEWS  /  NEW YORK", HORIZONTAL_ALIGNMENT_LEFT, 173.0, 9, Color(0.54, 0.78, 0.89))
+	draw_string(RUBIK_FONT, rect.position + Vector2(13.0, rect.size.y - 13.0), "BREAKING NEWS  /  NEW YORK", HORIZONTAL_ALIGNMENT_LEFT, 173.0, 9, Color(0.54, 0.78, 0.89))
 
 
 func _draw_taxi(pos: Vector2, tint: Color, glow: float, outline: Color) -> void:

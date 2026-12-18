@@ -9,6 +9,7 @@ enum Behaviour {
 	LOOK_UP,
 	WAVE,
 	PHOTO,
+	WATCH_BUGLE,
 	PANIC,
 	HIDE,
 	THANKS
@@ -105,6 +106,7 @@ var _has_bag: bool = false
 var _has_phone: bool = false
 var _dress_style: bool = false
 var _body_scale: float = 1.0
+var _bugle_watch_target := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -253,7 +255,7 @@ func clear_danger(hero_position: Vector2) -> void:
 func react_to_hero(hero_position: Vector2, airborne: bool) -> void:
 	if _threat_active or _reaction_cooldown > 0.0:
 		return
-	if behaviour in [Behaviour.PANIC, Behaviour.HIDE, Behaviour.THANKS, Behaviour.WAVE, Behaviour.LOOK_UP]:
+	if behaviour in [Behaviour.PANIC, Behaviour.HIDE, Behaviour.THANKS, Behaviour.WAVE, Behaviour.LOOK_UP, Behaviour.WATCH_BUGLE]:
 		return
 	var dx := hero_position.x - global_position.x
 	var dy := hero_position.y - global_position.y
@@ -278,7 +280,7 @@ func react_to_hero_stunt(hero_position: Vector2, speed: float) -> bool:
 		return false
 	if speed < 700.0 or absf(hero_position.x - global_position.x) > 500.0 or hero_position.y > 552.0:
 		return false
-	if behaviour in [Behaviour.PANIC, Behaviour.HIDE, Behaviour.THANKS, Behaviour.WAVE, Behaviour.PHOTO]:
+	if behaviour in [Behaviour.PANIC, Behaviour.HIDE, Behaviour.THANKS, Behaviour.WAVE, Behaviour.PHOTO, Behaviour.WATCH_BUGLE]:
 		return false
 	behaviour = Behaviour.PHOTO
 	_state_timer = _rng.randf_range(1.65, 2.6)
@@ -291,6 +293,30 @@ func react_to_hero_stunt(hero_position: Vector2, speed: float) -> bool:
 func facing_toward(world_x: float) -> void:
 	if absf(world_x - global_position.x) > 2.0:
 		_direction = signf(world_x - global_position.x)
+
+
+func watch_daily_bugle(target: Vector2, duration: float = 18.0) -> void:
+	_bugle_watch_target = target
+	facing_toward(target.x)
+	if behaviour != Behaviour.WATCH_BUGLE:
+		behaviour = Behaviour.WATCH_BUGLE
+		_state_timer = maxf(2.0, duration)
+		_reaction_cooldown = maxf(_reaction_cooldown, 1.0)
+		queue_redraw()
+	else:
+		_state_timer = maxf(_state_timer, duration)
+
+
+func stop_watching_daily_bugle() -> void:
+	if behaviour != Behaviour.WATCH_BUGLE:
+		return
+	behaviour = Behaviour.WALK
+	_state_timer = 0.65
+	queue_redraw()
+
+
+func is_watching_daily_bugle() -> bool:
+	return behaviour == Behaviour.WATCH_BUGLE
 
 
 func get_appearance_signature() -> String:
@@ -329,6 +355,8 @@ func get_behaviour_name() -> String:
 			return "LOOK_UP"
 		Behaviour.PHOTO:
 			return "PHOTO"
+		Behaviour.WATCH_BUGLE:
+			return "WATCH_BUGLE"
 		Behaviour.PHONE:
 			return "PHONE"
 		Behaviour.TALK:
@@ -356,6 +384,11 @@ func _process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				behaviour = _random_idle_behaviour() if _rng.randf() < 0.50 else Behaviour.WALK
 				_state_timer = _rng.randf_range(1.0, 3.1)
+		Behaviour.WATCH_BUGLE:
+			facing_toward(_bugle_watch_target.x)
+			if _state_timer <= 0.0:
+				behaviour = Behaviour.WALK
+				_state_timer = _rng.randf_range(1.0, 2.0)
 		Behaviour.IDLE, Behaviour.PHONE, Behaviour.PHOTO, Behaviour.TALK, Behaviour.LOOK_UP, Behaviour.WAVE, Behaviour.THANKS:
 			if behaviour == Behaviour.LOOK_UP or behaviour == Behaviour.WAVE or behaviour == Behaviour.THANKS:
 				# Small posture changes keep reactions alive without turning them into looping emotes.

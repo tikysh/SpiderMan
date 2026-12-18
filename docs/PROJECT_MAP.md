@@ -159,3 +159,11 @@ assets/acts/act_eight/    # ресурсы главы
 - docs/GAME_PRESENTATION_RULES.md — обязательные художественные и нарративные правила владельца проекта: единые модели персонажей, диалоги, F10, открытые босс-локации, окружение, реплики и эффекты.
 - `ARCHITECTURE.md` полезен как исторический обзор, но на этом снимке расходится с текущей конфигурацией: он указывает старую стартовую сцену и два Autoload. Не использовать эти сведения вместо `project.godot`.
 - `PROJECT_CONTEXT.md`, `README.md` и `DESIGN.md` могут содержать исторические/обзорные описания; перепроверять точные числа, список сцен и состояние механик по исходникам и тестам.
+
+
+## Daily Bugle broadcast
+
+- World-space TV: `scenes/main.tscn` → `StreetArt/DailyBugleBroadcast`.
+- Visual composition and rotating news headlines: `scripts/street_art.gd`; the animated Jameson portrait remains `scripts/daily_bugle_face_animation.gd`.
+- Rubik typeface lives in `assets/fonts/Rubik-Bugle.ttf`; the bottom lower-third reads `ДЖЕЙ ДЖЕЙ ДЖЕЙ` in white over a high-contrast dark strip.
+- The existing `PedestrianManager` and canonical `Pedestrian` actors supply a four-person audience. Viewers pause, face the screen, and resume walking outside the broadcast area. Regression coverage: `tests/daily_bugle_screen_smoke.tscn` and `tests/daily_bugle_audience_smoke.tscn`.

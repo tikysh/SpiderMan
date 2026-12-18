@@ -114,3 +114,8 @@ GitHub Actions запускает headless-проверки игровых си�
 
 ### Открытый город и следующий сюжетный эпизод
 После сюжетного раскрытия чёрного костюма бесконечные волны прекращаются. В городе появляются отдельные банды, встреча с первой из них приводит к сцене выбора с Веномом. Затем Питер отправляется в Daily Bugle, где Эдди Брок забирает у него тему Человека-паука. После первой битвы в Ред-Хуке два успешных городских события запускают Акт IV — «Эхо», а после Акта IV два вибрационных городских налёта запускают Акт V — «Цена геройства». F10 открывает общий каталог из 133 сцен; выбранный Act VIII эпизод загружается как sandbox и закрывается возвратом в прежний живой город.
+
+
+### Daily Bugle broadcast
+
+The New York street scene includes a world-space Daily Bugle television with Jameson's animated portrait, rotating headlines, and a white Rubik lower-third reading **ДЖЕЙ ДЖЕЙ ДЖЕЙ**. Nearby pedestrians stop, turn toward the screen, and return to their sidewalk routine when the player moves away.

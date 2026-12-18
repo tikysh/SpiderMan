@@ -5,6 +5,9 @@ const MAX_POPULATION := 18
 const MANAGER_TICK_INTERVAL := 0.12
 const SPAWN_RADIUS := 920.0
 const RECYCLE_RADIUS := 1320.0
+const BUGLE_AUDIENCE_SLOTS := [760.0, 820.0, 940.0, 1000.0]
+const BUGLE_WORLD_POSITION := Vector2(880.0, 261.625)
+const BUGLE_AUDIENCE_RADIUS := 760.0
 const BLOCKED_SPOTS := [
 	Vector2(880.0, 122.0),
 	Vector2(1460.0, 94.0),
@@ -62,6 +65,14 @@ func get_max_population() -> int:
 	return MAX_POPULATION
 
 
+func get_billboard_audience_count() -> int:
+	var count := 0
+	for pedestrian in _pedestrians:
+		if is_instance_valid(pedestrian) and pedestrian.is_watching_daily_bugle():
+			count += 1
+	return count
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(_main_scene):
 		_set_population_enabled(false)
@@ -93,6 +104,7 @@ func _process(delta: float) -> void:
 		target_count = mini(MAX_POPULATION, target_count + clampi(int(_main_scene.get("city_reputation")) / 35, 0, 2))
 	_spawn_timer -= tick_delta
 	_maintain_population(target_count, world_right)
+	_update_billboard_audience()
 	_reaction_timer -= tick_delta
 	if _reaction_timer <= 0.0:
 		_reaction_timer = 0.22
@@ -149,11 +161,56 @@ func _set_population_enabled(enabled: bool) -> void:
 	if _population_enabled == enabled:
 		return
 	_population_enabled = enabled
+	if not enabled:
+		for pedestrian in _pedestrians:
+			if is_instance_valid(pedestrian):
+				pedestrian.stop_watching_daily_bugle()
 	for pedestrian in _pedestrians:
 		if is_instance_valid(pedestrian):
 			pedestrian.set_population_active(enabled)
 	if enabled and is_instance_valid(_player):
 		_recycle_all_to_near_player(7100.0 if _main_scene.get("_open_world_active") == true else 2200.0)
+
+
+func _update_billboard_audience() -> void:
+	if not is_instance_valid(_player):
+		return
+	var within_view := absf(_player.global_position.x - BUGLE_WORLD_POSITION.x) <= BUGLE_AUDIENCE_RADIUS
+	if not within_view or _player.global_position.y >= 640.0:
+		for pedestrian in _pedestrians:
+			if is_instance_valid(pedestrian):
+				pedestrian.stop_watching_daily_bugle()
+		return
+
+	var audience: Array[Pedestrian] = []
+	for pedestrian in _pedestrians:
+		if is_instance_valid(pedestrian) and pedestrian.is_watching_daily_bugle():
+			audience.append(pedestrian)
+	while audience.size() > BUGLE_AUDIENCE_SLOTS.size():
+		audience.pop_back().stop_watching_daily_bugle()
+
+	for slot_index in range(BUGLE_AUDIENCE_SLOTS.size()):
+		var watcher: Pedestrian = audience[slot_index] if slot_index < audience.size() else null
+		if not is_instance_valid(watcher):
+			var best_distance := 420.0
+			for candidate in _pedestrians:
+				if not is_instance_valid(candidate) or candidate.is_watching_daily_bugle():
+					continue
+				var distance := absf(candidate.global_position.x - BUGLE_AUDIENCE_SLOTS[slot_index])
+				if distance < best_distance:
+					best_distance = distance
+					watcher = candidate
+		if not is_instance_valid(watcher) and _pedestrians.size() < MAX_POPULATION:
+			watcher = PedestrianScene.instantiate() as Pedestrian
+			if is_instance_valid(watcher):
+				add_child(watcher)
+				watcher.configure(_rng.randi(), Vector2(BUGLE_AUDIENCE_SLOTS[slot_index], 574.0), Vector2(960.0, 1320.0))
+				_pedestrians.append(watcher)
+		if not is_instance_valid(watcher):
+			continue
+		watcher.global_position = Vector2(BUGLE_AUDIENCE_SLOTS[slot_index], 574.0)
+		watcher.z_index = 13
+		watcher.watch_daily_bugle(BUGLE_WORLD_POSITION, 18.0)
 
 
 func _maintain_population(target_count: int, world_right: float) -> void:
@@ -162,12 +219,21 @@ func _maintain_population(target_count: int, world_right: float) -> void:
 			_pedestrians.remove_at(i)
 
 	while _pedestrians.size() > target_count:
-		var extra: Pedestrian = _pedestrians.pop_back()
+		var removable_index := -1
+		for candidate_index in range(_pedestrians.size() - 1, -1, -1):
+			if is_instance_valid(_pedestrians[candidate_index]) and not _pedestrians[candidate_index].is_watching_daily_bugle():
+				removable_index = candidate_index
+				break
+		if removable_index < 0:
+			break
+		var extra: Pedestrian = _pedestrians.pop_at(removable_index)
 		if is_instance_valid(extra):
 			extra.queue_free()
 
 	for pedestrian in _pedestrians:
 		if not is_instance_valid(pedestrian):
+			continue
+		if pedestrian.is_watching_daily_bugle():
 			continue
 		if absf(pedestrian.global_position.x - _player.global_position.x) > RECYCLE_RADIUS:
 			_reposition_pedestrian(pedestrian, world_right)
