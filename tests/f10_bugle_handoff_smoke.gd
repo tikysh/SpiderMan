@@ -14,10 +14,10 @@ func _run_test() -> void:
 	add_child(picker_story)
 	await get_tree().process_frame
 	if picker_story.DEBUG_STAGE_LABELS.size() != 108 or picker_story.DEBUG_STAGE_ORDER.size() != 108:
-		_fail("The F10 catalogue must contain all 94 labels and stages.")
+		_fail("The F10 catalogue must contain all 108 labels and stages.")
 		return
 	if picker_story._debug_stage_picker.get_item_count() != 108:
-		_fail("The visible F10 list must contain all 94 selectable items.")
+		_fail("The visible F10 list must contain all 108 selectable items.")
 		return
 	if picker_story._debug_stage_picker.get_item_text(37) != "38 · Питер покидает редакцию":
 		_fail("F10 index 38 must remain the Daily Bugle departure stage.")
@@ -25,7 +25,7 @@ func _run_test() -> void:
 	if picker_story._debug_stage_picker.get_item_text(38) != "39 · После Bugle / квартира Питера":
 		_fail("The first stage after the Bugle must be present directly below it.")
 		return
-	for index in range(0, 94):
+	for index in range(picker_story.DEBUG_STAGE_ORDER.size()):
 		picker_story.open_developer_panel()
 		picker_story._debug_stage_picker.select(index)
 		picker_story._on_debug_jump_pressed()
@@ -94,7 +94,7 @@ func _run_test() -> void:
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
 	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 108:
-		_fail("The world F10 preview must display the complete 94-stage story list.")
+		_fail("The world F10 preview must display the complete 108-stage story list.")
 		return
 	preview._debug_stage_picker.select(37)
 	preview._on_debug_jump_pressed()
@@ -231,7 +231,7 @@ func _run_test() -> void:
 
 	main.queue_free()
 	await get_tree().process_frame
-	print("F10 / BUGLE HANDOFF TEST PASSED: all 94 picker entries individually selected, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
+	print("F10 / BUGLE HANDOFF TEST PASSED: all 108 picker entries individually selected, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
 	get_tree().quit(0)
 
 
