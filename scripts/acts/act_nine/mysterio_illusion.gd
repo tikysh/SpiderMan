@@ -423,26 +423,22 @@ func _draw_projected_spider_copy(ink: Color, violet: Color, cyan: Color, pulse: 
 
 
 func _draw_projected_recording(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
-	# The footage appears inside the real Bugle/security monitor in the set.
-	# Draw only the projected person and playback artefacts, never a second monitor.
-	var ghost := Color(violet.r, violet.g, violet.b, 0.22 * _opacity)
-	draw_circle(Vector2(0.0, -69.0), 10.0, ghost)
-	draw_arc(Vector2(0.0, -69.0), 10.0, 0.0, TAU, 24, cyan, 1.8, true)
-	_poly(PackedVector2Array([
-		Vector2(-13.0, -56.0), Vector2(-18.0, -45.0), Vector2(-14.0, -21.0),
-		Vector2(-9.0, -15.0), Vector2(9.0, -15.0), Vector2(14.0, -21.0),
-		Vector2(18.0, -45.0), Vector2(13.0, -56.0)
-	]), ghost, violet, 1.8)
-	draw_line(Vector2(-10.0, -16.0), Vector2(-15.0, -2.0), ghost, 5.0, true)
-	draw_line(Vector2(10.0, -16.0), Vector2(15.0, -2.0), ghost, 5.0, true)
-	draw_line(Vector2(-14.0, -47.0), Vector2(-30.0, -30.0), ghost, 4.0, true)
-	draw_line(Vector2(14.0, -47.0), Vector2(29.0, -35.0), ghost, 4.0, true)
-	for scan in range(5):
-		var y := -78.0 + float(scan) * 17.0
-		draw_line(Vector2(-62.0, y), Vector2(62.0, y), Color(cyan.r, cyan.g, cyan.b, 0.13 * _opacity), 1.0, true)
-	draw_rect(Rect2(-58.0, 5.0, 116.0, 3.0), Color(0.82, 0.90, 0.97, 0.28 * _opacity), true)
-	draw_rect(Rect2(-58.0, 5.0, 42.0 + pulse * 13.0, 3.0), violet, true)
-	draw_circle(Vector2(-52.0, -82.0), 3.0, Color(1.0, 0.28, 0.24, _opacity))
+	# The monitor/recorded subject is already drawn by the stage. This layer is
+	# only the false timing/scan artifact, not a second copy of the monitor/person.
+	for scan in range(7):
+		var y := -76.0 + float(scan) * 21.0
+		var drift := sin(_clock * 3.1 + float(scan) * 0.8) * (4.0 + pulse * 2.0)
+		var alpha := 0.18 + 0.08 * float(scan % 2)
+		draw_line(Vector2(-112.0 + drift, y), Vector2(-22.0 + drift, y), Color(cyan.r, cyan.g, cyan.b, alpha * _opacity), 1.3, true)
+		draw_line(Vector2(8.0 - drift, y + 2.0), Vector2(112.0 - drift, y + 2.0), Color(violet.r, violet.g, violet.b, alpha * _opacity), 1.5, true)
+	# A broken playback ruler reads as a corrupted timecode rather than new hardware.
+	draw_rect(Rect2(-104.0, 6.0, 208.0, 4.0), Color(0.78, 0.88, 0.95, 0.34 * _opacity), true)
+	draw_rect(Rect2(-104.0, 6.0, 74.0 + pulse * 30.0, 4.0), violet, true)
+	for tick in range(8):
+		var x := -98.0 + float(tick) * 28.0
+		draw_line(Vector2(x, 13.0), Vector2(x, 19.0), cyan, 1.2, true)
+	draw_circle(Vector2(-96.0, -84.0), 3.0, Color(1.0, 0.28, 0.24, _opacity))
+	draw_circle(Vector2(96.0, -84.0), 3.0 + pulse, Color(1.0, 0.28, 0.24, 0.72 * _opacity))
 
 func _draw_projected_repeating_trace(violet: Color, cyan: Color, pulse: float) -> void:
 	# A repeated after-image trails the same subject in the recorded camera frame.
