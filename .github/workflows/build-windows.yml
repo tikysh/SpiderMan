@@ -97,6 +97,12 @@ jobs:
       - name: Test F10 Full Story List and Daily Bugle Handoff
         run: timeout 45s godot --headless --path . res://tests/f10_bugle_handoff_smoke.tscn
 
+      - name: Test Mysterio Act IX Character and Reality Mechanics
+        run: timeout 45s godot --headless --path . res://tests/acts/act_nine/mysterio_actor_smoke.tscn
+
+      - name: Test Mysterio Act IX 20 Episode Campaign and F10 Handoff
+        run: timeout 75s godot --headless --path . res://tests/acts/act_nine/mysterio_campaign_smoke.tscn
+
       - name: Test City Return Recovery
         run: timeout 45s godot --headless --path . res://tests/city_return_recovery_smoke.tscn
 

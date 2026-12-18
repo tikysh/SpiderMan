@@ -34,6 +34,7 @@ const TrainingDummyScene := preload("res://scenes/training_dummy.tscn")
 const AcademyRooftopScene := preload("res://scenes/academy_rooftop.tscn")
 const CombatStyleSystemScript := preload("res://scripts/combat_style_system.gd")
 const FiskEndCampaignScript := preload("res://scripts/acts/act_eight/fisk_end_campaign.gd")
+const MysterioCampaignScript := preload("res://scripts/acts/act_nine/mysterio_campaign.gd")
 const DEBUG_CAMPAIGN_LEVELS := ["none", "act_one", "bugle", "act_two_complete", "act_three_complete", "act_four_complete", "act_five_complete", "act_six_complete"]
 
 @onready var camera: Camera2D = $Camera2D
@@ -132,6 +133,10 @@ var _debug_paused_part := ""
 var _city_events = null
 var _act_eight_campaign_manager: Node = null
 var _debug_act_eight_state: Dictionary = {}
+var _act_nine_campaign_manager: Node = null
+var _act_nine_active := false
+var _act_nine_world_active := false
+var _debug_act_nine_state: Dictionary = {}
 var _world_event_label: Label
 var _news_headline_label: Label
 var _rage_label: Label
@@ -294,6 +299,9 @@ func _ready() -> void:
 	_act_eight_campaign_manager = FiskEndCampaignScript.new()
 	_act_eight_campaign_manager.name = "FiskEndCampaign"
 	add_child(_act_eight_campaign_manager)
+	_act_nine_campaign_manager = MysterioCampaignScript.new()
+	_act_nine_campaign_manager.name = "MysterioCampaign"
+	add_child(_act_nine_campaign_manager)
 	if not GameProgress.experience_gained.is_connected(_on_experience_gained):
 		GameProgress.experience_gained.connect(_on_experience_gained)
 	var session_action := GameProgress.consume_session_action()
@@ -428,7 +436,7 @@ func _current_mission_label() -> String:
 func _can_save_now() -> bool:
 	if not GameProgress.has_active_slot() or not _game_started or not is_instance_valid(player) or player.is_dead:
 		return false
-	if _gang_encounter_active or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active or _act_eight_active:
+	if _gang_encounter_active or _boss_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _scorpion_hunt_active or _act_eight_active or _act_nine_active:
 		return false
 	if _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active or _act_seven_story_active or _act_seven_infiltration_active:
 		return false
@@ -850,7 +858,7 @@ func _spawn_hero(hero_id: String, pos: Vector2, hp_ratio: float, start_hype: int
 	if _boss_active and is_instance_valid(_boss):
 		_boss.target_player = player
 	_update_hero_ui()
-	if _open_world_active and not _gang_encounter_active and not _boss_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _scorpion_hunt_active and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_six_world_scene_active and not _act_seven_campaign_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _act_eight_active and not _debug_story_preview and not _debug_boss_preview:
+	if _open_world_active and not _gang_encounter_active and not _boss_active and not _venom_boss_active and not _shocker_boss_active and not _scorpion_boss_active and not _scorpion_hunt_active and not _act_two_segment_active and not _act_three_segment_active and not _act_four_segment_active and not _act_five_segment_active and not _act_six_segment_active and not _act_six_world_scene_active and not _act_seven_campaign_active and not _act_seven_story_active and not _act_seven_infiltration_active and not _act_eight_active and not _act_nine_active and not _debug_story_preview and not _debug_boss_preview:
 		_set_free_roam_music()
 
 
@@ -1138,6 +1146,10 @@ func _open_openworld_debug_panel() -> void:
 	_debug_paused_story = null
 	if _debug_paused_kind == "act_eight":
 		_capture_act_eight_debug_state()
+	elif _debug_paused_kind == "act_nine":
+		_debug_act_nine_state.clear()
+		if is_instance_valid(_act_nine_campaign_manager) and _act_nine_campaign_manager.has_method("suspend_for_developer_preview"):
+			_debug_act_nine_state = _act_nine_campaign_manager.call("suspend_for_developer_preview")
 	_debug_paused_part = _act_two_part if _debug_paused_kind == "act_two" else (_act_six_active_part if _debug_paused_kind == "act_six" else "")
 	if _debug_paused_kind == "act_one_story":
 		var legacy_story := hud_layer.get_node_or_null("StorySequence")
@@ -1198,6 +1210,7 @@ func _open_openworld_debug_panel() -> void:
 	_street_story.act_seven_story_finished.connect(_on_debug_preview_finished)
 	_street_story.act_seven_boss_requested.connect(_on_debug_preview_act_seven_boss_requested)
 	_street_story.act_eight_episode_requested.connect(_on_debug_preview_act_eight_episode_requested)
+	_street_story.act_nine_episode_requested.connect(_on_debug_preview_act_nine_episode_requested)
 	_street_story.act_five_boss_requested.connect(_on_debug_preview_boss_requested.bind(false, true))
 	_street_story.developer_session_cancelled.connect(_on_debug_preview_finished)
 	hud_layer.add_child(_street_story)
@@ -1205,6 +1218,8 @@ func _open_openworld_debug_panel() -> void:
 
 
 func _detect_debug_interruption() -> String:
+	if _act_nine_active:
+		return "act_nine"
 	# Act VIII owns a separate world and must be resumed in place, not cancelled
 	# and re-armed through the city-event system.
 	if _act_eight_active:
@@ -1404,6 +1419,20 @@ func _show_act_two_city_followup(completed_part: String) -> void:
 	_world_event_timer = 8.0
 
 
+func _on_debug_preview_act_nine_episode_requested(episode_index: int) -> void:
+	if not _debug_story_preview or episode_index < 0 or episode_index >= 20:
+		return
+	exit_developer_preview("act_nine_f10_episode_%02d" % (episode_index + 1))
+	if not is_instance_valid(_act_nine_campaign_manager) or not _act_nine_campaign_manager.has_method("debug_jump_to_episode"):
+		push_error("F10 Act IX handoff failed: MysterioCampaign is unavailable.")
+		return
+	var launched := bool(_act_nine_campaign_manager.call("debug_jump_to_episode", episode_index))
+	if not launched:
+		push_error("F10 Act IX handoff failed: episode %d could not be opened." % (episode_index + 1))
+		return
+	_write_debug_log("F10 Act IX selected episode %02d: %s" % [episode_index + 1, str(_act_nine_campaign_manager.get("mode"))])
+
+
 func _on_debug_preview_act_eight_episode_requested(episode_index: int) -> void:
 	if not _debug_story_preview or episode_index < 0 or episode_index >= 25:
 		return
@@ -1499,6 +1528,39 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	_debug_return_watchdog = 0.0
 	_debug_boss_return_watchdog = 0.0
 	_return_debug_boss_to_city(had_boss_preview)
+	if interrupted_kind == "act_nine":
+		# Plain F10 resumes live chapter; selected stage jumps are disposable sandboxes.
+		_detach_developer_preview_story()
+		var act_nine_sandbox := is_instance_valid(_act_nine_campaign_manager) and bool(_act_nine_campaign_manager.get("_developer_preview_mode"))
+		if act_nine_sandbox:
+			if _act_nine_campaign_manager.has_method("exit_debug_preview_to_city"):
+				_act_nine_campaign_manager.call("exit_debug_preview_to_city")
+		elif picked_stage >= 0:
+			if _act_nine_campaign_manager.has_method("cancel_for_developer_jump"):
+				_act_nine_campaign_manager.call("cancel_for_developer_jump")
+		else:
+			if _act_nine_campaign_manager.has_method("resume_after_developer_preview"):
+				_act_nine_campaign_manager.call("resume_after_developer_preview", _debug_act_nine_state)
+			_restore_debug_city_state(false)
+			_restore_city_hud_after_debug_preview()
+			_restore_debug_frozen_enemies()
+			_debug_act_nine_state.clear()
+			_debug_paused_kind = ""
+			_debug_paused_story = null
+			_debug_paused_part = ""
+			_write_debug_log("Act IX F10 overlay closed; active chapter resumed in place.")
+			return true
+		_debug_act_nine_state.clear()
+		_restore_debug_city_state(false)
+		_restore_city_hud_after_debug_preview()
+		_ensure_playable_city_player()
+		_force_city_controls()
+		_debug_paused_kind = ""
+		_debug_paused_story = null
+		_debug_paused_part = ""
+		_apply_debug_stage_progress(picked_stage)
+		_write_debug_log("Act IX F10 sandbox exited; live city restored without changing the save.")
+		return true
 	if interrupted_kind == "act_eight":
 		# A regular campaign F10 overlay resumes in place. A deliberately chosen
 		# Act VIII F10 scene is a sandbox: closing that sandbox must restore the
@@ -1606,7 +1668,7 @@ func _watch_city_controls(delta: float) -> void:
 	if not is_instance_valid(player) or player.is_dead or get_tree().paused:
 		_city_controls_watchdog = 0.0
 		return
-	if _debug_story_preview or _debug_boss_preview or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _boss_active or _act_seven_story_active or _act_seven_infiltration_active:
+	if _debug_story_preview or _debug_boss_preview or _act_nine_active or _venom_boss_active or _shocker_boss_active or _scorpion_boss_active or _boss_active or _act_seven_story_active or _act_seven_infiltration_active:
 		_city_controls_watchdog = 0.0
 		return
 	if _first_venom_scene_started or _act_two_segment_active or _act_three_segment_active or _act_four_segment_active or _act_five_segment_active or _act_six_segment_active:
@@ -1698,6 +1760,9 @@ func _cancel_paused_campaign_content() -> void:
 			_act_five_frozen_enemies.clear()
 		"act_eight":
 			# Act VIII is suspended and resumed in place by its dedicated exit path.
+			pass
+		"act_nine":
+			# Act IX is suspended and resumed in place by its dedicated exit path.
 			pass
 		"act_six":
 			# F10 destroys the isolated preview node, but the live campaign resumes at
@@ -2095,7 +2160,7 @@ func _process(delta: float) -> void:
 			_start_with_hero("iron_man")
 		return
 
-	if _act_eight_active:
+	if _act_eight_active or _act_nine_active:
 		return
 	_watch_city_controls(delta)
 	if _combat_style_system.tick(delta):
@@ -2345,7 +2410,7 @@ func _process(delta: float) -> void:
 	else:
 		camera.offset = Vector2.ZERO
 
-	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_eight_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
+	if not _boss_completed and not _debug_story_preview and not _debug_boss_preview and not _act_four_segment_active and not _act_five_segment_active and not _shocker_boss_active and not _scorpion_boss_active and not _act_eight_active and not _act_nine_active and Input.is_action_just_pressed("switch_hero") and is_instance_valid(player) and not player.is_dead:
 		var next_hero := "iron_man" if current_hero_id == "spider_man" else "spider_man"
 		var ratio := float(player.hp) / float(player.max_hp)
 		var cur_hype: int = player.hype

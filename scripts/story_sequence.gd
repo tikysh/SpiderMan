@@ -24,6 +24,7 @@ signal act_six_boss_started
 signal act_seven_story_finished
 signal act_seven_boss_requested
 signal act_eight_episode_requested(episode_index: int)
+signal act_nine_episode_requested(episode_index: int)
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -58,7 +59,11 @@ enum Stage {
 	ACT_EIGHT_EPISODE_06, ACT_EIGHT_EPISODE_07, ACT_EIGHT_EPISODE_08, ACT_EIGHT_EPISODE_09, ACT_EIGHT_EPISODE_10,
 	ACT_EIGHT_EPISODE_11, ACT_EIGHT_EPISODE_12, ACT_EIGHT_EPISODE_13, ACT_EIGHT_EPISODE_14, ACT_EIGHT_EPISODE_15,
 	ACT_EIGHT_EPISODE_16, ACT_EIGHT_EPISODE_17, ACT_EIGHT_EPISODE_18, ACT_EIGHT_EPISODE_19, ACT_EIGHT_EPISODE_20,
-	ACT_EIGHT_EPISODE_21, ACT_EIGHT_EPISODE_22, ACT_EIGHT_EPISODE_23, ACT_EIGHT_EPISODE_24, ACT_EIGHT_EPISODE_25
+	ACT_EIGHT_EPISODE_21, ACT_EIGHT_EPISODE_22, ACT_EIGHT_EPISODE_23, ACT_EIGHT_EPISODE_24, ACT_EIGHT_EPISODE_25,
+	ACT_NINE_EPISODE_01, ACT_NINE_EPISODE_02, ACT_NINE_EPISODE_03, ACT_NINE_EPISODE_04, ACT_NINE_EPISODE_05,
+	ACT_NINE_EPISODE_06, ACT_NINE_EPISODE_07, ACT_NINE_EPISODE_08, ACT_NINE_EPISODE_09, ACT_NINE_EPISODE_10,
+	ACT_NINE_EPISODE_11, ACT_NINE_EPISODE_12, ACT_NINE_EPISODE_13, ACT_NINE_EPISODE_14, ACT_NINE_EPISODE_15,
+	ACT_NINE_EPISODE_16, ACT_NINE_EPISODE_17, ACT_NINE_EPISODE_18, ACT_NINE_EPISODE_19, ACT_NINE_EPISODE_20
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -200,7 +205,27 @@ const DEBUG_STAGE_LABELS := [
 	"130 · Акт VIII / Последний звонок",
 	"131 · Акт VIII / Он треснул, но должен работать",
 	"132 · Акт VIII / Империя без короля",
-	"133 · Акт VIII / Fisk End"
+	"133 · Акт VIII / Fisk End",
+	"134 · Акт IX / После империи",
+	"135 · Акт IX / Неожиданный герой",
+	"136 · Акт IX / Знакомство",
+	"137 · Акт IX / Золотой эфир",
+	"138 · Акт IX / Два защитника",
+	"139 · Акт IX / Город аплодирует",
+	"140 · Акт IX / Странный повтор",
+	"141 · Акт IX / Настоящее спасение",
+	"142 · Акт IX / Незнакомый силуэт",
+	"143 · Акт IX / Самозванец",
+	"144 · Акт IX / Следы постановки",
+	"145 · Акт IX / Герой на экране",
+	"146 · Акт IX / Невозможное происшествие",
+	"147 · Акт IX / Два места одновременно",
+	"148 · Акт IX / Помощь коллеги",
+	"149 · Акт IX / За кулисами",
+	"150 · Акт IX / Неправильный сигнал",
+	"151 · Акт IX / Прямой эфир",
+	"152 · Акт IX / Последний спасённый",
+	"153 · Акт IX / Новый символ города"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -336,7 +361,27 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_EIGHT_EPISODE_22,
 	Stage.ACT_EIGHT_EPISODE_23,
 	Stage.ACT_EIGHT_EPISODE_24,
-	Stage.ACT_EIGHT_EPISODE_25
+	Stage.ACT_EIGHT_EPISODE_25,
+	Stage.ACT_NINE_EPISODE_01,
+	Stage.ACT_NINE_EPISODE_02,
+	Stage.ACT_NINE_EPISODE_03,
+	Stage.ACT_NINE_EPISODE_04,
+	Stage.ACT_NINE_EPISODE_05,
+	Stage.ACT_NINE_EPISODE_06,
+	Stage.ACT_NINE_EPISODE_07,
+	Stage.ACT_NINE_EPISODE_08,
+	Stage.ACT_NINE_EPISODE_09,
+	Stage.ACT_NINE_EPISODE_10,
+	Stage.ACT_NINE_EPISODE_11,
+	Stage.ACT_NINE_EPISODE_12,
+	Stage.ACT_NINE_EPISODE_13,
+	Stage.ACT_NINE_EPISODE_14,
+	Stage.ACT_NINE_EPISODE_15,
+	Stage.ACT_NINE_EPISODE_16,
+	Stage.ACT_NINE_EPISODE_17,
+	Stage.ACT_NINE_EPISODE_18,
+	Stage.ACT_NINE_EPISODE_19,
+	Stage.ACT_NINE_EPISODE_20
 ]
 
 const ACT_SEVEN_OPENING_LINES := [
@@ -1710,6 +1755,10 @@ func _debug_jump_to_stage(next_stage: Stage) -> void:
 	if next_stage >= Stage.ACT_EIGHT_EPISODE_01 and next_stage <= Stage.ACT_EIGHT_EPISODE_25:
 		_debug_panel.visible = false
 		act_eight_episode_requested.emit(int(next_stage) - int(Stage.ACT_EIGHT_EPISODE_01))
+		return
+	if next_stage >= Stage.ACT_NINE_EPISODE_01 and next_stage <= Stage.ACT_NINE_EPISODE_20:
+		_debug_panel.visible = false
+		act_nine_episode_requested.emit(int(next_stage) - int(Stage.ACT_NINE_EPISODE_01))
 		return
 	_dialogue_lines = []
 	_dialogue_index = 0

@@ -5,6 +5,7 @@ const StorySequenceScene := preload("res://scenes/story_sequence.tscn")
 const StorySequenceScript := preload("res://scripts/story_sequence.gd")
 
 var _picked_act_eight_debug_episode := -1
+var _picked_act_nine_debug_episode := -1
 
 
 func _ready() -> void:
@@ -17,11 +18,12 @@ func _run_test() -> void:
 	add_child(picker_story)
 	await get_tree().process_frame
 	picker_story.act_eight_episode_requested.connect(_on_act_eight_episode_requested)
-	if picker_story.DEBUG_STAGE_LABELS.size() != 133 or picker_story.DEBUG_STAGE_ORDER.size() != 133:
-		_fail("The F10 catalogue must contain all 133 labels and stages.")
+	picker_story.act_nine_episode_requested.connect(_on_act_nine_episode_requested)
+	if picker_story.DEBUG_STAGE_LABELS.size() != 153 or picker_story.DEBUG_STAGE_ORDER.size() != 153:
+		_fail("The F10 catalogue must contain all 153 labels and stages.")
 		return
-	if picker_story._debug_stage_picker.get_item_count() != 133:
-		_fail("The visible F10 list must contain all 133 selectable items.")
+	if picker_story._debug_stage_picker.get_item_count() != 153:
+		_fail("The visible F10 list must contain all 153 selectable items.")
 		return
 	if picker_story._debug_stage_picker.get_item_text(37) != "38 · Питер покидает редакцию":
 		_fail("F10 index 38 must remain the Daily Bugle departure stage.")
@@ -33,12 +35,18 @@ func _run_test() -> void:
 		picker_story.open_developer_panel()
 		picker_story._debug_stage_picker.select(index)
 		_picked_act_eight_debug_episode = -1
+		_picked_act_nine_debug_episode = -1
 		picker_story._on_debug_jump_pressed()
 		var selected_stage: int = int(picker_story.DEBUG_STAGE_ORDER[index])
-		if selected_stage >= StorySequenceScript.Stage.ACT_EIGHT_EPISODE_01:
+		if selected_stage >= StorySequenceScript.Stage.ACT_EIGHT_EPISODE_01 and selected_stage <= StorySequenceScript.Stage.ACT_EIGHT_EPISODE_25:
 			var expected_episode := selected_stage - int(StorySequenceScript.Stage.ACT_EIGHT_EPISODE_01)
 			if _picked_act_eight_debug_episode != expected_episode:
 				_fail("F10 Act VIII entry %d did not emit the matching episode index." % (index + 1))
+				return
+		elif selected_stage >= StorySequenceScript.Stage.ACT_NINE_EPISODE_01 and selected_stage <= StorySequenceScript.Stage.ACT_NINE_EPISODE_20:
+			var expected_act_nine_episode := selected_stage - int(StorySequenceScript.Stage.ACT_NINE_EPISODE_01)
+			if _picked_act_nine_debug_episode != expected_act_nine_episode:
+				_fail("F10 Act IX entry %d did not emit the matching episode index." % (index + 1))
 				return
 		elif picker_story._stage != selected_stage:
 			_fail("F10 stage %d did not map to the expected story stage." % (index + 1))
@@ -71,7 +79,7 @@ func _run_test() -> void:
 	if bugle_masthead == null or bugle_masthead.text != "DAILY\nBUGLE":
 		_fail("The Daily Bugle broadcast must show its masthead over the studio image.")
 		return
-	if jameson_nameplate == null or jameson_nameplate.text != "J. JONAH JAMESON":
+	if jameson_nameplate == null or jameson_nameplate.text != "ДЖЕЙ ДЖЕЙ ДЖЕЙ":
 		_fail("The Daily Bugle broadcast must show Jameson’s lower-third nameplate.")
 		return
 	var face_anim := bugle_screen.get_node_or_null("BroadcastFaceAnimation") as Node2D
@@ -104,8 +112,8 @@ func _run_test() -> void:
 		return
 	main._open_openworld_debug_panel()
 	var preview = main._street_story
-	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 108:
-		_fail("The world F10 preview must display the complete 108-stage story list.")
+	if not is_instance_valid(preview) or preview._debug_stage_picker.get_item_count() != 153:
+		_fail("The world F10 preview must display all 153 story stages.")
 		return
 	preview._debug_stage_picker.select(37)
 	preview._on_debug_jump_pressed()
@@ -242,7 +250,7 @@ func _run_test() -> void:
 
 	main.queue_free()
 	await get_tree().process_frame
-	print("F10 / BUGLE HANDOFF TEST PASSED: all 133 picker entries individually selected, including all 25 Act VIII episode signals, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
+	print("F10 / BUGLE HANDOFF TEST PASSED: all 153 picker entries individually selected, including all 25 Act VIII and 20 Act IX episode signals, post-Bugle Act II scene, F10 Bugle return, full live Venom-to-Bugle sequence, city/player/HUD restoration and delayed Act II start.")
 	get_tree().quit(0)
 
 
@@ -278,3 +286,7 @@ func _fail(message: String) -> void:
 
 func _on_act_eight_episode_requested(episode_index: int) -> void:
 	_picked_act_eight_debug_episode = episode_index
+
+
+func _on_act_nine_episode_requested(episode_index: int) -> void:
+	_picked_act_nine_debug_episode = episode_index

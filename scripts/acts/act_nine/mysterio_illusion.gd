@@ -1,0 +1,174 @@
+extends Node2D
+class_name MysterioIllusion
+
+enum Reality { PURE_ILLUSION, REAL_TECH, MIXED_REALITY }
+
+const INK := Color(0.008, 0.012, 0.026, 1.0)
+const VIOLET := Color(0.67, 0.30, 1.0, 1.0)
+const CYAN := Color(0.31, 0.91, 1.0, 1.0)
+const AMBER := Color(1.0, 0.65, 0.20, 1.0)
+
+var reality: Reality = Reality.PURE_ILLUSION
+var label_text := "НЕИЗВЕСТНЫЙ ОБЪЕКТ"
+var resolved := false
+var revealed := false
+var deactivated := false
+var _clock := 0.0
+var _opacity := 1.0
+
+
+func configure(kind: int, description: String) -> void:
+	match kind:
+		1: reality = Reality.REAL_TECH
+		2: reality = Reality.MIXED_REALITY
+		_: reality = Reality.PURE_ILLUSION
+	label_text = description
+	resolved = false
+	revealed = false
+	deactivated = false
+	_opacity = 1.0
+	queue_redraw()
+
+
+func is_real_threat() -> bool:
+	return reality != Reality.PURE_ILLUSION and not deactivated
+
+
+func can_damage_player() -> bool:
+	return is_real_threat()
+
+
+func get_spider_sense_strength() -> float:
+	if resolved or deactivated:
+		return 0.0
+	match reality:
+		Reality.PURE_ILLUSION: return 0.08
+		Reality.REAL_TECH: return 1.0
+		Reality.MIXED_REALITY: return 0.58
+	return 0.0
+
+
+func probe_with_web() -> bool:
+	if resolved:
+		return false
+	match reality:
+		Reality.PURE_ILLUSION:
+			resolved = true
+			_opacity = 0.0
+			queue_redraw()
+			return false
+		Reality.REAL_TECH:
+			revealed = true
+			deactivated = true
+			resolved = true
+			queue_redraw()
+			return true
+		Reality.MIXED_REALITY:
+			revealed = true
+			resolved = true
+			queue_redraw()
+			return true
+	return false
+
+
+func apply_contact_damage(target: Node) -> bool:
+	if not can_damage_player() or not is_instance_valid(target) or not target is Node2D or not target.has_method("take_damage"):
+		return false
+	var target_body := target as Node2D
+	var knockback := Vector2(global_position.x - target_body.global_position.x, -90.0).normalized() * 165.0
+	target.call("take_damage", 8, knockback)
+	return true
+
+
+func get_truth_label() -> String:
+	match reality:
+		Reality.PURE_ILLUSION: return "ПРОЕКЦИЯ"
+		Reality.REAL_TECH: return "ФИЗИЧЕСКОЕ УСТРОЙСТВО"
+		Reality.MIXED_REALITY: return "ПРОЕКЦИЯ + РЕАЛЬНАЯ МЕХАНИКА"
+	return "НЕИЗВЕСТНО"
+
+
+func get_probe_state() -> Dictionary:
+	return {
+		"reality": Reality.keys()[reality],
+		"resolved": resolved,
+		"revealed": revealed,
+		"deactivated": deactivated,
+		"spider_sense": get_spider_sense_strength(),
+		"can_damage": can_damage_player()
+	}
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if resolved and reality == Reality.PURE_ILLUSION:
+		_opacity = maxf(0.0, _opacity - delta * 2.8)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _opacity <= 0.01:
+		return
+	var pulse := 0.5 + 0.5 * sin(_clock * 3.0)
+	var ink := Color(INK.r, INK.g, INK.b, _opacity)
+	var cyan := Color(CYAN.r, CYAN.g, CYAN.b, _opacity)
+	var violet := Color(VIOLET.r, VIOLET.g, VIOLET.b, _opacity)
+	var amber := Color(AMBER.r, AMBER.g, AMBER.b, _opacity)
+	draw_ellipse(Vector2(0.0, 4.0), Vector2(48.0, 10.0), Color(0.0, 0.0, 0.0, 0.28 * _opacity))
+	if reality == Reality.PURE_ILLUSION:
+		draw_arc(Vector2(0.0, -38.0), 34.0 + pulse * 3.0, 0.0, TAU, 56, violet, 2.0, true)
+		draw_arc(Vector2(0.0, -38.0), 26.0, _clock * 0.7, _clock * 0.7 + 4.9, 36, Color(violet.r, violet.g, violet.b, 0.8), 2.0, true)
+		_poly(PackedVector2Array([
+			Vector2(-27.0, -15.0), Vector2(-23.0, -62.0), Vector2(-8.0, -82.0),
+			Vector2(7.0, -78.0), Vector2(26.0, -53.0), Vector2(22.0, -13.0)
+		]), Color(0.31, 0.18, 0.52, 0.20 * _opacity), violet, 2.2)
+		for y in range(0, 6):
+			var scan_y := -68.0 + float(y) * 9.0
+			draw_line(Vector2(-20.0, scan_y), Vector2(20.0, scan_y), Color(0.75, 0.48, 1.0, 0.28 * _opacity), 1.0, true)
+		if revealed:
+			draw_circle(Vector2(0.0, -43.0), 7.0, Color(violet.r, violet.g, violet.b, 0.25))
+	elif reality == Reality.REAL_TECH:
+		_poly(PackedVector2Array([
+			Vector2(-31.0, -48.0), Vector2(-10.0, -66.0), Vector2(17.0, -65.0),
+			Vector2(34.0, -47.0), Vector2(25.0, -18.0), Vector2(-24.0, -18.0)
+		]), Color(0.13, 0.18, 0.25, _opacity), ink, 3.0)
+		for side in [-1.0, 1.0]:
+			draw_line(Vector2(side * 18.0, -50.0), Vector2(side * 43.0, -74.0), ink, 5.0, true)
+			draw_line(Vector2(side * 18.0, -50.0), Vector2(side * 43.0, -74.0), Color(0.53, 0.64, 0.72, _opacity), 2.4, true)
+			draw_line(Vector2(side * 17.0, -27.0), Vector2(side * 42.0, -8.0), ink, 4.0, true)
+			draw_line(Vector2(side * 17.0, -27.0), Vector2(side * 42.0, -8.0), Color(0.49, 0.59, 0.70, _opacity), 1.8, true)
+			draw_arc(Vector2(side * 47.0, -78.0), 9.0 + pulse * 2.0, 0.0, TAU, 24, amber, 2.0, true)
+		draw_circle(Vector2(0.0, -43.0), 10.5, ink)
+		draw_circle(Vector2(0.0, -43.0), 6.8, amber if deactivated else cyan)
+		draw_arc(Vector2(0.0, -43.0), 15.0, 0.0, TAU, 32, Color(cyan.r, cyan.g, cyan.b, 0.75 * _opacity), 1.6, true)
+		if deactivated:
+			draw_line(Vector2(-24.0, -70.0), Vector2(24.0, -14.0), amber, 3.0, true)
+			draw_line(Vector2(24.0, -70.0), Vector2(-24.0, -14.0), amber, 3.0, true)
+	else:
+		_poly(PackedVector2Array([
+			Vector2(-54.0, -14.0), Vector2(-46.0, -82.0), Vector2(43.0, -82.0),
+			Vector2(55.0, -14.0)
+		]), Color(0.17, 0.26, 0.35, 0.22 * _opacity), violet, 2.0)
+		draw_line(Vector2(-48.0, -79.0), Vector2(46.0, -79.0), cyan, 2.0, true)
+		draw_line(Vector2(-45.0, -54.0), Vector2(43.0, -54.0), Color(0.7, 0.82, 0.93, 0.48 * _opacity), 1.0, true)
+		draw_rect(Rect2(-10.0, -35.0, 20.0, 22.0), ink, true)
+		draw_rect(Rect2(-7.0, -32.0, 14.0, 15.0), amber if revealed else cyan, true)
+		draw_arc(Vector2(0.0, -23.0), 16.0 + pulse * 2.0, 0.0, TAU, 30, amber if revealed else cyan, 2.0, true)
+		if revealed:
+			draw_line(Vector2(-43.0, -12.0), Vector2(43.0, -83.0), amber, 2.5, true)
+	draw_string(ThemeDB.fallback_font, Vector2(-75.0, 25.0), label_text, HORIZONTAL_ALIGNMENT_CENTER, 150.0, 10, Color(0.95, 0.97, 1.0, _opacity))
+
+
+func _poly(points: PackedVector2Array, fill: Color, outline: Color, width: float) -> void:
+	draw_colored_polygon(points, fill)
+	var closed := PackedVector2Array(points)
+	closed.append(points[0])
+	draw_polyline(closed, outline, width, true)
+
+
+func draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(24):
+		var angle := float(i) * TAU / 24.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, color)

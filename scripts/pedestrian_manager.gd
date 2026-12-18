@@ -140,6 +140,7 @@ func _is_city_context_allowed() -> bool:
 		or _main_scene.get("_act_seven_story_active") == true
 		or _main_scene.get("_act_seven_infiltration_active") == true
 		or _main_scene.get("_act_eight_world_active") == true
+		or _main_scene.get("_act_nine_world_active") == true
 	):
 		return false
 	var story_node := _main_scene.get("_street_story") as CanvasItem

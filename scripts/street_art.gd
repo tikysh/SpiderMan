@@ -16,6 +16,8 @@ var _redraw_timer := 0.0
 var _clock := 0.0
 var _bugle_headline_timer := 7.0
 var _bugle_headline_index := -1
+var _bugle_story_headline := ""
+var _bugle_story_ticker := ""
 
 const DAILY_BUGLE_BILLBOARD_LOCAL_RECT := Rect2(736.0, 176.0, 288.0, 172.0)
 
@@ -69,7 +71,32 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func set_daily_bugle_story(headline_text: String, ticker_text: String) -> void:
+	_bugle_story_headline = headline_text.strip_edges()
+	_bugle_story_ticker = ticker_text.strip_edges()
+	var headline := get_node_or_null("DailyBugleBroadcast/BroadcastHeadline") as Label
+	var ticker := get_node_or_null("DailyBugleBroadcast/BroadcastTicker") as Label
+	if is_instance_valid(headline):
+		headline.text = _bugle_story_headline
+	if is_instance_valid(ticker):
+		ticker.text = _bugle_story_ticker
+
+
+func clear_daily_bugle_story() -> void:
+	_bugle_story_headline = ""
+	_bugle_story_ticker = ""
+	_cycle_daily_bugle_headline()
+
+
 func _cycle_daily_bugle_headline() -> void:
+	if not _bugle_story_headline.is_empty():
+		var story_headline := get_node_or_null("DailyBugleBroadcast/BroadcastHeadline") as Label
+		var story_ticker := get_node_or_null("DailyBugleBroadcast/BroadcastTicker") as Label
+		if is_instance_valid(story_headline):
+			story_headline.text = _bugle_story_headline
+		if is_instance_valid(story_ticker) and not _bugle_story_ticker.is_empty():
+			story_ticker.text = _bugle_story_ticker
+		return
 	_bugle_headline_index = (_bugle_headline_index + 1) % BUGLE_HEADLINES.size()
 	var headline := get_node_or_null("DailyBugleBroadcast/BroadcastHeadline") as Label
 	if is_instance_valid(headline):

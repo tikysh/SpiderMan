@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/acts/act_nine/mysterio_illusion.gd" id="1"]
+
+[node name="MysterioIllusion" type="Node2D"]
+z_index = 9
+script = ExtResource("1")

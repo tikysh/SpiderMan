@@ -1,0 +1,291 @@
+extends Node2D
+class_name MysterioActor
+
+enum Performance { IDLE, WALK, RUN, JUMP, COMBAT, GESTURE, RESCUE, VANISH }
+
+const INK := Color(0.008, 0.012, 0.026, 1.0)
+const EMERALD := Color(0.035, 0.22, 0.16, 1.0)
+const EMERALD_LIGHT := Color(0.08, 0.39, 0.27, 1.0)
+const EMERALD_SHADOW := Color(0.018, 0.105, 0.09, 1.0)
+const GOLD := Color(0.84, 0.58, 0.20, 1.0)
+const GOLD_LIGHT := Color(1.0, 0.82, 0.40, 1.0)
+const GOLD_SHADOW := Color(0.43, 0.25, 0.09, 1.0)
+const CAPE := Color(0.29, 0.035, 0.105, 1.0)
+const CAPE_LIGHT := Color(0.53, 0.075, 0.18, 1.0)
+const CYAN := Color(0.37, 0.92, 1.0, 1.0)
+
+var performance: Performance = Performance.IDLE
+var _clock := 0.0
+var _fade := 1.0
+var _facing := 1.0
+
+
+func set_performance(value: String) -> void:
+	match value.to_lower():
+		"walk": performance = Performance.WALK
+		"run": performance = Performance.RUN
+		"jump": performance = Performance.JUMP
+		"combat", "fight": performance = Performance.COMBAT
+		"gesture", "wave": performance = Performance.GESTURE
+		"rescue": performance = Performance.RESCUE
+		"vanish": performance = Performance.VANISH
+		_: performance = Performance.IDLE
+	queue_redraw()
+
+
+func set_facing(direction: float) -> void:
+	_facing = -1.0 if direction < 0.0 else 1.0
+	queue_redraw()
+
+
+func get_animation_probe() -> Dictionary:
+	return {
+		"body_height": 176.0,
+		"shoulder_width": 66.0,
+		"helmet_radius": 25.0,
+		"cape_motion": sin(_clock * 2.4) * 0.5 + 0.5,
+		"cloud_motion": sin(_clock * 1.8) * 0.5 + 0.5,
+		"performance": Performance.keys()[performance],
+		"fade": _fade
+	}
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if performance == Performance.VANISH:
+		_fade = maxf(0.0, _fade - delta * 1.35)
+	else:
+		_fade = minf(1.0, _fade + delta * 2.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _fade <= 0.01:
+		return
+	var walk_phase := sin(_clock * (8.6 if performance == Performance.RUN else 5.4))
+	var walk_amount := 1.0 if performance in [Performance.WALK, Performance.RUN] else 0.16
+	var jumping := performance == Performance.JUMP
+	var fighting := performance == Performance.COMBAT
+	var cape_wave := sin(_clock * 2.25) * 8.0 + (sin(_clock * 5.0) * 5.0 if jumping else 0.0)
+	var breathe := sin(_clock * 1.65) * 1.8
+	var gesture := performance == Performance.GESTURE
+	var rescue := performance == Performance.RESCUE
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, 1.0))
+	_draw_cape(cape_wave, rescue or jumping)
+	_draw_legs(walk_phase, walk_amount, rescue or jumping)
+	_draw_torso(breathe, rescue)
+	_draw_arms(walk_phase, walk_amount, gesture or fighting, rescue)
+	if fighting:
+		_draw_combat_accents()
+	_draw_helmet()
+	_draw_cape_clasp()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_cape(wave: float, crouched: bool) -> void:
+	var drop := 10.0 if crouched else 0.0
+	var cape_points := PackedVector2Array([
+		Vector2(-22.0, -130.0),
+		Vector2(-42.0, -116.0),
+		Vector2(-70.0 + wave, -91.0),
+		Vector2(-83.0 + wave * 1.35, -38.0 - drop),
+		Vector2(-58.0 + wave * 0.75, -20.0 - drop),
+		Vector2(-23.0, -42.0),
+		Vector2(8.0, -35.0),
+		Vector2(42.0 + wave * 0.55, -11.0 - drop),
+		Vector2(71.0 + wave, -27.0 - drop),
+		Vector2(61.0 + wave * 0.6, -89.0),
+		Vector2(30.0, -124.0)
+	])
+	_poly(cape_points, CAPE, INK, 3.0)
+	_poly(PackedVector2Array([
+		Vector2(-46.0, -107.0),
+		Vector2(-68.0 + wave, -70.0),
+		Vector2(-57.0 + wave * 0.7, -37.0),
+		Vector2(-30.0, -55.0),
+		Vector2(-16.0, -111.0)
+	]), CAPE_LIGHT, GOLD_SHADOW, 1.5)
+	draw_line(Vector2(4.0, -117.0), Vector2(43.0 + wave * 0.45, -35.0), Color(0.76, 0.20, 0.30, 0.78), 2.0, true)
+	draw_line(Vector2(-25.0, -112.0), Vector2(-57.0 + wave, -35.0), Color(0.73, 0.19, 0.31, 0.72), 1.8, true)
+
+
+func _draw_legs(phase: float, amount: float, crouched: bool) -> void:
+	var bend := -8.0 if crouched else 0.0
+	var left_swing := phase * 12.0 * amount
+	var right_swing := -phase * 12.0 * amount
+	_limb(Vector2(-13.0, -63.0), Vector2(-20.0 + left_swing, -29.0 + bend), EMERALD_SHADOW, 17.0, EMERALD, 12.0)
+	_limb(Vector2(13.0, -63.0), Vector2(19.0 + right_swing, -29.0 + bend), EMERALD_SHADOW, 17.0, EMERALD_LIGHT, 12.0)
+	_poly(PackedVector2Array([
+		Vector2(-34.0 + left_swing, -31.0 + bend),
+		Vector2(-10.0 + left_swing, -31.0 + bend),
+		Vector2(-7.0 + left_swing, -10.0 + bend),
+		Vector2(-15.0 + left_swing, -3.0 + bend),
+		Vector2(-46.0 + left_swing, -3.0 + bend),
+		Vector2(-49.0 + left_swing, -12.0 + bend)
+	]), GOLD, INK, 2.7)
+	_poly(PackedVector2Array([
+		Vector2(7.0 + right_swing, -31.0 + bend),
+		Vector2(31.0 + right_swing, -31.0 + bend),
+		Vector2(49.0 + right_swing, -13.0 + bend),
+		Vector2(45.0 + right_swing, -3.0 + bend),
+		Vector2(12.0 + right_swing, -3.0 + bend),
+		Vector2(5.0 + right_swing, -12.0 + bend)
+	]), GOLD, INK, 2.7)
+	draw_line(Vector2(-38.0 + left_swing, -16.0 + bend), Vector2(-13.0 + left_swing, -16.0 + bend), GOLD_LIGHT, 2.2, true)
+	draw_line(Vector2(14.0 + right_swing, -16.0 + bend), Vector2(42.0 + right_swing, -16.0 + bend), GOLD_LIGHT, 2.2, true)
+
+
+func _draw_torso(breathe: float, crouched: bool) -> void:
+	var lift := 7.0 if crouched else 0.0
+	_poly(PackedVector2Array([
+		Vector2(-19.0, -130.0 + lift),
+		Vector2(18.0, -130.0 + lift),
+		Vector2(31.0, -104.0 + lift),
+		Vector2(25.0, -68.0 + lift),
+		Vector2(17.0, -57.0 + lift),
+		Vector2(-17.0, -57.0 + lift),
+		Vector2(-27.0, -74.0 + lift),
+		Vector2(-30.0, -105.0 + lift)
+	]), EMERALD, INK, 3.0)
+	_poly(PackedVector2Array([
+		Vector2(-19.0, -127.0 + lift),
+		Vector2(-5.0, -123.0 + lift),
+		Vector2(-8.0, -75.0 + lift),
+		Vector2(-22.0, -72.0 + lift),
+		Vector2(-29.0, -104.0 + lift)
+	]), EMERALD_LIGHT, INK, 1.5)
+	_poly(PackedVector2Array([
+		Vector2(2.0, -126.0 + lift),
+		Vector2(20.0, -125.0 + lift),
+		Vector2(30.0, -103.0 + lift),
+		Vector2(23.0, -72.0 + lift),
+		Vector2(9.0, -78.0 + lift),
+		Vector2(10.0, -108.0 + lift)
+	]), EMERALD_SHADOW, INK, 1.5)
+	_poly(PackedVector2Array([
+		Vector2(-18.0, -129.0 + lift),
+		Vector2(-8.0, -142.0 + lift),
+		Vector2(9.0, -142.0 + lift),
+		Vector2(21.0, -128.0 + lift),
+		Vector2(11.0, -114.0 + lift),
+		Vector2(-8.0, -114.0 + lift)
+	]), GOLD, INK, 2.7)
+	_poly(PackedVector2Array([
+		Vector2(-7.0, -134.0 + lift),
+		Vector2(5.0, -136.0 + lift),
+		Vector2(12.0, -126.0 + lift),
+		Vector2(4.0, -119.0 + lift),
+		Vector2(-7.0, -123.0 + lift)
+	]), CYAN, GOLD_SHADOW, 1.4)
+	_poly(PackedVector2Array([
+		Vector2(-23.0, -107.0 + lift),
+		Vector2(-13.0, -116.0 + lift),
+		Vector2(-3.0, -109.0 + lift),
+		Vector2(-5.0, -92.0 + lift),
+		Vector2(-18.0, -88.0 + lift)
+	]), GOLD, INK, 2.2)
+	_poly(PackedVector2Array([
+		Vector2(13.0, -116.0 + lift),
+		Vector2(26.0, -107.0 + lift),
+		Vector2(21.0, -88.0 + lift),
+		Vector2(8.0, -92.0 + lift),
+		Vector2(5.0, -109.0 + lift)
+	]), GOLD, INK, 2.2)
+	_poly(PackedVector2Array([
+		Vector2(-17.0, -89.0 + lift),
+		Vector2(17.0, -89.0 + lift),
+		Vector2(14.0, -73.0 + lift),
+		Vector2(-13.0, -73.0 + lift)
+	]), GOLD_SHADOW, INK, 2.0)
+	draw_line(Vector2(-16.0, -82.0 + lift), Vector2(15.0, -82.0 + lift), GOLD_LIGHT, 1.8, true)
+	draw_line(Vector2(-15.0, -69.0 + lift), Vector2(-7.0, -61.0 + lift), GOLD, 2.0, true)
+	draw_line(Vector2(15.0, -69.0 + lift), Vector2(7.0, -61.0 + lift), GOLD, 2.0, true)
+	_poly(PackedVector2Array([Vector2(-26.0, -75.0 + lift), Vector2(-13.0, -81.0 + lift), Vector2(-4.0, -70.0 + lift), Vector2(-10.0, -61.0 + lift), Vector2(-24.0, -63.0 + lift)]), GOLD, INK, 2.0)
+	_poly(PackedVector2Array([Vector2(4.0, -70.0 + lift), Vector2(13.0, -81.0 + lift), Vector2(27.0, -74.0 + lift), Vector2(25.0, -63.0 + lift), Vector2(10.0, -61.0 + lift)]), GOLD, INK, 2.0)
+	draw_line(Vector2(-2.0, -115.0 + lift + breathe), Vector2(3.0, -96.0 + lift + breathe), Color(0.33, 0.91, 0.98, 0.8), 2.0, true)
+
+
+func _draw_arms(phase: float, amount: float, gesturing: bool, crouched: bool) -> void:
+	var shoulder_y := -118.0 + (7.0 if crouched else 0.0)
+	var left_hand := Vector2(-39.0 - phase * 11.0 * amount, -66.0)
+	var right_hand := Vector2(43.0 + phase * 11.0 * amount, -67.0)
+	if gesturing:
+		right_hand = Vector2(72.0, -125.0 + sin(_clock * 3.0) * 5.0)
+	if crouched:
+		left_hand = Vector2(-51.0, -41.0)
+		right_hand = Vector2(48.0, -40.0)
+	_limb(Vector2(-23.0, shoulder_y), left_hand + Vector2(4.0, 0.0), EMERALD_SHADOW, 16.0, EMERALD_LIGHT, 11.0)
+	_limb(Vector2(23.0, shoulder_y), right_hand + Vector2(-4.0, 0.0), EMERALD_SHADOW, 16.0, EMERALD, 11.0)
+	_poly(PackedVector2Array([Vector2(-38.0, shoulder_y + 4.0), Vector2(-27.0, shoulder_y - 14.0), Vector2(-12.0, shoulder_y - 11.0), Vector2(-11.0, shoulder_y + 5.0), Vector2(-25.0, shoulder_y + 13.0)]), GOLD, INK, 2.5)
+	_poly(PackedVector2Array([Vector2(12.0, shoulder_y - 11.0), Vector2(27.0, shoulder_y - 14.0), Vector2(39.0, shoulder_y + 4.0), Vector2(25.0, shoulder_y + 13.0), Vector2(11.0, shoulder_y + 5.0)]), GOLD, INK, 2.5)
+	_poly(PackedVector2Array([
+		left_hand + Vector2(-10.0, -8.0),
+		left_hand + Vector2(9.0, -9.0),
+		left_hand + Vector2(13.0, 5.0),
+		left_hand + Vector2(4.0, 12.0),
+		left_hand + Vector2(-10.0, 6.0)
+	]), GOLD, INK, 2.6)
+	_poly(PackedVector2Array([
+		right_hand + Vector2(-9.0, -9.0),
+		right_hand + Vector2(9.0, -7.0),
+		right_hand + Vector2(12.0, 6.0),
+		right_hand + Vector2(1.0, 13.0),
+		right_hand + Vector2(-11.0, 5.0)
+	]), GOLD, INK, 2.6)
+	draw_line(left_hand + Vector2(-7.0, -4.0), left_hand + Vector2(7.0, -4.0), GOLD_LIGHT, 2.0, true)
+	draw_line(right_hand + Vector2(-7.0, -4.0), right_hand + Vector2(7.0, -4.0), GOLD_LIGHT, 2.0, true)
+	var left_bracer := left_hand.lerp(Vector2(-23.0, shoulder_y), 0.28)
+	var right_bracer := right_hand.lerp(Vector2(23.0, shoulder_y), 0.28)
+	draw_line(left_bracer + Vector2(-5.0, -5.0), left_bracer + Vector2(5.0, 5.0), GOLD_LIGHT, 4.0, true)
+	draw_line(right_bracer + Vector2(-5.0, -5.0), right_bracer + Vector2(5.0, 5.0), GOLD_LIGHT, 4.0, true)
+
+
+func _draw_combat_accents() -> void:
+	var punch := sin(_clock * 13.0)
+	var flash := 0.55 + 0.45 * sin(_clock * 17.0)
+	var fist := Vector2(78.0 + punch * 8.0, -111.0)
+	draw_arc(fist, 18.0 + flash * 3.0, -0.9, 1.7, 24, GOLD_LIGHT, 2.4, true)
+	for i in range(4):
+		var angle := -0.6 + float(i) * 0.42
+		draw_line(fist + Vector2(cos(angle) * 20.0, sin(angle) * 20.0), fist + Vector2(cos(angle) * 30.0, sin(angle) * 30.0), CYAN, 1.8, true)
+
+
+func _draw_helmet() -> void:
+	var bob := sin(_clock * 2.0) * 1.2
+	var center := Vector2(0.0, -158.0 + bob)
+	draw_circle(center + Vector2(0.0, 2.5), 28.0, INK)
+	draw_circle(center, 25.0, Color(0.04, 0.19, 0.25, 0.98))
+	draw_circle(center + Vector2(-1.0, -1.8), 22.8, Color(0.38, 0.91, 1.0, 0.28))
+	draw_circle(center + Vector2(3.0, 4.0), 16.0, Color(0.05, 0.36, 0.48, 0.40))
+	draw_arc(center, 25.0, 0.0, TAU, 64, GOLD, 3.4, true)
+	draw_arc(center, 20.0, -2.65, 0.95, 28, Color(0.79, 0.97, 1.0, 0.78), 1.8, true)
+	draw_line(center + Vector2(-13.0, -12.0), center + Vector2(-5.0, -19.0), Color(1.0, 1.0, 1.0, 0.92), 2.6, true)
+	draw_line(center + Vector2(-8.0, -7.0), center + Vector2(-2.0, -12.0), Color(1.0, 1.0, 1.0, 0.66), 1.4, true)
+	for i in range(3):
+		var angle := _clock * (0.7 + float(i) * 0.12) + float(i) * 2.1
+		var cloud_center := center + Vector2(cos(angle) * (7.0 + float(i) * 3.0), sin(angle * 1.3) * (5.0 + float(i) * 2.0))
+		draw_arc(cloud_center, 4.2 + float(i), angle, angle + 3.7, 18, Color(0.80, 0.98, 1.0, 0.52), 1.5, true)
+	draw_circle(center + Vector2(17.0, -12.0), 2.0, Color(1.0, 1.0, 1.0, 0.85))
+
+
+func _draw_cape_clasp() -> void:
+	draw_circle(Vector2(0.0, -128.0), 7.5, INK)
+	draw_circle(Vector2(0.0, -128.0), 5.8, GOLD)
+	draw_circle(Vector2(0.0, -128.0), 2.2, CYAN)
+
+
+func _limb(a: Vector2, b: Vector2, outline: Color, outer_width: float, fill: Color, inner_width: float) -> void:
+	draw_line(a, b, outline, outer_width, true)
+	draw_line(a, b, fill, inner_width, true)
+	draw_circle(a, outer_width * 0.48, outline)
+	draw_circle(a, inner_width * 0.48, fill)
+
+
+func _poly(points: PackedVector2Array, fill: Color, outline: Color, width: float) -> void:
+	if points.size() < 3:
+		return
+	draw_colored_polygon(points, fill)
+	var closed := PackedVector2Array(points)
+	closed.append(points[0])
+	draw_polyline(closed, outline, width, true)
