@@ -252,6 +252,9 @@ func _draw() -> void:
 			draw_rect(Rect2(-14.0, -52.0, 28.0, 20.0), amber if deactivated else cyan, true)
 			draw_arc(Vector2(0.0, -51.0), 34.0, _clock * 4.0, _clock * 4.0 + PI, 32, amber, 3.0, true)
 			draw_line(Vector2(0.0, -48.0), Vector2(50.0 * cos(_clock * 4.0), -48.0 + 50.0 * sin(_clock * 4.0)), amber, 2.5, true)
+		elif label_text.contains("КАМЕРА ТРАНСЛЯЦИИ"):
+			# The Bugle camera rig is already painted into the studio set.
+			_draw_physical_target_highlight(ink, cyan, amber, pulse)
 		elif label_text.contains("КАМЕРА"):
 			# A tangible CCTV/TV camera with a real lens and wall bracket.
 			_poly(PackedVector2Array([
@@ -316,7 +319,11 @@ func _draw() -> void:
 			# A small web tag records inspection without disabling safe equipment.
 			draw_line(Vector2(-24.0, -6.0), Vector2(24.0, -72.0), Color(0.92, 0.97, 1.0, 0.82 * _opacity), 2.2, true)
 	else:
-		if label_text.contains("КАМЕРА") or label_text.contains("КРОНШТЕЙН"):
+		if label_text.contains("КРОНШТЕЙН КАМЕРЫ"):
+			# Existing studio rig is physical; this violet ghost marks its displaced optical outline.
+			_draw_physical_target_highlight(ink, cyan, amber, pulse)
+			draw_arc(Vector2(0.0, -42.0), 50.0 + pulse * 2.0, -0.55, 2.9, 32, violet, 2.0, true)
+		elif label_text.contains("КАМЕРА"):
 			_draw_mixed_camera(ink, violet, cyan, amber, pulse)
 		else:
 			_poly(PackedVector2Array([
