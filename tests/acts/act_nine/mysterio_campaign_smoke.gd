@@ -105,6 +105,7 @@ func _run_test() -> void:
 		if not manager.debug_jump_to_episode(episode_index):
 			_fail("F10 must load the world stage for Act IX episode %d." % (episode_index + 1))
 			return
+		await get_tree().process_frame
 		var episode_stage := main.get_node_or_null("MysterioAbandonedStudio")
 		if episode_stage == null or not episode_stage.has_method("get_stage_probe"):
 			_fail("Episode %d must create its visible world stage." % (episode_index + 1))
@@ -139,6 +140,7 @@ func _run_test() -> void:
 	if not manager.debug_jump_to_episode(15):
 		_fail("F10 must launch the abandoned-theatre chapter.")
 		return
+	await get_tree().process_frame
 	var theatre := main.get_node_or_null("MysterioAbandonedStudio")
 	if theatre == null or not theatre.has_method("get_geometry_probe"):
 		_fail("The abandoned theatre must use its authored world-space environment.")
