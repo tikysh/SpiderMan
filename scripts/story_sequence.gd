@@ -23,6 +23,7 @@ signal act_six_chase_started
 signal act_six_boss_started
 signal act_seven_story_finished
 signal act_seven_boss_requested
+signal act_eight_episode_requested(episode_index: int)
 
 enum Stage {
 	PLAZA, SWING_AWAY, PETER_ROOFTOP, RETURN_TO_OSCORP, LOBBY, OFFICE, LAB,
@@ -52,7 +53,12 @@ enum Stage {
 	ACT_SIX_LIMITER, ACT_SIX_EDDIE_REVEAL, ACT_SIX_UNLOCK, ACT_SIX_IMPULSE,
 	ACT_SIX_AFTER_SILENCE, ACT_SIX_RESPONDERS, ACT_SIX_HOSPITAL, ACT_SIX_FINAL_CARD,
 	ACT_SEVEN_OPENING, ACT_SEVEN_INVESTIGATION, ACT_SEVEN_COUNTERMEASURE,
-	ACT_SEVEN_BOSS_GATE, ACT_SEVEN_EPILOGUE, ACT_SEVEN_CARD
+	ACT_SEVEN_BOSS_GATE, ACT_SEVEN_EPILOGUE, ACT_SEVEN_CARD,
+	ACT_EIGHT_EPISODE_01, ACT_EIGHT_EPISODE_02, ACT_EIGHT_EPISODE_03, ACT_EIGHT_EPISODE_04, ACT_EIGHT_EPISODE_05,
+	ACT_EIGHT_EPISODE_06, ACT_EIGHT_EPISODE_07, ACT_EIGHT_EPISODE_08, ACT_EIGHT_EPISODE_09, ACT_EIGHT_EPISODE_10,
+	ACT_EIGHT_EPISODE_11, ACT_EIGHT_EPISODE_12, ACT_EIGHT_EPISODE_13, ACT_EIGHT_EPISODE_14, ACT_EIGHT_EPISODE_15,
+	ACT_EIGHT_EPISODE_16, ACT_EIGHT_EPISODE_17, ACT_EIGHT_EPISODE_18, ACT_EIGHT_EPISODE_19, ACT_EIGHT_EPISODE_20,
+	ACT_EIGHT_EPISODE_21, ACT_EIGHT_EPISODE_22, ACT_EIGHT_EPISODE_23, ACT_EIGHT_EPISODE_24, ACT_EIGHT_EPISODE_25
 }
 
 const STAGE_STEALTH := Stage.STEALTH
@@ -169,7 +175,32 @@ const DEBUG_STAGE_LABELS := [
 	"105 · Акт VII / Жало и контрмеры",
 	"106 · Акт VII / Последняя охота",
 	"107 · Акт VII / Город помнит",
-	"108 · Акт VII / Финальная карточка"
+	"108 · Акт VII / Финальная карточка",
+	"109 · Акт VIII / Город после Скорпиона",
+	"110 · Акт VIII / Чистые руки",
+	"111 · Акт VIII / Сеть без владельца",
+	"112 · Акт VIII / Подпись Осборна",
+	"113 · Акт VIII / Человек из бухгалтерии",
+	"114 · Акт VIII / Последний груз",
+	"115 · Акт VIII / Дело Фиска",
+	"116 · Акт VIII / Старый архив",
+	"117 · Акт VIII / Разведка башни",
+	"118 · Акт VIII / Служебный этаж",
+	"119 · Акт VIII / Коридор наблюдения",
+	"120 · Акт VIII / Нужная дата",
+	"121 · Акт VIII / Последняя запись",
+	"122 · Акт VIII / Запись с подчинённым",
+	"123 · Акт VIII / Разбитое окно",
+	"124 · Акт VIII / Десятый этаж",
+	"125 · Акт VIII / Он прыгнул следом",
+	"126 · Акт VIII / Погоня по крышам",
+	"127 · Акт VIII / Бумажка",
+	"128 · Акт VIII / Нажимай C!",
+	"129 · Акт VIII / Кингпин",
+	"130 · Акт VIII / Последний звонок",
+	"131 · Акт VIII / Он треснул, но должен работать",
+	"132 · Акт VIII / Империя без короля",
+	"133 · Акт VIII / Fisk End"
 ]
 
 const DEBUG_STAGE_ORDER := [
@@ -280,7 +311,32 @@ const DEBUG_STAGE_ORDER := [
 	Stage.ACT_SEVEN_COUNTERMEASURE,
 	Stage.ACT_SEVEN_BOSS_GATE,
 	Stage.ACT_SEVEN_EPILOGUE,
-	Stage.ACT_SEVEN_CARD
+	Stage.ACT_SEVEN_CARD,
+	Stage.ACT_EIGHT_EPISODE_01,
+	Stage.ACT_EIGHT_EPISODE_02,
+	Stage.ACT_EIGHT_EPISODE_03,
+	Stage.ACT_EIGHT_EPISODE_04,
+	Stage.ACT_EIGHT_EPISODE_05,
+	Stage.ACT_EIGHT_EPISODE_06,
+	Stage.ACT_EIGHT_EPISODE_07,
+	Stage.ACT_EIGHT_EPISODE_08,
+	Stage.ACT_EIGHT_EPISODE_09,
+	Stage.ACT_EIGHT_EPISODE_10,
+	Stage.ACT_EIGHT_EPISODE_11,
+	Stage.ACT_EIGHT_EPISODE_12,
+	Stage.ACT_EIGHT_EPISODE_13,
+	Stage.ACT_EIGHT_EPISODE_14,
+	Stage.ACT_EIGHT_EPISODE_15,
+	Stage.ACT_EIGHT_EPISODE_16,
+	Stage.ACT_EIGHT_EPISODE_17,
+	Stage.ACT_EIGHT_EPISODE_18,
+	Stage.ACT_EIGHT_EPISODE_19,
+	Stage.ACT_EIGHT_EPISODE_20,
+	Stage.ACT_EIGHT_EPISODE_21,
+	Stage.ACT_EIGHT_EPISODE_22,
+	Stage.ACT_EIGHT_EPISODE_23,
+	Stage.ACT_EIGHT_EPISODE_24,
+	Stage.ACT_EIGHT_EPISODE_25
 ]
 
 const ACT_SEVEN_OPENING_LINES := [
@@ -1469,7 +1525,7 @@ func _build_debug_panel() -> void:
 	layout.add_child(_debug_current_label)
 
 	var hint := Label.new()
-	hint.text = "Полный список из 78 сцен. Прокручивай вниз: после Daily Bugle идут Акты II, III, IV и V."
+	hint.text = "Полный список из 133 сцен. Прокручивай вниз: после основной кампании доступны 25 эпизодов Fisk End."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.74, 0.79, 0.86))
@@ -1651,6 +1707,9 @@ func _on_debug_jump_pressed() -> void:
 
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
+	if next_stage >= Stage.ACT_EIGHT_EPISODE_01 and next_stage <= Stage.ACT_EIGHT_EPISODE_25:
+		act_eight_episode_requested.emit(int(next_stage) - int(Stage.ACT_EIGHT_EPISODE_01))
+		return
 	_dialogue_lines = []
 	_dialogue_index = 0
 	_dialogue_active = false
