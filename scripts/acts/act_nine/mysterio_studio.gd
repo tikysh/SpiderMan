@@ -131,6 +131,48 @@ func get_geometry_probe() -> Dictionary:
 		"has_low_stage_lip": true
 	}
 
+func get_illusion_target_position(index: int, label: String, ordinal: int = 0) -> Vector2:
+	# Target positions are authored against the visible world set, not arranged
+	# in a generic row beside the player.
+	var local_position := Vector2(900.0 + float(ordinal) * 150.0, 450.0)
+	match index:
+		1:
+			local_position = Vector2(790.0, 280.0) if label.contains("КОЛЛАПС") else Vector2(1110.0, 470.0)
+		2:
+			local_position = Vector2(1050.0, 390.0)
+		3:
+			local_position = Vector2(485.0, 470.0) if label.contains("КАМЕРА") else Vector2(900.0, 285.0)
+		4:
+			local_position = Vector2(1230.0, 480.0) if label.contains("ДРОН") else Vector2(1415.0, 480.0)
+		6:
+			local_position = Vector2(915.0, 395.0) if label.contains("ТЕНЬ") else Vector2(680.0, 450.0)
+		7:
+			local_position = Vector2(1050.0, 390.0) if label.contains("БАЛКА") else Vector2(1510.0, 455.0)
+		8:
+			local_position = Vector2(850.0, 310.0) if label.contains("ПАУКА") else Vector2(1080.0, 430.0)
+		9:
+			local_position = Vector2(830.0, 300.0) if label.contains("СЛЕД") else Vector2(1460.0, 470.0)
+		10:
+			local_position = Vector2(950.0, 455.0) if label.contains("ПРОЕКТОР") else Vector2(1420.0, 265.0)
+		11:
+			local_position = Vector2(1510.0, 340.0) if label.contains("ЗАПИСЬ") else Vector2(1070.0, 475.0)
+		12:
+			local_position = Vector2(760.0, 340.0) if label.contains("ПЛАМЯ") else Vector2(1370.0, 360.0)
+		13:
+			local_position = Vector2(620.0, 280.0) if label.contains("ПОВТОР") else Vector2(1400.0, 470.0)
+		14:
+			local_position = Vector2(1270.0, 405.0) if label.contains("ОТРАЖ") else Vector2(1510.0, 455.0)
+		15:
+			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1470.0, 450.0)
+		16:
+			local_position = Vector2(1200.0, 330.0) if label.contains("КОРИДОРА") else Vector2(1500.0, 260.0)
+		17:
+			local_position = Vector2(1170.0, 350.0) if label.contains("ПОЖАР") else Vector2(1460.0, 430.0)
+		18:
+			local_position = Vector2(1050.0, 390.0) if label.contains("КОНСТРУКЦИЯ") else Vector2(1320.0, 350.0)
+	return global_position + local_position
+
+
 func try_web_physical_piece(actor: CharacterBody2D) -> bool:
 	if not is_instance_valid(actor) or not is_instance_valid(_beam) or not _beam.has_method("get_piece_probe"):
 		return false
@@ -549,18 +591,18 @@ func _draw_episode_event() -> void:
 			_draw_rescue_marker(1180.0, 480.0)
 		17:
 			draw_string(ThemeDB.fallback_font, Vector2(585.0, 215.0), "ПРЯМОЙ ЭФИР / ДЕМОНСТРАЦИЯ ЭВАКУАЦИИ", HORIZONTAL_ALIGNMENT_LEFT, 800.0, 22, Color(1.0, 0.35, 0.30))
-			# Controlled fire projection is shown on a studio demonstration screen.
-			draw_rect(Rect2(1370.0, 245.0, 410.0, 225.0), Color(0.012, 0.025, 0.045), true)
-			draw_rect(Rect2(1370.0, 245.0, 410.0, 225.0), CYAN, false, 4.0)
-			_draw_fake_fire(1450.0, 440.0)
-			draw_string(ThemeDB.fallback_font, Vector2(1400.0, 280.0), "УЧЕБНАЯ ПРОЕКЦИЯ", HORIZONTAL_ALIGNMENT_LEFT, 340.0, 17, Color(0.97, 0.72, 0.54))
-			# The rotating beacon beside the display is a real piece of hardware.
-			draw_rect(Rect2(1900.0, 430.0, 105.0, 74.0), STEEL, true)
-			draw_rect(Rect2(1900.0, 430.0, 105.0, 74.0), INK, false, 3.0)
-			draw_circle(Vector2(1952.0, 425.0), 20.0, INK)
-			draw_circle(Vector2(1952.0, 425.0), 12.0, AMBER)
-			draw_arc(Vector2(1952.0, 425.0), 29.0, _clock * 3.5, _clock * 3.5 + PI, 32, CYAN, 2.6, true)
-			draw_string(ThemeDB.fallback_font, Vector2(1850.0, 530.0), "РЕАЛЬНЫЙ МАЯК", HORIZONTAL_ALIGNMENT_LEFT, 260.0, 16, Color(0.62, 0.90, 0.98))
+			# Controlled fire projection is shown on the studio demonstration screen.
+			draw_rect(Rect2(1000.0, 245.0, 360.0, 225.0), Color(0.012, 0.025, 0.045), true)
+			draw_rect(Rect2(1000.0, 245.0, 360.0, 225.0), CYAN, false, 4.0)
+			_draw_fake_fire(1080.0, 440.0)
+			draw_string(ThemeDB.fallback_font, Vector2(1030.0, 280.0), "УЧЕБНАЯ ПРОЕКЦИЯ", HORIZONTAL_ALIGNMENT_LEFT, 300.0, 16, Color(0.97, 0.72, 0.54))
+			# The rotating beacon beside the display is a real, harmless device.
+			draw_rect(Rect2(1410.0, 430.0, 100.0, 74.0), STEEL, true)
+			draw_rect(Rect2(1410.0, 430.0, 100.0, 74.0), INK, false, 3.0)
+			draw_circle(Vector2(1460.0, 425.0), 20.0, INK)
+			draw_circle(Vector2(1460.0, 425.0), 12.0, AMBER)
+			draw_arc(Vector2(1460.0, 425.0), 29.0, _clock * 3.5, _clock * 3.5 + PI, 32, CYAN, 2.6, true)
+			draw_string(ThemeDB.fallback_font, Vector2(1395.0, 530.0), "РЕАЛЬНЫЙ МАЯК", HORIZONTAL_ALIGNMENT_LEFT, 240.0, 16, Color(0.62, 0.90, 0.98))
 		18:
 			_draw_scaffold(660.0, 150.0)
 			_draw_rubble(1060.0, 484.0)
