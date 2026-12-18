@@ -43,9 +43,13 @@ func set_facing(direction: float) -> void:
 
 func get_animation_probe() -> Dictionary:
 	return {
-		"body_height": 176.0,
+		"body_height": 182.0,
 		"shoulder_width": 66.0,
-		"helmet_radius": 25.0,
+		"helmet_radius": 27.0,
+		"helmet_glass_tint": Color(0.76, 0.91, 0.98, 0.42),
+		"cape_palette": "MAROON",
+		"suit_palette": "EMERALD",
+		"style": "CEL_SHADED_COMIC",
 		"cape_motion": sin(_clock * 2.4) * 0.5 + 0.5,
 		"cloud_motion": sin(_clock * 1.8) * 0.5 + 0.5,
 		"performance": ActingState.keys()[performance],
@@ -282,26 +286,32 @@ func _draw_combat_accents() -> void:
 
 func _draw_helmet() -> void:
 	var bob := sin(_clock * 2.0) * 1.2
-	var center := Vector2(0.0, -158.0 + bob)
-	draw_circle(center + Vector2(0.0, 2.5), 28.0, INK)
-	draw_circle(center, 25.0, Color(0.04, 0.19, 0.25, 0.98))
-	draw_circle(center + Vector2(-1.0, -1.8), 22.8, Color(0.38, 0.91, 1.0, 0.28))
-	draw_circle(center + Vector2(3.0, 4.0), 16.0, Color(0.05, 0.36, 0.48, 0.40))
+	var center := Vector2(0.0, -160.0 + bob)
+	# Large translucent ice-blue fishbowl: the head and inner mist remain visible.
+	draw_circle(center + Vector2(0.0, 2.8), 30.0, INK)
+	draw_circle(center, 27.0, Color(0.46, 0.69, 0.82, 0.36))
+	draw_circle(center + Vector2(-1.5, -2.0), 23.7, Color(0.82, 0.93, 0.99, 0.30))
+	draw_circle(center + Vector2(3.0, 5.0), 18.0, Color(0.20, 0.57, 0.72, 0.20))
+	# A darker lower crescent gives the glass volume without turning it opaque.
+	draw_arc(center + Vector2(0.0, 3.0), 22.5, 0.20, PI - 0.20, 40, Color(0.15, 0.47, 0.62, 0.48), 2.0, true)
 	# Soft cloudy motes inside the fishbowl keep the helmet from reading as a solid sphere.
-	for i in range(5):
+	for i in range(6):
 		var haze_phase := _clock * (0.55 + float(i) * 0.08) + float(i) * 1.23
 		var haze_center := center + Vector2(sin(haze_phase) * (8.0 + float(i % 2) * 5.0), cos(haze_phase * 0.8) * (5.0 + float(i) * 1.1))
-		draw_circle(haze_center, 3.2 + float(i % 3) * 1.2, Color(0.83, 0.97, 1.0, 0.075))
-		draw_arc(haze_center, 4.8 + float(i % 2) * 1.4, haze_phase, haze_phase + 2.6, 16, Color(0.88, 0.98, 1.0, 0.34), 1.0, true)
-	draw_arc(center, 25.0, 0.0, TAU, 64, GOLD, 3.4, true)
-	draw_arc(center, 20.0, -2.65, 0.95, 28, Color(0.79, 0.97, 1.0, 0.78), 1.8, true)
-	draw_line(center + Vector2(-13.0, -12.0), center + Vector2(-5.0, -19.0), Color(1.0, 1.0, 1.0, 0.92), 2.6, true)
-	draw_line(center + Vector2(-8.0, -7.0), center + Vector2(-2.0, -12.0), Color(1.0, 1.0, 1.0, 0.66), 1.4, true)
+		draw_circle(haze_center, 3.2 + float(i % 3) * 1.2, Color(0.92, 0.98, 1.0, 0.12))
+		draw_arc(haze_center, 4.8 + float(i % 2) * 1.4, haze_phase, haze_phase + 2.6, 16, Color(0.91, 0.98, 1.0, 0.42), 1.0, true)
+	# Bright glass rim and the signature gold collar ring.
+	draw_arc(center, 27.0, 0.0, TAU, 64, Color(0.82, 0.94, 1.0, 0.96), 3.0, true)
+	draw_arc(center + Vector2(0.0, 1.0), 25.2, 0.15, PI - 0.15, 40, GOLD, 3.0, true)
+	draw_arc(center, 21.5, -2.65, 0.95, 28, Color(0.88, 0.98, 1.0, 0.88), 2.0, true)
+	# Layered specular glints make the helmet read as curved glass at game scale.
+	draw_line(center + Vector2(-15.0, -13.0), center + Vector2(-7.0, -21.0), Color(1.0, 1.0, 1.0, 0.98), 3.0, true)
+	draw_line(center + Vector2(-10.0, -7.0), center + Vector2(-4.0, -13.0), Color(1.0, 1.0, 1.0, 0.78), 1.8, true)
+	draw_circle(center + Vector2(18.0, -13.0), 2.2, Color(1.0, 1.0, 1.0, 0.94))
 	for i in range(3):
 		var angle := _clock * (0.7 + float(i) * 0.12) + float(i) * 2.1
 		var cloud_center := center + Vector2(cos(angle) * (7.0 + float(i) * 3.0), sin(angle * 1.3) * (5.0 + float(i) * 2.0))
-		draw_arc(cloud_center, 4.2 + float(i), angle, angle + 3.7, 18, Color(0.80, 0.98, 1.0, 0.52), 1.5, true)
-	draw_circle(center + Vector2(17.0, -12.0), 2.0, Color(1.0, 1.0, 1.0, 0.85))
+		draw_arc(cloud_center, 4.2 + float(i), angle, angle + 3.7, 18, Color(0.88, 0.98, 1.0, 0.62), 1.5, true)
 
 
 func _draw_cape_clasp() -> void:
