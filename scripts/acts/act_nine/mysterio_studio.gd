@@ -163,7 +163,7 @@ func get_illusion_target_position(index: int, label: String, ordinal: int = 0) -
 		14:
 			local_position = Vector2(1270.0, 405.0) if label.contains("ОТРАЖ") else Vector2(1510.0, 408.0)
 		15:
-			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1450.0, 505.0)
+			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1450.0, 212.0)
 		16:
 			local_position = Vector2(1200.0, 330.0) if label.contains("КОРИДОРА") else Vector2(1505.0, 312.0)
 		17:
