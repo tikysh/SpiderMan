@@ -80,6 +80,10 @@ func _run_test() -> void:
 	if not bool(beam_probe.get("physical", false)) or int(beam_probe.get("collision_mask", 0)) != 3:
 		_fail("The rescue beam must use world and player collision, not a painted prop.")
 		return
+	var beam_position: Vector2 = introduction_probe.get("beam_global_position", Vector2.ZERO)
+	if beam_position.distance_to(stage.global_position + Vector2(1050.0, 390.0)) > 2.0:
+		_fail("The physical rescue beam must be placed at the visible scaffold, inside the current stage.")
+		return
 	manager._begin_challenge()
 	main.player.global_position = Vector2(stage.global_position.x + 940.0, stage.global_position.y + 390.0)
 	if not bool(stage.call("try_web_physical_piece", main.player)):
