@@ -743,18 +743,19 @@ func _draw_hand(position: Vector2) -> void:
 
 
 func _draw_shoe(ankle: Vector2, direction: float) -> void:
+	var foot_direction := -1.0 if direction < 0.0 else 1.0
 	var points := PackedVector2Array([
-		ankle + Vector2(-6.0, -5.0),
-		ankle + Vector2(4.0 * direction, -5.0),
-		ankle + Vector2(11.0 * direction, -1.0),
-		ankle + Vector2(9.0 * direction, 2.0),
-		ankle + Vector2(-7.0, 2.0),
+		ankle + Vector2(-6.0 * foot_direction, -5.0),
+		ankle + Vector2(4.0 * foot_direction, -5.0),
+		ankle + Vector2(11.0 * foot_direction, -1.0),
+		ankle + Vector2(9.0 * foot_direction, 2.0),
+		ankle + Vector2(-7.0 * foot_direction, 2.0),
 	])
 	draw_colored_polygon(points, _shoe_color)
 	var outline := points.duplicate()
 	outline.append(points[0])
 	draw_polyline(outline, INK, 2.0)
-	draw_line(ankle + Vector2(-5.0, 0.0), ankle + Vector2(8.0 * direction, 0.0), Color(0.84, 0.84, 0.80), 1.2)
+	draw_line(ankle + Vector2(-5.0 * foot_direction, 0.0), ankle + Vector2(8.0 * foot_direction, 0.0), Color(0.84, 0.84, 0.80), 1.2)
 
 
 func _draw_limb(start: Vector2, finish: Vector2, fill: Color, width: float) -> void:
