@@ -590,7 +590,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 			]
 		3:
 			return [
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "КАМЕРА ТРАНСЛЯЦИИ"},
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "КАМЕРА ТРАНСЛЯЦИИ", "contact_danger": false},
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ЛОЖНАЯ ЗАПИСЬ"}
 			]
 		4:
@@ -601,7 +601,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		6:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "НЕПРАВИЛЬНАЯ ТЕНЬ"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ИСТОЧНИК СВЕТА"}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ИСТОЧНИК СВЕТА", "contact_danger": false}
 			]
 		7:
 			return [
@@ -616,7 +616,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		9:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ПОДДЕЛЬНЫЙ СЛЕД"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "КОРПУС КАМЕРЫ"}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "КОРПУС КАМЕРЫ", "contact_danger": false}
 			]
 		10:
 			return [
@@ -626,7 +626,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		11:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ЗАПИСЬ НА ЭКРАНЕ"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "НОСИТЕЛЬ ДАННЫХ"}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "НОСИТЕЛЬ ДАННЫХ", "contact_danger": false}
 			]
 		12:
 			return [
@@ -637,7 +637,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		13:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ПОВТОР КАДРА"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ЛОКАЛЬНЫЙ РЕГИСТРАТОР"}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ЛОКАЛЬНЫЙ РЕГИСТРАТОР", "contact_danger": false}
 			]
 		14:
 			return [
@@ -647,7 +647,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		15:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ПРОЕКЦИЯ ГОРОДА"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ОПТИЧЕСКИЙ МОДУЛЬ"}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ОПТИЧЕСКИЙ МОДУЛЬ", "contact_danger": false}
 			]
 		16:
 			return [
@@ -658,7 +658,7 @@ func _challenge_specs_for_episode(index: int) -> Array[Dictionary]:
 		17:
 			return [
 				{"reality": MysterioIllusion.Reality.PURE_ILLUSION, "label": "ПРОЕКЦИЯ УЧЕБНОГО ПОЖАРА"},
-				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ПОВОРОТНЫЙ СВЕТОВОЙ МАЯК"}
+				{"reality": MysterioIllusion.Reality.REAL_TECH, "label": "ПОВОРОТНЫЙ СВЕТОВОЙ МАЯК", "contact_danger": false}
 			]
 		18:
 			return [
@@ -681,7 +681,12 @@ func _begin_challenge() -> void:
 		var spec: Dictionary = _challenge_specs[index]
 		var prop := MysterioIllusionScene.instantiate() as Node2D
 		prop.name = "MysterioPerceptionTest_%02d" % (index + 1)
-		prop.call("configure", int(spec.get("reality", 0)), str(spec.get("label", "ОБЪЕКТ")))
+		prop.call(
+			"configure",
+			int(spec.get("reality", 0)),
+			str(spec.get("label", "ОБЪЕКТ")),
+			bool(spec.get("contact_danger", true))
+		)
 		var offset := Vector2(230.0 + float(index) * 185.0, -10.0 if index % 2 == 0 else -2.0)
 		prop.global_position = player.global_position + offset
 		main.add_child(prop)
