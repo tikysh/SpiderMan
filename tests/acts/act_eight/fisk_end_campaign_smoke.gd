@@ -37,6 +37,9 @@ func _run_test() -> void:
  if not manager.is_headless_testable():
   _fail("Act VIII manager health check failed.")
   return
+ if not original_player.has_method("try_say_combat_quip") or FiskEndScript.FISK_BOSS_QUIPS.size() != 3:
+  _fail("Spider-Man must expose cooldown-aware Fisk boss banter for all three phases.")
+  return
 
  if not is_instance_valid(manager._ui_panel):
   _fail("Fisk End dialogue must use the established in-game dialogue window.")

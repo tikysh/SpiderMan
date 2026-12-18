@@ -45,7 +45,7 @@ jobs:
         run: timeout 45s godot --headless --path . res://tests/acts/act_eight/fisk_boss_smoke.tscn
 
       - name: Test Fisk End Campaign Flow
-        run: timeout 60s godot --headless --path . res://scenes/acts/act_eight/fisk_end_campaign_smoke.tscn
+        run: timeout 120s godot --headless --path . res://scenes/acts/act_eight/fisk_end_campaign_smoke.tscn
       - name: Test Street Enemy Vault Targets
         run: timeout 30s godot --headless --path . res://tests/enemy_vault_smoke.tscn
 

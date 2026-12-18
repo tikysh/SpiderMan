@@ -1573,11 +1573,12 @@ func _draw() -> void:
 	if _mask_expression == "fear":
 		eye_f = _scale_eye_shape(eye_f, head_c + Vector2(7.0 * f, -2.5), 1.12, 1.12)
 		eye_b = _scale_eye_shape(eye_b, head_c + Vector2(-5.0 * f, -2.5), 1.12, 1.12)
-	draw_polygon(eye_f, PackedColorArray([Color.WHITE]))
-	draw_polyline(PackedVector2Array([eye_f[0], eye_f[1], eye_f[2], eye_f[3], eye_f[0]]), ink, 2.0)
-	draw_polygon(eye_b, PackedColorArray([Color(0.92, 0.94, 0.98)]))
-	draw_polyline(PackedVector2Array([eye_b[0], eye_b[1], eye_b[2], eye_b[3], eye_b[0]]), ink, 1.8)
-	if _mask_blink_timer > 0.0:
+	if eye_open > 0.18:
+		draw_polygon(eye_f, PackedColorArray([Color.WHITE]))
+		draw_polyline(PackedVector2Array([eye_f[0], eye_f[1], eye_f[2], eye_f[3], eye_f[0]]), ink, 2.0)
+		draw_polygon(eye_b, PackedColorArray([Color(0.92, 0.94, 0.98)]))
+		draw_polyline(PackedVector2Array([eye_b[0], eye_b[1], eye_b[2], eye_b[3], eye_b[0]]), ink, 1.8)
+	else:
 		draw_line(head_c + Vector2(-9.0 * f, -2.0), head_c + Vector2(-1.0 * f, -2.0), ink, 2.6)
 		draw_line(head_c + Vector2(3.0 * f, -2.0), head_c + Vector2(12.0 * f, -2.0), ink, 2.6)
 
@@ -1728,11 +1729,12 @@ func _draw_cinematic_injured() -> void:
 		head + Vector2(2.0, -2.0), head + Vector2(10.0, -8.0 * eye_open),
 		head + Vector2(9.0, 2.4 * eye_open), head + Vector2(3.0, 3.0)
 	])
-	draw_polygon(left_eye, PackedColorArray([Color(0.94, 0.97, 1.0)]))
-	draw_polyline(PackedVector2Array([left_eye[0], left_eye[1], left_eye[2], left_eye[3], left_eye[0]]), ink, 2.0)
-	draw_polygon(right_eye, PackedColorArray([Color(0.94, 0.97, 1.0)]))
-	draw_polyline(PackedVector2Array([right_eye[0], right_eye[1], right_eye[2], right_eye[3], right_eye[0]]), ink, 2.0)
-	if _mask_blink_timer > 0.0:
+	if eye_open > 0.18:
+		draw_polygon(left_eye, PackedColorArray([Color(0.94, 0.97, 1.0)]))
+		draw_polyline(PackedVector2Array([left_eye[0], left_eye[1], left_eye[2], left_eye[3], left_eye[0]]), ink, 2.0)
+		draw_polygon(right_eye, PackedColorArray([Color(0.94, 0.97, 1.0)]))
+		draw_polyline(PackedVector2Array([right_eye[0], right_eye[1], right_eye[2], right_eye[3], right_eye[0]]), ink, 2.0)
+	else:
 		draw_line(head + Vector2(-9.0, -1.0), head + Vector2(-1.0, -1.0), ink, 2.5)
 		draw_line(head + Vector2(3.0, -1.0), head + Vector2(11.0, -1.0), ink, 2.5)
 	# Torn panel seams, blackened edges and a faint damaged emblem.
