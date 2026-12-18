@@ -591,6 +591,7 @@ func _draw_episode_event() -> void:
 		15:
 			draw_string(ThemeDB.fallback_font, Vector2(620.0, 490.0), "ИССЛЕДУЙ ПЛОЩАДКУ И ОБОРУДОВАНИЕ", HORIZONTAL_ALIGNMENT_LEFT, 740.0, 18, Color(0.76, 0.84, 0.92))
 			_draw_city_rehearsal_projection()
+			_draw_optical_projector(1450.0, 212.0)
 			_draw_caution_tape(700.0, 505.0, 1740.0)
 		16:
 			_draw_projectors_and_drones()
@@ -793,6 +794,25 @@ func _draw_reflection_panel(x: float, y: float) -> void:
 	draw_line(Vector2(x - 42.0, y - 82.0), Vector2(x - 18.0, y + 78.0), Color(0.86, 0.95, 1.0, 0.34), 2.0, true)
 	draw_line(Vector2(x + 34.0, y - 84.0), Vector2(x + 49.0, y + 66.0), Color(0.86, 0.95, 1.0, 0.24), 1.5, true)
 	draw_line(Vector2(x - 54.0, y + 25.0), Vector2(x + 54.0, y + 25.0), Color(0.38, 0.62, 0.76, 0.34), 1.2, true)
+
+
+func _draw_optical_projector(x: float, y: float) -> void:
+	# The city scrim is fed by a real, truss-mounted projector that the player can inspect.
+	draw_line(Vector2(x - 17.0, y - 56.0), Vector2(x - 17.0, y - 92.0), INK, 7.0, true)
+	draw_line(Vector2(x - 17.0, y - 56.0), Vector2(x - 17.0, y - 92.0), STEEL_LIGHT, 3.0, true)
+	draw_line(Vector2(x - 17.0, y - 92.0), Vector2(x + 18.0, y - 92.0), INK, 7.0, true)
+	draw_line(Vector2(x - 17.0, y - 92.0), Vector2(x + 18.0, y - 92.0), STEEL_LIGHT, 3.0, true)
+	draw_rect(Rect2(x - 34.0, y - 60.0, 68.0, 44.0), STEEL, true)
+	draw_rect(Rect2(x - 34.0, y - 60.0, 68.0, 44.0), INK, false, 3.0)
+	draw_circle(Vector2(x + 31.0, y - 38.0), 13.0, INK)
+	draw_circle(Vector2(x + 31.0, y - 38.0), 8.0, CYAN)
+	draw_circle(Vector2(x + 31.0, y - 38.0), 3.0, Color(0.03, 0.08, 0.13))
+	draw_rect(Rect2(x - 23.0, y - 51.0, 27.0, 5.0), STEEL_LIGHT, true)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x + 40.0, y - 48.0), Vector2(x + 40.0, y - 28.0),
+		Vector2(x - 190.0, y + 178.0), Vector2(x - 260.0, y + 178.0)
+	]), Color(0.32, 0.83, 1.0, 0.085))
+	draw_arc(Vector2(x + 31.0, y - 38.0), 21.0, -0.55, 0.55, 20, CYAN, 1.4, true)
 
 
 func _draw_lift_drive(x: float, y: float) -> void:
