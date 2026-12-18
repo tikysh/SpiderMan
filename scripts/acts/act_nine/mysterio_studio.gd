@@ -321,7 +321,8 @@ func _configure_mysterio_entrance() -> void:
 		finish_x = 820.0
 		finish_pose = "rescue"
 	elif _episode_index in [3, 17]:
-		start_x = 40.0
+		# The live interview guest enters from the visible left wing, not off-camera.
+		start_x = 560.0
 		finish_x = 850.0
 		finish_pose = "gesture"
 	elif _episode_index in [4, 7, 12, 18]:
