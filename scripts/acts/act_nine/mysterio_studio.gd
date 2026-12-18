@@ -117,6 +117,24 @@ func get_geometry_probe() -> Dictionary:
 		"has_low_stage_lip": true
 	}
 
+func try_web_physical_piece(actor: CharacterBody2D) -> bool:
+	if not is_instance_valid(actor) or not is_instance_valid(_beam) or not _beam.has_method("get_piece_probe"):
+		return false
+	var piece_probe: Dictionary = _beam.call("get_piece_probe")
+	if bool(piece_probe.get("webbed", false)):
+		return false
+	if actor.global_position.distance_to(_beam.global_position) > 178.0:
+		return false
+	if not _beam.has_method("apply_web"):
+		return false
+	_beam.call("apply_web")
+	if is_instance_valid(_mysterio):
+		_mysterio.call("set_performance", "rescue")
+	queue_redraw()
+	return true
+
+
+
 
 func get_stage_probe() -> Dictionary:
 	var has_bugle := _episode_index in [3, 9, 11, 14, 17]
