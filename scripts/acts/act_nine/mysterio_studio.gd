@@ -34,6 +34,15 @@ const STAGE_NAMES: Array[String] = [
 	"ЦЕНТРАЛЬНАЯ ПЛОЩАДЬ / ПРАЗДНИК"
 ]
 
+# Focus each episode's defining set-piece inside the 1280px gameplay camera.
+# Keeping the player near the action means the story is readable without prior explanation.
+const EPISODE_CAMERA_FOCUS_X: Array[float] = [
+	1000.0, 800.0, 1050.0, 900.0, 1000.0,
+	1000.0, 850.0, 1100.0, 850.0, 1100.0,
+	1000.0, 1000.0, 1000.0, 1050.0, 1000.0,
+	1000.0, 1000.0, 900.0, 1100.0, 1000.0
+]
+
 var _clock := 0.0
 var _episode_index := -1
 var _stage_name := "ГОРОД"
@@ -72,7 +81,7 @@ func configure_episode(index: int, player: CharacterBody2D, mysterio: Node2D = n
 	_configure_physical_set_pieces()
 
 	if is_instance_valid(player):
-		var spawn_x := 900.0 if _episode_index in [3, 9, 11, 14, 17] else 340.0
+		var spawn_x := EPISODE_CAMERA_FOCUS_X[_episode_index]
 		player.global_position = Vector2(global_position.x + spawn_x, global_position.y + 580.0)
 		player.velocity = Vector2.ZERO
 		var camera := get_parent().get_node_or_null("Camera2D") as Camera2D
@@ -146,6 +155,19 @@ func get_stage_probe() -> Dictionary:
 	var has_theatre := _episode_index in [10, 15, 16]
 	var has_hologram := _episode_index == 1
 	var has_beam := is_instance_valid(_beam)
+	var focus_x := EPISODE_CAMERA_FOCUS_X[clampi(_episode_index, 0, EPISODE_CAMERA_FOCUS_X.size() - 1)]
+	var event_focus := global_position + Vector2(focus_x, 360.0)
+	var camera_view := Rect2()
+	var event_focus_in_view := false
+	var camera := get_viewport().get_camera_2d() as Camera2D
+	if is_instance_valid(camera):
+		var zoom := camera.zoom
+		var view_size := Vector2(
+			get_viewport_rect().size.x / maxf(absf(zoom.x), 0.001),
+			get_viewport_rect().size.y / maxf(absf(zoom.y), 0.001)
+		)
+		camera_view = Rect2(camera.global_position - view_size * 0.5, view_size)
+		event_focus_in_view = camera_view.has_point(event_focus)
 	return {
 		"episode": _episode_index,
 		"location": _stage_name,
@@ -160,6 +182,9 @@ func get_stage_probe() -> Dictionary:
 		"crowd_count": _pedestrians.size(),
 		"mysterio_visible": is_instance_valid(_mysterio) and _mysterio.visible,
 		"mysterio_arriving": _arrival_active,
+		"event_focus_global": event_focus,
+		"camera_view_rect": camera_view,
+		"event_focus_in_view": event_focus_in_view,
 		"action_started": _action_started
 	}
 
@@ -529,9 +554,21 @@ func _draw_episode_event() -> void:
 
 
 func _draw_location_caption() -> void:
-	draw_rect(Rect2(24.0, 22.0, 670.0, 44.0), Color(0.008, 0.018, 0.035, 0.91), true)
-	draw_rect(Rect2(24.0, 22.0, 670.0, 44.0), Color(0.22, 0.73, 0.91, 0.90), false, 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(42.0, 51.0), "МЕСТО: " + _stage_name, HORIZONTAL_ALIGNMENT_LEFT, 630.0, 17, Color(0.92, 0.96, 1.0))
+	# Keep the scene label attached to the viewport, not to stage coordinates
+	# that sit above the camera's actual framing.
+	var caption_position := Vector2(24.0, 22.0)
+	var camera := get_viewport().get_camera_2d() as Camera2D
+	if is_instance_valid(camera):
+		var zoom := camera.zoom
+		var view_size := Vector2(
+			get_viewport_rect().size.x / maxf(absf(zoom.x), 0.001),
+			get_viewport_rect().size.y / maxf(absf(zoom.y), 0.001)
+		)
+		var camera_top_left_local := camera.global_position - global_position - view_size * 0.5
+		caption_position = camera_top_left_local + Vector2(24.0, 22.0)
+	draw_rect(Rect2(caption_position, Vector2(670.0, 44.0)), Color(0.008, 0.018, 0.035, 0.91), true)
+	draw_rect(Rect2(caption_position, Vector2(670.0, 44.0)), Color(0.22, 0.73, 0.91, 0.90), false, 2.0)
+	draw_string(ThemeDB.fallback_font, caption_position + Vector2(18.0, 29.0), "МЕСТО: " + _stage_name, HORIZONTAL_ALIGNMENT_LEFT, 630.0, 17, Color(0.92, 0.96, 1.0))
 
 
 func _draw_barricades() -> void:
