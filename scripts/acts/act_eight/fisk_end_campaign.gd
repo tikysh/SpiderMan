@@ -123,6 +123,7 @@ var _typewriter_progress := 0.0
 var _typewriter_last_tick := 0
 var _developer_suspended := false
 var _developer_preview_mode := false
+var _suppress_saved_resume := false
 
 
 func suspend_for_developer_preview() -> Dictionary:
@@ -278,6 +279,25 @@ func debug_jump_to_episode(episode_index: int) -> bool:
   return _active and _episode_index == episode_index
 
 
+func exit_debug_preview_to_city() -> bool:
+  if not _developer_preview_mode:
+    return false
+  Engine.time_scale = 1.0
+  _restore_city()
+  _active = false
+  mode = Mode.IDLE
+  _developer_preview_mode = false
+  _developer_suspended = false
+  _suppress_saved_resume = true
+  for ui_node in [_ui_panel, _objective_label]:
+    if is_instance_valid(ui_node):
+      ui_node.queue_free()
+  _ui_panel = null
+  _objective_label = null
+  set_process(true)
+  return true
+
+
 func _prepare_debug_episode(episode_index: int) -> void:
   Engine.time_scale = 1.0
   _free_active_world()
@@ -372,7 +392,8 @@ func _prepare_debug_episode(episode_index: int) -> void:
 
 func _process(delta: float) -> void:
  if not _active:
-  _check_resume_from_save()
+  if not _suppress_saved_resume:
+   _check_resume_from_save()
   return
  if Input.is_action_just_pressed("pause_menu"):
   if is_instance_valid(main) and main.has_method("_open_pause_menu"):
