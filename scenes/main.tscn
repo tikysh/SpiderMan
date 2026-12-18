@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/street_art.gd" id="2_street"]
 [ext_resource type="Texture2D" path="res://assets/daily_bugle/daily_bugle_broadcast.svg" id="3_bugle_broadcast"]
+[ext_resource type="Script" path="res://scripts/daily_bugle_face_animation.gd" id="4_bugle_face_animation"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(2400, 160)
@@ -27,6 +28,12 @@ z_index = 1
 position = Vector2(880, 261.625)
 texture_filter = 1
 texture = ExtResource("3_bugle_broadcast")
+
+[node name="BroadcastFaceAnimation" type="Node2D" parent="StreetArt/DailyBugleBroadcast"]
+z_index = 2
+position = Vector2(-138, -77.5)
+script = ExtResource("4_bugle_face_animation")
+
 
 [node name="BugleMasthead" type="Label" parent="StreetArt/DailyBugleBroadcast"]
 z_index = 2

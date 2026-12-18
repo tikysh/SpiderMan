@@ -63,6 +63,22 @@ func _run_test() -> void:
 	if jameson_nameplate == null or jameson_nameplate.text != "J. JONAH JAMESON":
 		_fail("The Daily Bugle broadcast must show Jameson’s lower-third nameplate.")
 		return
+	var face_anim := bugle_screen.get_node_or_null("BroadcastFaceAnimation") as Node2D
+	if face_anim == null or not face_anim.has_method("get_animation_probe"):
+		_fail("Jameson must have a live mouth-and-eye animation overlay.")
+		return
+	face_anim.set("_clock", 0.63)
+	face_anim.call("_process", 0.0)
+	var face_probe: Dictionary = face_anim.call("get_animation_probe")
+	if float(face_probe.get("mouth_open_amount", 0.0)) <= 0.0 or Vector2(face_probe.get("eye_look_offset", Vector2.ZERO)).length() < 0.5:
+		_fail("Jameson’s mouth and eye direction must animate instead of staying as a still portrait.")
+		return
+	face_anim.set("_clock", 4.25)
+	face_anim.call("_process", 0.0)
+	face_probe = face_anim.call("get_animation_probe")
+	if float(face_probe.get("blink_amount", 0.0)) < 0.95:
+		_fail("Jameson’s broadcast portrait must include a blink animation.")
+		return
 	var billboard_rect: Rect2 = main.street_art.call("get_daily_bugle_billboard_world_rect")
 	var initial_view_size: Vector2 = main.get_viewport_rect().size / main.camera.zoom
 	var initial_view := Rect2(main.camera.get_screen_center_position() - initial_view_size * 0.5, initial_view_size)
