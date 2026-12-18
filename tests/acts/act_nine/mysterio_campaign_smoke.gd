@@ -64,26 +64,71 @@ func _run_test() -> void:
 	if not bool(manager.get("_developer_preview_mode")):
 		_fail("F10-selected Act IX scenes must be save-safe sandboxes.")
 		return
+
+	var stage := main.get_node_or_null("MysterioAbandonedStudio")
+	if stage == null or not stage.has_method("get_stage_probe"):
+		_fail("Every Act IX episode must load a dedicated visible world-space stage.")
+		return
+	var introduction_probe: Dictionary = stage.call("get_stage_probe")
+	if int(introduction_probe.get("episode", -1)) != 2 or not bool(introduction_probe.get("has_visible_event", false)):
+		_fail("The Mysterio introduction must visibly stage the rescue location.")
+		return
+	if not bool(introduction_probe.get("has_physical_beam", false)):
+		_fail("The first Mysterio rescue must contain a real colliding suspended beam.")
+		return
+	var beam_probe: Dictionary = introduction_probe.get("beam_probe", {})
+	if not bool(beam_probe.get("physical", false)) or int(beam_probe.get("collision_mask", 0)) != 3:
+		_fail("The rescue beam must use world and player collision, not a painted prop.")
+		return
 	if not manager.exit_debug_preview_to_city():
 		_fail("The Act IX sandbox must provide a functional exit to the city.")
 		return
 	await get_tree().process_frame
 	if bool(main.get("_act_nine_active")) or bool(manager.is_active()):
-		_fail("Leaving the Act IX F10 sandbox must release campaign control.")
+		_fail("Leaving the Act IX sandbox must release campaign control.")
 		return
 	if not is_instance_valid(main.player) or not main.player.visible or not main.player.is_processing_input():
-		_fail("Act IX F10 exit must restore a visible, controllable city Spider-Man.")
+		_fail("Leaving the Act IX sandbox must restore a visible, controllable city Spider-Man.")
 		return
 
-	# Verify the special stage remains an open playable environment with a real floor collider.
+	# Every chapter is now expected to have a real set, not only a dialogue title.
+	for episode_index in range(20):
+		if not manager.debug_jump_to_episode(episode_index):
+			_fail("F10 must load the world stage for Act IX episode %d." % (episode_index + 1))
+			return
+		var episode_stage := main.get_node_or_null("MysterioAbandonedStudio")
+		if episode_stage == null or not episode_stage.has_method("get_stage_probe"):
+			_fail("Episode %d must create its visible world stage." % (episode_index + 1))
+			return
+		var probe: Dictionary = episode_stage.call("get_stage_probe")
+		if int(probe.get("episode", -1)) != episode_index or not bool(probe.get("has_stage_label", false)):
+			_fail("Episode %d must show its correct physical location label." % (episode_index + 1))
+			return
+		if not bool(probe.get("has_visible_event", false)):
+			_fail("Episode %d must contain a visible story event." % (episode_index + 1))
+			return
+		if episode_index in [3, 9, 11, 14, 17] and not bool(probe.get("has_bugle_set", false)):
+			_fail("Daily Bugle episode %d must visibly build the newsroom / live studio." % (episode_index + 1))
+			return
+		if episode_index in [10, 15, 16] and not bool(probe.get("has_theatre_set", false)):
+			_fail("The technical investigation episode %d must visibly load the theatre." % (episode_index + 1))
+			return
+		if episode_index == 1 and not bool(probe.get("has_hologram_building", false)):
+			_fail("The panic episode must show the projected collapsing building.")
+			return
+		if episode_index in [2, 7, 12, 16, 18] and not bool(probe.get("has_physical_beam", false)):
+			_fail("Episode %d must stage a real physical obstacle." % (episode_index + 1))
+			return
+
+	# Enter the theatre chapter explicitly and verify the open playable floor.
 	if not manager.debug_jump_to_episode(15):
 		_fail("F10 must launch the abandoned-theatre chapter.")
 		return
-	var studio := main.get_node_or_null("MysterioAbandonedStudio")
-	if studio == null or not studio.has_method("get_geometry_probe"):
+	var theatre := main.get_node_or_null("MysterioAbandonedStudio")
+	if theatre == null or not theatre.has_method("get_geometry_probe"):
 		_fail("The abandoned theatre must use its authored world-space environment.")
 		return
-	var geometry: Dictionary = studio.call("get_geometry_probe")
+	var geometry: Dictionary = theatre.call("get_geometry_probe")
 	if float(geometry.get("open_stage_width", 0.0)) < 2400.0 or not bool(geometry.get("has_open_play_space", false)):
 		_fail("The theatre investigation must take place on a wide open world-space floor.")
 		return
@@ -96,7 +141,7 @@ func _run_test() -> void:
 		return
 	main.queue_free()
 	await get_tree().process_frame
-	print("MYSTERIO ACT IX CAMPAIGN TEST PASSED: 20 episodes, canonical Spider-Man handoff, Mysterio model, save-safe F10 sandbox, open theatre stage and city/camera restoration.")
+	print("MYSTERIO ACT IX VISUAL CAMPAIGN TEST PASSED: 20 world-space episode sets, Bugle newsroom, holographic building, physical rescue beams, NPC crowd, theatre stage and city restoration.")
 	get_tree().quit(0)
 
 
