@@ -240,6 +240,52 @@ func _draw() -> void:
 			draw_rect(Rect2(-14.0, -52.0, 28.0, 20.0), amber if deactivated else cyan, true)
 			draw_arc(Vector2(0.0, -51.0), 34.0, _clock * 4.0, _clock * 4.0 + PI, 32, amber, 3.0, true)
 			draw_line(Vector2(0.0, -48.0), Vector2(50.0 * cos(_clock * 4.0), -48.0 + 50.0 * sin(_clock * 4.0)), amber, 2.5, true)
+		elif label_text.contains("КАМЕРА"):
+			# A tangible CCTV/TV camera with a real lens and wall bracket.
+			_poly(PackedVector2Array([
+				Vector2(-35.0, -63.0), Vector2(23.0, -63.0), Vector2(34.0, -52.0),
+				Vector2(30.0, -30.0), Vector2(-35.0, -30.0)
+			]), Color(0.15, 0.21, 0.29, _opacity), ink, 3.0)
+			draw_rect(Rect2(-24.0, -57.0, 34.0, 5.0), Color(0.47, 0.60, 0.70, _opacity), true)
+			draw_circle(Vector2(24.0, -46.0), 13.0, ink)
+			draw_circle(Vector2(24.0, -46.0), 8.0, amber if deactivated else cyan)
+			draw_circle(Vector2(24.0, -46.0), 3.2, Color(0.02, 0.06, 0.10, _opacity))
+			draw_line(Vector2(-8.0, -30.0), Vector2(-8.0, -12.0), ink, 5.0, true)
+			draw_line(Vector2(-8.0, -12.0), Vector2(-23.0, -3.0), ink, 5.0, true)
+		elif label_text.contains("РЕГИСТРАТОР"):
+			# A harmless but physical local recorder with removable media bay.
+			_poly(PackedVector2Array([
+				Vector2(-38.0, -51.0), Vector2(31.0, -51.0), Vector2(38.0, -43.0),
+				Vector2(38.0, -9.0), Vector2(-38.0, -9.0)
+			]), Color(0.13, 0.19, 0.26, _opacity), ink, 3.0)
+			draw_rect(Rect2(-27.0, -40.0, 42.0, 15.0), Color(0.035, 0.08, 0.13, _opacity), true)
+			draw_rect(Rect2(-20.0, -36.0, 27.0, 7.0), amber if deactivated else cyan, true)
+			for light_index in range(3):
+				draw_circle(Vector2(27.0, -35.0 + float(light_index) * 9.0), 2.2, amber if deactivated else cyan)
+			draw_rect(Rect2(-28.0, -5.0, 56.0, 8.0), STEEL_LIGHT, true)
+		elif label_text.contains("ПРОЕКТОР") or label_text.contains("ОПТИЧЕСКИЙ") or label_text.contains("ИСТОЧНИК СВЕТА"):
+			# A real mounted light/projector module. Its beam is visible in the set.
+			_poly(PackedVector2Array([
+				Vector2(-31.0, -54.0), Vector2(23.0, -54.0),
+				Vector2(31.0, -43.0), Vector2(24.0, -25.0), Vector2(-31.0, -25.0)
+			]), Color(0.13, 0.18, 0.25, _opacity), ink, 3.0)
+			draw_circle(Vector2(22.0, -40.0), 11.0, ink)
+			draw_circle(Vector2(22.0, -40.0), 6.0, amber if deactivated else cyan)
+			draw_line(Vector2(-13.0, -54.0), Vector2(-13.0, -77.0), ink, 5.0, true)
+			draw_line(Vector2(-13.0, -77.0), Vector2(8.0, -77.0), ink, 5.0, true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(30.0, -48.0), Vector2(30.0, -32.0),
+				Vector2(75.0, 1.0), Vector2(75.0, 10.0)
+			]), Color(cyan.r, cyan.g, cyan.b, 0.08 * _opacity))
+		elif label_text.contains("ПРИВОД") or label_text.contains("ЛЕБЁДКИ"):
+			# A physical motor/hoist assembly, with a spool and cable.
+			draw_rect(Rect2(-38.0, -52.0, 76.0, 51.0), Color(0.13, 0.18, 0.25, _opacity), true)
+			draw_rect(Rect2(-38.0, -52.0, 76.0, 51.0), ink, false, 3.0)
+			draw_circle(Vector2(0.0, -27.0), 20.0, ink)
+			draw_circle(Vector2(0.0, -27.0), 14.0, amber if deactivated else Color(0.54, 0.63, 0.69, _opacity))
+			draw_circle(Vector2(0.0, -27.0), 5.0, ink)
+			draw_line(Vector2(0.0, -52.0), Vector2(0.0, -87.0), Color(0.78, 0.84, 0.89, _opacity), 4.0, true)
+			draw_circle(Vector2(-27.0, -43.0), 3.0, cyan if not deactivated else amber)
 		else:
 			_poly(PackedVector2Array([
 				Vector2(-31.0, -48.0), Vector2(-10.0, -66.0), Vector2(17.0, -65.0),
