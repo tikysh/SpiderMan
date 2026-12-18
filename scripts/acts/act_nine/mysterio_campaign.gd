@@ -691,8 +691,12 @@ func _begin_challenge() -> void:
 			str(spec.get("label", "ОБЪЕКТ")),
 			bool(spec.get("contact_danger", true))
 		)
+		var label := str(spec.get("label", "ОБЪЕКТ"))
 		var offset := Vector2(230.0 + float(index) * 185.0, -10.0 if index % 2 == 0 else -2.0)
-		prop.global_position = player.global_position + offset
+		var target_position := player.global_position + offset
+		if is_instance_valid(_studio) and _studio.has_method("get_illusion_target_position"):
+			target_position = _studio.call("get_illusion_target_position", _episode_index, label, index)
+		prop.global_position = target_position
 		main.add_child(prop)
 		_illusion_props.append(prop)
 	_update_challenge_objective()
