@@ -679,6 +679,10 @@ func _begin_challenge() -> void:
 		_objective_label.visible = true
 	for index in range(_challenge_specs.size()):
 		var spec: Dictionary = _challenge_specs[index]
+		if _is_backed_by_physical_stage_piece(spec):
+			# The real rigid-body beam/rig is already the playable objective.
+			# Do not spawn a second floating illusion marker for the same hazard.
+			continue
 		var prop := MysterioIllusionScene.instantiate() as Node2D
 		prop.name = "MysterioPerceptionTest_%02d" % (index + 1)
 		prop.call(
@@ -692,6 +696,22 @@ func _begin_challenge() -> void:
 		main.add_child(prop)
 		_illusion_props.append(prop)
 	_update_challenge_objective()
+
+
+func _is_backed_by_physical_stage_piece(spec: Dictionary) -> bool:
+	if not is_instance_valid(_studio) or not _studio.has_method("get_stage_probe"):
+		return false
+	var stage_probe: Dictionary = _studio.call("get_stage_probe")
+	if not bool(stage_probe.get("has_physical_beam", false)):
+		return false
+	var label := str(spec.get("label", ""))
+	return label in [
+		"КРЕПЛЕНИЕ НАД ТРОТУАРОМ",
+		"ОБРУШЕННАЯ БАЛКА",
+		"РЕАЛЬНЫЕ ОБЛОМКИ",
+		"СКРЫТЫЙ ПОДЪЁМНЫЙ ПРИВОД",
+		"ПАДАЮЩАЯ КОНСТРУКЦИЯ"
+	]
 
 
 func _process_challenge() -> void:
