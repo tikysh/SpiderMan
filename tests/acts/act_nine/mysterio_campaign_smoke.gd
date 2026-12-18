@@ -116,6 +116,12 @@ func _run_test() -> void:
 		if not bool(probe.get("has_visible_event", false)):
 			_fail("Episode %d must contain a visible story event." % (episode_index + 1))
 			return
+		if episode_index in [1, 2, 3, 4, 5, 7, 12, 18, 19] and int(probe.get("crowd_count", 0)) < 3:
+			_fail("Episode %d must visibly populate the scene with animated civilians." % (episode_index + 1))
+			return
+		if episode_index in [2, 3, 17] and not bool(probe.get("mysterio_arriving", false)):
+			_fail("Mysterio must physically enter the scene instead of appearing only in dialogue.")
+			return
 		if episode_index in [3, 9, 11, 14, 17] and not bool(probe.get("has_bugle_set", false)):
 			_fail("Daily Bugle episode %d must visibly build the newsroom / live studio." % (episode_index + 1))
 			return
