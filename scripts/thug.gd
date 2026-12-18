@@ -332,14 +332,21 @@ func _draw() -> void:
 	_draw_limb(left_knee, left_foot, pants.lightened(0.08), 9.0)
 	_draw_limb(Vector2(8.0, -39.0 + bob), right_knee, pants, 11.5)
 	_draw_limb(right_knee, right_foot, pants.lightened(0.08), 9.0)
-	var shoe_left := PackedVector2Array([left_foot + Vector2(-6.0, -4.0), left_foot + Vector2(9.0, -3.0), left_foot + Vector2(12.0, 3.0), left_foot + Vector2(-8.0, 3.0)])
-	var shoe_right := PackedVector2Array([right_foot + Vector2(-6.0, -4.0), right_foot + Vector2(9.0, -3.0), right_foot + Vector2(12.0, 3.0), right_foot + Vector2(-8.0, 3.0)])
+	# Shoe toes and sole highlights follow the enemy's actual facing direction.
+	var shoe_left := PackedVector2Array([
+		left_foot + Vector2(-6.0 * f, -4.0), left_foot + Vector2(9.0 * f, -3.0),
+		left_foot + Vector2(12.0 * f, 3.0), left_foot + Vector2(-8.0 * f, 3.0)
+	])
+	var shoe_right := PackedVector2Array([
+		right_foot + Vector2(-6.0 * f, -4.0), right_foot + Vector2(9.0 * f, -3.0),
+		right_foot + Vector2(12.0 * f, 3.0), right_foot + Vector2(-8.0 * f, 3.0)
+	])
 	draw_polygon(shoe_left, PackedColorArray([Color(0.12, 0.13, 0.16)]))
 	draw_polyline(PackedVector2Array([shoe_left[0], shoe_left[1], shoe_left[2], shoe_left[3], shoe_left[0]]), ink, 2.0)
 	draw_polygon(shoe_right, PackedColorArray([Color(0.12, 0.13, 0.16)]))
 	draw_polyline(PackedVector2Array([shoe_right[0], shoe_right[1], shoe_right[2], shoe_right[3], shoe_right[0]]), ink, 2.0)
-	draw_line(left_foot + Vector2(-1.0, -1.0), left_foot + Vector2(6.0, -1.0), Color(0.62, 0.63, 0.66), 1.2)
-	draw_line(right_foot + Vector2(-1.0, -1.0), right_foot + Vector2(6.0, -1.0), Color(0.62, 0.63, 0.66), 1.2)
+	draw_line(left_foot + Vector2(-1.0 * f, -1.0), left_foot + Vector2(6.0 * f, -1.0), Color(0.62, 0.63, 0.66), 1.2)
+	draw_line(right_foot + Vector2(-1.0 * f, -1.0), right_foot + Vector2(6.0 * f, -1.0), Color(0.62, 0.63, 0.66), 1.2)
 
 	var shoulder_back := Vector2(-12.0 * f, -82.0 + bob)
 	var shoulder_front := Vector2(13.0 * f, -82.0 + bob)
