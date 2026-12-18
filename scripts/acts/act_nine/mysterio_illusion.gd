@@ -13,6 +13,7 @@ var label_text := "НЕИЗВЕСТНЫЙ ОБЪЕКТ"
 var resolved := false
 var revealed := false
 var deactivated := false
+var contact_danger := true
 var _clock := 0.0
 var _opacity := 1.0
 var _contact_hazard: Area2D
@@ -23,12 +24,13 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func configure(kind: int, description: String) -> void:
+func configure(kind: int, description: String, has_contact_danger: bool = true) -> void:
 	match kind:
 		1: reality = Reality.REAL_TECH
 		2: reality = Reality.MIXED_REALITY
 		_: reality = Reality.PURE_ILLUSION
 	label_text = description
+	contact_danger = has_contact_danger
 	resolved = false
 	revealed = false
 	deactivated = false
@@ -42,7 +44,7 @@ func is_real_threat() -> bool:
 
 
 func can_damage_player() -> bool:
-	return is_real_threat()
+	return is_real_threat() and contact_danger
 
 
 func get_spider_sense_strength() -> float:
@@ -150,6 +152,7 @@ func get_probe_state() -> Dictionary:
 		"deactivated": deactivated,
 		"spider_sense": get_spider_sense_strength(),
 		"can_damage": can_damage_player(),
+		"contact_danger": contact_danger,
 		"contact_hazard": get_contact_hazard_probe()
 	}
 
