@@ -151,19 +151,19 @@ func get_illusion_target_position(index: int, label: String, ordinal: int = 0) -
 		8:
 			local_position = Vector2(850.0, 377.0) if label.contains("ПАУКА") else Vector2(1080.0, 476.0)
 		9:
-			local_position = Vector2(830.0, 300.0) if label.contains("СЛЕД") else Vector2(1280.0, 498.0)
+			local_position = Vector2(830.0, 354.0) if label.contains("СЛЕД") else Vector2(1370.0, 535.0)
 		10:
 			local_position = Vector2(690.0, 498.0) if label.contains("ПРОЕКТОР") else Vector2(1505.0, 312.0)
 		11:
-			local_position = Vector2(1510.0, 300.0) if label.contains("ЗАПИСЬ") else Vector2(1070.0, 498.0)
+			local_position = Vector2(1510.0, 300.0) if label.contains("ЗАПИСЬ") else Vector2(1070.0, 520.0)
 		12:
 			local_position = Vector2(760.0, 340.0) if label.contains("ПЛАМЯ") else Vector2(1370.0, 407.0)
 		13:
-			local_position = Vector2(620.0, 280.0) if label.contains("ПОВТОР") else Vector2(1280.0, 498.0)
+			local_position = Vector2(620.0, 280.0) if label.contains("ПОВТОР") else Vector2(1280.0, 535.0)
 		14:
 			local_position = Vector2(1270.0, 405.0) if label.contains("ОТРАЖ") else Vector2(1510.0, 408.0)
 		15:
-			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1410.0, 505.0)
+			local_position = Vector2(1300.0, 280.0) if label.contains("ГОРОДА") else Vector2(1450.0, 505.0)
 		16:
 			local_position = Vector2(1200.0, 330.0) if label.contains("КОРИДОРА") else Vector2(1505.0, 312.0)
 		17:
@@ -563,8 +563,9 @@ func _draw_episode_event() -> void:
 			draw_string(ThemeDB.fallback_font, Vector2(680.0, 450.0), "КАМЕРА 04  •  ФАЙЛ НЕ ПРОВЕРЕН", HORIZONTAL_ALIGNMENT_LEFT, 550.0, 18, Color(0.98, 0.72, 0.40))
 		9:
 			_draw_surveillance_screen(590.0, 190.0, "ИСТОЧНИК ВИДЕО НЕИЗВЕСТЕН")
-			# The camera rig is the source; the small recorder target sits on the console below it.
+			# Camera and local recorder are separate physical parts of the station.
 			_draw_camera_rig(1460.0, 470.0)
+			_draw_cctv_console(1370.0, 493.0)
 			draw_string(ThemeDB.fallback_font, Vector2(620.0, 470.0), "ОРИГИНАЛ НЕ ПОЛУЧЕН", HORIZONTAL_ALIGNMENT_LEFT, 470.0, 19, Color(1.0, 0.54, 0.43))
 		10:
 			_draw_projectors_and_drones()
