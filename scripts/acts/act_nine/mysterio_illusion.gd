@@ -181,10 +181,12 @@ func _draw() -> void:
 	var amber := Color(AMBER.r, AMBER.g, AMBER.b, _opacity)
 	draw_ellipse(Vector2(0.0, 4.0), Vector2(48.0, 10.0), Color(0.0, 0.0, 0.0, 0.28 * _opacity))
 	if reality == Reality.PURE_ILLUSION:
-		if label_text.contains("ВЫХОД"):
+		if label_text.contains("ВЫХОД") or label_text.contains("КОРИДОР"):
 			_draw_projected_exit(ink, violet, cyan, pulse)
-		elif label_text.contains("ПОЖАР"):
+		elif label_text.contains("ПОЖАР") or label_text.contains("ПЛАМЯ"):
 			_draw_projected_fire(ink, violet, amber, pulse)
+		elif label_text.contains("КОЛЛАПС"):
+			_draw_projected_collapse(ink, violet, cyan, pulse)
 		elif label_text.contains("ГОРОДА"):
 			_draw_projected_city(violet, cyan, pulse)
 		elif label_text.contains("ПАУКА"):
@@ -195,6 +197,10 @@ func _draw() -> void:
 			_draw_projected_repeating_trace(violet, cyan, pulse)
 		elif label_text.contains("ПОВТОР"):
 			_draw_projected_repeated_frame(ink, violet, cyan, pulse)
+		elif label_text.contains("ТЕНЬ"):
+			_draw_projected_shadow(violet, cyan, pulse)
+		elif label_text.contains("ОТРАЖ"):
+			_draw_projected_reflection(ink, violet, cyan, pulse)
 		else:
 			draw_arc(Vector2(0.0, -38.0), 34.0 + pulse * 3.0, 0.0, TAU, 56, violet, 2.0, true)
 			draw_arc(Vector2(0.0, -38.0), 26.0, _clock * 0.7, _clock * 0.7 + 4.9, 36, Color(violet.r, violet.g, violet.b, 0.8), 2.0, true)
@@ -208,7 +214,10 @@ func _draw() -> void:
 			if revealed:
 				draw_circle(Vector2(0.0, -43.0), 7.0, Color(violet.r, violet.g, violet.b, 0.25))
 	elif reality == Reality.REAL_TECH:
-		if label_text.contains("ДРОН"):
+		if label_text.contains("СЕРВИСНЫЙ ДРОН"):
+			# The theatre already shows this service drone; mark its housing rather than drawing a second one.
+			_draw_physical_target_highlight(ink, cyan, amber, pulse)
+		elif label_text.contains("ДРОН"):
 			# Four-rotor street survey drone with a camera gimbal, not a generic glyph.
 			for rotor in [Vector2(-43.0, -78.0), Vector2(43.0, -78.0), Vector2(-43.0, -8.0), Vector2(43.0, -8.0)]:
 				var arm_start := Vector2(signf(rotor.x) * 12.0, -43.0 + signf(rotor.y + 43.0) * 5.0)
@@ -266,7 +275,10 @@ func _draw() -> void:
 			for light_index in range(3):
 				draw_circle(Vector2(27.0, -35.0 + float(light_index) * 9.0), 2.2, amber if deactivated else cyan)
 			draw_rect(Rect2(-28.0, -5.0, 56.0, 8.0), Color(0.24, 0.32, 0.43, _opacity), true)
-		elif label_text.contains("ПРОЕКТОР") or label_text.contains("ОПТИЧЕСКИЙ") or label_text.contains("ИСТОЧНИК СВЕТА"):
+		elif label_text.contains("ПРОЕКТОР НА КРОНШТЕЙНЕ") or label_text.contains("ИСТОЧНИК СВЕТА"):
+			# The set already renders this real projector/lamp; mark its control point.
+			_draw_physical_target_highlight(ink, cyan, amber, pulse)
+		elif label_text.contains("ПРОЕКТОР") or label_text.contains("ОПТИЧЕСКИЙ"):
 			# A real mounted light/projector module. Its beam is visible in the set.
 			_poly(PackedVector2Array([
 				Vector2(-31.0, -54.0), Vector2(23.0, -54.0),
@@ -280,15 +292,9 @@ func _draw() -> void:
 				Vector2(30.0, -48.0), Vector2(30.0, -32.0),
 				Vector2(75.0, 1.0), Vector2(75.0, 10.0)
 			]), Color(cyan.r, cyan.g, cyan.b, 0.08 * _opacity))
-		elif label_text.contains("ПРИВОД") or label_text.contains("ЛЕБЁДКИ"):
-			# A physical motor/hoist assembly, with a spool and cable.
-			draw_rect(Rect2(-38.0, -52.0, 76.0, 51.0), Color(0.13, 0.18, 0.25, _opacity), true)
-			draw_rect(Rect2(-38.0, -52.0, 76.0, 51.0), ink, false, 3.0)
-			draw_circle(Vector2(0.0, -27.0), 20.0, ink)
-			draw_circle(Vector2(0.0, -27.0), 14.0, amber if deactivated else Color(0.54, 0.63, 0.69, _opacity))
-			draw_circle(Vector2(0.0, -27.0), 5.0, ink)
-			draw_line(Vector2(0.0, -52.0), Vector2(0.0, -87.0), Color(0.78, 0.84, 0.89, _opacity), 4.0, true)
-			draw_circle(Vector2(-27.0, -43.0), 3.0, cyan if not deactivated else amber)
+		elif label_text.contains("ПРИВОД") or label_text.contains("ЛЕБЁДКИ") or label_text.contains("СТАБИЛИЗАТОР"):
+			# The winch/motor is already built into the set; this is its web target.
+			_draw_physical_target_highlight(ink, cyan, amber, pulse)
 		else:
 			_poly(PackedVector2Array([
 				Vector2(-31.0, -48.0), Vector2(-10.0, -66.0), Vector2(17.0, -65.0),
@@ -325,6 +331,67 @@ func _draw() -> void:
 			if revealed:
 				draw_line(Vector2(-43.0, -12.0), Vector2(43.0, -83.0), amber, 2.5, true)
 
+
+
+func _draw_physical_target_highlight(ink: Color, cyan: Color, amber: Color, pulse: float) -> void:
+	# A compact inspection ring attaches to the already-visible stage device.
+	var target_color := amber if revealed or deactivated else cyan
+	draw_arc(Vector2(0.0, -42.0), 28.0 + pulse * 2.5, 0.0, TAU, 36, target_color, 2.4, true)
+	draw_arc(Vector2(0.0, -42.0), 21.0, _clock * 0.6, _clock * 0.6 + 4.8, 28, Color(target_color.r, target_color.g, target_color.b, 0.68 * _opacity), 1.4, true)
+	draw_line(Vector2(-34.0, -42.0), Vector2(-25.0, -42.0), ink, 2.0, true)
+	draw_line(Vector2(25.0, -42.0), Vector2(34.0, -42.0), ink, 2.0, true)
+	if revealed:
+		draw_line(Vector2(-19.0, -9.0), Vector2(19.0, -75.0), amber, 2.0, true)
+
+
+func _draw_projected_collapse(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
+	# The projected facade has shifted floor lines and a visible geometric tear.
+	draw_rect(Rect2(-46.0, -82.0, 92.0, 76.0), Color(violet.r, violet.g, violet.b, 0.13 * _opacity), true)
+	draw_rect(Rect2(-46.0, -82.0, 92.0, 76.0), Color(violet.r, violet.g, violet.b, 0.72 * _opacity), false, 2.0)
+	for floor_index in range(4):
+		var y := -66.0 + float(floor_index) * 17.0
+		var offset := (pulse - 0.5) * (5.0 if floor_index % 2 == 0 else -5.0)
+		draw_line(Vector2(-42.0 + offset, y), Vector2(-4.0 + offset, y), cyan, 1.5, true)
+		draw_line(Vector2(5.0 - offset, y + 2.0), Vector2(42.0 - offset, y + 2.0), violet, 1.5, true)
+	for column in range(4):
+		var x := -31.0 + float(column) * 21.0
+		draw_rect(Rect2(x, -57.0, 9.0, 10.0), Color(0.84, 0.93, 1.0, 0.20 * _opacity), true)
+	draw_polyline(PackedVector2Array([
+		Vector2(-2.0, -80.0), Vector2(7.0, -57.0), Vector2(-6.0, -40.0),
+		Vector2(8.0, -18.0), Vector2(2.0, -7.0)
+	]), Color(0.95, 0.76, 1.0, 0.90 * _opacity), 2.4, true)
+	draw_line(Vector2(-54.0, -5.0), Vector2(54.0, -5.0), cyan, 1.2, true)
+
+
+func _draw_projected_shadow(violet: Color, cyan: Color, pulse: float) -> void:
+	# A delayed human-shaped shadow remains after the pedestrian has moved away.
+	for index in range(3):
+		var offset := float(index) * 8.0
+		var alpha := (0.18 + float(index) * 0.07) * _opacity
+		var ghost := Color(violet.r, violet.g, violet.b, alpha)
+		draw_circle(Vector2(-8.0 + offset, -72.0 - offset * 0.35), 9.0, ghost)
+		draw_arc(Vector2(-8.0 + offset, -72.0 - offset * 0.35), 9.0, 0.0, TAU, 20, cyan, 1.0, true)
+		draw_line(Vector2(-8.0 + offset, -60.0), Vector2(-17.0 + offset, -19.0), ghost, 8.0, true)
+		draw_line(Vector2(-8.0 + offset, -60.0), Vector2(12.0 + offset, -20.0), ghost, 7.0, true)
+		draw_line(Vector2(-15.0 + offset, -19.0), Vector2(-22.0 + offset, -5.0), ghost, 5.0, true)
+		draw_line(Vector2(12.0 + offset, -20.0), Vector2(20.0 + offset, -5.0), ghost, 5.0, true)
+		draw_line(Vector2(-8.0 + offset, -55.0), Vector2(-25.0 + offset, -40.0), ghost, 5.0, true)
+		draw_line(Vector2(-8.0 + offset, -55.0), Vector2(10.0 + offset, -43.0), ghost, 5.0, true)
+	draw_arc(Vector2(0.0, -43.0), 44.0 + pulse * 2.0, PI, TAU, 28, violet, 1.6, true)
+
+
+func _draw_projected_reflection(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
+	# A pane edge and a delayed duplicate contour are more readable than a generic hologram glyph.
+	draw_line(Vector2(-39.0, -88.0), Vector2(-39.0, -4.0), Color(cyan.r, cyan.g, cyan.b, 0.62 * _opacity), 2.0, true)
+	draw_line(Vector2(39.0, -88.0), Vector2(39.0, -4.0), Color(cyan.r, cyan.g, cyan.b, 0.62 * _opacity), 2.0, true)
+	draw_line(Vector2(-39.0, -88.0), Vector2(39.0, -88.0), Color(cyan.r, cyan.g, cyan.b, 0.42 * _opacity), 1.4, true)
+	for offset in [0.0, 7.0 + pulse * 2.0]:
+		var ghost := Color(violet.r, violet.g, violet.b, (0.24 if offset == 0.0 else 0.48) * _opacity)
+		draw_circle(Vector2(offset, -64.0), 9.0, Color(ghost.r, ghost.g, ghost.b, 0.12 * _opacity))
+		draw_arc(Vector2(offset, -64.0), 9.0, 0.0, TAU, 20, ghost, 1.7, true)
+		draw_line(Vector2(offset, -53.0), Vector2(offset - 7.0, -18.0), ghost, 5.0, true)
+		draw_line(Vector2(offset, -53.0), Vector2(offset + 12.0, -18.0), ghost, 5.0, true)
+	draw_arc(Vector2(0.0, -43.0), 45.0, -0.4, 0.4, 20, cyan, 1.8, true)
 
 
 func _draw_projected_spider_copy(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
