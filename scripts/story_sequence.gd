@@ -1708,6 +1708,7 @@ func _on_debug_jump_pressed() -> void:
 
 func _debug_jump_to_stage(next_stage: Stage) -> void:
 	if next_stage >= Stage.ACT_EIGHT_EPISODE_01 and next_stage <= Stage.ACT_EIGHT_EPISODE_25:
+		_debug_panel.visible = false
 		act_eight_episode_requested.emit(int(next_stage) - int(Stage.ACT_EIGHT_EPISODE_01))
 		return
 	_dialogue_lines = []
