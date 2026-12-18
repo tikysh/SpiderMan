@@ -176,6 +176,10 @@ func _draw() -> void:
 	if reality == Reality.PURE_ILLUSION:
 		if label_text.contains("ВЫХОД"):
 			_draw_projected_exit(ink, violet, cyan, pulse)
+		elif label_text.contains("ПОЖАР"):
+			_draw_projected_fire(ink, violet, amber, pulse)
+		elif label_text.contains("ГОРОДА"):
+			_draw_projected_city(violet, cyan, pulse)
 		else:
 			draw_arc(Vector2(0.0, -38.0), 34.0 + pulse * 3.0, 0.0, TAU, 56, violet, 2.0, true)
 			draw_arc(Vector2(0.0, -38.0), 26.0, _clock * 0.7, _clock * 0.7 + 4.9, 36, Color(violet.r, violet.g, violet.b, 0.8), 2.0, true)
@@ -254,6 +258,40 @@ func _draw() -> void:
 		if revealed:
 			draw_line(Vector2(-43.0, -12.0), Vector2(43.0, -83.0), amber, 2.5, true)
 
+
+
+func _draw_projected_fire(ink: Color, violet: Color, amber: Color, pulse: float) -> void:
+	# Projected flames are bright but have no heat, collision or contact area.
+	var flames := [
+		PackedVector2Array([Vector2(-30.0, -6.0), Vector2(-28.0, -34.0), Vector2(-14.0, -62.0), Vector2(-8.0, -28.0), Vector2(-3.0, -6.0)]),
+		PackedVector2Array([Vector2(-12.0, -6.0), Vector2(-12.0, -47.0), Vector2(0.0, -86.0), Vector2(11.0, -46.0), Vector2(9.0, -6.0)]),
+		PackedVector2Array([Vector2(4.0, -6.0), Vector2(9.0, -34.0), Vector2(23.0, -61.0), Vector2(29.0, -30.0), Vector2(26.0, -6.0)])
+	]
+	for index in range(flames.size()):
+		var alpha := (0.17 + 0.05 * pulse) * _opacity
+		draw_colored_polygon(flames[index], Color(violet.r, violet.g, violet.b, alpha))
+		var outline := PackedVector2Array(flames[index])
+		outline.append(flames[index][0])
+		draw_polyline(outline, Color(amber.r, amber.g, amber.b, 0.62 * _opacity), 2.2, true)
+	for scan in range(7):
+		var y := -68.0 + float(scan) * 10.0
+		draw_line(Vector2(-27.0, y), Vector2(27.0, y), Color(0.84, 0.65, 1.0, 0.13 * _opacity), 1.0, true)
+	draw_arc(Vector2(0.0, -44.0), 43.0 + pulse * 2.0, PI, TAU, 32, violet, 1.8, true)
+
+
+func _draw_projected_city(violet: Color, cyan: Color, pulse: float) -> void:
+	# A miniature skyline image is visibly made of light, not solid buildings.
+	for index in range(5):
+		var x := -37.0 + float(index) * 17.0
+		var width := 12.0 + float(index % 2) * 3.0
+		var height := 28.0 + float((index * 13) % 43)
+		var y := -8.0 - height
+		draw_rect(Rect2(x, y, width, height), Color(violet.r, violet.g, violet.b, 0.14 * _opacity), true)
+		draw_rect(Rect2(x, y, width, height), Color(cyan.r, cyan.g, cyan.b, (0.42 + pulse * 0.12) * _opacity), false, 1.5)
+		for row in range(3):
+			draw_rect(Rect2(x + 3.0, y + 5.0 + float(row) * 8.0, 3.0, 3.0), Color(0.88, 0.96, 1.0, 0.46 * _opacity), true)
+	draw_arc(Vector2(0.0, -40.0), 48.0 + pulse * 2.0, 0.0, TAU, 48, violet, 2.0, true)
+	draw_line(Vector2(-46.0, -7.0), Vector2(46.0, -7.0), cyan, 1.6, true)
 
 
 func _draw_projected_exit(ink: Color, violet: Color, cyan: Color, pulse: float) -> void:
