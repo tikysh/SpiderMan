@@ -1490,9 +1490,27 @@ func exit_developer_preview(_reason: String = "") -> bool:
 	_debug_boss_return_watchdog = 0.0
 	_return_debug_boss_to_city(had_boss_preview)
 	if interrupted_kind == "act_eight":
-		# Do not route the isolated Fisk world through the normal city recovery:
-		# that path clamps city coordinates and would discard the live setpiece.
+		# A regular campaign F10 overlay resumes in place. A deliberately chosen
+		# Act VIII F10 scene is a sandbox: closing that sandbox must restore the
+		# city instead of trapping the player in a developer-selected episode.
 		_detach_developer_preview_story()
+		var act_eight_sandbox := (
+			is_instance_valid(_act_eight_campaign_manager)
+			and bool(_act_eight_campaign_manager.get("_developer_preview_mode"))
+		)
+		if act_eight_sandbox and _act_eight_campaign_manager.has_method("exit_debug_preview_to_city"):
+			_act_eight_campaign_manager.call("exit_debug_preview_to_city")
+			_debug_act_eight_state.clear()
+			_restore_debug_city_state(false)
+			_restore_city_hud_after_debug_preview()
+			_ensure_playable_city_player()
+			_force_city_controls()
+			_debug_paused_kind = ""
+			_debug_paused_story = null
+			_debug_paused_part = ""
+			_apply_debug_stage_progress(picked_stage)
+			_write_debug_log("Act VIII F10 sandbox exited; restored the live city without changing the save.")
+			return true
 		_restore_act_eight_debug_state()
 		_restore_debug_city_state(false)
 		_debug_paused_kind = ""
